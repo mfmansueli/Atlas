@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// One card of a `PageCardStrip`: symbol, name and status. The open one
-/// has the accent's tint and edge.
+/// One card of a `PageCardStrip`: symbol (or a language's flag), name and
+/// status. The open one has the accent's tint and edge.
 struct PageCardView<ID: Hashable>: View {
     let item: PageCardItem<ID>
     let isSelected: Bool
@@ -17,8 +17,7 @@ struct PageCardView<ID: Hashable>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.small) {
-                Image(systemName: item.systemImage)
-                    .foregroundStyle(isSelected ? Palette.accentText : Palette.label2)
+                tile
                     .frame(width: Metrics.pageCardTile, height: Metrics.pageCardTile)
                     .background(isSelected ? Palette.raised : Palette.fill2, in: RoundedRectangle(cornerRadius: Radius.menuRow, style: .continuous))
                     .accessibilityHidden(true)
@@ -50,6 +49,16 @@ struct PageCardView<ID: Hashable>: View {
         .accessibilityLabel(Text(accessibilityText))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .help(accessibilityText)
+    }
+
+    @ViewBuilder
+    private var tile: some View {
+        if let regionCode = item.regionCode {
+            FlagTile(regionCode: regionCode, size: Metrics.pageCardFlag)
+        } else {
+            Image(systemName: item.systemImage)
+                .foregroundStyle(isSelected ? Palette.accentText : Palette.label2)
+        }
     }
 
     private var shape: RoundedRectangle {

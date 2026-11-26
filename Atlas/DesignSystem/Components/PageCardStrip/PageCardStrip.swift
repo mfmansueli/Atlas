@@ -16,6 +16,8 @@ struct PageCardStrip<ID: Hashable>: View {
     let label: String
     /// The accessibility identifier; each card adds ".<identifier>".
     var identifier: String = "pageStrip"
+    /// The scroll arrow's name; nil is "Show More Pages".
+    var moreTitle: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Room left to scroll on the right.
@@ -67,8 +69,8 @@ struct PageCardStrip<ID: Hashable>: View {
                             .depth(.card)
                     }
                     .buttonStyle(.plain)
-                    .help(Text("Show More Pages", comment: "kind:tooltip · scrolls a strip of page cards"))
-                    .accessibilityLabel(Text("Show More Pages", comment: "kind:button · scrolls a strip of page cards"))
+                    .help(moreTitle.map { Text($0) } ?? Text("Show More Pages", comment: "kind:tooltip · scrolls a strip of page cards"))
+                    .accessibilityLabel(moreTitle.map { Text($0) } ?? Text("Show More Pages", comment: "kind:button · scrolls a strip of page cards"))
                     .accessibilityIdentifier("\(identifier).more")
                 }
             }
