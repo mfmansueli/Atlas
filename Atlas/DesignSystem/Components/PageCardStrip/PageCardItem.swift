@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// One card in a `PageCardStrip`: an App Information page or an
-/// Analytics view.
+/// One card in a `PageCardStrip`: an App Information page, an Analytics
+/// view or a Screenshots language.
 struct PageCardItem<ID: Hashable>: Identifiable {
     let id: ID
     let title: String
@@ -20,4 +20,7 @@ struct PageCardItem<ID: Hashable>: Identifiable {
     var isLoading = false
     /// The accessibility identifier's last part.
     var identifier: String?
+    /// A language's flag (ISO 3166 alpha-2) in the tile instead of
+    /// `systemImage`.
+    var regionCode: String?
 }
