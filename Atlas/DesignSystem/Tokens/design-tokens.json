@@ -721,11 +721,50 @@
     "dotSize": 6
   },
   "pageCardStrip": {
-    "$description": "Board 88 / README-DS §16: the strip of page cards that scrolls sideways (App Information's pages, Analytics' views). Card 46 tall, at least 150 wide, symbol tile 26, fades out over 44 on the right with a 24 round arrow; the open card has the accent's tint and edge.",
+    "$description": "Board 88 / README-DS §16: the strip of page cards that scrolls sideways (App Information's pages, Analytics' views). Card 46 tall, at least 150 wide, symbol tile 26, fades out over 44 on the right with a 24 round arrow; the open card has the accent's tint and edge. A language card shows a 16 pt flag instead of the symbol (Screenshots, board 93A).",
     "height": 46,
     "minWidth": 150,
     "tile": 26,
     "fade": 44,
-    "scrollButton": 24
+    "scrollButton": 24,
+    "flag": 16
+  },
+  "screenshots": {
+    "$description": "Boards 93A and 94 / README-DS §17: Screenshots. Make… and Preview show their names from a 940 pt page; thumbnails keep each device's proportions at these widths; the empty slot is as wide as an iPhone thumbnail with a 1 pt dashed edge (4 on, 3 off); Sizes is a 380 popover. Header and Search's open language shows the header 470 × 201 and search 302 × 201 (screenshots 1–3 at 80 without search artwork); 'In every language' gives the language column at least 120 and Open 88. The copy sheet is 480 wide, its language list at most 260 tall. Preview's sheet is 400 wide, at most 760 tall, 48 under the window's height.",
+    "rowLabelsMinWidth": 940,
+    "thumbWidth": {
+      "iPhone": 112,
+      "iPhoneDuoOuter": 150,
+      "iPhoneDuoInner": 156,
+      "iPad": 150,
+      "mac": 220,
+      "visionPro": 250,
+      "watch": 112,
+      "appleTV": 250
+    },
+    "addTileWidth": 112,
+    "dropZoneLineWidth": 1,
+    "dropZoneDash": [
+      4,
+      3
+    ],
+    "sizesPopoverWidth": 380,
+    "headerAndSearch": {
+      "tileHeight": 201,
+      "headerWidth": 470,
+      "searchWidth": 302,
+      "fallbackShotWidth": 80,
+      "languageMinWidth": 120,
+      "openColumnWidth": 88
+    },
+    "artworkCopySheet": {
+      "width": 480,
+      "listMaxHeight": 260
+    },
+    "previewSheet": {
+      "width": 400,
+      "maxHeight": 760,
+      "windowMargin": 48
+    }
   }
 }

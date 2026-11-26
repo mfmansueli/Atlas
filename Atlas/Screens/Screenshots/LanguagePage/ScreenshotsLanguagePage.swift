@@ -32,6 +32,9 @@ struct ScreenshotsLanguagePage: View {
         // Ends above the Autopilot bar.
         .leavesChatRoom()
         .accessibilityIdentifier("screenshots.page")
+        // Every tab and the Preview show each language's live header and
+        // search artwork; read once per version (memoised).
+        .task(id: viewModel.liveArtworkKey) { await viewModel.loadLiveArtwork() }
         .sheet(item: $viewModel.handSheet) { sheet in
             ScreenshotHandSheetView(viewModel: viewModel, sheet: sheet, locale: locale)
         }

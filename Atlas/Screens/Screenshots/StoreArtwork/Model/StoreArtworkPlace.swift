@@ -75,7 +75,7 @@ enum StoreArtworkPlace: String, Codable, CaseIterable, Hashable, Sendable {
     /// What a file needs, under Add and Replace.
     var fileRule: String {
         switch self {
-        case .header: String(localized: "PNG or JPEG, 3840 × 1646, no transparency", comment: "kind:label")
+        case .header: String(localized: "PNG, 3840 × 1646, no transparency", comment: "kind:label")
         case .search: String(localized: "PNG or JPEG, 3:2, up to 3840 × 2560", comment: "kind:label")
         }
     }

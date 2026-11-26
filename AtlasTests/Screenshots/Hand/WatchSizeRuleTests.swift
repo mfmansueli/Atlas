@@ -68,7 +68,8 @@ struct WatchSizeRuleTests {
             ScreenshotHandTestFiles.chosen("1.png", size: PixelSize(width: 1320, height: 2868)),
             ScreenshotHandTestFiles.chosen("2.png", size: PixelSize(width: 1290, height: 2796)),
         ]
-        #expect(ScreenshotHandFileCheck.checks(files, device: .iPhone, watch: .none).allSatisfy(\.fits))
+        let allFit = ScreenshotHandFileCheck.checks(files, device: .iPhone, watch: .none).allSatisfy(\.fits)
+        #expect(allFit)
     }
 
     @Test func folderImportSkipsWatchFilesOfAnotherSize() {

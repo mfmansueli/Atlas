@@ -5,14 +5,16 @@
 
 import Foundation
 
-/// Whether a chosen file can be a header or search image: a PNG or JPEG,
-/// 3840 × 1646 for the header, 3:2 up to 3840 × 2560 for search, with no
-/// transparency.
+/// Whether a chosen file can be a header or search image: a PNG of
+/// 3840 × 1646 for the header (Apple takes no JPEG there), a PNG or JPEG
+/// of 3:2 up to 3840 × 2560 for search, with no transparency.
 enum StoreArtworkFileCheck: Hashable, Sendable {
     case fits
     case unreadable
     case wrongSize(PixelSize)
     case transparent
+    /// A JPEG for the header, which takes PNG only.
+    case notPNG
 
     /// The narrowest search image Atlas takes: smaller ones look soft on
     /// the App Store.
@@ -25,6 +27,8 @@ enum StoreArtworkFileCheck: Hashable, Sendable {
         }
         if !Self.accepts(size, place: place) {
             self = .wrongSize(size)
+        } else if place == .header, !file.isPNG {
+            self = .notPNG
         } else if file.hasTransparency {
             self = .transparent
         } else {
@@ -61,6 +65,8 @@ enum StoreArtworkFileCheck: Hashable, Sendable {
             case .search:
                 String(localized: "\(shown) isn’t a search size. Use 3:2, up to 3840 × 2560.", comment: "kind:error")
             }
+        case .notPNG:
+            return String(localized: "“\(fileName)” is a JPEG. The header takes PNG only: save it as PNG.", comment: "kind:error")
         case .transparent:
             return String(
                 localized: "“\(fileName)” has transparency, which App Store Connect refuses. Save it without an alpha channel.",

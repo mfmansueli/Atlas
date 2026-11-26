@@ -15,12 +15,15 @@ struct ScreenshotHandChosenFile: Hashable, Sendable, Identifiable {
     let data: Data
     let pixelSize: PixelSize?
     let hasTransparency: Bool
+    /// A PNG, not a JPEG: the product page header takes PNG only.
+    let isPNG: Bool
 
     init(fileName: String, data: Data) {
         self.fileName = fileName
         self.data = data
         let read = Self.read(data)
         pixelSize = read.size
+        isPNG = read.isPNG
         hasTransparency = read.isPNG && ScreenshotPNG.hasAlpha(data)
     }
 

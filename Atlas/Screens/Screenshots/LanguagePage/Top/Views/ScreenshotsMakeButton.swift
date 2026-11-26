@@ -14,6 +14,8 @@ struct ScreenshotsMakeButton: View {
     @Bindable var viewModel: ScreenshotsViewModel
     /// False under 940 pt: the sparkles alone.
     let showsName: Bool
+    /// The row's button by default; the empty-device banner passes its own.
+    var identifier = "screenshots.page.make"
 
     /// Nil in previews and scenes without the main window.
     @Environment(WorkspaceNavigator.self) private var navigator: WorkspaceNavigator?
@@ -39,7 +41,7 @@ struct ScreenshotsMakeButton: View {
         .help(showsName ? tooltip : "\(title)\n\(tooltip)")
         .accessibilityLabel(Text(title))
         .accessibilityHint(Text(tooltip))
-        .accessibilityIdentifier("screenshots.page.make")
+        .accessibilityIdentifier(identifier)
     }
 
     /// As the Autopilot bar's chip: `AppWorkspaceView.runAutopilot`.

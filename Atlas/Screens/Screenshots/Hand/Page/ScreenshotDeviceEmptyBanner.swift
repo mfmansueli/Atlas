@@ -19,7 +19,7 @@ struct ScreenshotDeviceEmptyBanner: View {
             }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("screenshots.devices.empty.add")
-            ScreenshotsMakeScreenshotsButton(appID: viewModel.app.id)
+            ScreenshotsMakeButton(viewModel: viewModel, showsName: true, identifier: "screenshots.makeScreenshots")
         }
         // The banner sits in the page's column, not at its edge.
         .padding(.horizontal, -Spacing.large)

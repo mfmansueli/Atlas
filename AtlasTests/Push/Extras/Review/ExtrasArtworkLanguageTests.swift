@@ -56,7 +56,8 @@ struct ExtrasArtworkLanguageTests {
 
     @Test func appPreviewsStayOutOfTheRows() throws {
         let plan = try #require(Fixtures.plan())
-        #expect(plan.artworkLanguages.flatMap(\.items).allSatisfy(\.isStoreArtwork))
+        let onlyArtwork = plan.artworkLanguages.flatMap(\.items).allSatisfy(\.isStoreArtwork)
+        #expect(onlyArtwork)
         #expect(plan.items.contains { !$0.isStoreArtwork }, "The App Preview is still in the plan")
         #expect(plan.showsArtworkCard)
     }

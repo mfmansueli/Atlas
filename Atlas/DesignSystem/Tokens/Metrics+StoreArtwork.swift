@@ -19,11 +19,6 @@ extension Metrics {
     static let storeArtworkMiniHeight: CGFloat = 47
     static let storeArtworkMiniHeaderWidth: CGFloat = 110
     static let storeArtworkMiniSearchWidth: CGFloat = 70
-    /// Under this page width the On the App Store preview leaves the
-    /// Screenshots page.
-    static let storeArtworkPreviewMinPageWidth: CGFloat = 900
-    /// The On the App Store column beside a page.
-    static let storePreviewColumnWidth: CGFloat = 290
     /// The grey page standing in until the store texts are read.
     static let storePreviewSkeletonHeight: CGFloat = 460
     /// The header at the top of the App Store preview: the centre of the
