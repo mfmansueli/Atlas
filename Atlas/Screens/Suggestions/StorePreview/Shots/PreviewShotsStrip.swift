@@ -51,16 +51,17 @@ struct PreviewShotsStrip {
         self.slots = slots
     }
 
-    /// The App Previews and screenshots `locale` shows, each loading.
-    init(live: LiveScreenshots, locale: StoreLocale, primary: StoreLocale) {
-        let own = Self.bestSet(in: live, locale: locale)
-        let set = own ?? Self.bestSet(in: live, locale: primary)
-        let shots = set?.screenshots ?? []
-        guard let set, !shots.isEmpty else {
+    /// The App Previews and screenshots `locale` shows, each loading: the
+    /// set of `displayType` when one is named and there is one (the device
+    /// in view on the Screenshots page), else an iPhone set.
+    init(live: LiveScreenshots, locale: StoreLocale, primary: StoreLocale, displayType: ScreenshotDisplayType? = nil) {
+        let shown = Self.shownSet(in: live, locale: locale, primary: primary, displayType: displayType)
+        let shots = shown?.set.screenshots ?? []
+        guard let set = shown?.set, !shots.isEmpty else {
             slots = Self.placeholders(.unavailable)
             return
         }
-        isBorrowed = own == nil
+        isBorrowed = shown?.isBorrowed ?? false
         slots = shots.map { PreviewShotSlot(id: $0.id, aspect: Self.aspect(of: $0), phase: .loading) }
         pending = shots
         appPreviews = Self.appPreviews(live.previews(locale: set.locale, displayType: set.displayType), aspect: slots.first?.aspect)
@@ -135,6 +136,26 @@ struct PreviewShotsStrip {
             return counts
         }
         return String(localized: "\(shown) of \(slots.count) screenshots shown")
+    }
+
+    /// The set the row shows in `locale`, and whether it's the primary
+    /// language's: with `displayType`, that device's set in `locale`, else
+    /// the primary language's for it, as the App Store fills a language in;
+    /// then `locale`'s best set, then the primary language's.
+    static func shownSet(
+        in live: LiveScreenshots, locale: StoreLocale, primary: StoreLocale, displayType: ScreenshotDisplayType? = nil
+    ) -> (set: LiveScreenshotSet, isBorrowed: Bool)? {
+        if let displayType {
+            if let own = set(in: live, locale: locale, displayType: displayType) { return (own, false) }
+            if let borrowed = set(in: live, locale: primary, displayType: displayType) { return (borrowed, true) }
+        }
+        if let own = bestSet(in: live, locale: locale) { return (own, false) }
+        return bestSet(in: live, locale: primary).map { ($0, true) }
+    }
+
+    /// `locale`'s set of `displayType`, when it has screenshots.
+    private static func set(in live: LiveScreenshots, locale: StoreLocale, displayType: ScreenshotDisplayType) -> LiveScreenshotSet? {
+        live.screenshotSets.first { $0.locale == locale.code && $0.displayType == displayType && !$0.screenshots.isEmpty }
     }
 
     /// An iPhone set first: it's what most people see.

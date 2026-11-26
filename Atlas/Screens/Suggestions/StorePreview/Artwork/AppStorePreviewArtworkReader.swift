@@ -19,6 +19,9 @@ struct AppStorePreviewArtworkReader<Content: View>: View {
     var shotsMemo: LiveShotsMemo = .shared
     /// The document a Screenshots page holds, so its changes show at once.
     var knownDocument: ScreenshotsDocument?
+    /// False draws only what's live (the Screenshots Preview's Now): files
+    /// waiting in Review & Push and deletions marked are left out.
+    var showsWaitingChanges = true
     @ViewBuilder let content: (AppStorePreviewArtwork) -> Content
 
     @State private var live: LiveStoreArtworkSet?
@@ -42,7 +45,8 @@ struct AppStorePreviewArtworkReader<Content: View>: View {
     private var artwork: AppStorePreviewArtwork {
         let keptShots = shots ?? shotsMemo.kept(key)
         return AppStorePreviewArtwork(
-            locale: locale.code, live: live ?? artworkMemo.kept(key) ?? LiveStoreArtworkSet(), extras: document?.extras,
+            locale: locale.code, live: live ?? artworkMemo.kept(key) ?? LiveStoreArtworkSet(),
+            extras: showsWaitingChanges ? document?.extras : document?.extras?.onTheStoreNow,
             searchShots: keptShots.map { AppStorePreviewArtwork.searchShots(in: $0, locale: locale, primary: primary) } ?? []
         )
     }

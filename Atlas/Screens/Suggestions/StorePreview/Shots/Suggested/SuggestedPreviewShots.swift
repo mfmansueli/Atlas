@@ -26,8 +26,8 @@ struct SuggestedPreviewShots: Equatable {
         previews[position]
     }
 
-    /// The suggestions on the set `live` shows in `locale` (an iPhone set
-    /// when there is one, else the primary language's), from `document`'s
+    /// The suggestions on the set `live` shows in `locale` (`displayType`'s
+    /// or an iPhone set when there is one, else the primary language's), from `document`'s
     /// template and captures. None without a set, a template or captions
     /// waiting; never more than the set has screenshots.
     @MainActor
@@ -36,10 +36,11 @@ struct SuggestedPreviewShots: Equatable {
         live: LiveScreenshots,
         locale: StoreLocale,
         primary: StoreLocale,
-        engine: ScreenshotLayoutEngine
+        engine: ScreenshotLayoutEngine,
+        displayType: ScreenshotDisplayType? = nil
     ) -> SuggestedPreviewShots {
         guard let document, document.template != nil,
-              let set = PreviewShotsStrip.bestSet(in: live, locale: locale) ?? PreviewShotsStrip.bestSet(in: live, locale: primary)
+              let set = PreviewShotsStrip.shownSet(in: live, locale: locale, primary: primary, displayType: displayType)?.set
         else { return .none }
         let drawn = ProposedCaptionPreview(document: document, primaryLocale: primary, engine: engine)
             .suggestedSlots(locale: set.locale, on: set.displayType)

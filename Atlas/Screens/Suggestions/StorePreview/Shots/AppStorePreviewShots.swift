@@ -33,6 +33,9 @@ struct AppStorePreviewShots: View {
     var onPlay: ((_ locale: String, _ displayType: ScreenshotDisplayType) -> Void)?
     /// The Store Page's Suggested: suggested captions on the screenshots.
     var showsSuggested = false
+    /// The device whose set the row shows, when there is one (the
+    /// Screenshots page's device in view); nil shows an iPhone set first.
+    var displayType: ScreenshotDisplayType?
 
     /// The app's live screenshots, once read; `live` nil when they
     /// couldn't be.
@@ -70,6 +73,7 @@ struct AppStorePreviewShots: View {
     private struct SuggestedSource: Equatable {
         var showsSuggested: Bool
         var locale: StoreLocale
+        var displayType: ScreenshotDisplayType?
         var live: LiveScreenshots?
         var document: ScreenshotsDocument?
     }
@@ -77,6 +81,7 @@ struct AppStorePreviewShots: View {
     private struct ChosenShots: Hashable {
         var key: LiveShotsMemo.Key
         var locale: StoreLocale
+        var displayType: ScreenshotDisplayType?
         /// What was read, so the images load again once it changes.
         var read: LiveScreenshots?
         var readFor: LiveShotsMemo.Key?
@@ -91,6 +96,7 @@ struct AppStorePreviewShots: View {
         width: CGFloat = 78,
         memo: LiveShotsMemo = .shared,
         showsSuggested: Bool = false,
+        displayType: ScreenshotDisplayType? = nil,
         onPlay: ((_ locale: String, _ displayType: ScreenshotDisplayType) -> Void)? = nil
     ) {
         self.services = services
@@ -101,12 +107,15 @@ struct AppStorePreviewShots: View {
         self.width = width
         self.memo = memo
         self.showsSuggested = showsSuggested
+        self.displayType = displayType
         self.onPlay = onPlay
         // Seen before in this launch: the first frame shows it.
         let key = LiveShotsMemo.Key(appID: app.id, localizations: localizations)
         if let live = memo.kept(key) {
             _read = State(initialValue: ReadShots(key: key, live: live))
-            _strip = State(initialValue: Self.strip(live, locale: locale, primary: primary, services: services, width: width))
+            _strip = State(initialValue: Self.strip(
+                live, locale: locale, primary: primary, displayType: displayType, services: services, width: width
+            ))
         } else {
             _read = State(initialValue: nil)
             _strip = State(initialValue: .reading)
@@ -142,10 +151,10 @@ struct AppStorePreviewShots: View {
             let fresh = ReadShots(key: key, live: live)
             if read != fresh { read = fresh }
         }
-        .task(id: ChosenShots(key: key, locale: locale, read: read?.live, readFor: read?.key)) {
+        .task(id: ChosenShots(key: key, locale: locale, displayType: displayType, read: read?.live, readFor: read?.key)) {
             await loadImages()
         }
-        .task(id: SuggestedSource(showsSuggested: showsSuggested, locale: locale, live: read?.live, document: document)) {
+        .task(id: SuggestedSource(showsSuggested: showsSuggested, locale: locale, displayType: displayType, live: read?.live, document: document)) {
             await drawSuggested()
         }
     }
@@ -283,7 +292,9 @@ struct AppStorePreviewShots: View {
             guard !Task.isCancelled else { return }
         }
         let engine = ScreenshotLayoutEngine(catalog: services.fonts)
-        let drawn = SuggestedPreviewShots.make(document: document, live: live, locale: locale, primary: primary, engine: engine)
+        let drawn = SuggestedPreviewShots.make(
+            document: document, live: live, locale: locale, primary: primary, engine: engine, displayType: displayType
+        )
         if drawn != suggested { suggested = drawn }
         let pixelWidth = Self.pixelWidth(width)
         for preview in drawn.previews.values {
@@ -306,7 +317,7 @@ struct AppStorePreviewShots: View {
             strip = .unreadable
             return
         }
-        strip = Self.strip(live, locale: locale, primary: primary, services: services, width: width)
+        strip = Self.strip(live, locale: locale, primary: primary, displayType: displayType, services: services, width: width)
         let pixelWidth = Self.pixelWidth(width)
         // Every download starts now; each tile fills in, left to right, as
         // soon as its own and the ones before it are here.
@@ -352,9 +363,10 @@ struct AppStorePreviewShots: View {
     /// The strip `locale` shows from `live`, with every image already
     /// decoded in place.
     private static func strip(
-        _ live: LiveScreenshots, locale: StoreLocale, primary: StoreLocale, services: any ScreenshotsServices, width: CGFloat
+        _ live: LiveScreenshots, locale: StoreLocale, primary: StoreLocale, displayType: ScreenshotDisplayType?,
+        services: any ScreenshotsServices, width: CGFloat
     ) -> PreviewShotsStrip {
-        var strip = PreviewShotsStrip(live: live, locale: locale, primary: primary)
+        var strip = PreviewShotsStrip(live: live, locale: locale, primary: primary, displayType: displayType)
         let pixelWidth = pixelWidth(width)
         strip.finishKept { services.keptLiveImage($0, pixelWidth: pixelWidth) }
         return strip

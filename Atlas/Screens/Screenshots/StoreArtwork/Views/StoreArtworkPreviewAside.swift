@@ -6,9 +6,11 @@
 import SwiftUI
 
 /// Beside a language's Screenshots page, as beside Store Page: its App
-/// Store page with the header at the top and the "In search results" card,
-/// changes waiting in Review & Push included, and the Now · Suggested
-/// switch for the captions.
+/// Store page with the header at the top and the "In search results" card
+/// (`ScreenshotsStorePageMock`, as in Preview's sheet), and the Now ·
+/// Suggested switch: Suggested adds the suggested captions and the changes
+/// waiting in Review & Push. Board 93A moved the page into Preview's
+/// sheet; this column stays for narrower uses of the same page.
 struct StoreArtworkPreviewAside: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let locale: StoreLocale
@@ -57,35 +59,8 @@ struct StoreArtworkPreviewAside: View {
         .background(Palette.content)
     }
 
-    @ViewBuilder
+    /// The same page as Preview's sheet, shorter.
     private var page: some View {
-        let services = viewModel.services
-        let app = viewModel.app
-        let localizations = viewModel.context.localizations
-        let primary = viewModel.context.primaryLocale
-        if let content = viewModel.storeContent {
-            let model = AppStorePreviewModel(content: content, locale: locale)
-            AppStorePreviewArtworkReader(
-                services: services, app: app, localizations: localizations, locale: locale, primary: primary,
-                knownDocument: viewModel.document
-            ) { artwork in
-                VStack(spacing: Spacing.medium) {
-                    AppStorePagePreview(
-                        model: model, appName: app.name, icon: app.icon, isCompact: true,
-                        headerArt: .shown(artwork, services: services, app: app, onOpen: nil)
-                    ) {
-                        AppStorePreviewShots(
-                            services: services, app: app, localizations: localizations, locale: locale, primary: primary,
-                            showsSuggested: viewModel.showsSuggestedCaptions
-                        )
-                    }
-                    AppStorePreviewSearchCard(services: services, app: app, model: model, artwork: artwork)
-                }
-            }
-        } else {
-            ImageLoadingTile(isLoading: true, systemImage: nil)
-                .frame(height: Metrics.storePreviewSkeletonHeight)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
-        }
+        ScreenshotsStorePageMock(viewModel: viewModel, locale: locale, showsSuggested: viewModel.showsSuggestedCaptions, isCompact: true)
     }
 }
