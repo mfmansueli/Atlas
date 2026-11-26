@@ -14,12 +14,12 @@ struct StoreArtworkTileView: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let slot: StoreArtworkSlot
     let localeName: String
+    /// Board 78's tile, or Header and Search's large one (board 94).
+    var size: StoreArtworkTileSize = .regular
 
     private var place: StoreArtworkPlace { slot.place }
 
-    private var width: CGFloat {
-        place == .header ? Metrics.storeArtworkHeaderWidth : Metrics.storeArtworkSearchWidth
-    }
+    private var width: CGFloat { size.width(place) }
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Radius.banner, style: .continuous)
@@ -37,13 +37,13 @@ struct StoreArtworkTileView: View {
 
     @ViewBuilder
     private var frame: some View {
-        let height = Metrics.storeArtworkTileHeight
+        let height = size.height
         Group {
             switch slot.content {
             case .noHeader:
-                StoreArtworkEmptyHeader()
+                StoreArtworkEmptyHeader(message: size.emptyHeaderMessage(localeName: localeName))
             case .searchShots:
-                StoreArtworkSearchShots(viewModel: viewModel, locale: slot.locale, width: Metrics.storeArtworkFallbackShotWidth)
+                StoreArtworkSearchShots(viewModel: viewModel, locale: slot.locale, width: size.fallbackShotWidth)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Palette.fill2, in: shape)
             case .live, .file:
@@ -74,14 +74,15 @@ struct StoreArtworkTileView: View {
     private var caption: some View {
         HStack(spacing: Spacing.xSmall) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(place.title)
+                Text(size.title(place))
                     .atlasTextStyle(.callout)
                     .fontWeight(.semibold)
                     .lineLimit(1)
-                Text(place.spec)
+                Text(size.spec(place))
                     .atlasTextStyle(.subheadline)
                     .foregroundStyle(Palette.label2)
-                    .lineLimit(1)
+                    .lineLimit(size == .large ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: size == .large)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Pill(text: slot.state.title(for: place), style: slot.state.pillStyle)

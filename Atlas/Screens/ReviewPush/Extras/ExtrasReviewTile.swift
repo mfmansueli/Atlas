@@ -12,6 +12,9 @@ import SwiftUI
 struct ExtrasReviewTile: View {
     let item: ExtrasReviewItem
     let extras: ExtrasPushController
+    /// What the tile is named above its image: its language, or in a
+    /// language's row its kind ("Header 21:9").
+    var caption: String?
     /// Opens it large, with its card's other languages.
     let onOpen: () -> Void
 
@@ -24,7 +27,7 @@ struct ExtrasReviewTile: View {
                     .disabled(item.isBlocked || extras.isPushing)
                     .accessibilityLabel(Text("Include \(item.title)"))
                     .accessibilityIdentifier("review.extras.check.\(item.id)")
-                Text(item.localeName)
+                Text(caption ?? item.localeName)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)

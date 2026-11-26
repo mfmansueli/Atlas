@@ -22,7 +22,8 @@ extension ScreenshotPushController {
         let planner = ExtrasReviewPlanner { id, pathExtension in
             screenshots.extrasFileURL(id, pathExtension: pathExtension, for: app)
         }
-        extras.setPlan(planner.plan(appID: app.id, appName: app.name, extras: document.extras, context: context), for: app.id)
+        let live = LiveArtworkMemo.shared.kept(LiveShotsMemo.Key(appID: app.id, localizations: context.localizations))
+        extras.setPlan(planner.plan(appID: app.id, appName: app.name, extras: document.extras, context: context, live: live), for: app.id)
     }
 
     /// Discard: each item leaves review and stays off App Store Connect

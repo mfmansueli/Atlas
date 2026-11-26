@@ -44,6 +44,9 @@ struct ExtrasReviewItem: Hashable, Sendable, Identifiable {
     /// The App Preview as it was made (length, scenes), for the viewer;
     /// nil for artwork.
     var preview: ExtrasPreviewFile?
+    /// The places App Store Connect shows artwork in for this language now,
+    /// of those the file goes to: there it replaces, elsewhere it adds.
+    var livePlaces: Set<StoreArtworkPlace> = []
 
     var isMotion: Bool { loopFileURL != nil }
 
