@@ -26,8 +26,6 @@ struct GlobeBand: Hashable, Sendable {
     /// `rotate(-24)`.
     var rotation: Double
 
-    /// The menu bar icon's band.
-    static let menuBar = GlobeBand(rx: 470, ry: 150, rotation: -24)
     /// The app icon's band, which the welcome header's tiles ride.
     static let icon = GlobeBand(rx: 440, ry: 130, rotation: -24)
 

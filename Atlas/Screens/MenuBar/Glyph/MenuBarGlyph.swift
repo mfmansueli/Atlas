@@ -5,142 +5,195 @@
 
 import AppKit
 
-/// The menu bar icon from the design's board 46: the globe and its band in
-/// one colour, drawn on a 1024-unit square like the app icon and returned
-/// as a template image so macOS tints it for light and dark menu bars.
-/// Working is eight frames of a bright stretch sweeping round the globe
-/// (thinner and dimmer behind it), one lap in 2.6 s.
+/// The menu bar icon (board 46, 26 Nov): the app icon's globe drawn from
+/// `AtlasMarkGeometry`, thicker so it reads at 18 pt and without the back
+/// halves, in one colour as a template image so macOS tints it for light
+/// and dark menu bars. Each frame is a bitmap at @2x, drawn once with Core
+/// Graphics; the working loop's 84 frames are drawn ahead by
+/// `loopImages(size:)`.
 enum MenuBarGlyph {
+    typealias Geometry = AtlasMarkGeometry
+    typealias Mark = AtlasMarkGeometry.MenuBar
+
     /// The menu bar's size, in points.
-    static let size: CGFloat = 18
-    static let frameCount = 8
-    /// One lap of the working loop.
-    static let lap: TimeInterval = 2.6
-    static var frameInterval: TimeInterval { lap / Double(frameCount) }
+    static var size: CGFloat {
+        Mark.pointSize
+    }
 
-    /// The front stretch's offset when the icon stays still while working
-    /// (Reduce Motion, or the setting off): parked at the front.
-    static let stillOffset: Double = -16
+    /// The pixels per point of every frame.
+    static let scale: CGFloat = 2
 
-    /// `frame` picks the working loop's frame (0–7); nil draws the still one.
-    static func image(for state: MenuBarIconState, frame: Int? = nil, size: CGFloat = size) -> NSImage {
-        let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { rect in
-            guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.scaleBy(x: rect.width / 1024, y: rect.height / 1024)
-            context.translateBy(x: 512, y: 512)
-            draw(state, frame: frame, in: context)
-            return true
+    /// `state` at rest; Working with its stretch in front.
+    static func image(for state: MenuBarIconState, size: CGFloat = size) -> NSImage {
+        image(for: .still(state), size: size)
+    }
+
+    /// One frame as a template image `size` points square.
+    static func image(for frame: MenuBarGlyphFrame, size: CGFloat = size) -> NSImage {
+        let pixels = max(1, Int((size * scale).rounded()))
+        let image = NSImage(size: NSSize(width: size, height: size))
+        if let context = CGContext(
+            data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) {
+            // Icon space: origin at the centre, 1024 across, y down.
+            context.translateBy(x: CGFloat(pixels) / 2, y: CGFloat(pixels) / 2)
+            context.scaleBy(x: CGFloat(pixels) / Geometry.canvas, y: -CGFloat(pixels) / Geometry.canvas)
+            draw(frame, in: context)
+            if let bitmap = context.makeImage() {
+                let rep = NSBitmapImageRep(cgImage: bitmap)
+                rep.size = image.size
+                image.addRepresentation(rep)
+            }
         }
         image.isTemplate = true
-        image.accessibilityDescription = state.accessibilityLabel
+        image.accessibilityDescription = frame.state.accessibilityLabel
         return image
     }
 
-    /// The front stretch's dash offset for a frame of the loop, as the
-    /// design's SVG has it: 18 at the first frame, 12.5 less at each.
-    static func frontOffset(frame: Int) -> Double {
-        18 - 12.5 * Double(((frame % frameCount) + frameCount) % frameCount)
+    /// The steady working loop's frames, in order.
+    static func loopImages(size: CGFloat = size) -> [NSImage] {
+        (0..<MenuBarWorkingLoop.frameCount).map { image(for: .loop(frame: $0), size: size) }
     }
 
     // MARK: - Drawing
 
-    private static func draw(_ state: MenuBarIconState, frame: Int?, in context: CGContext) {
-        switch state {
+    /// Draws `frame` into a context in icon space (origin at the centre,
+    /// 1024 units across, y down).
+    static func draw(_ frame: MenuBarGlyphFrame, in context: CGContext) {
+        context.setStrokeColor(ink)
+        context.setFillColor(ink)
+        context.setLineCap(.round)
+        switch frame.state {
         case .idle:
-            drawGlobe(in: context)
+            inLayer(context) { drawGlobe(in: $0, star: frame) }
         case .working:
-            drawWorking(frontOffset: frame.map(frontOffset(frame:)) ?? stillOffset, in: context)
+            drawWorking(frame, in: context)
         case .needsYou:
-            let dot = CGPoint(x: 345, y: -335)
-            drawGlobe(in: context) { $0.fillEllipse(in: circle(at: dot, radius: 180)) }
-            context.setAlpha(1)
-            context.fillEllipse(in: circle(at: dot, radius: 112))
+            inLayer(context) { drawGlobe(in: $0, star: frame.starScale > 0 ? frame : nil, hole: frame.dotScale) }
+            if frame.dotScale > 0 {
+                context.addPath(Geometry.circle(radius: Mark.needsYouDotRadius * frame.dotScale, center: Geometry.starCenter))
+                context.fillPath()
+            }
         case .paused:
-            context.saveGState()
-            context.setAlpha(0.4)
-            context.beginTransparencyLayer(auxiliaryInfo: nil)
-            drawGlobe(in: context)
-            context.endTransparencyLayer()
-            context.restoreGState()
-            context.setAlpha(1)
-            for x in [-112.0, 34] {
-                context.addPath(CGPath(roundedRect: CGRect(x: x, y: -125, width: 78, height: 250), cornerWidth: 22, cornerHeight: 22, transform: nil))
+            inLayer(context, alpha: frame.glyphOpacity) { drawGlobe(in: $0, star: frame) }
+            for bar in Mark.pauseBars {
+                context.addPath(CGPath(
+                    roundedRect: bar, cornerWidth: Mark.pauseBarRadius, cornerHeight: Mark.pauseBarRadius, transform: nil
+                ))
             }
             context.fillPath()
         case .cantConnect:
-            let slash = { (context: CGContext, width: CGFloat) in
-                context.setLineWidth(width)
-                context.setLineCap(.round)
-                context.move(to: CGPoint(x: -400, y: 400))
-                context.addLine(to: CGPoint(x: 400, y: -400))
-                context.strokePath()
+            inLayer(context) {
+                drawGlobe(in: $0, star: frame)
+                $0.setBlendMode(.clear)
+                strokeSlash(width: Mark.slashCutWidth, in: $0)
             }
-            drawGlobe(in: context) { slash($0, 190) }
-            context.setAlpha(1)
-            slash(context, 84)
+            strokeSlash(width: Mark.slashWidth, in: context)
         }
     }
 
-    /// The still globe: the sphere's rim and the band's back half, cut
-    /// where the front half crosses them (and by `cut`), then the front
-    /// half over them.
-    private static func drawGlobe(in context: CGContext, cut: ((CGContext) -> Void)? = nil) {
-        drawSphereAndBack(backAlpha: 0.5, in: context, cut: cut)
-        context.setAlpha(1)
-        strokeBand(.front, from: 0, to: 1, width: 90, cap: .round, in: context)
+    /// The globe dimmed with the band's back half (only outside r 376),
+    /// then the stretch behind and in front, then the star at full
+    /// strength.
+    private static func drawWorking(_ frame: MenuBarGlyphFrame, in context: CGContext) {
+        let stretch = frame.stretch
+        inLayer(context, alpha: frame.glyphOpacity) { layer in
+            let back = Mark.workingBackOpacityFactor * (stretch?.backBand ?? 1)
+            if back > 0 {
+                layer.saveGState()
+                AtlasIconDrawing.clipOutside(radius: Mark.workingBackOutside, in: layer)
+                layer.setAlpha(back)
+                stroke(Geometry.half(.back, of: Geometry.band), width: Mark.workingBackWidth, in: layer)
+                layer.restoreGState()
+            }
+            drawGlobe(in: layer, star: nil)
+        }
+        if let stretch, stretch.opacity > 0 {
+            context.saveGState()
+            AtlasIconDrawing.clipOutside(radius: Mark.workingBackOutside, in: context)
+            strokeStretch(stretch, on: .back, in: context)
+            context.restoreGState()
+            strokeStretch(stretch, on: .front, in: context)
+        }
+        fillStar(frame, in: context)
     }
 
-    private static func drawWorking(frontOffset: Double, in context: CGContext) {
-        drawSphereAndBack(backAlpha: 0.3, in: context, cut: nil)
-        context.setAlpha(0.34)
-        strokeBand(.front, from: 0, to: 1, width: 90, cap: .round, in: context)
-        // The stretch: an 18-unit dash on each 50-unit half, 100 apart, so
-        // one is on the front while the other is behind.
-        context.setAlpha(0.6)
-        strokeDash(.back, offset: frontOffset + 50, width: 70, in: context)
-        context.setAlpha(1)
-        strokeDash(.front, offset: frontOffset, width: 104, in: context)
+    private static func strokeStretch(_ stretch: MenuBarGlyphFrame.Stretch, on half: GlobeBand.Half, in context: CGContext) {
+        let band = Geometry.band
+        for segment in Mark.Loop.segments {
+            let ranges = MenuBarWorkingLoop.ranges(segment, on: half, at: stretch.time, clip: stretch.clip)
+            guard !ranges.isEmpty else { continue }
+            let opacity = segment.opacity * stretch.opacity * (half == .back ? Mark.Loop.backOpacityFactor : 1)
+            context.saveGState()
+            context.setAlpha(opacity)
+            for range in ranges {
+                stroke(
+                    band.path(half, from: range.lowerBound, to: range.upperBound),
+                    width: half == .front ? segment.frontWidth : segment.backWidth, in: context
+                )
+            }
+            context.restoreGState()
+        }
     }
 
-    private static func drawSphereAndBack(backAlpha: CGFloat, in context: CGContext, cut: ((CGContext) -> Void)?) {
+    /// The rim (cut by the band and the thin orbit, and by Needs you's
+    /// hole), the thin orbit's front half (cut by the band), the band's
+    /// front half and, when given, the star as `star` has it.
+    private static func drawGlobe(in context: CGContext, star: MenuBarGlyphFrame?, hole: CGFloat = 0) {
+        inLayer(context) { rim in
+            stroke(Geometry.circle(radius: Geometry.globeRadius), width: Mark.rimWidth, in: rim)
+            rim.setBlendMode(.clear)
+            stroke(Geometry.half(.front, of: Geometry.band), width: Mark.bandCutWidth, in: rim)
+            stroke(Geometry.half(.front, of: Geometry.thinOrbit), width: Mark.thinOrbitCutWidth, in: rim)
+            if hole > 0 {
+                rim.addPath(Geometry.circle(radius: Mark.needsYouHoleRadius * hole, center: Geometry.starCenter))
+                rim.fillPath()
+            }
+        }
+        inLayer(context) { orbit in
+            stroke(Geometry.half(.front, of: Geometry.thinOrbit), width: Mark.thinOrbitWidth, in: orbit)
+            orbit.setBlendMode(.clear)
+            stroke(Geometry.half(.front, of: Geometry.band), width: Mark.bandCutWidth, in: orbit)
+        }
+        stroke(Geometry.half(.front, of: Geometry.band), width: Mark.bandWidth, in: context)
+        if let star {
+            fillStar(star, in: context)
+        }
+    }
+
+    private static func fillStar(_ frame: MenuBarGlyphFrame, in context: CGContext) {
+        guard frame.starScale > 0 else { return }
+        context.addPath(Geometry.star(scale: Mark.starScale * frame.starScale, rotation: frame.starRotation))
+        context.fillPath()
+    }
+
+    private static func strokeSlash(width: CGFloat, in context: CGContext) {
+        context.move(to: Mark.slashStart)
+        context.addLine(to: Mark.slashEnd)
+        context.setLineWidth(width)
+        context.strokePath()
+    }
+
+    private static func stroke(_ path: CGPath, width: CGFloat, in context: CGContext) {
+        context.addPath(path)
+        context.setLineWidth(width)
+        context.strokePath()
+    }
+
+    /// Draws `body` as one group at `alpha`, so overlapping parts don't
+    /// add up and a clear blend only cuts the group.
+    private static func inLayer(_ context: CGContext, alpha: CGFloat = 1, _ body: (CGContext) -> Void) {
         context.saveGState()
+        context.setAlpha(alpha)
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         context.setAlpha(1)
-        context.setLineWidth(78)
-        context.strokeEllipse(in: circle(at: .zero, radius: 300))
-        context.setAlpha(backAlpha)
-        strokeBand(.back, from: 0, to: 1, width: 52, cap: .round, in: context)
-        // The mask: the front half, wider, and anything else to cut.
-        context.setAlpha(1)
-        context.setBlendMode(.clear)
-        strokeBand(.front, from: 0, to: 1, width: 176, cap: .round, in: context)
-        cut?(context)
+        body(context)
         context.endTransparencyLayer()
         context.restoreGState()
     }
 
-    /// An SVG dash of 18 with a gap of 82 on a 50-unit half, at `offset`:
-    /// what of [-offset, -offset + 18] (mod 100) falls on the half.
-    private static func strokeDash(_ half: GlobeBand.Half, offset: Double, width: CGFloat, in context: CGContext) {
-        var start = (-offset).truncatingRemainder(dividingBy: 100)
-        if start < 0 { start += 100 }
-        for dash in [(start, start + 18), (start - 100, start - 82)] {
-            let low = max(0, dash.0), high = min(50, dash.1)
-            guard high > low else { continue }
-            strokeBand(half, from: low / 50, to: high / 50, width: width, cap: .butt, in: context)
-        }
-    }
-
-    private static func strokeBand(
-        _ half: GlobeBand.Half, from start: Double, to end: Double, width: CGFloat, cap: CGLineCap, in context: CGContext
-    ) {
-        context.addPath(GlobeBand.menuBar.path(half, from: start, to: end))
-        context.setLineWidth(width)
-        context.setLineCap(cap)
-        context.strokePath()
-    }
-
-    private static func circle(at center: CGPoint, radius: CGFloat) -> CGRect {
-        CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-    }
+    /// Any opaque colour: a template image keeps only the alpha.
+    private static let ink = CGColor(gray: 0, alpha: 1)
 }
