@@ -50,8 +50,12 @@ struct AtlasMarkGeometryTests {
         #expect(Int((dark.bottom.blue * 255).rounded()) == 0xB8)
     }
 
-    @Test func theMeridianIs128Wide() {
-        let unturned = AtlasMarkGeometry.meridian(rx: 128)
-        #expect(unturned.boundingBoxOfPath.height > 590)
+    @Test func theMeridianTurnsWithItsWidth() {
+        // Turned −14°, the 128 × 300 ellipse is about 586 tall and 288
+        // wide; a wider one reaches further sideways.
+        let icon = AtlasMarkGeometry.meridian().boundingBoxOfPath
+        #expect(abs(icon.height - 586) < 4)
+        #expect(abs(icon.width - 288) < 4)
+        #expect(AtlasMarkGeometry.meridian(rx: 300).boundingBoxOfPath.width > icon.width)
     }
 }
