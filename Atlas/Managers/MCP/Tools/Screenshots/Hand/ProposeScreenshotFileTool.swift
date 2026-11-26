@@ -134,8 +134,8 @@ struct ProposeScreenshotFileTool: MCPTool {
         if upload.hasTransparency {
             return String(localized: "The file has transparency, which App Store Connect refuses. Save it without an alpha channel and send it again.")
         }
-        if DeviceSpec.Device(displayType: display, keeping: .iPhone).spec.sameSizeInEveryLanguage,
-           case let .mismatch(uses, inOthers) = WatchSizeRule.check(size, inUse: watch) {
+        let watchRule = DeviceSpec.Device(displayType: display, keeping: .iPhone).spec.sameSizeInEveryLanguage
+        if watchRule, case let .mismatch(uses, inOthers) = WatchSizeRule.check(size, inUse: watch) {
             return WatchSizeRule.problem(uses: uses, inOtherLanguages: inOthers)
                 + " " + String(localized: "Send a \(uses.title) file.", comment: "kind:error · how to fix an Apple Watch file of another size")
         }

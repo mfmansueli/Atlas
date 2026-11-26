@@ -25,7 +25,7 @@ struct MCPWatchSizesTests {
                 LiveScreenshot(id: "en-2", fileName: "2.png", pixelSize: ultra),
             ]),
         ])
-        var document = ScreenshotsDocument(captures: [], scope: LocaleScope(primary: "en-US"))
+        var document = ScreenshotsDocument(captures: CaptureIndex(), scope: LocaleScope(primary: "en-US"))
         let german = ScreenshotHandSet(locale: "de-DE", displayType: .watch, slots: [
             ScreenshotHandSlot(base: nil, file: ScreenshotHandTestFiles.file("de-1", size: series10)),
         ])
