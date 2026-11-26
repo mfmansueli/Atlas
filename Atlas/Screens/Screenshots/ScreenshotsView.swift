@@ -77,7 +77,8 @@ struct ScreenshotsView: View {
         .task {
             if !viewModel.isLoaded, !viewModel.isLoading { await viewModel.load() }
             #if DEBUG
-            await (viewModel.services as? DebugScreenshotsServices)?.opening?.run(on: viewModel)
+            let debug = viewModel.services as? DebugScreenshotsServices
+            await (debug?.opening ?? (viewModel.services as? DebugPushingScreenshotsServices)?.opening)?.run(on: viewModel)
             #endif
         }
         .modifier(ScreenshotPushHooks(viewModel: viewModel))

@@ -71,24 +71,51 @@ struct StoreArtworkTileView: View {
         .accessibilityIdentifier("screenshots.artwork.\(place.rawValue).image")
     }
 
+    @ViewBuilder
     private var caption: some View {
-        HStack(spacing: Spacing.xSmall) {
+        if size == .large {
+            // The spec gets the tile's whole width under the name, state and
+            // menu: beside them it was cut ("up to 3840 × 2…") on the 3:2 tile.
             VStack(alignment: .leading, spacing: 1) {
-                Text(size.title(place))
-                    .atlasTextStyle(.callout)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-                Text(size.spec(place))
-                    .atlasTextStyle(.subheadline)
-                    .foregroundStyle(Palette.label2)
-                    .lineLimit(size == .large ? 2 : 1)
-                    .fixedSize(horizontal: false, vertical: size == .large)
+                HStack(spacing: Spacing.xSmall) {
+                    title
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    stateAndMenu
+                }
+                spec
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Pill(text: slot.state.title(for: place), style: slot.state.pillStyle)
-                .fixedSize()
-                .accessibilityIdentifier("screenshots.artwork.\(place.rawValue).state")
-            StoreArtworkMenuButton(viewModel: viewModel, slot: slot, localeName: localeName)
+        } else {
+            HStack(spacing: Spacing.xSmall) {
+                VStack(alignment: .leading, spacing: 1) {
+                    title
+                    spec
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                stateAndMenu
+            }
         }
+    }
+
+    private var title: some View {
+        Text(size.title(place))
+            .atlasTextStyle(.callout)
+            .fontWeight(.semibold)
+            .lineLimit(1)
+    }
+
+    private var spec: some View {
+        Text(size.spec(place))
+            .atlasTextStyle(.subheadline)
+            .foregroundStyle(Palette.label2)
+    }
+
+    @ViewBuilder
+    private var stateAndMenu: some View {
+        Pill(text: slot.state.title(for: place), style: slot.state.pillStyle)
+            .fixedSize()
+            .accessibilityIdentifier("screenshots.artwork.\(place.rawValue).state")
+        StoreArtworkMenuButton(viewModel: viewModel, slot: slot, localeName: localeName)
     }
 }

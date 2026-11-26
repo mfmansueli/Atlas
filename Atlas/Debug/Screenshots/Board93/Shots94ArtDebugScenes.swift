@@ -31,13 +31,21 @@ enum Shots94ArtDebugScenes {
     /// The languages the copy scenes check.
     static let copyLocales = ["fr-FR", "es-ES", "de-DE", "it"]
 
+    /// Each scene built once: the app asks for its view again, and a second
+    /// set of services would keep its own documents, so Review & Push (made
+    /// with the first) wouldn't see what the page copied.
+    @MainActor private static var built: [String: AnyView] = [:]
+
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard ids.contains(id) else { return nil }
-        return page(presentsReview: id == "sh94-art-review") { model in
+        if let view = built[id] { return view }
+        let view = page(presentsReview: id == "sh94-art-review") { model in
             model.displayType = .iPhone
             await open(id, model)
         }
+        built[id] = view
+        return view
     }
 
     @MainActor
@@ -84,7 +92,10 @@ enum Shots94ArtDebugScenes {
         screenshots.opening = ScreenshotsDebugOpening(opening)
         screenshots.opensLanguagePage = true
         var storePage = DebugStorePageServices()
-        storePage.screenshots = screenshots
+        // Behind a simulated push, so the copies show in Review & Push.
+        storePage.screenshots = DebugPushingScreenshotsServices(
+            base: screenshots, push: DebugScreenshotPushServices(images: DebugScreenshotImages(fonts: screenshots.fonts))
+        )
         var services = WorkspaceServices.debug
         services.storePage = storePage
         return AnyView(DebugMainScene(
