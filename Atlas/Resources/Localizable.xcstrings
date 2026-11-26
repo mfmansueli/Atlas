@@ -10573,16 +10573,19 @@
       "comment" : "kind:other"
     },
     "Atlas, can’t connect" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · the menu bar icon, key refused or Apple unreachable"
+    },
+    "Atlas, idle" : {
+      "comment" : "kind:label · the menu bar icon, nothing running or waiting"
     },
     "Atlas, needs you" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · the menu bar icon when something waits for the person"
     },
     "Atlas, paused" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · the menu bar icon, background work paused"
     },
     "Atlas, running" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · the menu bar icon while work runs"
     },
     "Atlas: a globe with a band orbiting it" : {
       "comment" : "kind:accessibility-label"

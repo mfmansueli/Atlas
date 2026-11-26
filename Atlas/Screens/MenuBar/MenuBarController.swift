@@ -8,11 +8,13 @@ import Observation
 import SwiftUI
 
 /// The Atlas icon in the menu bar (board 46): an `NSStatusItem` whose
-/// template image follows `BackgroundWork.iconState`, swapping the working
-/// loop's eight frames about three times a second while something runs
-/// (unless Reduce Motion is on or the setting is off), and opening
-/// `MenuBarMenuView` in a panel underneath when clicked. It also shows the
-/// "Atlas is still running" note there the first time the window closes.
+/// template image follows `BackgroundWork.iconState` through
+/// `MenuBarGlyphPlayer`. One timer at 30 fps swaps in the working loop's
+/// frames (drawn once, ahead) and plays the moves between states; it runs
+/// only while something moves and the icon can be seen, and never with
+/// Reduce Motion or the setting off. Clicked, it opens `MenuBarMenuView`
+/// in a panel underneath. It also shows the "Atlas is still running" note
+/// there the first time the window closes.
 @MainActor
 final class MenuBarController {
     /// What the menu's lines do; the menu closes before each runs.
@@ -26,14 +28,13 @@ final class MenuBarController {
     private var notePanel: MenuBarPanel?
     private var frameTimer: Timer?
     private var refreshTimer: Timer?
-    private var frame = 0
-    private var drawn: Drawn?
+    private var player = MenuBarGlyphPlayer()
+    /// What the button shows now; nil before the first image.
+    private var shownFrame: MenuBarGlyphFrame?
+    private var shownLabel: String?
+    /// The working loop's frames, drawn the first time something works.
+    private var loopImages: [NSImage] = []
     private var observers: [any NSObjectProtocol] = []
-
-    private struct Drawn: Equatable {
-        var state: MenuBarIconState
-        var frame: Int?
-    }
 
     init(work: BackgroundWork, preferences: AppPreferences) {
         self.work = work
@@ -48,6 +49,17 @@ final class MenuBarController {
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in self?.update() }
+        })
+        // The icon hidden (a full-screen app, the menu bar hiding) stops the
+        // timer; seen again, it goes on.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let window = note.object as? NSWindow
+            Task { @MainActor in
+                guard let self, let window, window === self.statusItem?.button?.window else { return }
+                self.updateTimer()
+            }
         })
         // What depends on the clock alone (an Autopilot run going quiet).
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
@@ -82,10 +94,28 @@ final class MenuBarController {
         let button = makeStatusItemIfNeeded()
         // Settings → Notifications → "Show a dot on the menu bar icon".
         let state = work.iconState == .needsYou && !notifications.showsMenuBarDot ? .idle : work.iconState
-        let animates = state == .working && preferences.animatesMenuBarIcon
-            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        if animates { startFrames() } else { stopFrames() }
-        draw(Drawn(state: state, frame: animates ? frame : nil), on: button)
+        let now = Self.clock
+        if shownFrame == nil {
+            // The icon appears as it is, without a move.
+            player = MenuBarGlyphPlayer(state: state)
+        }
+        player.show(state, animated: Self.animates(preference: preferences.animatesMenuBarIcon), at: now)
+        let label = state.accessibilityLabel
+        if label != shownLabel {
+            shownLabel = label
+            button.setAccessibilityLabel(label)
+        }
+        render(at: now, on: button)
+        updateTimer()
+    }
+
+    /// Whether the icon moves: the setting on and Reduce Motion off.
+    static func animates(preference: Bool, reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) -> Bool {
+        preference && !reduceMotion
+    }
+
+    private static var clock: TimeInterval {
+        ProcessInfo.processInfo.systemUptime
     }
 
     /// Settings → Notifications → "Show the count on the Dock icon": what
@@ -101,26 +131,49 @@ final class MenuBarController {
         return count > 0 ? count : nil
     }
 
-    private func draw(_ drawn: Drawn, on button: NSStatusBarButton) {
-        guard drawn != self.drawn else { return }
-        self.drawn = drawn
-        button.image = MenuBarGlyph.image(for: drawn.state, frame: drawn.frame)
-        button.setAccessibilityLabel(drawn.state.accessibilityLabel)
+    /// Shows the player's frame for `now`, unless it's the one shown.
+    private func render(at now: TimeInterval, on button: NSStatusBarButton) {
+        let frame = player.frame(at: now)
+        guard frame != shownFrame else { return }
+        shownFrame = frame
+        button.image = image(for: frame)
     }
 
-    private func startFrames() {
-        guard frameTimer == nil else { return }
-        frameTimer = Timer.scheduledTimer(withTimeInterval: MenuBarGlyph.frameInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.advanceFrame()
-            }
+    private func image(for frame: MenuBarGlyphFrame) -> NSImage {
+        guard let index = frame.loopFrame else { return MenuBarGlyph.image(for: frame) }
+        if loopImages.isEmpty {
+            loopImages = MenuBarGlyph.loopImages()
         }
+        return loopImages[index]
     }
 
-    private func advanceFrame() {
-        guard let button = statusItem?.button else { return }
-        frame = (frame + 1) % MenuBarGlyph.frameCount
-        draw(Drawn(state: .working, frame: frame), on: button)
+    /// One timer, running only while the glyph moves and can be seen.
+    private func updateTimer() {
+        let isSeen = statusItem?.button?.window.map { $0.occlusionState.contains(.visible) } ?? false
+        guard player.isMoving, isSeen else {
+            stopFrames()
+            return
+        }
+        guard frameTimer == nil else { return }
+        let interval = 1 / AtlasMarkGeometry.MenuBar.Loop.framesPerSecond
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        timer.tolerance = interval / 10
+        // .common, so it keeps playing while a menu is open.
+        RunLoop.main.add(timer, forMode: .common)
+        frameTimer = timer
+    }
+
+    private func tick() {
+        guard let button = statusItem?.button else {
+            stopFrames()
+            return
+        }
+        render(at: Self.clock, on: button)
+        if !player.isMoving {
+            stopFrames()
+        }
     }
 
     private func stopFrames() {
@@ -134,7 +187,8 @@ final class MenuBarController {
         item.behavior = .removalAllowed
         item.autosaveName = "Atlas"
         statusItem = item
-        drawn = nil
+        shownFrame = nil
+        shownLabel = nil
         let button = item.button!
         button.target = self
         button.action = #selector(statusItemClicked)
@@ -149,7 +203,8 @@ final class MenuBarController {
         notePanel?.close()
         if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
         statusItem = nil
-        drawn = nil
+        shownFrame = nil
+        shownLabel = nil
     }
 
     // MARK: - The menu
