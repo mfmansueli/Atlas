@@ -12,7 +12,12 @@ struct ExtrasReviewPlanner {
     /// Where a made file is, by checksum and extension.
     var fileURL: (_ fileID: String, _ pathExtension: String) -> URL
 
-    func plan(appID: StoreApp.ID, appName: String, extras: ScreenshotExtras?, context: ScreenshotsContext) -> ExtrasReviewPlan? {
+    /// `live`: what each language shows now, when it was read, so a row
+    /// says "added" or "replaced"; without it, a file Atlas pushed before
+    /// counts as live.
+    func plan(
+        appID: StoreApp.ID, appName: String, extras: ScreenshotExtras?, context: ScreenshotsContext, live: LiveStoreArtworkSet? = nil
+    ) -> ExtrasReviewPlan? {
         guard let extras, extras.hasArtwork || extras.hasPreviews || !extras.openTestProposals.isEmpty || extras.artworkRemovals?.isEmpty == false
         else { return nil }
         let pushed = extras.pushedChecksums ?? [:]
@@ -34,7 +39,10 @@ struct ExtrasReviewPlanner {
                 id: file.id, appID: appID, content: .artwork(file.kind), locale: file.locale, localeName: Self.name(of: file.locale),
                 fileID: file.fileID, fileURL: fileURL(file.fileID, "png"), fileName: file.fileName, pixelSize: file.pixelSize, headline: file.headline,
                 checks: file.checks ?? [], localizationID: localizations[file.locale],
-                loopFileURL: file.loop.map { fileURL($0.fileID, ExtrasArtworkLoop.pathExtension) }
+                loopFileURL: file.loop.map { fileURL($0.fileID, ExtrasArtworkLoop.pathExtension) },
+                livePlaces: Set(StoreArtworkPlace.allCases.filter { place in
+                    place.shows(file.kind) && (live.map { $0.image(place, locale: file.locale) != nil } ?? (pushed[file.id] != nil))
+                })
             ))
         }
         items += removals(extras, appID: appID, localizations: localizations, primary: context.primaryLocale.code)

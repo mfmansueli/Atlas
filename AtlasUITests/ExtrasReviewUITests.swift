@@ -39,27 +39,31 @@ final class ExtrasReviewUITests: XCTestCase {
         XCTAssertTrue(german.exists)
         XCTAssertFalse(german.isEnabled, "A header with an error can't be pushed")
 
-        let findings = element("review.extras.findings.header")
+        // One row per language (board 94), its findings under it.
+        let findings = element("review.extras.findings.de-DE")
         scrollReview(by: -400, until: findings)
         XCTAssertTrue(text(of: findings).contains("German header: ‘−50%’ — discounts and percentages aren’t allowed here."), text(of: findings))
-        XCTAssertTrue(app.buttons["review.extras.test.header"].exists)
+        let title = element("review.extras.language.de-DE.title")
+        XCTAssertTrue(text(of: title).hasPrefix("Screenshots · German · Header and search: "), text(of: title))
+        XCTAssertTrue(element("review.extras.test.both").exists || app.buttons["review.extras.test.header"].exists)
     }
 
-    /// The card's checkbox leaves out every header at once and brings them
-    /// back; the German header's error keeps it out either way.
+    /// The header and search card's checkbox leaves out every language's
+    /// artwork at once and brings it back; the German header's error keeps
+    /// it out either way.
     func testACardsCheckboxLeavesOutTheWholeCard() {
         app.launch(debugScene: "shots-review-extras")
-        let card = app.checkBoxes["review.extras.cardCheck.header"]
+        let card = app.checkBoxes["review.extras.cardCheck.storeArtwork"]
         XCTAssertTrue(card.waitForExistence(timeout: 30))
         scrollReview(by: -400, until: card)
         let english = app.checkBoxes["review.extras.check.header-en-US"]
         XCTAssertEqual(english.value as? Int, 1)
 
         card.click()
-        XCTAssertEqual(english.value as? Int, 0, "Every header is out")
+        XCTAssertEqual(english.value as? Int, 0, "Every header and search image is out")
 
         card.click()
-        XCTAssertEqual(english.value as? Int, 1, "Every header is back")
+        XCTAssertEqual(english.value as? Int, 1, "Every header and search image is back")
         XCTAssertEqual(app.checkBoxes["review.extras.check.header-de-DE"].value as? Int, 0, "An error keeps it out")
     }
 

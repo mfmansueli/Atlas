@@ -5,16 +5,18 @@
 
 import SwiftUI
 
-/// One app's Autopilot extras in review, under its screenshots: a card per
-/// artwork kind and one for the App Previews, each language's file with its
-/// checks, “Test with Product Page Optimization…” beside the header and
-/// search results, and a Push button of their own (they go through the
-/// App Asset Library, not with the screenshots).
+/// One app's Autopilot extras in review, under its screenshots: one card
+/// for the header and search results artwork with a row per language
+/// ("Screenshots · German · Header and search: Header added, Search
+/// results artwork replaced", board 94) and its files and checks, one for
+/// the App Previews, “Test with Product Page Optimization…” beside the
+/// artwork, and a Push button of their own (they go through the App Asset
+/// Library, not with the screenshots).
 struct ExtrasReviewSection: View {
     let plan: ExtrasReviewPlan
     let viewModel: ReviewPushViewModel
 
-    private var extras: ExtrasPushController { viewModel.extras }
+    var extras: ExtrasPushController { viewModel.extras }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
@@ -31,13 +33,8 @@ struct ExtrasReviewSection: View {
                     Task { await viewModel.dismissTestProposal(plan, proposal: proposal) }
                 }
             }
-            ForEach(plan.artworkKinds, id: \.self) { kind in
-                card(
-                    title: "\(kind.title) · \(kind.ratioTitle)",
-                    items: plan.items.filter { $0.artworkKind == kind },
-                    placements: ProductPageTestPlacement.placements(for: kind),
-                    identifier: kind.rawValue
-                )
+            if plan.showsArtworkCard {
+                artworkCard
             }
             let previews = plan.items.filter { $0.artworkKind == nil }
             if !previews.isEmpty {
@@ -127,7 +124,7 @@ struct ExtrasReviewSection: View {
     /// Includes or leaves out every language in the card at once; a dash
     /// when only some are in. Those an error keeps out don't count.
     @ViewBuilder
-    private func wholeCardCheck(_ items: [ExtrasReviewItem], title: String, identifier: String) -> some View {
+    func wholeCardCheck(_ items: [ExtrasReviewItem], title: String, identifier: String) -> some View {
         let pushable = items.filter { !$0.isBlocked }
         if !pushable.isEmpty {
             Toggle(sources: pushable.map(itemBinding), isOn: \.self) { EmptyView() }
@@ -167,7 +164,7 @@ struct ExtrasReviewSection: View {
     /// Each finding's line, like a screenshot check's: errors (which keep
     /// that file out of the push) first, then advice.
     @ViewBuilder
-    private func findings(_ items: [ExtrasReviewItem], identifier: String) -> some View {
+    func findings(_ items: [ExtrasReviewItem], identifier: String) -> some View {
         let errors = items.flatMap { item in item.errors.map(\.text) + item.problems + (item.localizationID == nil ? [item.blockReason ?? ""] : []) }
         let warnings = items.flatMap { $0.warnings.map(\.text) }
         if !errors.isEmpty || !warnings.isEmpty {
@@ -193,7 +190,7 @@ struct ExtrasReviewSection: View {
 
     /// One placement: a button; the 16:9 image is both, so a menu.
     @ViewBuilder
-    private func testButton(_ placements: [ProductPageTestPlacement]) -> some View {
+    func testButton(_ placements: [ProductPageTestPlacement]) -> some View {
         let title = String(localized: "Test with Product Page Optimization…")
         if placements.count == 1, let placement = placements.first {
             Button(title) { viewModel.openTest(plan, placement: placement) }

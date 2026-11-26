@@ -150,7 +150,7 @@ extension ScreenshotsViewModel {
         studio.openGuidedAutopilot(making: .artwork)
     }
 
-    private func commitStoreArtwork(_ document: ScreenshotsDocument, before: ScreenshotsDocument, toast text: String?) async {
+    func commitStoreArtwork(_ document: ScreenshotsDocument, before: ScreenshotsDocument, toast text: String?) async {
         guard document != before else { return }
         await commit(document)
         handRevision += 1

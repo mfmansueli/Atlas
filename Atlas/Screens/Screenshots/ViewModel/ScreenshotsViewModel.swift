@@ -131,6 +131,9 @@ final class ScreenshotsViewModel {
     /// Each language's live header and search artwork, once read
     /// (`ScreenshotsViewModel+StoreArtwork`).
     var liveArtwork = LiveStoreArtworkSet()
+    /// Header and Search's "Use the … Artwork in Other Languages" sheet
+    /// while it's open (`ScreenshotsViewModel+StoreArtworkCopy`).
+    var artworkCopy: StoreArtworkCopyDraft?
     /// The version's store texts, for the page's On the App Store preview;
     /// nil until the section has read them.
     var storeContent: StorePageContent?
