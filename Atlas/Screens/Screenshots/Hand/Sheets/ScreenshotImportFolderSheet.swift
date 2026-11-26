@@ -157,7 +157,9 @@ struct ScreenshotImportFolderSheet: View {
 
     private func read(_ folder: URL) {
         isReading = true
-        let importer = ScreenshotFolderImporter(pageLocales: viewModel.pageLocales, appName: viewModel.app.name)
+        let importer = ScreenshotFolderImporter(
+            pageLocales: viewModel.pageLocales, appName: viewModel.app.name, watchSizes: viewModel.watchSizesByLanguage
+        )
         Task {
             let found = await Task.detached(priority: .userInitiated) { importer.rows(in: folder) }.value
             rows = found

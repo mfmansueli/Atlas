@@ -5,8 +5,9 @@
 
 import SwiftUI
 
-/// The last tile of the set: Add Screenshots, by click or by dropping files
-/// on it, while there's room.
+/// The empty slot at the end of the set (board 93A): "5 more allowed",
+/// "Drop PNG or JPEG files here" and Add Files…, while there's room. Files
+/// dropped on it are added.
 struct ScreenshotHandAddTile: View {
     let room: Int
     let height: CGFloat
@@ -16,38 +17,47 @@ struct ScreenshotHandAddTile: View {
     @State private var isTargeted = false
 
     var body: some View {
-        Button(action: onAdd) {
-            VStack(spacing: Spacing.xxSmall) {
-                Image(systemName: "plus")
-                    .font(.title2.weight(.semibold))
-                Text("Add Screenshots")
-                    .font(.subheadline.weight(.semibold))
-                Text("Drop PNG or JPEG files here, or click")
-                    .font(.footnote)
-                    .foregroundStyle(Palette.label2)
-                Text(room == 1 ? String(localized: "1 more allowed") : String(localized: "\(room) more allowed"))
-                    .font(.footnote)
-                    .foregroundStyle(Palette.label2)
-            }
-            .multilineTextAlignment(.center)
-            .padding(Spacing.xSmall)
-            .frame(width: 112, height: height)
-            .background(isTargeted ? Palette.accentTint : Palette.fill1, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(isTargeted ? Palette.accent : Palette.label3, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            }
-            .contentShape(Rectangle())
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        VStack(spacing: Spacing.xSmall) {
+            Text(roomTitle)
+                .atlasTextStyle(.callout)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+            Text(String(localized: "Drop PNG or JPEG files here", comment: "kind:label · the empty slot of a set"))
+                .atlasTextStyle(.subheadline)
+                .foregroundStyle(Palette.label2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(String(localized: "Add Files…", comment: "kind:button · opens Add Screenshots"), systemImage: "plus", action: onAdd)
+                .buttonStyle(.bordered)
+                .accessibilityLabel(Text(String(localized: "Add Files, \(roomTitle)", comment: "kind:a11y · the empty slot's button")))
+                .accessibilityIdentifier("screenshots.hand.addTile.add")
         }
-        .buttonStyle(.plain)
+        .multilineTextAlignment(.center)
+        .padding(Spacing.small)
+        .frame(width: Metrics.screenshotAddTileWidth)
+        .frame(minHeight: height)
+        .background(isTargeted ? Palette.accentTint : Palette.fill1, in: shape)
+        .overlay {
+            shape.strokeBorder(
+                isTargeted ? Palette.accent : Palette.label3,
+                style: StrokeStyle(lineWidth: Metrics.dropZoneLineWidth, dash: Metrics.dropZoneDash)
+            )
+        }
         .dropDestination(for: URL.self) { urls, _ in
             let files = ScreenshotHandDrop.files(from: urls)
             guard !files.isEmpty else { return false }
             onDrop(files)
             return true
         } isTargeted: { isTargeted = $0 }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Add Screenshots, \(room) more allowed"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(String(localized: "Empty slot, \(roomTitle)", comment: "kind:a11y · the empty slot of a set")))
         .accessibilityIdentifier("screenshots.hand.addTile")
+    }
+
+    /// "5 more allowed".
+    private var roomTitle: String {
+        room == 1
+            ? String(localized: "1 more allowed", comment: "kind:label · room left in a set")
+            : String(localized: "\(room) more allowed", comment: "kind:label · room left in a set")
     }
 }

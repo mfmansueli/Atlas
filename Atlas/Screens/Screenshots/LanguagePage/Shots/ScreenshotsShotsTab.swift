@@ -6,37 +6,31 @@
 import SwiftUI
 
 /// The Screenshots tab on one language (board 93A/94): the device's
-/// screenshots (App Preview first on iPhone, thumbnails in each device's
+/// screenshots (App Preview first, thumbnails in each device's
 /// proportions, the empty slot "5 more allowed"), the missing-screenshots
-/// banner, the language's App Previews and its suggested captions.
-///
-/// Agent 2 owns this file. Phase 0: the old page's content, moved here.
+/// banner, the language's App Previews and what waits to be reviewed.
+/// Suggested captions show only on the devices the caption template draws
+/// (iPhone, iPad, Mac).
 struct ScreenshotsShotsTab: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let locale: StoreLocale
 
+    private var device: DeviceSpec.Device { viewModel.viewState.device }
+
     var body: some View {
-        ScreenshotHandSetView(viewModel: viewModel, locale: locale, width: thumbnailWidth)
-        if viewModel.takesAppPreviews(viewModel.displayType) {
+        ScreenshotHandSetView(viewModel: viewModel, locale: locale)
+        if viewModel.takesAppPreviews(device.displayType) {
             ScreenshotAppPreviewsSection(viewModel: viewModel, locale: locale)
         }
         suggestions
     }
 
-    /// iPhone 142 pt wide; the wider devices' screenshots a bit wider.
-    private var thumbnailWidth: CGFloat {
-        switch viewModel.displayType {
-        case .iPhone, .iPhoneDuo: 142
-        case .watch: 110
-        default: 210
-        }
-    }
-
     @ViewBuilder
     private var suggestions: some View {
-        let captions = viewModel.proposedCaptions(in: locale)
-        let files = viewModel.handProposals(locale: locale.code, displayType: viewModel.displayType)
-        let arrangements = viewModel.handArrangements(locale: locale.code, displayType: viewModel.displayType)
+        let display = device.displayType
+        let captions = device.usesCaptionTemplate ? viewModel.proposedCaptions(in: locale) : []
+        let files = viewModel.handProposals(locale: locale.code, displayType: display)
+        let arrangements = viewModel.handArrangements(locale: locale.code, displayType: display)
         ForEach(arrangements) { arrangement in
             ScreenshotHandArrangementCard(viewModel: viewModel, arrangement: arrangement)
         }
@@ -46,8 +40,8 @@ struct ScreenshotsShotsTab: View {
         if captions.isEmpty, !files.isEmpty || !arrangements.isEmpty {
             EmptyView()
         } else if captions.isEmpty {
-            Text("Nothing to review in \(locale.name).")
-                .font(.callout)
+            Text(String(localized: "Nothing to review in \(locale.name).", comment: "kind:empty · the language page"))
+                .atlasTextStyle(.callout)
                 .foregroundStyle(Palette.label2)
                 .accessibilityIdentifier("screenshots.page.nothing")
         } else {

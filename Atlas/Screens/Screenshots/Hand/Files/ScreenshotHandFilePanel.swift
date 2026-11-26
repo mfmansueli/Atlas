@@ -10,11 +10,13 @@ import UniformTypeIdentifiers
 /// language's set, or a folder of screenshots for several.
 @MainActor
 enum ScreenshotHandFilePanel {
-    static func chooseFiles(display: ScreenshotDisplayType, language: String, multiple: Bool) -> [ScreenshotHandChosenFile]? {
+    static func chooseFiles(device: DeviceSpec.Device, language: String, multiple: Bool) -> [ScreenshotHandChosenFile]? {
+        let spec = device.spec
         let panel = NSOpenPanel()
         panel.title = multiple ? String(localized: "Add Screenshots") : String(localized: "Replace Screenshot")
         panel.message = String(
-            localized: "\(display.title) screenshots for \(language): \(ScreenshotHandSizes.all(on: display)), PNG or JPEG without transparency."
+            localized: "\(spec.name) screenshots for \(language): \(spec.acceptedSizesTitle), PNG or JPEG without transparency.",
+            comment: "kind:description · the open panel of Add Screenshots"
         )
         panel.prompt = multiple ? String(localized: "Choose") : String(localized: "Choose File")
         panel.allowsMultipleSelection = multiple
