@@ -10,7 +10,8 @@ import Foundation
 /// after the last one. The file comes from the upload link in
 /// `get_screenshot_context` and is checked like one the person adds: one of
 /// the device's sizes, upright or turned, PNG or JPEG without
-/// transparency, never scaled. Its text is read with Vision: a file
+/// transparency, never scaled, and on Apple Watch the size every other
+/// language uses (`MCPWatchSizes`). Its text is read with Vision: a file
 /// showing “free”, offers, other platforms, Apple's recognitions or
 /// placeholder text is refused (`ScreenshotFileTextCheck`). It waits on
 /// the Screenshots language page to be accepted or dismissed. Deleting and moving screenshots are
@@ -25,7 +26,8 @@ struct ProposeScreenshotFileTool: MCPTool {
         --data-binary @01.png -H 'Content-Type: image/png' '<get_screenshot_context's fileUploadURL>?name=01.png' and \
         pass the fileId it returns. The file must be one of the device's App Store sizes (get_screenshot_context's \
         displayTypes list them), upright or turned, without transparency: Atlas never scales a screenshot, and a wrong \
-        size is refused with the sizes to use. A file replacing a screenshot Atlas made from the template stops it \
+        size is refused with the sizes to use. Apple Watch screenshots must be one size in every language: a watch file of \
+        another size than the other languages' is refused with the size to use. A file replacing a screenshot Atlas made from the template stops it \
         being redrawn when the template or caption changes. It waits on the Screenshots language page for the person \
         to accept or dismiss, then in Review & Push. Proposing the same place again replaces the waiting one. Positions \
         are as get_screenshot_context lists the set with the same locale and displayType. To delete screenshots use \
@@ -69,7 +71,13 @@ struct ProposeScreenshotFileTool: MCPTool {
             first and pass the fileId it returns.
             """), target: target)
         }
-        if let problem = Self.problem(upload, on: display) {
+        var watch = WatchSizeRule.InUse.none
+        if DeviceSpec.Device(displayType: display, keeping: .iPhone).spec.sameSizeInEveryLanguage {
+            // Offline, the sets Atlas keeps still say the size.
+            let live = await (try? MCPScreenshotHandSet.live(for: draft.app, services: draft.services, in: context.workspace)) ?? LiveScreenshots()
+            watch = MCPWatchSizes.inUse(document: draft.document, live: live, locale: locale.code, replacing: position.map { $0 - 1 })
+        }
+        if let problem = Self.problem(upload, on: display, watch: watch) {
             return .refused(problem, target: target)
         }
         let findings = await textFindings(
@@ -111,8 +119,11 @@ struct ProposeScreenshotFileTool: MCPTool {
         return ScreenshotTextRules.findings(in: lines, appName: appName)
     }
 
-    /// Why the file can't go into the device's set; nil when it fits.
-    static func problem(_ upload: ScreenshotHandUploads.Upload, on display: ScreenshotDisplayType) -> String? {
+    /// Why the file can't go into the device's set; nil when it fits. On
+    /// Apple Watch, `watch` holds the sizes the languages use.
+    static func problem(
+        _ upload: ScreenshotHandUploads.Upload, on display: ScreenshotDisplayType, watch: WatchSizeRule.InUse = .none
+    ) -> String? {
         let size = upload.file.pixelSize
         guard ScreenshotHandSizes.accepts(size, on: display) else {
             return String(localized: """
@@ -122,6 +133,11 @@ struct ProposeScreenshotFileTool: MCPTool {
         }
         if upload.hasTransparency {
             return String(localized: "The file has transparency, which App Store Connect refuses. Save it without an alpha channel and send it again.")
+        }
+        if DeviceSpec.Device(displayType: display, keeping: .iPhone).spec.sameSizeInEveryLanguage,
+           case let .mismatch(uses, inOthers) = WatchSizeRule.check(size, inUse: watch) {
+            return WatchSizeRule.problem(uses: uses, inOtherLanguages: inOthers)
+                + " " + String(localized: "Send a \(uses.title) file.", comment: "kind:error · how to fix an Apple Watch file of another size")
         }
         return nil
     }

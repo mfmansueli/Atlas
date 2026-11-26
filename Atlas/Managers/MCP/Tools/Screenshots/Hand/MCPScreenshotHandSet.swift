@@ -41,7 +41,7 @@ struct MCPScreenshotHandSet {
 
     /// What's live on the version being prepared, as the Screenshots view
     /// reads it.
-    private static func live(for app: StoreApp, services: any ScreenshotsServices, in workspace: MCPWorkspace) async throws -> LiveScreenshots {
+    static func live(for app: StoreApp, services: any ScreenshotsServices, in workspace: MCPWorkspace) async throws -> LiveScreenshots {
         let storePage = workspace.services.storePage
         do {
             let content = try await storePage.content(for: app, versionID: nil)

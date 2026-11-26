@@ -7,7 +7,8 @@ import SwiftUI
 
 /// A strip of page cards that scrolls sideways (board 88; README-DS §16):
 /// App Information's seven pages, Analytics' six views. It fades out on
-/// the right with a round arrow that scrolls on, and scrolls to the open
+/// the right with a round arrow that scrolls on, fades in on the left once
+/// scrolled (so the first card in view never shows cut), and scrolls to the open
 /// card when the selection changes (without moving when the screen opens).
 struct PageCardStrip<ID: Hashable>: View {
     let items: [PageCardItem<ID>]
@@ -22,6 +23,8 @@ struct PageCardStrip<ID: Hashable>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Room left to scroll on the right.
     @State private var hasMore = false
+    /// Scrolled away from the start: cards are hidden on the left.
+    @State private var hasLess = false
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -48,8 +51,17 @@ struct PageCardStrip<ID: Hashable>: View {
             } action: { _, more in
                 hasMore = more
             }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.x > 1
+            } action: { _, less in
+                hasLess = less
+            }
             .mask {
                 HStack(spacing: 0) {
+                    if hasLess {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: Metrics.pageCardFade)
+                    }
                     Rectangle()
                     if hasMore {
                         LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
