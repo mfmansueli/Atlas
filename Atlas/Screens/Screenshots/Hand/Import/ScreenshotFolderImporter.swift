@@ -16,6 +16,9 @@ struct ScreenshotFolderImporter {
     /// The languages on the app's store page.
     let pageLocales: [StoreLocale]
     let appName: String
+    /// Each language's Apple Watch screenshot sizes now: Apple Watch takes
+    /// one size in every language (`WatchSizeRule`).
+    var watchSizes: [String: [PixelSize]] = [:]
 
     struct Found: Hashable {
         var path: [String]
@@ -40,7 +43,7 @@ struct ScreenshotFolderImporter {
     }
 
     func rows(in root: URL) -> [ScreenshotFolderImportRow] {
-        rows(for: Self.files(in: root))
+        applyingWatchRule(to: rows(for: Self.files(in: root)))
     }
 
     /// Groups the files by language and device, in order.

@@ -25,9 +25,10 @@ final class ScreenshotsByHandUITests: XCTestCase {
 
     func testSelectingAScreenshotShowsItsBar() {
         app.launch(debugScene: "hand-page")
-        let line = element("screenshots.hand.deviceLine")
+        // Board 94: the device's line under the controls.
+        let line = element("screenshots.page.spec.summary")
         XCTAssertTrue(line.waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: line).hasPrefix("iPhone 6.9″ · 1320 × 2868 · 5 of 10."), text(of: line))
+        XCTAssertTrue(text(of: line).hasPrefix("iPhone 6.9″, 1320 × 2868 pixels, 5 of 10"), text(of: line))
         XCTAssertTrue(element("screenshots.hand.addTile").exists, "The Add tile ends the set")
         element("screenshots.page.shot.1").click()
         let bar = element("screenshots.hand.selectionBar")
@@ -40,7 +41,7 @@ final class ScreenshotsByHandUITests: XCTestCase {
         let moved = element("screenshots.page.shot.2")
         XCTAssertTrue(waitUntil { self.text(of: moved).hasSuffix("selected") }, "The selection follows the screenshot: \(text(of: moved))")
         element("screenshots.hand.deselect").click()
-        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitUntil { !bar.exists }, "Deselecting closes the bar")
     }
 
     func testReplacingWithAFileThatFits() {
@@ -88,7 +89,7 @@ final class ScreenshotsByHandUITests: XCTestCase {
         XCTAssertEqual(text(of: okButton), "Add 2")
         attachScreenshot("Add Screenshots")
         okButton.click()
-        let line = element("screenshots.hand.deviceLine")
+        let line = element("screenshots.page.spec.summary")
         XCTAssertTrue(waitUntil { self.text(of: line).contains("7 of 10") }, text(of: line))
     }
 

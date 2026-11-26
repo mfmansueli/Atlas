@@ -7,9 +7,12 @@ import SwiftUI
 
 /// Over the set while a screenshot is selected: what it is and where it
 /// comes from, ◀ ▶ to move it, Replace…, Delete…, Undo Change and ×.
+/// `index` and `count` are among the device's screenshots (one display of
+/// iPhone Duo).
 struct ScreenshotHandSelectionBar: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let item: ScreenshotHandPageItem
+    let index: Int
     let count: Int
 
     var body: some View {
@@ -31,7 +34,7 @@ struct ScreenshotHandSelectionBar: View {
             } label: {
                 Image(systemName: "chevron.left")
             }
-            .disabled(item.position == 0)
+            .disabled(index == 0)
             .help("Move left")
             .accessibilityLabel(Text("Move left"))
             .accessibilityIdentifier("screenshots.hand.moveLeft")
@@ -40,7 +43,7 @@ struct ScreenshotHandSelectionBar: View {
             } label: {
                 Image(systemName: "chevron.right")
             }
-            .disabled(item.position >= count - 1)
+            .disabled(index >= count - 1)
             .help("Move right")
             .accessibilityLabel(Text("Move right"))
             .accessibilityIdentifier("screenshots.hand.moveRight")

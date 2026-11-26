@@ -82,11 +82,20 @@ extension ScreenshotsViewModel {
         handSelection = handSelection == selection ? nil : selection
     }
 
-    /// "Screenshot 2 of 5 · German · iPhone 6.9″".
+    /// "Screenshot 2 of 5 · German · iPhone 6.9″", counted on the device
+    /// in view (one display of iPhone Duo).
     func handSelectionTitle(_ item: ScreenshotHandPageItem) -> String {
-        let count = handPageItems(locale: item.cell.key.locale, displayType: item.cell.key.displayType).count
+        let device = selectionDevice(for: item.cell.key.displayType)
+        let items = handDeviceItems(locale: item.cell.key.locale, device: device)
+        let number = (items.firstIndex { $0.id == item.id } ?? item.position) + 1
         let name = locale(code: item.cell.key.locale)?.name ?? item.cell.key.locale
-        return String(localized: "Screenshot \(item.position + 1) of \(count) · \(name) · \(item.cell.key.displayType.title)")
+        return String(localized: "Screenshot \(number) of \(items.count) · \(name) · \(device.spec.name)")
+    }
+
+    /// The device in view when it shows `display`'s set, else the set's
+    /// own device.
+    private func selectionDevice(for display: ScreenshotDisplayType) -> DeviceSpec.Device {
+        viewState.device.displayType == display ? viewState.device : DeviceSpec.Device(displayType: display)
     }
 
     /// Where it comes from and whether it's live: "Made by Atlas from the
@@ -119,11 +128,13 @@ extension ScreenshotsViewModel {
 
     // MARK: - Moving and undoing
 
-    /// ◀ (−1) or ▶ (+1): swaps it with its neighbor on the page.
+    /// ◀ (−1) or ▶ (+1): swaps it with its neighbor on the page, among the
+    /// device's screenshots (one display of iPhone Duo).
     func moveSelectedHand(by offset: Int) async {
         guard let selection = handSelection, let item = selectedHandItem else { return }
-        let items = handPageItems(locale: selection.locale, displayType: selection.displayType)
-        let target = item.position + offset
+        let items = handDeviceItems(locale: selection.locale, device: selectionDevice(for: selection.displayType))
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        let target = index + offset
         guard items.indices.contains(target) else { return }
         let neighbor = items[target]
         var moved: String?
@@ -207,10 +218,11 @@ extension ScreenshotsViewModel {
         handSelection = nil
     }
 
-    /// Adds the files that fit after the last screenshot, here or in every
-    /// language with its own screenshots, up to 10 in each.
+    /// Adds the files that fit the device in view after the last
+    /// screenshot, here or in every language with its own screenshots, up
+    /// to 10 in each.
     func addHand(_ chosen: [ScreenshotHandChosenFile], scope: ScreenshotHandScope) async {
-        let files = chosen.filter { ScreenshotHandFileCheck($0, on: displayType).fits }.compactMap(saveHandFile)
+        let files = handFilesThatFit(chosen).compactMap(saveHandFile)
         guard !files.isEmpty else { return }
         let here = currentPageLocale
         var codes = scope == .every ? ownLocales(on: displayType).map(\.code) : [here.code]

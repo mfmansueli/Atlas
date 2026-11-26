@@ -16,13 +16,20 @@ struct LanguagePageThumbnail: View {
     let item: ScreenshotHandPageItem
     let localeName: String
     let width: CGFloat
+    /// The tile's height; nil follows the display's canvas shape.
+    var height: CGFloat?
+    /// The number on it; nil is its place in the set.
+    var number: Int?
+    /// Suggested captions on it: only on devices the caption template
+    /// draws (iPhone, iPad, Mac).
+    var showsSuggestions = true
 
     @State private var isTargeted = false
 
     private var cell: ScreenshotCell { item.cell }
 
     var body: some View {
-        let status = viewModel.pageStatus(of: cell)
+        let status = shownStatus
         let preview = suggestedPreview
         VStack(spacing: Spacing.xSmall) {
             Button {
@@ -93,14 +100,22 @@ struct LanguagePageThumbnail: View {
         return cell.state.isPending ? .accent : .outline
     }
 
+    /// "Caption suggested" only where suggestions show.
+    private var shownStatus: (title: String, isSuggested: Bool) {
+        let status = viewModel.pageStatus(of: cell)
+        guard status.isSuggested, !showsSuggestions else { return status }
+        return (cell.state.isPending ? cell.state.title : String(localized: "Live", comment: "kind:status"), false)
+    }
+
     /// With Suggested picked and a caption suggested: the slot drawn with it.
     private var suggestedPreview: SlotPreview? {
-        guard viewModel.showsSuggestedCaptions, cell.image.renderJob != nil, cell.hand?.isChanged != true,
+        guard showsSuggestions, viewModel.showsSuggestedCaptions, cell.image.renderJob != nil, cell.hand?.isChanged != true,
               let caption = viewModel.proposedCaption(locale: cell.key.locale, slot: cell.key.slot) else { return nil }
         return viewModel.proposedPreview(for: caption, on: cell.key.displayType)
     }
 
-    private var height: CGFloat {
+    private var shownHeight: CGFloat {
+        if let height { return height }
         let size = viewModel.pixelSize(for: cell.key.displayType)
         return (width * CGFloat(size.height) / CGFloat(max(1, size.width))).rounded()
     }
@@ -116,17 +131,17 @@ struct LanguagePageThumbnail: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .frame(width: width, height: height)
+                    .frame(width: width, height: shownHeight)
             } else {
                 ImageLoadingTile(isLoading: viewModel.isRendering(cell) || cell.image.handFile != nil, systemImage: nil)
-                    .frame(width: width, height: height)
+                    .frame(width: width, height: shownHeight)
             }
         }
-        .frame(width: width, height: height)
+        .frame(width: width, height: shownHeight)
         .clipShape(shape)
         .opacity(item.isDeleted ? 0.45 : 1)
         .overlay(alignment: .topLeading) {
-            Text(item.position + 1, format: .number)
+            Text(number ?? item.position + 1, format: .number)
                 .font(.footnote.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
@@ -170,7 +185,7 @@ struct LanguagePageThumbnail: View {
 
     /// "Screenshot 2, German, Replaced · not pushed, in search, selected".
     private func accessibilityText(_ isSuggested: Bool) -> String {
-        var parts = [String(localized: "Screenshot \(item.position + 1)"), localeName]
+        var parts = [String(localized: "Screenshot \(number ?? item.position + 1)"), localeName]
         parts.append(isSuggested ? String(localized: "caption suggested") : cell.state.title)
         if isInSearch { parts.append(String(localized: "in search", comment: "kind:label")) }
         if item.isSelected { parts.append(String(localized: "selected")) }

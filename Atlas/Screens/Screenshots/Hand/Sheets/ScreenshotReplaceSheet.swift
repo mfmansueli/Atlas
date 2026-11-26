@@ -25,13 +25,27 @@ struct ScreenshotReplaceSheet: View {
     }
 
     private var display: ScreenshotDisplayType { item.cell.key.displayType }
-    private var check: ScreenshotHandFileCheck? { file.map { ScreenshotHandFileCheck($0, on: display) } }
+    /// The device it shows under: on iPhone Duo the display its size is for.
+    private var device: DeviceSpec.Device {
+        ScreenshotHandDeviceSplit.device(for: viewModel.handPixelSize(of: item.cell), on: display)
+    }
+
+    /// Against the device's sizes, and on Apple Watch the size the other
+    /// screenshots use (without this one).
+    private var check: ScreenshotHandFileCheck? {
+        file.map { file in
+            let inUse = device.spec.sameSizeInEveryLanguage
+                ? viewModel.watchSizesInUse(locale: locale.code, replacing: item.id) : .none
+            return ScreenshotHandFileCheck(file, device: device, watch: inUse)
+        }
+    }
+
     private var ownCount: Int { viewModel.ownLocales(on: display).count }
 
     var body: some View {
         ScreenshotHandSheetLayout(
             viewModel: viewModel,
-            title: String(localized: "Replace Screenshot \(item.position + 1)"),
+            title: String(localized: "Replace Screenshot \(number)"),
             subtitle: subtitle,
             okTitle: scope == .every ? String(localized: "Replace in \(ownCount) Languages") : String(localized: "Replace"),
             isOKDisabled: check?.fits != true
@@ -64,9 +78,14 @@ struct ScreenshotReplaceSheet: View {
         .accessibilityIdentifier("screenshots.hand.replaceSheet")
     }
 
+    /// Its number on the device (one display of iPhone Duo), as its tile shows.
+    private var number: Int {
+        (viewModel.handDeviceItems(locale: locale.code, device: device).firstIndex { $0.id == item.id } ?? item.position) + 1
+    }
+
     private var subtitle: String {
-        let others = ScreenshotHandSizes.others(on: display).map { String(localized: " (or \($0))") } ?? ""
-        return String(localized: "\(locale.name) · \(display.title) · needs \(ScreenshotHandSizes.main(on: display))\(others)")
+        let spec = device.spec
+        return String(localized: "\(locale.name) · \(spec.name) · takes \(spec.acceptedSizesTitle)", comment: "kind:description · Replace Screenshot")
     }
 
     private var tileHeight: CGFloat {
@@ -112,14 +131,14 @@ struct ScreenshotReplaceSheet: View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
             if let file, let check {
                 if check.fits, let size = file.pixelSize {
-                    Label("\(size.title), the size \(display.title) needs", systemImage: "checkmark")
+                    Label(String(localized: "\(size.title), a size \(device.spec.name) takes", comment: "kind:label · Replace Screenshot's checks"), systemImage: "checkmark")
                         .foregroundStyle(Palette.increase)
                     Label(file.fileName.lowercased().hasSuffix("png") ? "PNG, no transparency" : "JPEG", systemImage: "checkmark")
                         .foregroundStyle(Palette.increase)
                     Label(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file), systemImage: "checkmark")
                         .foregroundStyle(Palette.increase)
                 } else {
-                    Label(check.problem(fileName: file.fileName, on: display) ?? "", systemImage: "xmark")
+                    Label(check.problem(fileName: file.fileName, device: device) ?? "", systemImage: "xmark")
                         .foregroundStyle(Palette.err)
                         .accessibilityIdentifier("screenshots.hand.replace.problem")
                     Text("Atlas never scales a screenshot for you: App Review rejects stretched ones.")
@@ -127,7 +146,7 @@ struct ScreenshotReplaceSheet: View {
                         .foregroundStyle(Palette.label2)
                 }
             } else {
-                Text("PNG or JPEG, \(ScreenshotHandSizes.all(on: display)), no transparency.")
+                Text(String(localized: "PNG or JPEG, \(device.spec.acceptedSizesTitle), no transparency.", comment: "kind:label · Replace Screenshot"))
                     .foregroundStyle(Palette.label2)
             }
             Button(file == nil ? String(localized: "Choose File…") : String(localized: "Choose Another File…"), action: choose)
@@ -138,7 +157,7 @@ struct ScreenshotReplaceSheet: View {
     }
 
     private func choose() {
-        if let chosen = ScreenshotHandFilePanel.chooseFiles(display: display, language: locale.name, multiple: false)?.first {
+        if let chosen = ScreenshotHandFilePanel.chooseFiles(device: device, language: locale.name, multiple: false)?.first {
             file = chosen
         }
     }
