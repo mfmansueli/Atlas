@@ -23,6 +23,14 @@ struct WelcomeChipSlot: Hashable, Sendable, Identifiable {
     /// Below this header width the far slots hide.
     static let farMinimumWidth: Double = 900
 
+    /// The chip the still header (Reduce Motion) shows here: the first
+    /// language, so the eight places are eight languages, never a price.
+    var stillChipIndex: Int {
+        chips.firstIndex { chip in
+            if case .language = chip.content { true } else { false }
+        } ?? 0
+    }
+
     /// Points up or down, ±7.
     func drift(at time: TimeInterval) -> Double {
         -7 * cos(.pi * (time + driftDelay) / Self.driftSwing)

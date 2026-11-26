@@ -74,4 +74,12 @@ struct WelcomeChipTests {
         #expect(names.contains("🇫🇷 Français"))
         #expect(names.contains("🇨🇦 Français"))
     }
+
+    @Test func theStillHeaderShowsEightLanguagesAndNoPrice() {
+        let shown = WelcomeChipSlot.all.map { $0.chips[$0.stillChipIndex].content }
+        #expect(shown.count == 8)
+        #expect(shown.allSatisfy { content in
+            if case .language = content { true } else { false }
+        })
+    }
 }
