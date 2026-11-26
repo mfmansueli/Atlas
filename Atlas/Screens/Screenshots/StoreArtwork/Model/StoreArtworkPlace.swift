@@ -63,6 +63,15 @@ enum StoreArtworkPlace: String, Codable, CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// Header and Search's large tile (board 94): "21:9 · 3840 × 1646 · an
+    /// image, or a 5–30 s video".
+    var largeSpec: String {
+        switch self {
+        case .header: String(localized: "21:9 · 3840 × 1646 · an image, or a 5–30 s video", comment: "kind:label")
+        case .search: String(localized: "3:2 · 1920 × 1280 up to 3840 × 2560 · image or video", comment: "kind:label")
+        }
+    }
+
     /// What a file needs, under Add and Replace.
     var fileRule: String {
         switch self {

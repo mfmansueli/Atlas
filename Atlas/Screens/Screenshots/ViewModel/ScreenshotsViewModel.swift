@@ -78,25 +78,46 @@ final class ScreenshotsViewModel {
     /// The language page (one language large, or All Languages) instead of
     /// the tab views.
     var showsLanguagePage = false
+    /// Where the person is on the page (board 93A): language, Screenshots
+    /// or Header and Search, device, Preview and the picked screenshot.
+    var viewState = ScreenshotsViewState() {
+        didSet { if viewState.displayType != oldValue.displayType { renderVisibleCells() } }
+    }
+
     /// The language the language page shows; nil is the primary one.
-    var pageLocale: StoreLocale?
+    var pageLocale: StoreLocale? {
+        get { viewState.locale }
+        set { viewState.locale = newValue }
+    }
+
     /// All Languages instead of one.
-    var pageShowsAll = false
+    var pageShowsAll: Bool {
+        get { viewState.showsAllLanguages }
+        set { viewState.showsAllLanguages = newValue }
+    }
+
     /// The language page with the suggested captions on the screenshots.
     var showsSuggestedCaptions = true
     var isAcceptAllCaptionsPresented = false
     /// After accepting or dismissing captions on the language page.
     var captionToast: ToastMessage?
     /// The screenshot picked on the language page.
-    var handSelection: ScreenshotHandSelection?
+    var handSelection: ScreenshotHandSelection? {
+        get { viewState.selection }
+        set { viewState.selection = newValue }
+    }
+
     /// Replace, Delete, Delete All, Add or Import a Folder.
     var handSheet: ScreenshotHandSheet?
     /// Goes up with every change made by hand, so Review & Push re-reads
     /// the plan and the toolbar's "N not pushed" follows.
     var handRevision = 0
     @ObservationIgnored var captionUndo: (() async -> Void)?
-    var displayType: ScreenshotDisplayType = .iPhone {
-        didSet { if displayType != oldValue { renderVisibleCells() } }
+    /// The set in view: the device menu's display type. Setting it keeps
+    /// iPhone Duo's display in view, else picks the inner one.
+    var displayType: ScreenshotDisplayType {
+        get { viewState.displayType }
+        set { viewState.device = DeviceSpec.Device(displayType: newValue, keeping: viewState.device) }
     }
 
     var thumbnailSize: ThumbnailSize = .medium
