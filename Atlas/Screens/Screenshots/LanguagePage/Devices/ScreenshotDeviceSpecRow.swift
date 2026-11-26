@@ -63,12 +63,17 @@ struct ScreenshotDeviceSpecRow: View {
                     footer: spec.footer(appName: viewModel.app.name)
                 )
             }
-            Text(spec.note)
-                .foregroundStyle(Palette.label2)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .help(spec.note)
+            // The note shows whole or not at all (the prototype drops it
+            // under 940 pt rather than cut it).
+            ViewThatFits(in: .horizontal) {
+                Text(spec.note)
+                    .foregroundStyle(Palette.label2)
+                    .lineLimit(1)
+                    .fixedSize()
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help(spec.note)
         }
         .atlasTextStyle(.subheadline)
         .accessibilityElement(children: .contain)

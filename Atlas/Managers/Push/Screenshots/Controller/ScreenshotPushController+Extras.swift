@@ -22,8 +22,22 @@ extension ScreenshotPushController {
         let planner = ExtrasReviewPlanner { id, pathExtension in
             screenshots.extrasFileURL(id, pathExtension: pathExtension, for: app)
         }
-        let live = LiveArtworkMemo.shared.kept(LiveShotsMemo.Key(appID: app.id, localizations: context.localizations))
-        extras.setPlan(planner.plan(appID: app.id, appName: app.name, extras: document.extras, context: context, live: live), for: app.id)
+        let key = LiveShotsMemo.Key(appID: app.id, localizations: context.localizations)
+        let live = LiveArtworkMemo.shared.kept(key)
+        let plan = planner.plan(appID: app.id, appName: app.name, extras: document.extras, context: context, live: live)
+        extras.setPlan(plan, for: app.id)
+        // Without what's live, a header that replaces one reads "added":
+        // read it (shared with the Screenshots page's read) and plan again,
+        // unless the plan changed meanwhile.
+        guard plan?.artwork.isEmpty == false || document.extras?.artworkRemovals?.isEmpty == false,
+              LiveArtworkMemo.shared.needsRead(key) else { return }
+        Task { [weak self] in
+            let read = await LiveArtworkMemo.shared.read(key) {
+                try await screenshots.liveArtwork(for: app, localizations: context.localizations)
+            }
+            guard let self, let read, read != live, extras.plans[app.id] == plan else { return }
+            extras.setPlan(planner.plan(appID: app.id, appName: app.name, extras: document.extras, context: context, live: read), for: app.id)
+        }
     }
 
     /// Discard: each item leaves review and stays off App Store Connect
