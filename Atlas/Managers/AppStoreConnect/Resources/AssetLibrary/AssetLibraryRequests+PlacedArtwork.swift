@@ -8,7 +8,8 @@ import Foundation
 /// Reading the header and search artwork a page shows: its placements of
 /// both types with the asset each shows. A still is an image, whose
 /// `imageAsset` has the URL to draw; a moving one (the motion loop a push
-/// sends in place of the still) is a video, drawn by its poster frame.
+/// sends in place of the still) is a video, drawn by its poster frame and
+/// playing its stream.
 extension AssetLibraryRequests {
     /// `GET /v1/appStoreVersionLocalizations/{id}/placements` of the header
     /// and search types, with the image or video each shows.
@@ -31,12 +32,13 @@ extension AssetLibraryRequests {
         let assets = Dictionary((page.included ?? []).map { (AssetKey(type: $0.type, id: $0.id), $0) }, uniquingKeysWith: { first, _ in first })
         return page.data.compactMap { placement -> LiveArtworkImage? in
             guard let type = placement.attributes?.placementType, StoreArtworkPlace(placementType: type) != nil,
-                  let linked = shownAsset(of: placement), let image = assets[linked]?.attributes?.image,
+                  let linked = shownAsset(of: placement), let asset = assets[linked]?.attributes, let image = asset.image,
                   let template = image.templateUrl else { return nil }
             let size = image.width.flatMap { width in image.height.map { PixelSize(width: width, height: $0) } }
+            let isVideo = linked.type == AssetLibraryMedia.video.resourceType
             return LiveArtworkImage(
                 placementID: placement.id, placementType: type, placementGroup: placement.attributes?.placementGroup,
-                templateURL: template, pixelSize: size
+                templateURL: template, pixelSize: size, isMoving: isVideo ? true : nil, videoURL: isVideo ? asset.videoURL : nil
             )
         }
     }

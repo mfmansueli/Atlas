@@ -15,6 +15,11 @@ struct LiveArtworkImage: Codable, Hashable, Sendable {
     /// image's, or a moving one's poster frame.
     var templateURL: String
     var pixelSize: PixelSize?
+    /// A moving header or search artwork (a video placement, the motion
+    /// loop a push sends); nil for a still.
+    var isMoving: Bool?
+    /// Where App Store Connect streams a moving one from, when it says.
+    var videoURL: URL?
 
     var place: StoreArtworkPlace? { StoreArtworkPlace(placementType: placementType) }
 

@@ -103,6 +103,36 @@ struct StoreArtworkSlotTests {
         #expect(slot.storeContent != nil, "The App Store preview draws it too")
     }
 
+    /// A moving header Atlas pushed plays its loop from this Mac.
+    @Test func aPushedMovingHeaderPlaysItsOwnLoop() {
+        var file = Fixtures.madeFile(.header, "en-US")
+        file.loop = ExtrasArtworkLoop(fileID: "loop-sum", byteCount: 1, seconds: 20, framesPerSecond: 30, codec: "HEVC", isSeamless: true)
+        var extras = Fixtures.extras()
+        extras.artwork = [file]
+        extras.notePushed(file.id, fileID: file.fileID)
+        var live = Fixtures.live(.header, "en-US")
+        live.isMoving = true
+        let slot = StoreArtworkSlot(place: .header, locale: "en-US", live: live, extras: extras)
+        #expect(slot.pushed == file)
+        #expect(slot.liveLoopFile == file)
+        #expect(slot.content == .live(live), "The still stays under the loop")
+    }
+
+    @Test func aStillOrUnpushedHeaderHasNoLiveLoop() {
+        var file = Fixtures.madeFile(.header, "en-US")
+        file.loop = ExtrasArtworkLoop(fileID: "loop-sum", byteCount: 1, seconds: 20, framesPerSecond: 30, codec: "HEVC", isSeamless: true)
+        var extras = Fixtures.extras()
+        extras.artwork = [file]
+        extras.notePushed(file.id, fileID: file.fileID)
+        let still = StoreArtworkSlot(place: .header, locale: "en-US", live: Fixtures.live(.header, "en-US"), extras: extras)
+        #expect(still.liveLoopFile == nil, "What's live is an image: someone replaced it outside Atlas")
+        var moving = Fixtures.live(.header, "en-US")
+        moving.isMoving = true
+        extras.pushedChecksums = nil
+        let notPushed = StoreArtworkSlot(place: .header, locale: "en-US", live: moving, extras: extras)
+        #expect(notPushed.liveLoopFile == nil, "Not pushed by Atlas: it streams from App Store Connect")
+    }
+
     @Test func aWideFileShowsInBothPlacesButTheOwnKindWins() {
         var extras = Fixtures.extras()
         extras.artwork = [Fixtures.madeFile(.header, fileID: "header"), ExtrasArtworkFile(

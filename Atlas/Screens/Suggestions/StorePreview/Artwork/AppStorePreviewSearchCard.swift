@@ -40,7 +40,7 @@ struct AppStorePreviewSearchCard: View {
             if let content = artwork.searchContent {
                 StoreArtworkImage(
                     services: services, app: app, content: content, width: Metrics.storePreviewSearchArtWidth,
-                    height: (Metrics.storePreviewSearchArtWidth * 2 / 3).rounded()
+                    height: (Metrics.storePreviewSearchArtWidth * 2 / 3).rounded(), liveLoop: artwork.search.liveLoopFile
                 )
                 .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 .overlay(alignment: .topTrailing) {

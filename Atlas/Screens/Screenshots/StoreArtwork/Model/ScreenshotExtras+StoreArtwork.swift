@@ -29,6 +29,14 @@ extension ScreenshotExtras {
         return waiting.first { $0.kind == place.kind } ?? waiting.first
     }
 
+    /// The file a push put in `place` in `locale`: the place's own, else
+    /// the 16:9 one that's both. Its motion loop is on this Mac, so a moving
+    /// header that's live plays without downloading it.
+    func pushedArtwork(_ place: StoreArtworkPlace, locale: String) -> ExtrasArtworkFile? {
+        let pushed = artwork.filter { $0.locale == locale && place.shows($0.kind) && pushedChecksums?[$0.id] == $0.fileID }
+        return pushed.first { $0.kind == place.kind } ?? pushed.first
+    }
+
     /// The place marked to be deleted in `locale`, if it is.
     func removal(_ place: StoreArtworkPlace, locale: String) -> ExtrasArtworkRemoval? {
         artworkRemovals?.first { $0.place == place && $0.locale == locale }

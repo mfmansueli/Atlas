@@ -30,7 +30,7 @@ struct AppStorePreviewHeaderArt: View {
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay {
-                StoreArtworkImage(services: services, app: app, content: content, width: width, height: height)
+                StoreArtworkImage(services: services, app: app, content: content, width: width, height: height, liveLoop: slot.liveLoopFile)
             }
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet, style: .continuous))
             .overlay(alignment: .topTrailing) {

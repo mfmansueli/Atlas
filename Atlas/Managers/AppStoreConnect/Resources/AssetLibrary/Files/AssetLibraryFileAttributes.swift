@@ -26,9 +26,11 @@ struct AssetLibraryFileAttributes: Decodable, Sendable {
     var state: String?
     var createdDate: Date?
     var image: Image?
+    /// A video's stream: `videoUrl`, else a `videoAsset` given as a URL.
+    var videoURL: URL?
 
     private enum CodingKeys: String, CodingKey {
-        case fileName, referenceName, fileSize, state, createdDate, imageAsset, previewFrameImage
+        case fileName, referenceName, fileSize, state, createdDate, imageAsset, previewFrameImage, videoUrl, videoAsset
     }
 
     init(from decoder: any Decoder) throws {
@@ -40,6 +42,8 @@ struct AssetLibraryFileAttributes: Decodable, Sendable {
         createdDate = (try? container.decodeIfPresent(String.self, forKey: .createdDate)).flatMap { $0.flatMap(Self.date) }
         image = (try? container.decodeIfPresent(Image.self, forKey: .imageAsset))
             ?? (try? container.decodeIfPresent(PreviewFrame.self, forKey: .previewFrameImage))?.image
+        let stream = (try? container.decodeIfPresent(String.self, forKey: .videoUrl)) ?? (try? container.decodeIfPresent(String.self, forKey: .videoAsset))
+        videoURL = stream.flatMap(URL.init(string:))
     }
 
     /// Apple's dates come with and without fractional seconds.

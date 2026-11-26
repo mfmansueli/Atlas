@@ -28,6 +28,8 @@ struct StoreArtworkSlot: Hashable, Identifiable {
     /// The made or given file waiting to go.
     let pending: ExtrasArtworkFile?
     let removal: ExtrasArtworkRemoval?
+    /// The file the last push put here, if Atlas pushed it.
+    let pushed: ExtrasArtworkFile?
 
     init(place: StoreArtworkPlace, locale: String, live: LiveArtworkImage?, extras: ScreenshotExtras?) {
         self.place = place
@@ -35,6 +37,15 @@ struct StoreArtworkSlot: Hashable, Identifiable {
         self.live = live
         pending = extras?.pendingArtwork(place, locale: locale)
         removal = extras?.removal(place, locale: locale)
+        pushed = extras?.pushedArtwork(place, locale: locale)
+    }
+
+    /// What's live moves and Atlas pushed it: its loop plays from this Mac.
+    /// Nil otherwise (a moving one pushed elsewhere streams from
+    /// `live.videoURL`).
+    var liveLoopFile: ExtrasArtworkFile? {
+        guard live?.isMoving == true, let pushed, pushed.loop != nil else { return nil }
+        return pushed
     }
 
     var id: String { "\(place.rawValue)-\(locale)" }

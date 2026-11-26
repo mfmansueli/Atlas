@@ -47,12 +47,14 @@ struct StoreArtworkTileView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Palette.fill2, in: shape)
             case .live, .file:
-                StoreArtworkImage(services: viewModel.services, app: viewModel.app, content: slot.content, width: width, height: height)
-                    .clipShape(shape)
-                    .opacity(slot.state == .willBeDeleted ? 0.45 : 1)
-                    .overlay {
-                        if slot.state == .willBeDeleted { StoreArtworkDeletedMark() }
-                    }
+                StoreArtworkImage(
+                    services: viewModel.services, app: viewModel.app, content: slot.content, width: width, height: height, liveLoop: slot.liveLoopFile
+                )
+                .clipShape(shape)
+                .opacity(slot.state == .willBeDeleted ? 0.45 : 1)
+                .overlay {
+                    if slot.state == .willBeDeleted { StoreArtworkDeletedMark() }
+                }
             }
         }
         .frame(width: width, height: height)
