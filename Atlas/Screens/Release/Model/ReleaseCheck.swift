@@ -14,6 +14,10 @@ struct ReleaseCheck: Identifiable, Hashable, Sendable {
         case changes
         case event
         case reviewInformation
+        case encryption
+        case appCompliance
+        case ageRating
+        case screenshots
     }
 
     var kind: Kind
@@ -24,6 +28,9 @@ struct ReleaseCheck: Identifiable, Hashable, Sendable {
     var buttonTitle: String?
     /// The event the button opens.
     var eventID: InAppEvent.ID?
+    /// Where the button goes, for what the shared blockers name
+    /// (`SubmissionBlocker`).
+    var destination: SubmissionBlocker.Destination?
 
     var id: String { kind.rawValue + (eventID ?? "") }
 }

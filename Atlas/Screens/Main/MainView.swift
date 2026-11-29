@@ -313,6 +313,8 @@ struct MainView: View {
                 StorePageViewModel(app: app, services: services.storePage, queue: changes, suggestions: suggestions, summaries: summaries, push: push)
             }
         }
+        let refreshCount: @MainActor () -> Int = { [navigator] in navigator.refreshCount }
+        model.readSections(from: { [sectionModels] in sectionModels.models(for: app.id) }, refreshCount: refreshCount, summaries: summaries)
         model.onMessage = { [navigator] text in navigator.toast = WorkspaceToast(message: ToastMessage(text: text)) }
         model.onChanged = { [navigator, summaries] in
             summaries.invalidate(app.id)
@@ -354,6 +356,8 @@ struct MainView: View {
             pushConfirmation: preferences.pushConfirmation,
             confirmsPriceIncreases: preferences.confirmsPriceIncreases
         )
+        review.editableVersion = { [sectionModels, viewModel] in viewModel.selectedAppID.flatMap { sectionModels.models(for: $0).releaseVersion } }
+        review.suggestionCounts = { viewModel.selectedApp.map(counts) }
         navigator.configure(review)
         return review
     }

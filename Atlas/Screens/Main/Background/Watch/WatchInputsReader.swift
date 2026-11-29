@@ -28,6 +28,7 @@ struct WatchInputsReader {
         inputs.stability = StabilityReport.make(analytics.reports(for: app.id), now: AnalyticsDay(analytics.now()))
         inputs.version = version(of: app.id, release: release)
         if let version = inputs.version, version.phase == .prepare, let release, release.status?.version.id == version.id {
+            inputs.hasReadPreparedVersion = true
             let rows = release.whatsNewRows
             if !rows.isEmpty {
                 inputs.whatsNew = WatchInputs.WhatsNew(
@@ -36,15 +37,18 @@ struct WatchInputsReader {
                     suggested: rows.count { if case .suggested = $0.state { true } else { false } }
                 )
             }
-            inputs.blockers = blockers(of: app, release: release, appInformation: kept?.appInformation)
+            inputs.blockers = blockers(of: app, release: release, kept: kept)
         }
         if inputs.whatsNew?.missing.isEmpty == false { inputs.commits = await commits(of: app.id, version: inputs.version?.versionString) }
         let storeLocales = release?.content?.locales.map(\.code)
-        inputs.events = (events.lastRead(for: app.id) ?? release?.events ?? []).map { event in
+        let readEvents = events.lastRead(for: app.id) ?? (release?.hasLoaded == true ? release?.events : nil)
+        inputs.hasReadEvents = readEvents != nil
+        inputs.events = (readEvents ?? []).map { event in
             let suggested = Set(events.open(for: app.id, eventID: event.id).map(\.locale))
             return WatchEventFacts(event, storeLocales: storeLocales, suggestedLocales: suggested, now: now)
         }
         if let report = ReviewRiskCenter.shared.lastReport(for: app.id) {
+            inputs.hasReviewRiskReport = true
             inputs.reviewRisks = report.risks
             inputs.unansweredProjectChecks = report.notChecked.map(\.check).filter(\.needsProject)
         }
@@ -74,23 +78,27 @@ struct WatchInputsReader {
             ?? releases.date(of: ReleasePhase.live.key, versionID: versionID)
     }
 
-    /// The answers the version being prepared still lacks, as the Submit
-    /// sheet would say: the encryption answer for its build, App Review's
-    /// contact, App Compliance and the age rating.
-    private func blockers(of app: StoreApp, release: ReleaseViewModel, appInformation: AppInformationViewModel?) -> [WatchSubmissionBlocker] {
+    /// The answers the version being prepared still lacks, from the same
+    /// list the Submit sheet and the version card read (`SubmissionFacts`):
+    /// the encryption answer for its build, App Review's contact, App
+    /// Compliance, the Age Rating questions and the primary language's
+    /// screenshots. The build and What's New have findings of their own.
+    private func blockers(of app: StoreApp, release: ReleaseViewModel, kept: AppSectionModels?) -> [SubmissionBlocker] {
         guard let status = release.status else { return [] }
-        var blockers: [WatchSubmissionBlocker] = []
         let build = ReleaseViewModel.defaultBuildID(in: status).flatMap { id in status.builds.first { $0.id == id } }
         let saved = EncryptionAnswer(services.appInformation.notes.notes(for: app.id).exportAnswers)
-        if build != nil, EncryptionAnswer.known(saved: saved, build: build) == nil { blockers.append(.exportCompliance) }
-        if !status.isReviewInformationComplete { blockers.append(.appReviewInformation) }
-        if let appInformation, appInformation.complianceReport?.isUpToDate == false { blockers.append(.appCompliance) }
-        if let appInformation, appInformation.isLoaded,
-           AgeRatingQuestion.allCases.contains(where: { appInformation.suggestionValue(AppInformationSuggestionSlot.ageRating($0)).isEmpty })
-        {
-            blockers.append(.ageRating)
-        }
-        return blockers
+        let appInformation = kept?.appInformation.flatMap { $0.isLoaded ? $0 : nil }
+        let facts = SubmissionFacts(
+            build: build,
+            hasReadyBuild: build != nil,
+            encryption: EncryptionAnswer.known(saved: saved, build: build),
+            isReviewInformationComplete: status.isReviewInformationComplete,
+            compliance: appInformation?.complianceReport.map(SubmissionFacts.ComplianceCounts.init),
+            unansweredAgeRating: appInformation?.unansweredAgeRatingQuestions,
+            screenshots: kept?.screenshots?.screenshots.flatMap { ReleaseViewModel.screenshotFacts($0, versionID: status.version.id) }
+        )
+        // Without a build there's nothing to answer encryption for yet.
+        return facts.blockers.filter { $0.isWatched && (build != nil || $0 != .encryption) }
     }
 
     /// The commits since the last release tag, from the project folder

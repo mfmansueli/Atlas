@@ -42,6 +42,14 @@ struct ReviewChangeRow: View {
                     .frame(width: 170, alignment: .leading)
                 values
                 Spacer(minLength: Spacing.small)
+                if let waiting = change.waitingText() {
+                    Text(waiting)
+                        .atlasTextStyle(.footnote)
+                        .foregroundStyle(Palette.label2)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .accessibilityIdentifier("review.waiting.\(change.id)")
+                }
                 if let confidence = change.layers?.confidence { HowSureMeter(confidence: confidence) }
                 SourceTag(source: change.source)
                 Button(action: onDiscard) {

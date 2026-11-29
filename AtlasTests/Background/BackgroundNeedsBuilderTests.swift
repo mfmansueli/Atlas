@@ -88,4 +88,18 @@ struct BackgroundNeedsBuilderTests {
         #expect(need.title == "Version 1.4 crashes 3.2× as often as 1.3.")
         #expect(need.destination == .section(.overview, appID: "1"))
     }
+
+    /// A rejected version, or one Look for Improvements found blocked,
+    /// counts in the menu bar like every other need, and opens the version.
+    @Test func aRejectedOrBlockedVersionNeedsYou() {
+        var lumen = BackgroundAppFacts(appID: "1", appName: "Lumen Journal")
+        lumen.rejectedVersion = "1.4"
+        var tempo = BackgroundAppFacts(appID: "2", appName: "Tempo")
+        tempo.blockedVersion = .init(versionString: "2.1", blockers: [.ageRating(unanswered: [.wellness, .messaging, .webAccess])])
+        let needs = BackgroundNeedsBuilder.needs(for: [lumen, tempo], namesApps: true)
+        #expect(needs.map(\.title) == ["App Review sent Lumen Journal 1.4 back", "Tempo 2.1 can’t go to App Review yet"])
+        #expect(needs.last?.detail == "Tempo · To submit, answer 3 Age Rating questions.")
+        #expect(needs.map(\.destination) == [.version(appID: "1"), .version(appID: "2")])
+        #expect(needs.allSatisfy(\.needsYou))
+    }
 }

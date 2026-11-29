@@ -41,6 +41,8 @@ final class WatchCenter {
     @ObservationIgnored private let directory: URL?
     @ObservationIgnored var now: () -> Date = { .now }
     @ObservationIgnored var calendar: Calendar = .current
+    /// Tells the person about the findings only they answer.
+    @ObservationIgnored var notifier: AtlasNotifier = .shared
 
     init(directory: URL? = nil) {
         self.directory = directory

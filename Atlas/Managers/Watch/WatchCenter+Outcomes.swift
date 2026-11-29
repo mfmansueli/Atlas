@@ -11,11 +11,15 @@ extension WatchCenter {
     /// outcome (or a week went by), each kind's batch goes into its backoff
     /// and the findings' records take the person's answer. A run that
     /// didn't finish teaches nothing: its findings may go again.
-    /// `found`: what this check found, per app.
-    func settle(_ found: [StoreApp.ID: [WatchSignal]], suggestions: FieldSuggestionStore?) {
+    /// `found`: what this check found, per app; `checked`: the kinds it
+    /// could look for, per app (every kind when an app has none listed).
+    func settle(
+        _ found: [StoreApp.ID: [WatchSignal]], checked: [StoreApp.ID: Set<WatchSignalKind>] = [:], suggestions: FieldSuggestionStore?
+    ) {
         let date = now()
         for (appID, signals) in found {
             let current = Set(signals.map(\.identity))
+            let kinds = checked[appID] ?? Set(WatchSignalKind.allCases)
             let archive = archive(for: appID)
             for entry in archive.history where !entry.isSettled && !entry.result.isWorking {
                 guard entry.result == .finished else {
@@ -27,7 +31,7 @@ extension WatchCenter {
                     let evidence = suggestions.map { Self.evidence(for: signal, runID: entry.id, in: $0) } ?? WatchOutcomes.Suggestions()
                     guard let outcome = WatchOutcomes.outcome(
                         of: signal, record: archive.records[signal.identity], isStillFound: current.contains(signal.identity),
-                        suggestions: evidence, sentAt: entry.startedAt, now: date
+                        wasChecked: kinds.contains(signal.kind), suggestions: evidence, sentAt: entry.startedAt, now: date
                     ) else { break }
                     outcomes.append((signal, outcome))
                 }

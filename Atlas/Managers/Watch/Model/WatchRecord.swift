@@ -16,6 +16,9 @@ struct WatchRecord: Identifiable, Hashable, Codable, Sendable {
     var decidedValue: Double?
     var firstSeen: Date
     var lastSeen: Date
+    /// When Atlas last told the person about a finding only they answer
+    /// (`WatchSignalKind.isLocalOnly`); nil before the first time.
+    var noticedAt: Date?
 
     var id: String { signal.identity }
 }

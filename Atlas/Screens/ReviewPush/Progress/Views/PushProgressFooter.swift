@@ -8,8 +8,9 @@ import SwiftUI
 /// The bottom of every push's progress. While it runs: Cancel Remaining
 /// (what's in flight finishes) and Minimize (Esc) to keep working, the
 /// toolbar's Review & Push showing how far it got. Once it's over: Retry
-/// Failed, View Results after a price change, Show in Activity (the push
-/// that just ended, highlighted in Review & Push's Activity) and Done.
+/// Failed, View Results after a price change, Submit for Review… after a
+/// version's texts went, Show in Activity (the push that just ended,
+/// highlighted in Review & Push's Activity) and Done.
 struct PushProgressFooter: View {
     let summary: PushProgressSummary
     /// Under Done: "Retry sends only the failed ones.", "Live on the App
@@ -24,6 +25,9 @@ struct PushProgressFooter: View {
     let onViewResults: () -> Void
     let onShowInActivity: () -> Void
     let onDone: () -> Void
+    /// Submit for Review…: nil unless the version's texts went and it can
+    /// be submitted.
+    var onSubmit: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Spacing.small) {
@@ -52,6 +56,11 @@ struct PushProgressFooter: View {
                 if changedPrices {
                     Button("View Results", action: onViewResults)
                         .accessibilityIdentifier("push.viewResults")
+                }
+                if let onSubmit {
+                    // Secondary (README-DS §4): Done stays the filled one.
+                    Button(String(localized: "Submit for Review…"), action: onSubmit)
+                        .accessibilityIdentifier("push.submitForReview")
                 }
                 // Secondary (README-DS §4): beside Done, never filled.
                 Button(String(localized: "Show in Activity", comment: "kind:button · the push sheet's last step"), action: onShowInActivity)

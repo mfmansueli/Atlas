@@ -26,8 +26,11 @@ struct GetReleaseTool: MCPTool {
         suggested, notPushed), encryption (the answer known for the default build, null when none), \
         reviewInformationComplete, pendingChanges in Review & Push (they're pushed with the submission), \
         offeredEvents that could go with it, productsToSubmit (subscriptions and in-app purchases Ready to Submit, \
-        which Submit sends with the version; firstOfItsKind ones only reach App Review with a version), and \
-        submitBlockers. A rejected version has rejection: App Review's message isn't in the API, so ask the person. \
+        which Submit sends with the version; firstOfItsKind ones only reach App Review with a version), \
+        ageRatingUnanswered (question ids, as get_age_rating names them; propose answers with propose_age_rating), \
+        submitBlockers (what stops Submit, the same list the person's Submit sheet shows) and submitWarnings (App \
+        Compliance answers still missing, which stop sales in some countries but not Submit; see \
+        get_compliance). A rejected version has rejection: App Review's message isn't in the API, so ask the person. \
         `proposals` lists the release actions proposed for the app (pending, outdated with whyOutdated, confirmed, \
         dismissed, withdrawn, replaced). Propose one with propose_release_action.
         """,

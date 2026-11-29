@@ -53,8 +53,15 @@ extension AppInformationViewModel {
 
     /// Age Rating's questions without an answer.
     func unansweredCount(on page: AppInformationPage) -> Int {
-        guard page == .ageRating, isLoaded else { return 0 }
-        return AgeRatingQuestion.allCases.count { suggestionValue(.ageRating($0)).isEmpty }
+        guard page == .ageRating else { return 0 }
+        return unansweredAgeRatingQuestions?.count ?? 0
+    }
+
+    /// Age Rating's questions without an answer, a queued answer counting
+    /// as given; nil until the pages have loaded.
+    var unansweredAgeRatingQuestions: [AgeRatingQuestion]? {
+        guard isLoaded else { return nil }
+        return AgeRatingQuestion.allCases.filter { suggestionValue(.ageRating($0)).isEmpty }
     }
 
     /// e.g. "Lifestyle · Health & Fitness", "9+", "1 published · 1 not

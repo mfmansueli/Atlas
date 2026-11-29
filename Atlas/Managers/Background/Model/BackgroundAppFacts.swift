@@ -35,6 +35,16 @@ struct BackgroundAppFacts: Hashable, Sendable {
     var readyArtwork: [ReadyArtwork] = []
     /// Release actions an assistant proposed, waiting on the version card.
     var releaseProposals: [ReleaseProposalFact] = []
+    /// "1.4" when App Review sent that version back.
+    var rejectedVersion: String?
+    /// The version being prepared that can't be submitted yet, as Look for
+    /// Improvements' last check found it (`WatchCenter`).
+    var blockedVersion: BlockedVersion?
+
+    struct BlockedVersion: Hashable, Sendable {
+        var versionString: String
+        var blockers: [SubmissionBlocker]
+    }
 
     struct ReadyArtwork: Hashable, Sendable {
         var eventID: InAppEvent.ID

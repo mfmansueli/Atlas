@@ -133,11 +133,13 @@ struct WatchDetectorsTests {
     @Test func aBlockedOrRejectedVersionIsAtlassOwn() throws {
         var blocked = WatchInputs(appID: Data.tempo, appName: "Tempo", now: Data.now)
         blocked.version = WatchInputs.Version(id: "t21", versionString: "2.1", phase: .prepare)
-        blocked.blockers = [.exportCompliance, .ageRating]
+        blocked.blockers = [.encryption, .ageRating(unanswered: [.wellness, .messaging, .webAccess])]
         let signal = try #require(WatchDetectors.blocked(blocked))
         #expect(signal.kind == .submissionBlocked)
         #expect(signal.subject == "t21")
         #expect(signal.value == 2)
+        // Counted, not "an Age Rating question" whatever the number.
+        #expect(signal.summary.contains("the encryption question in Export Compliance, 3 Age Rating questions"), "\(signal.summary)")
 
         var rejected = blocked
         rejected.version?.phase = .rejected
@@ -146,9 +148,47 @@ struct WatchDetectorsTests {
         #expect(WatchDetectors.rejected(blocked) == nil)
     }
 
+    /// A check only looks for what it read: a kind it couldn't look for
+    /// isn't fixed just because it's gone.
+    @Test func theKindsACheckLooksForFollowWhatItRead() {
+        var inputs = WatchInputs(appID: Data.tempo, appName: "Tempo", now: Data.now)
+        #expect(WatchDetectors.checkedKinds(in: inputs) == [.reviewsAfterRelease])
+        inputs.version = WatchInputs.Version(id: "t21", versionString: "2.1", phase: .prepare)
+        #expect(WatchDetectors.checkedKinds(in: inputs) == [.reviewsAfterRelease, .versionRejected])
+        inputs.hasReadPreparedVersion = true
+        inputs.whatsNew = WatchInputs.WhatsNew(languages: 4, missing: ["de-DE"], suggested: 0)
+        // What's New is missing, but the commits weren't read.
+        #expect(!WatchDetectors.checkedKinds(in: inputs).contains(.whatsNewMissing))
+        #expect(WatchDetectors.checkedKinds(in: inputs).contains(.submissionBlocked))
+        inputs.commits = WatchInputs.Commits(tag: nil, count: 3)
+        inputs.hasReadEvents = true
+        inputs.hasReviewRiskReport = true
+        #expect(WatchDetectors.checkedKinds(in: inputs).isSuperset(of: [.whatsNewMissing, .eventDeadline, .appReviewRisk]))
+        #expect(!WatchDetectors.checkedKinds(in: inputs).contains(.crashesWorse))
+    }
+
+    @Test func aBlockedVersionsNoticeSaysWhatToDo() throws {
+        var blocked = WatchInputs(appID: Data.tempo, appName: "Tempo", now: Data.now)
+        blocked.version = WatchInputs.Version(id: "t21", versionString: "2.1", phase: .prepare)
+        blocked.blockers = [.ageRating(unanswered: [.wellness, .messaging, .webAccess])]
+        let signal = try #require(WatchDetectors.blocked(blocked))
+        let notice = try #require(WatchLocalNotice(signal: signal, inputs: blocked))
+        #expect(notice.title == "Tempo 2.1 can’t go to App Review yet")
+        #expect(notice.body == "To submit, answer 3 Age Rating questions.")
+
+        var rejected = blocked
+        rejected.version?.phase = .rejected
+        let rejection = try #require(WatchDetectors.rejected(rejected))
+        let notice2 = try #require(WatchLocalNotice(signal: rejection, inputs: rejected))
+        #expect(notice2.title == "App Review sent Tempo 2.1 back")
+        // Replaces the status notification that announced it.
+        #expect(notice2.identifier == "release.\(Data.tempo)")
+        #expect(WatchLocalNotice(signal: Data.signal(), inputs: rejected) == nil)
+    }
+
     @Test func signalsComeInKindOrder() {
         var inputs = Data.whatsNewInputs()
-        inputs.blockers = [.appReviewInformation]
+        inputs.blockers = [.reviewInformation]
         inputs.events = [Data.event()]
         inputs.stability = Data.stability(latest: 96, previous: 30, comparison: .higher(.sure))
         let kinds = WatchDetectors.signals(in: inputs).map(\.kind)

@@ -56,6 +56,7 @@ final class ScreenshotsPushUITests: XCTestCase {
         let pushAll = app.buttons["review.pushAll"]
         XCTAssertTrue(pushAll.waitForExistence(timeout: 20))
         pushAll.click()
+        confirmPushIfAsked()
         XCTAssertTrue(element("push.title").waitForExistence(timeout: 10))
         XCTAssertTrue(element("push.rateMeter").exists)
         let done = app.buttons["push.done"]
@@ -171,5 +172,11 @@ final class ScreenshotsPushUITests: XCTestCase {
             if target.exists, window.frame.contains(target.frame) { return }
             sheet.scroll(byDeltaX: 0, deltaY: deltaY)
         }
+    }
+
+    /// Large price cuts ask first, like increases (risk level 3).
+    private func confirmPushIfAsked() {
+        let confirm = app.buttons["review.confirmPush"]
+        if confirm.waitForExistence(timeout: 3) { confirm.click() }
     }
 }

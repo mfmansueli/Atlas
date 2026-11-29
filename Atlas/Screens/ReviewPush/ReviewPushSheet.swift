@@ -42,7 +42,8 @@ struct ReviewPushSheet: View {
             Group {
                 if PushProgressSummary.isShowing(viewModel.push) {
                     PushProgressSheet(
-                        viewModel: viewModel, onViewResults: viewResults, onShowInActivity: showInActivity, onDone: finish, onMinimize: { dismiss() }
+                        viewModel: viewModel, onViewResults: viewResults, onShowInActivity: showInActivity, onDone: finish,
+                        onMinimize: { dismiss() }, onSubmit: submitForReview
                     )
                 } else {
                     tabs
@@ -139,22 +140,48 @@ struct ReviewPushSheet: View {
         }
     }
 
+    /// "Nothing to push", with where the open suggestions wait, when any
+    /// do: accepting them is what fills Review & Push.
+    private var emptyState: some View {
+        // A product page's scope has its own suggestions, on that page.
+        let isPage = if case .productPage = viewModel.scope { true } else { false }
+        let waiting = isPage ? nil : viewModel.suggestionCounts()?.busiestSuggestionSection
+        return EmptyStateView(
+            String(localized: "Nothing to push", comment: "kind:empty-state"),
+            systemImage: "checkmark.circle",
+            text: String(
+                localized: "Accepted suggestions and edited fields wait here until you push them to App Store Connect.",
+                comment: "kind:description"
+            ),
+            note: waiting.map { Self.waitingNote(count: $0.count, in: $0.section) },
+            size: .inline
+        ) {
+            if let waiting {
+                Button(String(localized: "Open \(waiting.section.title)", comment: "kind:button · Nothing to push, where suggestions wait")) {
+                    dismiss()
+                    navigator.open(waiting.section)
+                }
+                .buttonStyle(.link)
+                .accessibilityIdentifier("review.empty.openSuggestions")
+            }
+        }
+    }
+
+    /// "12 suggestions wait in Store Page."
+    static func waitingNote(count: Int, in section: AppWorkspaceSection) -> String {
+        count == 1
+            ? String(localized: "1 suggestion waits in \(section.title).", comment: "kind:description · Nothing to push")
+            : String(localized: "\(count) suggestions wait in \(section.title).", comment: "kind:description · Nothing to push")
+    }
+
     private var changeList: some View {
         Group {
             if viewModel.visibleChanges.isEmpty, !ScreenshotReviewContent.hasContent(viewModel) {
                 // Board 74 · 10: the smaller empty state, in a sheet; Push
                 // stays off.
-                EmptyStateView(
-                    String(localized: "Nothing to push", comment: "kind:empty-state"),
-                    systemImage: "checkmark.circle",
-                    text: String(
-                        localized: "Accepted suggestions and edited fields wait here until you push them to App Store Connect.",
-                        comment: "kind:description"
-                    ),
-                    size: .inline
-                )
-                .frame(maxHeight: .infinity, alignment: .top)
-                .accessibilityIdentifier("review.empty")
+                emptyState
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .accessibilityIdentifier("review.empty")
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Spacing.medium) {
@@ -319,6 +346,13 @@ struct ReviewPushSheet: View {
 
     private func finish() {
         dismissFinishedPushes()
+        dismiss()
+    }
+
+    /// Submit for Review…: the Submit sheet, once this one has closed.
+    private func submitForReview() {
+        dismissFinishedPushes()
+        navigator.opensSubmitAfterReview = true
         dismiss()
     }
 

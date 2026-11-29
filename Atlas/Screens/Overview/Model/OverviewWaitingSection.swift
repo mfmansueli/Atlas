@@ -10,8 +10,12 @@ import Foundation
 struct OverviewWaitingSection: Identifiable, Hashable, Sendable {
     var section: AppWorkspaceSection
     var count: Int
-    /// "Text in 6 languages, including 2 new pages", "Every caption reviewed".
+    /// "Text in 6 languages, including 2 new pages", "Every caption
+    /// reviewed", "Nothing suggested".
     var detail: String
+    /// False when nothing was ever suggested here: there's nothing that
+    /// was reviewed, so no Reviewed pill.
+    var wasSuggested = true
 
     var id: AppWorkspaceSection { section }
 
@@ -86,6 +90,9 @@ struct OverviewWaitingSection: Identifiable, Hashable, Sendable {
         var complianceAnswers = 0
         /// "Age Rating, Accessibility", in the page column's order.
         var informationPages: [String] = []
+        /// Sections nothing was ever suggested in (open, accepted or
+        /// dismissed): "Nothing suggested", not "reviewed".
+        var neverSuggested: Set<AppWorkspaceSection> = []
 
         /// The row's count: the section's, with what it adds.
         func count(for section: AppWorkspaceSection) -> Int {
@@ -111,6 +118,10 @@ struct OverviewWaitingSection: Identifiable, Hashable, Sendable {
 
     private static func row(_ section: AppWorkspaceSection, _ facts: Facts, detail: String, done: String = "") -> OverviewWaitingSection {
         let count = facts.count(for: section)
+        if count == 0, facts.neverSuggested.contains(section) {
+            let nothing = String(localized: "Nothing suggested", comment: "kind:empty-state · an Overview row nothing was ever suggested in")
+            return OverviewWaitingSection(section: section, count: 0, detail: nothing, wasSuggested: false)
+        }
         let fallback = done.isEmpty ? String(localized: "Every language reviewed") : done
         return OverviewWaitingSection(section: section, count: count, detail: count > 0 ? detail : fallback)
     }

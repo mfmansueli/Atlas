@@ -85,6 +85,18 @@ enum WatchLedger {
         }
     }
 
+    /// Whether a finding only the person answers should be told now: never
+    /// told, or told longer than `resendAfter` ago and still there.
+    static func isNoticeDue(_ record: WatchRecord?, now: Date) -> Bool {
+        guard let noticedAt = record?.noticedAt else { return true }
+        return now.timeIntervalSince(noticedAt) >= resendAfter
+    }
+
+    /// Atlas told the person about the finding now.
+    static func markNoticed(_ identity: String, in archive: inout WatchArchive, now: Date) {
+        archive.records[identity]?.noticedAt = now
+    }
+
     /// The person decided about a finding: `state` from now on, with the
     /// number it has to move away from to come back.
     static func decide(_ identity: String, _ state: WatchSignalState, in archive: inout WatchArchive) {

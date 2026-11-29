@@ -61,6 +61,7 @@ final class BackgroundWork {
     private let analytics: AnalyticsStore
     private let artwork: EventArtworkStudio
     private let pageShots: PageShotsStudio
+    private let watch: WatchCenter
     private let defaults: UserDefaults?
     private let now: () -> Date
     private var loop: Task<Void, Never>?
@@ -83,6 +84,7 @@ final class BackgroundWork {
         analytics: AnalyticsStore = .shared,
         artwork: EventArtworkStudio = .shared,
         pageShots: PageShotsStudio = .shared,
+        watch: WatchCenter = .shared,
         defaults: UserDefaults? = .standard,
         now: @escaping () -> Date = { .now }
     ) {
@@ -97,6 +99,7 @@ final class BackgroundWork {
         self.analytics = analytics
         self.artwork = artwork
         self.pageShots = pageShots
+        self.watch = watch
         self.defaults = defaults
         self.now = now
         isPaused = defaults?.bool(forKey: Key.isPaused) ?? false
@@ -153,7 +156,11 @@ final class BackgroundWork {
                 },
                 releaseProposals: releaseProposals.pending(for: app.id).map { proposal in
                     BackgroundAppFacts.ReleaseProposalFact(client: proposal.client, title: proposal.title)
-                }
+                },
+                rejectedVersion: snapshot?.phase == .rejected ? snapshot?.versionString : nil,
+                blockedVersion: snapshot?.phase == .prepare ? watch.blockedVersion(for: app.id).map {
+                    BackgroundAppFacts.BlockedVersion(versionString: $0.versionString, blockers: $0.blockers)
+                } : nil
             )
         }
         return BackgroundNeedsBuilder.needs(for: facts, namesApps: library.count > 1)

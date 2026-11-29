@@ -94,6 +94,7 @@ final class ReviewPushUITests: XCTestCase {
         let pushAll = app.buttons["review.pushAll"]
         XCTAssertTrue(pushAll.waitForExistence(timeout: 10))
         pushAll.click()
+        confirmPushIfAsked()
         XCTAssertTrue(element("push.title").waitForExistence(timeout: 5))
         XCTAssertTrue(element("push.rateMeter").exists)
         let done = app.buttons["push.done"]
@@ -109,6 +110,7 @@ final class ReviewPushUITests: XCTestCase {
         let pushAll = app.buttons["review.pushAll"]
         XCTAssertTrue(pushAll.waitForExistence(timeout: 10))
         pushAll.click()
+        confirmPushIfAsked()
         XCTAssertTrue(element("push.title").waitForExistence(timeout: 5))
         let minimize = app.buttons["push.minimize"]
         XCTAssertTrue(minimize.exists)
@@ -248,5 +250,11 @@ final class ReviewPushUITests: XCTestCase {
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
+    }
+
+    /// Large price cuts ask first, like increases (risk level 3).
+    private func confirmPushIfAsked() {
+        let confirm = app.buttons["review.confirmPush"]
+        if confirm.waitForExistence(timeout: 3) { confirm.click() }
     }
 }

@@ -62,6 +62,32 @@ final class ReleaseUITests: XCTestCase {
         XCTAssertEqual(text(of: element("overview.version.title")), "1.4 is waiting for App Review")
     }
 
+    /// Screenshots, App Review information, Age Rating and App Compliance
+    /// each have their own mark and page: unanswered Age Rating questions
+    /// keep Submit off, App Compliance is named without stopping it, and
+    /// Open goes to the question.
+    func testEachCheckHasItsOwnMarkAndPage() {
+        app.launch(debugScene: "rel-sheet-blocked")
+        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 20))
+        let ageRating = element("submit.check.ageRating")
+        XCTAssertTrue(ageRating.waitForExistence(timeout: 15))
+        // The sheet reads App Information when nothing has yet.
+        let missing = NSPredicate(format: "label BEGINSWITH %@", "Age Rating, missing.")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: missing, object: ageRating)], timeout: 20), .completed, ageRating.label)
+        XCTAssertTrue(element("submit.check.appCompliance").label.hasPrefix("App Compliance, missing."), element("submit.check.appCompliance").label)
+        XCTAssertTrue(element("submit.check.reviewInformation").label.hasPrefix("App Review information, ready."))
+        XCTAssertTrue(element("submit.check.screenshots").exists)
+        let footer = text(of: element("submit.footer"))
+        XCTAssertTrue(footer.contains("Age Rating questions"), footer)
+        XCTAssertFalse(footer.contains("App Compliance"), "App Compliance doesn't stop Submit: \(footer)")
+        XCTAssertFalse(element("submit.submit").isEnabled)
+        attach("rel-sheet-blocked")
+
+        element("submit.check.ageRating.open").click()
+        XCTAssertTrue(element("submit.sheet").waitForNonExistence(timeout: 10))
+        XCTAssertTrue(element("appInformation.ageRating").waitForExistence(timeout: 15))
+    }
+
     /// A build uploaded after the app was opened shows: the sheet reads
     /// the builds when it opens, every minute after, and on Check Again.
     func testTheSheetLooksForNewBuilds() {

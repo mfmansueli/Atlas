@@ -99,6 +99,9 @@ final class WorkspaceNavigator {
     /// Submit for Review, from the Overview's version card or the sidebar's
     /// footer.
     var isSubmitPresented = false
+    /// Submit for Review… at the end of a push: the Submit sheet opens once
+    /// Review & Push has closed, since one sheet can't open over another.
+    var opensSubmitAfterReview = false
     /// Whether the sidebar shows: hidden, the toolbar has the section menu
     /// and the app's title instead.
     var isSidebarShown = true
@@ -250,6 +253,10 @@ final class WorkspaceNavigator {
         reviewSection = nil
         isReviewTabChosen = false
         highlightedPushID = nil
+        if opensSubmitAfterReview {
+            opensSubmitAfterReview = false
+            isSubmitPresented = true
+        }
     }
 
     /// Review & Push on `tab`, whatever waits.

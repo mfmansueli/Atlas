@@ -110,6 +110,7 @@
       "comment" : "kind:label"
     },
     "%@ %@ %@" : {
+      "comment" : "kind:other · MCP or assistant prompt text",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -126,6 +127,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ %2$@ WEO"
+          }
+        }
+      }
+    },
+    "%@ %@ can’t go to App Review yet" : {
+      "comment" : "kind:title · menu bar Needs you line",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ can’t go to App Review yet"
           }
         }
       }
@@ -335,6 +347,9 @@
     "%@ accepted. In Review & Push." : {
       "comment" : "kind:toast"
     },
+    "%@ added" : {
+      "comment" : "kind:label · Review & Push, Header and search"
+    },
     "%@ added in %@. It’s in Review & Push." : {
       "comment" : "kind:toast",
       "localizations" : {
@@ -378,6 +393,9 @@
     },
     "%@ already has an availability: change territories with makeAvailable and makeUnavailable. Apple's API can't change new territories or pre-orders of an existing availability." : {
       "comment" : "kind:other"
+    },
+    "%@ already has an introductory offer change for it in Review & Push." : {
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "%@ already has an introductory offer for it in Review & Push." : {
       "comment" : "kind:other"
@@ -526,8 +544,11 @@
     "%@ can’t draw %@." : {
       "comment" : "kind:description"
     },
+    "%@ can’t go to App Review yet" : {
+      "comment" : "kind:notification · title"
+    },
     "%@ can’t go with the version: no subscription or in-app purchase is Ready to Submit (get_subscriptions)." : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "%@ capture %lld, %@" : {
       "comment" : "kind:accessibility-label"
@@ -676,6 +697,28 @@
     },
     "%@ disconnected at %@. Its suggestions stay until you accept or reject them." : {
       "comment" : "kind:sheet-body"
+    },
+    "%@ doesn’t fit %@. Use %@, upright or turned." : {
+      "comment" : "kind:error · a screenshot of a wrong size",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ doesn’t fit %2$@. Use %3$@, upright or turned."
+          }
+        }
+      }
+    },
+    "%@ doesn’t fit %@. Use %@." : {
+      "comment" : "kind:error · a screenshot of a wrong size",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ doesn’t fit %2$@. Use %3$@."
+          }
+        }
+      }
     },
     "%@ doesn’t open" : {
       "comment" : "kind:title · an App Review risk"
@@ -1552,6 +1595,17 @@
     "%@ is the review screenshot for %lld products. In Review & Push." : {
       "comment" : "kind:toast"
     },
+    "%@ is the size of %@. Choose it in the device menu to add this file." : {
+      "comment" : "kind:error · a file for iPhone Duo's other display",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is the size of %2$@. Choose it in the device menu to add this file."
+          }
+        }
+      }
+    },
     "%@ is too new to tell" : {
       "comment" : "kind:empty-title"
     },
@@ -1601,6 +1655,7 @@
       "comment" : "kind:description"
     },
     "%@ isn’t Ready to Submit. These are: %@." : {
+      "comment" : "kind:other · MCP or assistant prompt text",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1635,7 +1690,7 @@
       "comment" : "kind:error"
     },
     "%@ isn’t an %@ size. Use %@, upright or turned." : {
-      "comment" : "kind:error"
+      "comment" : "kind:error · a screenshot of a wrong size"
     },
     "%@ isn’t an %@ size. Use %@, upright or turned. Atlas never scales a screenshot: App Review rejects stretched ones." : {
       "comment" : "kind:error"
@@ -1954,7 +2009,7 @@
       "comment" : "kind:description"
     },
     "%@ only reach App Review with a version: left out, they wait for the next one." : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "%@ only · other languages show it" : {
       "comment" : "kind:description"
@@ -1975,7 +2030,7 @@
       "comment" : "kind:description"
     },
     "%@ or %@" : {
-      "comment" : "kind:other"
+      "comment" : "kind:label · the sizes a device takes, e.g. 1320 × 2868, 1290 × 2796 or 1260 × 2736"
     },
     "%@ over %lld days, from %@ to %@." : {
       "comment" : "kind:description"
@@ -2066,7 +2121,7 @@
       "comment" : "kind:progress-step"
     },
     "%@ px" : {
-      "comment" : "kind:description"
+      "comment" : "kind:label · a device's screenshot size in pixels"
     },
     "%@ px · PNG · %@" : {
       "comment" : "kind:description"
@@ -2130,6 +2185,9 @@
     },
     "%@ rendered in %lld languages · headline too long in %@" : {
       "comment" : "kind:description"
+    },
+    "%@ replaced" : {
+      "comment" : "kind:label · Review & Push, Header and search"
     },
     "%@ replaced Atlas while it was open, so the helper won’t run. Saving it again won’t help: quit and open a signed build (Run in Xcode). Until then, copy the prompt." : {
       "comment" : "kind:error"
@@ -2200,7 +2258,7 @@
       "comment" : "kind:hint"
     },
     "%@ screenshots for %@: %@, PNG or JPEG without transparency." : {
-      "comment" : "kind:sheet-body"
+      "comment" : "kind:description · the open panel of Add Screenshots"
     },
     "%@ screenshots until %@ ones are made" : {
       "comment" : "kind:description"
@@ -2369,6 +2427,9 @@
     },
     "%@ simulators" : {
       "comment" : "kind:description"
+    },
+    "%@ sizes" : {
+      "comment" : "kind:a11y · Sizes popover"
     },
     "%@ skipped it. %@" : {
       "comment" : "kind:description"
@@ -2594,7 +2655,18 @@
       "comment" : "kind:error"
     },
     "%@ takes %@." : {
-      "comment" : "kind:description"
+      "comment" : "kind:description · Add Screenshots"
+    },
+    "%@ takes one size in every language: %@." : {
+      "comment" : "kind:description · Add Screenshots on Apple Watch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ takes one size in every language: %2$@."
+          }
+        }
+      }
     },
     "%@ takes the feel from them, not the content." : {
       "comment" : "kind:tooltip"
@@ -2651,6 +2723,9 @@
     },
     "%@ use fallback fonts." : {
       "comment" : "kind:hint"
+    },
+    "%@ uses" : {
+      "comment" : "kind:label · Sizes popover, the Apple Watch size the app uses"
     },
     "%@ uses a fallback font." : {
       "comment" : "kind:hint"
@@ -2824,7 +2899,7 @@
       "comment" : "kind:description"
     },
     "%@ · %@ · %lld of %lld, room for %lld" : {
-      "comment" : "kind:sheet-body"
+      "comment" : "kind:description · Add Screenshots"
     },
     "%@ · %@ · %lld of %lld. Select a screenshot to replace, move or delete it, or drop files to add them." : {
       "comment" : "kind:description"
@@ -2865,6 +2940,17 @@
         }
       }
     },
+    "%@ · %@ · as people see it now" : {
+      "comment" : "kind:label · Preview sheet's subtitle: language · device · the page as it is live",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · as people see it now"
+          }
+        }
+      }
+    },
     "%@ · %@ · needs %@%@" : {
       "comment" : "kind:sheet-title"
     },
@@ -2875,6 +2961,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · %2$@ · screenshot %3$lld"
+          }
+        }
+      }
+    },
+    "%@ · %@ · takes %@" : {
+      "comment" : "kind:description · Replace Screenshot",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · takes %3$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · with the suggestions" : {
+      "comment" : "kind:label · Preview sheet's subtitle: language · device · the page with what waits in Review & Push",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · with the suggestions"
           }
         }
       }
@@ -3443,6 +3551,17 @@
     "%@, %@ on %@" : {
       "comment" : "kind:error"
     },
+    "%@, %@ pixels, %@, %@" : {
+      "comment" : "kind:a11y · the device's line",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ pixels, %3$@, %4$@"
+          }
+        }
+      }
+    },
     "%@, %@%@" : {
       "comment" : "kind:other",
       "localizations" : {
@@ -3508,6 +3627,17 @@
     },
     "%@, Autopilot needs you" : {
       "comment" : "kind:other"
+    },
+    "%@, a size %@ takes" : {
+      "comment" : "kind:label · Replace Screenshot's checks",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, a size %2$@ takes"
+          }
+        }
+      }
     },
     "%@, about %@ tokens" : {
       "comment" : "kind:accessibility-label"
@@ -3798,6 +3928,17 @@
     },
     "%@: %@, waiting in Review & Push." : {
       "comment" : "kind:description"
+    },
+    "%@: %@. People already in it keep it." : {
+      "comment" : "kind:sheet-body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@. People already in it keep it."
+          }
+        }
+      }
     },
     "%@: %lld captions too long, will be shortened" : {
       "comment" : "kind:section-title"
@@ -4138,6 +4279,17 @@
         }
       }
     },
+    "%@’s visionOS app can’t be sent for review without them. Add %@ images, or let Autopilot capture them from the app." : {
+      "comment" : "kind:banner · message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@’s visionOS app can’t be sent for review without them. Add %2$@ images, or let Autopilot capture them from the app."
+          }
+        }
+      }
+    },
     "%@…" : {
       "comment" : "kind:progress-step · the step being worked on"
     },
@@ -4160,6 +4312,9 @@
     },
     "%lld / %lld" : {
       "comment" : "kind:other"
+    },
+    "%lld Age Rating questions have no answer" : {
+      "comment" : "kind:title · version card"
     },
     "%lld App Information suggestions on %lld %@" : {
       "comment" : "kind:description"
@@ -4232,8 +4387,14 @@
     "%lld answers here come from %@’s code. They need an assistant that reads code, like Claude Code." : {
       "comment" : "kind:description"
     },
+    "%lld answers needed to sell in some countries" : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "%lld answers suggested" : {
       "comment" : "kind:done-state"
+    },
+    "%lld answers to enter in App Store Connect" : {
+      "comment" : "kind:description · a Submit sheet check"
     },
     "%lld answers unchanged" : {
       "comment" : "kind:banner"
@@ -4641,6 +4802,9 @@
     "%lld languages in %@ have no store page: %@. Their speakers see the %@ page." : {
       "comment" : "kind:banner"
     },
+    "%lld languages selected" : {
+      "comment" : "kind:label · Copy artwork sheet footer"
+    },
     "%lld languages suggested" : {
       "comment" : "kind:other"
     },
@@ -4722,7 +4886,7 @@
       "comment" : "kind:other"
     },
     "%lld more allowed" : {
-      "comment" : "kind:other"
+      "comment" : "kind:label · room left in a set"
     },
     "%lld more captures wait for you. Other screens keep going." : {
       "comment" : "kind:error"
@@ -4803,7 +4967,7 @@
       "comment" : "kind:banner"
     },
     "%lld not pushed" : {
-      "comment" : "kind:label"
+      "comment" : "kind:status · Screenshots' language strip, changes waiting in Review & Push"
     },
     "%lld not sent" : {
       "comment" : "kind:progress-step"
@@ -5073,6 +5237,17 @@
     "%lld price changes scheduled." : {
       "comment" : "kind:description"
     },
+    "%lld prices drop by %lld%% or more. Buyers pay less once Apple processes them; Activity’s Restore Previous Values puts them back." : {
+      "comment" : "kind:confirmation · Review & Push, before a push with large price cuts",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld prices drop by %2$lld%% or more. Buyers pay less once Apple processes them; Activity’s Restore Previous Values puts them back."
+          }
+        }
+      }
+    },
     "%lld prices go up. Apple may ask existing subscribers to agree before they renew." : {
       "comment" : "kind:description"
     },
@@ -5120,6 +5295,9 @@
     },
     "%lld questions" : {
       "comment" : "kind:pill"
+    },
+    "%lld questions have no answer" : {
+      "comment" : "kind:description · a Submit sheet check"
     },
     "%lld questions not answered, and a check of the rest" : {
       "comment" : "kind:description"
@@ -5272,7 +5450,7 @@
       "comment" : "kind:other"
     },
     "%lld suggested" : {
-      "comment" : "kind:status · App Information page card, suggestions waiting"
+      "comment" : "kind:status · Screenshots' language strip, captions suggested"
     },
     "%lld suggested prices are in Review & Push." : {
       "comment" : "kind:toast"
@@ -5314,6 +5492,17 @@
     },
     "%lld suggestions to review" : {
       "comment" : "kind:suggestion-title"
+    },
+    "%lld suggestions wait in %@." : {
+      "comment" : "kind:description · Nothing to push",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld suggestions wait in %2$@."
+          }
+        }
+      }
     },
     "%lld suggestions · about %lld min" : {
       "comment" : "kind:status · App Information header, suggestions and the minutes to review them",
@@ -5615,6 +5804,9 @@
     "1 %@ capture" : {
       "comment" : "kind:other"
     },
+    "1 Age Rating question has no answer" : {
+      "comment" : "kind:title · version card"
+    },
     "1 App Preview" : {
       "comment" : "kind:label"
     },
@@ -5648,8 +5840,14 @@
     "1 answer here comes from %@’s code. It needs an assistant that reads code, like Claude Code." : {
       "comment" : "kind:description"
     },
+    "1 answer needed to sell in some countries" : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "1 answer suggested" : {
       "comment" : "kind:done-state"
+    },
+    "1 answer to enter in App Store Connect" : {
+      "comment" : "kind:description · a Submit sheet check"
     },
     "1 app" : {
       "comment" : "kind:description"
@@ -5885,6 +6083,9 @@
     "1 language in %@ has no store page: %@. Its speakers see the %@ page." : {
       "comment" : "kind:banner"
     },
+    "1 language selected" : {
+      "comment" : "kind:label · Copy artwork sheet footer"
+    },
     "1 language suggested" : {
       "comment" : "kind:other"
     },
@@ -5922,7 +6123,7 @@
       "comment" : "kind:section-title"
     },
     "1 more allowed" : {
-      "comment" : "kind:other"
+      "comment" : "kind:label · room left in a set"
     },
     "1 more capture waits for you. Other screens keep going." : {
       "comment" : "kind:error"
@@ -6002,6 +6203,9 @@
     "1 plan change" : {
       "comment" : "kind:other"
     },
+    "1 price drops by %lld%% or more. Buyers pay less once Apple processes it; Activity’s Restore Previous Values puts it back." : {
+      "comment" : "kind:confirmation · Review & Push, before a push with a large price cut"
+    },
     "1 price not pushed" : {
       "comment" : "kind:label"
     },
@@ -6028,6 +6232,9 @@
     },
     "1 question" : {
       "comment" : "kind:pill"
+    },
+    "1 question has no answer" : {
+      "comment" : "kind:description · a Submit sheet check"
     },
     "1 question not answered, and a check of the rest" : {
       "comment" : "kind:description"
@@ -6170,6 +6377,9 @@
     "1 suggestion to review" : {
       "comment" : "kind:suggestion-title"
     },
+    "1 suggestion waits in %@." : {
+      "comment" : "kind:description · Nothing to push"
+    },
     "1 suggestion · about %lld min" : {
       "comment" : "kind:status · App Information header, one suggestion and the minutes to review it"
     },
@@ -6245,6 +6455,15 @@
     "1080 × 1920 · shown at the top of the event’s page" : {
       "comment" : "kind:description"
     },
+    "11″, 10.5″ and older use these, scaled" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "1320 × 2868 portrait · 2868 × 1320 landscape" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "1398 × 2034 portrait · 2034 × 1398 landscape" : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "13″" : {
       "comment" : "kind:error"
     },
@@ -6262,6 +6481,9 @@
     },
     "15–30 s from Simulator recordings, styled in the chosen direction" : {
       "comment" : "kind:description"
+    },
+    "16:10" : {
+      "comment" : "kind:label · device note"
     },
     "16:9 at %@. The App Store crops it differently for the header and for search, so the app name, the line and %@ sit in the middle." : {
       "comment" : "kind:other"
@@ -6302,14 +6524,26 @@
     "20-second loop · plays muted on repeat · " : {
       "comment" : "kind:description"
     },
+    "2007 × 2853 portrait · 2853 × 2007 landscape" : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "2024 data, published 2025" : {
       "comment" : "kind:description"
+    },
+    "2064 × 2752 portrait · 2752 × 2064 landscape" : {
+      "comment" : "kind:label · Sizes popover"
     },
     "21:9 and 3:2" : {
       "comment" : "kind:other"
     },
+    "21:9 · 3840 × 1646 · an image, or a 5–30 s video" : {
+      "comment" : "kind:label"
+    },
     "21:9 · top of the product page" : {
       "comment" : "kind:label"
+    },
+    "2560 × 1600 · 1440 × 900 · 1280 × 800, all 16:10" : {
+      "comment" : "kind:label · Sizes popover"
     },
     "28 days before" : {
       "comment" : "kind:label · After Changes chart legend"
@@ -6375,8 +6609,20 @@
     "30% · Standard" : {
       "comment" : "kind:section-title"
     },
+    "312 × 390 · Series 1 to 3" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "368 × 448 · Series 4 to 6 and SE" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "396 × 484 · Series 7 to 9" : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "3:2 search artwork (%@)" : {
       "comment" : "kind:other"
+    },
+    "3:2 · 1920 × 1280 up to 3840 × 2560 · image or video" : {
+      "comment" : "kind:label"
     },
     "3:2 · in search results" : {
       "comment" : "kind:label"
@@ -6393,11 +6639,23 @@
     "3–5 words that answer the search, from this language’s keywords and subtitle. State the obvious: it’s a small card." : {
       "comment" : "kind:description"
     },
+    "410 × 502 · Ultra and Ultra 2" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "416 × 496 · Series 10 to 12" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "422 × 514 · Ultra 3 and Ultra 4" : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "6 months" : {
       "comment" : "kind:section-title"
     },
     "6-Month" : {
       "comment" : "kind:other"
+    },
+    "6.5″, 6.3″, 6.1″ and older use these, scaled, unless you add their own size" : {
+      "comment" : "kind:label · Sizes popover"
     },
     "6.9″" : {
       "comment" : "kind:error"
@@ -6528,6 +6786,9 @@
     "A concept is ready for “%@”" : {
       "comment" : "kind:section-title"
     },
+    "A contact, and the demo account if sign-in is required" : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "A copy of another page" : {
       "comment" : "kind:sheet-title"
     },
@@ -6626,6 +6887,9 @@
     },
     "A new In-App Event, created as a draft. Add its event card and details page images in App Store Connect, then submit it for review." : {
       "comment" : "kind:description"
+    },
+    "A new In-App Event, created as a draft. Then its page in In-App Events adds the event card and details page images (Choose Files… or Make the Artwork…), and submits it for review." : {
+      "comment" : "kind:description · Review & Push, a new In-App Event"
     },
     "A new app" : {
       "comment" : "kind:description"
@@ -6996,7 +7260,7 @@
       "comment" : "kind:button"
     },
     "Accept All Languages doesn’t show the suggestions first. You can undo each time." : {
-      "comment" : "kind:description"
+      "comment" : "kind:caption · Screenshots, Accept All Languages accepts at once"
     },
     "Accept All Languages is part of Pro" : {
       "comment" : "kind:section-title"
@@ -7351,6 +7615,12 @@
     },
     "Add Fallback" : {
       "comment" : "kind:menu-item"
+    },
+    "Add Files, %@" : {
+      "comment" : "kind:a11y · the empty slot's button"
+    },
+    "Add Files…" : {
+      "comment" : "kind:button · opens Add Screenshots"
     },
     "Add Header…" : {
       "comment" : "kind:menu"
@@ -7713,6 +7983,9 @@
     "Adds a 20-second loop to the card and details page" : {
       "comment" : "kind:tooltip"
     },
+    "Adds a Made for iPhone Duo badge to the page" : {
+      "comment" : "kind:label · device note"
+    },
     "Adds a device App Store Connect doesn’t list" : {
       "comment" : "kind:tooltip"
     },
@@ -7851,6 +8124,17 @@
     "Age Rating" : {
       "comment" : "kind:section-title"
     },
+    "Age Rating has %lld questions without an answer (%@): propose them with propose_age_rating, then propose submit again." : {
+      "comment" : "kind:other · MCP, propose_release_action's refusal",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Age Rating has %1$lld questions without an answer (%2$@): propose them with propose_age_rating, then propose submit again."
+          }
+        }
+      }
+    },
     "Age Rating says Medical or Treatment Information is frequent, so Apple asks whether %@ is a regulated medical device. Declare it in App Store Connect." : {
       "comment" : "kind:description"
     },
@@ -7933,7 +8217,7 @@
       "comment" : "kind:button"
     },
     "All Languages" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · Screenshots' language strip, the card that shows every language"
     },
     "All Languages Reviewed" : {
       "comment" : "kind:suggestion-title"
@@ -8048,6 +8332,9 @@
     },
     "Already recaptured: screens %@. A page recaptures at most %lld. Resend one of those." : {
       "comment" : "kind:description"
+    },
+    "Also accepted" : {
+      "comment" : "kind:label · Sizes popover"
     },
     "Also add the directions to Claude Design" : {
       "comment" : "kind:field-label"
@@ -8221,7 +8508,7 @@
       "comment" : "kind:section-title"
     },
     "Analytics · what it shows" : {
-
+      "comment" : "kind:title"
     },
     "Analytics · what to try" : {
       "comment" : "kind:section-title"
@@ -8367,6 +8654,9 @@
     "Answered by the team" : {
       "comment" : "kind:section-title"
     },
+    "Answered here. Apple’s API can’t take them, so App Store Connect needs them." : {
+      "comment" : "kind:description · version card"
+    },
     "Anthropic API" : {
       "comment" : "kind:section-title"
     },
@@ -8399,6 +8689,15 @@
     },
     "App Compliance and Export Compliance" : {
       "comment" : "kind:section-title"
+    },
+    "App Compliance needs %lld answers" : {
+      "comment" : "kind:title · version card"
+    },
+    "App Compliance needs 1 answer" : {
+      "comment" : "kind:title · version card"
+    },
+    "App Compliance still needs the person (get_compliance says what): it doesn’t stop Submit, but sales stop where it’s missing." : {
+      "comment" : "kind:other · MCP, propose_release_action's note"
     },
     "App Compliance · %@" : {
       "comment" : "kind:label · where an App Review risk shows: a China mainland declaration"
@@ -8593,6 +8892,9 @@
     "App Review guideline 2.3: screenshots must show the app in use, so captures are real screenshots. A locale without its own uses %@, flagged “UI not localized”." : {
       "comment" : "kind:description"
     },
+    "App Review information" : {
+      "comment" : "kind:title · a Submit sheet check"
+    },
     "App Review information is incomplete" : {
       "comment" : "kind:section-title"
     },
@@ -8628,6 +8930,9 @@
     },
     "App Review needs a screenshot of the purchase screen. Until it has one, the product stays in Missing Metadata." : {
       "comment" : "kind:sheet-body"
+    },
+    "App Review needs at least one set in the primary language." : {
+      "comment" : "kind:description · version card"
     },
     "App Review notes" : {
       "comment" : "kind:label · where a store text is\nkind:label · where an App Review risk shows: the version's notes for App Review"
@@ -8698,8 +9003,19 @@
     "App Review sees it with the product. People on the App Store don’t." : {
       "comment" : "kind:label"
     },
+    "App Review sent %@ %@ back" : {
+      "comment" : "kind:title · menu bar Needs you line",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "App Review sent %1$@ %2$@ back"
+          }
+        }
+      }
+    },
     "App Review sent %@ back" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:notification · title"
     },
     "App Review sent %@ back. Its message is in App Store Connect." : {
       "comment" : "kind:notification"
@@ -8878,7 +9194,7 @@
       "comment" : "kind:section-title"
     },
     "App Store Connect locale codes, e.g. [\"de-DE\", \"ja\"]" : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "App Store Connect locale codes, e.g. de-DE" : {
       "comment" : "kind:other"
@@ -8974,7 +9290,7 @@
       "comment" : "kind:section-title"
     },
     "App Store Preview & Autopilot" : {
-      "comment" : "kind:menu-item"
+      "comment" : "kind:menu · Screenshots' More menu"
     },
     "App Store Subscription Event" : {
       "comment" : "kind:section-title"
@@ -9040,7 +9356,7 @@
       "comment" : "kind:description"
     },
     "Apple TV" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
     },
     "Apple Translation" : {
       "comment" : "kind:sheet-title"
@@ -9064,7 +9380,10 @@
       "comment" : "kind:description"
     },
     "Apple Vision Pro" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
+    },
+    "Apple Vision Pro needs at least one screenshot." : {
+      "comment" : "kind:banner · title"
     },
     "Apple Vision Pro screenshot" : {
       "comment" : "kind:section-title"
@@ -9073,7 +9392,7 @@
       "comment" : "kind:other"
     },
     "Apple Watch" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
     },
     "Apple Watch capture" : {
       "comment" : "kind:section-title"
@@ -9083,6 +9402,12 @@
     },
     "Apple Watch screens %@ suggested" : {
       "comment" : "kind:suggestion-title"
+    },
+    "Apple Watch screenshots must be the same size in every language. The other languages use %@." : {
+      "comment" : "kind:error · an Apple Watch file of another size than the other languages'"
+    },
+    "Apple Watch screenshots must be the same size in every language. This language uses %@." : {
+      "comment" : "kind:error · an Apple Watch file of another size than this language's"
     },
     "Apple Watch screenshots show only on the product page, under “Apple Watch”, not in iPhone search." : {
       "comment" : "kind:hint"
@@ -9366,6 +9691,9 @@
     "Apple needs at least one %@ screenshot in %@, the primary language." : {
       "comment" : "kind:sheet-body"
     },
+    "Apple needs at least one iPhone screenshot for every app that runs on iPhone." : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "Apple needs at least one screenshot in the primary language." : {
       "comment" : "kind:tooltip"
     },
@@ -9446,6 +9774,9 @@
     },
     "Apple sets %@’s age rating from these answers." : {
       "comment" : "kind:description"
+    },
+    "Apple sets the age rating from them, and App Review needs every one." : {
+      "comment" : "kind:description · version card"
     },
     "Apple shows crashes for %@ once at least 5 people who share analytics with developers have used it, usually within a day or two." : {
       "comment" : "kind:description · Analytics → Stability, a version too new"
@@ -9807,6 +10138,12 @@
     "Artwork for %@" : {
       "comment" : "kind:sheet-title"
     },
+    "Artwork in %lld languages" : {
+      "comment" : "kind:label · Sent to Review & Push chip"
+    },
+    "Artwork in 1 language" : {
+      "comment" : "kind:label · Sent to Review & Push chip"
+    },
     "Artwork size" : {
       "comment" : "kind:field-label"
     },
@@ -9947,6 +10284,9 @@
     },
     "Ask before Accept All Languages and Accept All Pages" : {
       "comment" : "kind:suggestion-title"
+    },
+    "Ask before pushing price changes" : {
+      "comment" : "kind:label · Settings → General, the price changes switch"
     },
     "Ask before pushing price increases" : {
       "comment" : "kind:section-title"
@@ -10458,6 +10798,12 @@
     "Atlas has no subscription numbers for %@. %@" : {
       "comment" : "kind:other"
     },
+    "Atlas icon" : {
+      "comment" : "kind:label · the app icon drawn in place"
+    },
+    "Atlas icon, as built" : {
+      "comment" : "kind:label · debug icon scene"
+    },
     "Atlas is asking App Store Connect which team and apps this key opens. %@ stays as it is." : {
       "comment" : "kind:loading"
     },
@@ -10729,7 +11075,7 @@
       "comment" : "kind:section-title"
     },
     "Autopilot" : {
-      "comment" : "kind:title · the open Autopilot bar"
+      "comment" : "kind:accessibility · the bar at the bottom of every section\nkind:title · the open Autopilot bar"
     },
     "Autopilot captures %@ in %@, and uses those captures under every language’s captions." : {
       "comment" : "kind:description"
@@ -10739,6 +11085,9 @@
     },
     "Autopilot captures %@ in 1 language." : {
       "comment" : "kind:description"
+    },
+    "Autopilot captures the app on each device and writes the captions, in every language" : {
+      "comment" : "kind:tooltip · Make Screenshots… on Screenshots' row"
     },
     "Autopilot fixed %lld problems. They’re in the review." : {
       "comment" : "kind:progress-step"
@@ -10775,6 +11124,9 @@
     },
     "Autopilot made no %@ artwork for this app, so there’s no variant to test. Use images from the app’s library (treatment: library), or make the artwork with Autopilot first." : {
       "comment" : "kind:description"
+    },
+    "Autopilot makes a header and search results artwork with Claude Design, in this language" : {
+      "comment" : "kind:tooltip · Make Artwork… on Screenshots' Header and Search row"
     },
     "Autopilot makes this page’s own set. The default page’s screenshots don’t change." : {
       "comment" : "kind:description"
@@ -11351,6 +11703,12 @@
     "Builds already answer it" : {
       "comment" : "kind:section-title"
     },
+    "Built · Atlas.icns" : {
+      "comment" : "kind:label · debug icon scene"
+    },
+    "Built · as Finder shows it" : {
+      "comment" : "kind:label · debug icon scene"
+    },
     "Built-in" : {
       "comment" : "kind:pill"
     },
@@ -11821,6 +12179,9 @@
     "Change any of this later with Ask for Changes." : {
       "comment" : "kind:done-state"
     },
+    "Change introductory offer" : {
+      "comment" : "kind:sheet-title"
+    },
     "Change single territories with propose_availability's makeAvailable and makeUnavailable. Apple's API can't change availableInNewTerritories once the availability exists." : {
       "comment" : "kind:other"
     },
@@ -11893,7 +12254,7 @@
       "comment" : "kind:banner"
     },
     "Change…" : {
-      "comment" : "kind:button"
+      "comment" : "kind:button · a subscription's introductory offer"
     },
     "Changing “%@”" : {
       "comment" : "kind:description"
@@ -12174,6 +12535,9 @@
     "Choose a PNG for this capture" : {
       "comment" : "kind:tooltip"
     },
+    "Choose a device" : {
+      "comment" : "kind:tooltip · device menu"
+    },
     "Choose a device below." : {
       "comment" : "kind:description"
     },
@@ -12209,6 +12573,9 @@
     },
     "Choose another concept" : {
       "comment" : "kind:sheet-title"
+    },
+    "Choose another device." : {
+      "comment" : "kind:a11y · device menu"
     },
     "Choose any mix. %@ captures the real app, %@ designs it in %@, and Atlas localizes and checks every image." : {
       "comment" : "kind:description"
@@ -12308,6 +12675,9 @@
     },
     "Choose the subscriptions that show it." : {
       "comment" : "kind:error"
+    },
+    "Choose today or a later day." : {
+      "comment" : "kind:error · an introductory offer's end date"
     },
     "Choose up to %lld %@ videos: %@, 15 to 30 seconds, MOV, MP4 or M4V." : {
       "comment" : "kind:body",
@@ -12985,6 +13355,20 @@
     "Copied into the field. Your edit goes to Review & Push." : {
       "comment" : "kind:toast"
     },
+    "Copied the %@ artwork to %lld languages. It’s in Review & Push." : {
+      "comment" : "kind:toast",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copied the %1$@ artwork to %2$lld languages. It’s in Review & Push."
+          }
+        }
+      }
+    },
+    "Copied the %@ artwork to 1 language. It’s in Review & Push." : {
+      "comment" : "kind:toast"
+    },
     "Copied the %@ screenshots into %@, ready to replace one by one." : {
       "comment" : "kind:toast"
     },
@@ -13057,6 +13441,9 @@
     "Copy from %@ × %@" : {
       "comment" : "kind:button"
     },
+    "Copy from %@…" : {
+      "comment" : "kind:button · Header and Search"
+    },
     "Copy from a sibling locale" : {
       "comment" : "kind:section-title"
     },
@@ -13080,6 +13467,15 @@
     },
     "Copy the page’s App Store link" : {
       "comment" : "kind:tooltip"
+    },
+    "Copy to %lld Languages" : {
+      "comment" : "kind:button · Copy artwork sheet"
+    },
+    "Copy to 1 Language" : {
+      "comment" : "kind:button · Copy artwork sheet"
+    },
+    "Copy to Other Languages…" : {
+      "comment" : "kind:button · Header and Search"
     },
     "Copy today’s answers in by hand, then scan to check them." : {
       "comment" : "kind:description"
@@ -13930,6 +14326,9 @@
     "Delete the draft test" : {
       "comment" : "kind:section-title"
     },
+    "Delete the introductory offer?" : {
+      "comment" : "kind:confirmation"
+    },
     "Delete “%@”" : {
       "comment" : "kind:section-title"
     },
@@ -14124,6 +14523,17 @@
     },
     "Device width" : {
       "comment" : "kind:section-title"
+    },
+    "Device: %@, %@ pixels" : {
+      "comment" : "kind:a11y · device menu",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Device: %1$@, %2$@ pixels"
+          }
+        }
+      }
     },
     "Devices" : {
       "comment" : "kind:field-label"
@@ -14378,7 +14788,7 @@
       "comment" : "kind:done-state"
     },
     "Done. The answer is in this conversation." : {
-
+      "comment" : "kind:status"
     },
     "Done. The event waits in Review & Push to be made." : {
       "comment" : "kind:toast"
@@ -14524,11 +14934,17 @@
     "Drawn by Claude from the app’s design project." : {
       "comment" : "kind:other"
     },
+    "Drawn · dark" : {
+      "comment" : "kind:label · debug icon scene"
+    },
+    "Drawn · light" : {
+      "comment" : "kind:label · debug icon scene"
+    },
     "Drop %@ here" : {
       "comment" : "kind:empty-state"
     },
     "Drop PNG or JPEG files here" : {
-      "comment" : "kind:sheet-title"
+      "comment" : "kind:label · the empty slot of a set"
     },
     "Drop PNG or JPEG files here, or click" : {
       "comment" : "kind:description"
@@ -14584,6 +15000,9 @@
     "Each device %@ runs on needs at least one screenshot, and can have up to 10 in each language. Click Add Screenshots to add your own, or Make Screenshots and Autopilot makes them from the app." : {
       "comment" : "kind:description"
     },
+    "Each display has its own set, in each language." : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "Each event goes to App Review and can run for up to 31 days." : {
       "comment" : "kind:description"
     },
@@ -14598,6 +15017,15 @@
     },
     "Each key opens one App Store Connect team. Switch to see that team’s apps; nothing is signed out." : {
       "comment" : "kind:sheet-body"
+    },
+    "Each language gets its own copy, so you can replace one later. Copies wait in Review & Push; the App Store doesn’t change until you push." : {
+      "comment" : "kind:label · Copy artwork sheet"
+    },
+    "Each language has its own header and search results artwork. They’re reviewed on their own: once approved, a change can go live without a new version." : {
+      "comment" : "kind:label · Header and Search"
+    },
+    "Each language you choose gets its own copy, in Review & Push." : {
+      "comment" : "kind:tooltip · Header and Search"
     },
     "Each language's screenshots, with their suggested captions" : {
       "comment" : "kind:tooltip"
@@ -14767,6 +15195,9 @@
     "Empty in %@. %@ uses this address." : {
       "comment" : "kind:empty-state"
     },
+    "Empty slot, %@" : {
+      "comment" : "kind:a11y · the empty slot of a set"
+    },
     "Empty until Autopilot captures the screens." : {
       "comment" : "kind:hint"
     },
@@ -14812,6 +15243,9 @@
     "End date" : {
       "comment" : "kind:field-label"
     },
+    "End introductory offer" : {
+      "comment" : "kind:sheet-title"
+    },
     "End of the recording" : {
       "comment" : "kind:section-title"
     },
@@ -14845,11 +15279,17 @@
     "Ends" : {
       "comment" : "kind:section-title"
     },
+    "Ends %@" : {
+      "comment" : "kind:label · an introductory offer's last day"
+    },
     "Ends the test: no result" : {
       "comment" : "kind:label"
     },
     "Ends · optional" : {
       "comment" : "kind:description"
+    },
+    "End…" : {
+      "comment" : "kind:button · sets an introductory offer's last day"
     },
     "English" : {
       "comment" : "kind:section-title"
@@ -14880,6 +15320,12 @@
     },
     "Enter %@’s price above zero, with up to two decimals." : {
       "comment" : "kind:error"
+    },
+    "Enter %lld App Compliance answers in App Store Connect" : {
+      "comment" : "kind:title · version card"
+    },
+    "Enter 1 App Compliance answer in App Store Connect" : {
+      "comment" : "kind:title · version card"
     },
     "Enter Full Screen" : {
       "comment" : "kind:section-title"
@@ -15205,6 +15651,9 @@
     "Every push, and every call an assistant made." : {
       "comment" : "kind:description"
     },
+    "Every question answered" : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "Every review" : {
       "comment" : "kind:field-label"
     },
@@ -15392,6 +15841,9 @@
     },
     "Export Compliance" : {
       "comment" : "kind:section-title"
+    },
+    "Export Compliance needs an answer" : {
+      "comment" : "kind:title · version card"
     },
     "Export answers" : {
       "comment" : "kind:sheet-title"
@@ -15631,7 +16083,7 @@
       "comment" : "kind:empty-state"
     },
     "Find what App Review may reject, check the project and suggest each fix" : {
-
+      "comment" : "kind:description"
     },
     "Find what to try next for %@ in Atlas. Read get_analytics_funnel (impression to paid subscriber), get_analytics_breakdown by source, language and territory, and get_analytics_subscriptions. Find the two or three weakest steps, propose the fix for each with Atlas's propose_ and suggest_ tools, and say why with add_finding, with the numbers. Never quote a rate marked tooFewToTell." : {
       "comment" : "kind:other"
@@ -15784,6 +16236,9 @@
     },
     "Fix the page at this address, or point the link to one that opens." : {
       "comment" : "kind:description · how to fix an App Review risk"
+    },
+    "Fix what it asks, then submit again" : {
+      "comment" : "kind:description · menu bar Needs you line"
     },
     "Fix…" : {
       "comment" : "kind:button"
@@ -16081,6 +16536,9 @@
     "From Apple’s subscription event and state reports: every subscriber. Apple retries a failed charge for up to 60 days." : {
       "comment" : "kind:description"
     },
+    "From April 2027, for apps built with the iOS 27.1 SDK or later" : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "From Atlas’s rules, Apple’s tests and your assistant. Each links to where you change it." : {
       "comment" : "kind:description · What to Try"
     },
@@ -16290,6 +16748,9 @@
     "Go to Captions" : {
       "comment" : "kind:button"
     },
+    "Goes live after %@’s review." : {
+      "comment" : "kind:status · Review & Push, under a push of a version's texts"
+    },
     "Goes to" : {
       "comment" : "kind:field-label"
     },
@@ -16383,11 +16844,17 @@
     "Hands" : {
       "comment" : "kind:section-title"
     },
+    "Has both" : {
+      "comment" : "kind:status · Copy artwork sheet"
+    },
+    "Has neither" : {
+      "comment" : "kind:status · Copy artwork sheet"
+    },
     "Head" : {
       "comment" : "kind:section-title"
     },
     "Header" : {
-      "comment" : "kind:label"
+      "comment" : "kind:label · column, In every language"
     },
     "Header %@" : {
       "comment" : "kind:description"
@@ -16407,8 +16874,11 @@
     "Header above, search results left" : {
       "comment" : "kind:section-title"
     },
+    "Header and Search" : {
+      "comment" : "kind:segment · Screenshots page"
+    },
     "Header and search" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:section-title · Review & Push"
     },
     "Header and search artwork" : {
       "comment" : "kind:section-title"
@@ -16418,6 +16888,9 @@
     },
     "Header and search loop" : {
       "comment" : "kind:section-title"
+    },
+    "Header and search results in every language" : {
+      "comment" : "kind:label · VoiceOver, Header and Search"
     },
     "Header and search results · 16:9 · %@" : {
       "comment" : "kind:section-title"
@@ -16466,6 +16939,9 @@
     },
     "Header, search" : {
       "comment" : "kind:section-title"
+    },
+    "Header: %@" : {
+      "comment" : "kind:label · VoiceOver, In every language"
     },
     "Headers designed by %@, in the app icon’s colors%@." : {
       "comment" : "kind:description"
@@ -16564,7 +17040,7 @@
       "comment" : "kind:button"
     },
     "Hide Details" : {
-      "comment" : "kind:button"
+      "comment" : "kind:button\nkind:button · Refresh's error sheet"
     },
     "Hide Page" : {
       "comment" : "kind:section-title"
@@ -16849,7 +17325,7 @@
       "comment" : "kind:section-title"
     },
     "Images people swipe through on the App Store, per language and device." : {
-      "comment" : "kind:description"
+      "comment" : "kind:caption · Screenshots' sentence at the top"
     },
     "Implied PPP conversion rate divided by the market rate. Broad coverage, updated every April and October." : {
       "comment" : "kind:description"
@@ -17011,6 +17487,9 @@
     "In 1 of them it feels 25%%+ above %@, likely holding people back." : {
       "comment" : "kind:other"
     },
+    "In App Store Connect for %@" : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "In App Store Connect now: %@" : {
       "comment" : "kind:description"
     },
@@ -17109,6 +17588,9 @@
     },
     "In each country’s time zone" : {
       "comment" : "kind:description"
+    },
+    "In every language" : {
+      "comment" : "kind:section-title · Header and Search"
     },
     "In every language, on every device." : {
       "comment" : "kind:description"
@@ -17295,6 +17777,9 @@
     "Increases only" : {
       "comment" : "kind:label"
     },
+    "Increases, and cuts of 30% or more. Says how many subscribers would be asked to agree." : {
+      "comment" : "kind:description · Settings → General, under the price changes switch"
+    },
     "Index" : {
       "comment" : "kind:label"
     },
@@ -17320,7 +17805,7 @@
       "comment" : "kind:description"
     },
     "Inner display" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · Sizes popover"
     },
     "Inner display · unfolded" : {
       "comment" : "kind:section-title"
@@ -17436,6 +17921,9 @@
     "It already has an introductory offer (%@). End or delete it in App Store Connect first." : {
       "comment" : "kind:error"
     },
+    "It already has an introductory offer (%@). Replace it, or end or delete it first." : {
+      "comment" : "kind:error"
+    },
     "It also fills a gap: %@ today, %@ and no screenshot shows the %@ interface under a translated caption." : {
       "comment" : "kind:description"
     },
@@ -17486,6 +17974,9 @@
     },
     "It has no apps yet." : {
       "comment" : "kind:done-state"
+    },
+    "It has no introductory offer to end or delete." : {
+      "comment" : "kind:error"
     },
     "It has none yet." : {
       "comment" : "kind:other"
@@ -18054,6 +18545,9 @@
     "Landscape" : {
       "comment" : "kind:section-title"
     },
+    "Landscape, 16:9" : {
+      "comment" : "kind:label · device note"
+    },
     "Language" : {
       "comment" : "kind:section-title"
     },
@@ -18067,7 +18561,7 @@
       "comment" : "kind:description"
     },
     "Languages" : {
-      "comment" : "kind:field-label"
+      "comment" : "kind:label · VoiceOver name of Screenshots' language strip"
     },
     "Languages and devices that aren’t in the folder stay as they are." : {
       "comment" : "kind:sheet-body"
@@ -18351,7 +18845,7 @@
       "comment" : "kind:hint"
     },
     "Live" : {
-      "comment" : "kind:status"
+      "comment" : "kind:status · Screenshots' language strip, on the App Store as it is"
     },
     "Live Event" : {
       "comment" : "kind:other"
@@ -18430,6 +18924,9 @@
     },
     "Loading screenshots" : {
       "comment" : "kind:section-title"
+    },
+    "Loading the App Store page" : {
+      "comment" : "kind:label"
     },
     "Loading the App Store screenshots" : {
       "comment" : "kind:loading"
@@ -18693,7 +19190,7 @@
       "comment" : "kind:pill"
     },
     "Mac" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
     },
     "Mac App Store screenshots, 16:10: %@’s Mac app on a MacBook, with its menu bar and window, in the template’s layout." : {
       "comment" : "kind:description"
@@ -18764,6 +19261,9 @@
     "Make Again rebuilds it from your choices, no new design. Or approve the rest without it." : {
       "comment" : "kind:description"
     },
+    "Make Artwork…" : {
+      "comment" : "kind:button · Screenshots' Header and Search row, starts Autopilot"
+    },
     "Make Autopilot smaller" : {
       "comment" : "kind:accessibility"
     },
@@ -18785,6 +19285,9 @@
     "Make Screenshots for This Page…" : {
       "comment" : "kind:section-title"
     },
+    "Make Screenshots for This Page… lays these out from the default page’s screens, or Choose Files… adds your own. Until then the page shows the default page’s, in search results too." : {
+      "comment" : "kind:description · a product page's brief, under its screenshots"
+    },
     "Make Screenshots for This Page… lays these out from the default page’s screens, or add your own in App Store Connect. Until then the page shows the default page’s, in search results too." : {
       "comment" : "kind:other"
     },
@@ -18795,7 +19298,7 @@
       "comment" : "kind:section-title"
     },
     "Make Screenshots…" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:button · Screenshots' row, starts Autopilot"
     },
     "Make Them Move" : {
       "comment" : "kind:button"
@@ -19140,7 +19643,7 @@
       "comment" : "kind:section-title"
     },
     "More" : {
-      "comment" : "kind:button · the Autopilot bar's other actions"
+      "comment" : "kind:button · Screenshots' row, the Sets, Template, Captions and Captures views"
     },
     "More Autopilot actions" : {
       "comment" : "kind:accessibility-label"
@@ -19651,6 +20154,9 @@
     "New subscribers get it" : {
       "comment" : "kind:section-title"
     },
+    "New subscribers get it until the end of this day, in each country or region." : {
+      "comment" : "kind:hint"
+    },
     "New subscribers in %@ only. Existing subscribers keep their price." : {
       "comment" : "kind:sheet-body"
     },
@@ -19723,6 +20229,9 @@
     "Next (→)" : {
       "comment" : "kind:tooltip"
     },
+    "Next Language with Suggestions" : {
+      "comment" : "kind:menu · ⌘] on Screenshots"
+    },
     "Next Product" : {
       "comment" : "kind:button"
     },
@@ -19785,6 +20294,9 @@
     },
     "No %@ screenshots of its own, so %@ shows the %@ ones." : {
       "comment" : "kind:banner"
+    },
+    "No %@ screenshots yet." : {
+      "comment" : "kind:banner · title"
     },
     "No %@ set yet" : {
       "comment" : "kind:label"
@@ -20148,8 +20660,14 @@
     "No headline yet" : {
       "comment" : "kind:section-title"
     },
+    "No iPhone Duo screenshots yet." : {
+      "comment" : "kind:banner · title"
+    },
     "No iPhone or iPad captures for %@ yet. Add them in Screenshots." : {
       "comment" : "kind:error"
+    },
+    "No icon in the bundle" : {
+      "comment" : "kind:label · debug icon scene"
     },
     "No image" : {
       "comment" : "kind:accessibility-label"
@@ -20424,6 +20942,9 @@
     "No screenshots for %@ in this language." : {
       "comment" : "kind:description"
     },
+    "No screenshots in %@" : {
+      "comment" : "kind:title · version card"
+    },
     "No screenshots in App Store Connect to read yet." : {
       "comment" : "kind:error · App Review check not run"
     },
@@ -20438,6 +20959,9 @@
     },
     "No screenshots yet" : {
       "comment" : "kind:empty-state"
+    },
+    "No search artwork" : {
+      "comment" : "kind:status · Copy artwork sheet"
     },
     "No search artwork, so search shows screenshots 1–3." : {
       "comment" : "kind:label"
@@ -20680,6 +21204,9 @@
     "None collected" : {
       "comment" : "kind:sheet-title"
     },
+    "None in %@. App Review needs at least one set." : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "None of it was saved with the set." : {
       "comment" : "kind:description"
     },
@@ -20709,6 +21236,15 @@
     },
     "None yet; add it under Expected result" : {
       "comment" : "kind:section-title"
+    },
+    "None · optional" : {
+      "comment" : "kind:status · device menu, an optional device without screenshots"
+    },
+    "None · required" : {
+      "comment" : "kind:status · device menu, a required device without screenshots"
+    },
+    "None · screenshots 1–3" : {
+      "comment" : "kind:status · Header and Search, In every language"
     },
     "None: no NSPrivacyTracking, NSUserTrackingUsageDescription, ATTrackingManager or ASIdentifierManager." : {
       "comment" : "kind:other"
@@ -20747,7 +21283,7 @@
       "comment" : "kind:sheet-title"
     },
     "Not an image · skipped" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:status"
     },
     "Not answered" : {
       "comment" : "kind:label · a declaration with no answer"
@@ -20777,10 +21313,13 @@
       "comment" : "kind:description"
     },
     "Not checked" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:accessibility-label · a Submit sheet check Atlas hasn't read"
     },
     "Not checked yet" : {
       "comment" : "kind:section-title"
+    },
+    "Not checked yet. Open it to see." : {
+      "comment" : "kind:description · a Submit sheet check Atlas hasn't read"
     },
     "Not checked yet. Test Connection shows what this key can do." : {
       "comment" : "kind:description"
@@ -21079,6 +21618,9 @@
     "Nothing important under the text" : {
       "comment" : "kind:section-title"
     },
+    "Nothing in %@ yet. Add one, or copy one from another language." : {
+      "comment" : "kind:empty-body · Header and Search"
+    },
     "Nothing in Help matches that. Try fewer words, or write to us: Help → Contact Support…" : {
       "comment" : "kind:help-article"
     },
@@ -21130,6 +21672,9 @@
     "Nothing missing: group name, subscription and in-app purchase texts" : {
       "comment" : "kind:description"
     },
+    "Nothing needed where it sells" : {
+      "comment" : "kind:description · a Submit sheet check"
+    },
     "Nothing needs you · Apple doesn’t report back" : {
       "comment" : "kind:description"
     },
@@ -21168,6 +21713,9 @@
     },
     "Nothing submitted yet." : {
       "comment" : "kind:empty-state"
+    },
+    "Nothing suggested" : {
+      "comment" : "kind:empty-state · an Overview row nothing was ever suggested in"
     },
     "Nothing that needs a Security Assessment" : {
       "comment" : "kind:suggestion-title"
@@ -21221,7 +21769,7 @@
       "comment" : "kind:section-title"
     },
     "Nothing to review in %@." : {
-      "comment" : "kind:description"
+      "comment" : "kind:empty · the language page"
     },
     "Nothing to show in search on Apple Vision Pro yet." : {
       "comment" : "kind:hint"
@@ -21471,6 +22019,17 @@
     "Old images are deleted only after new ones are in." : {
       "comment" : "kind:progress-step"
     },
+    "Old introductory offer · %lld of %lld" : {
+      "comment" : "kind:progress-step",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Old introductory offer · %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "Old prices" : {
       "comment" : "kind:label"
     },
@@ -21526,7 +22085,7 @@
       "comment" : "kind:field-label"
     },
     "On the App Store" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label\nkind:title"
     },
     "On the App Store from" : {
       "comment" : "kind:section-title"
@@ -21620,6 +22179,9 @@
     },
     "Once you push, Apple stops showing it. People who redeemed it keep it." : {
       "comment" : "kind:description"
+    },
+    "Once you push, new subscribers stop getting %@ everywhere. People already in it keep it." : {
+      "comment" : "kind:confirmation"
     },
     "Once you push, your app can’t offer it any more. People who redeemed it keep it." : {
       "comment" : "kind:description"
@@ -21812,6 +22374,9 @@
     "Only the US storefront allows pointing to paying on the web; English (U.S.) shows elsewhere too." : {
       "comment" : "kind:why · an App Review risk"
     },
+    "Only the devices %@ runs on are listed." : {
+      "comment" : "kind:label · device menu footer"
+    },
     "Only the page goes to App Review. %@’s version and default page stay." : {
       "comment" : "kind:sheet-body"
     },
@@ -21879,10 +22444,10 @@
       "comment" : "kind:description"
     },
     "Open" : {
-      "comment" : "kind:button · the Autopilot bar's strip"
+      "comment" : "kind:button · Header and Search, In every language"
     },
     "Open %@" : {
-      "comment" : "kind:accessibility-hint · where an Overview number leads"
+      "comment" : "kind:label · VoiceOver, In every language"
     },
     "Open %@ Screenshots" : {
       "comment" : "kind:button"
@@ -22213,7 +22778,13 @@
       "comment" : "kind:section-title"
     },
     "Optional" : {
-      "comment" : "kind:description"
+      "comment" : "kind:status · a device whose screenshots are optional"
+    },
+    "Optional until April 2027, then required for apps built with the iOS 27.1 SDK or later." : {
+      "comment" : "kind:label · device rule"
+    },
+    "Optional until April 2027. With them, %@’s page shows a Made for iPhone Duo badge. The outer and inner displays each have a set." : {
+      "comment" : "kind:banner · message"
     },
     "Optional · empty lets %@ write it" : {
       "comment" : "kind:placeholder"
@@ -22320,6 +22891,9 @@
     "Other dates than the ones you set." : {
       "comment" : "kind:description"
     },
+    "Other devices" : {
+      "comment" : "kind:section-title · device menu group"
+    },
     "Other encryption" : {
       "comment" : "kind:section-title"
     },
@@ -22331,6 +22905,12 @@
     },
     "Other sign-ins without Sign in with Apple" : {
       "comment" : "kind:title · App Review risk: other companies' sign-in without Sign in with Apple"
+    },
+    "Other size · skipped" : {
+      "comment" : "kind:status · an Apple Watch file of another size"
+    },
+    "Other sizes" : {
+      "comment" : "kind:label · Sizes popover"
     },
     "Other steps, to check it didn’t hurt them" : {
       "comment" : "kind:column · After Changes"
@@ -22349,6 +22929,9 @@
     },
     "Outdoor, health, travel, wellness" : {
       "comment" : "kind:section-title"
+    },
+    "Outer display" : {
+      "comment" : "kind:label · Sizes popover"
     },
     "Outside source" : {
       "comment" : "kind:label"
@@ -22395,8 +22978,14 @@
     "Own" : {
       "comment" : "kind:section-title"
     },
+    "Own artwork" : {
+      "comment" : "kind:status · Header and Search, In every language"
+    },
     "Own background" : {
       "comment" : "kind:section-title"
+    },
+    "Own header" : {
+      "comment" : "kind:status · Header and Search, In every language"
     },
     "Own images for" : {
       "comment" : "kind:section-title"
@@ -22411,7 +23000,7 @@
       "comment" : "kind:tooltip"
     },
     "PNG or JPEG, %@, no transparency." : {
-      "comment" : "kind:sheet-body"
+      "comment" : "kind:label · Replace Screenshot"
     },
     "PNG or JPEG, 3840 × 1646, no transparency" : {
       "comment" : "kind:label"
@@ -22419,11 +23008,17 @@
     "PNG or JPEG, 3:2, up to 3840 × 2560" : {
       "comment" : "kind:label"
     },
+    "PNG or JPEG, no transparency. 1 to 10 for each language." : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "PNG · %@ px · RGB, no transparency" : {
       "comment" : "kind:description"
     },
     "PNG, %lld pixels wide and %lld to %lld tall, no transparency; it shows in light and dark mode." : {
       "comment" : "kind:other"
+    },
+    "PNG, 3840 × 1646, no transparency" : {
+      "comment" : "kind:label"
     },
     "PNG, no transparency" : {
       "comment" : "kind:sheet-title"
@@ -22945,6 +23540,9 @@
     "Pick from the keywords of your approved version." : {
       "comment" : "kind:description"
     },
+    "Pick one size and use it in every language: Apple doesn’t accept a mix." : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "Pick the Captures" : {
       "comment" : "kind:section-title"
     },
@@ -23135,7 +23733,7 @@
       "comment" : "kind:description"
     },
     "Preview" : {
-      "comment" : "kind:field-label"
+      "comment" : "kind:button · Screenshots' row, opens the App Store page in a sheet\nkind:label · Now or Suggested"
     },
     "Preview %@" : {
       "comment" : "kind:accessibility-label"
@@ -23156,7 +23754,7 @@
       "comment" : "kind:section-title"
     },
     "Preview on the App Store" : {
-      "comment" : "kind:accessibility-label"
+      "comment" : "kind:tooltip · Preview on Screenshots' row"
     },
     "Preview: %@. %@. %@" : {
       "comment" : "kind:accessibility-label"
@@ -23175,6 +23773,9 @@
     },
     "Previous (←)" : {
       "comment" : "kind:tooltip"
+    },
+    "Previous Language with Suggestions" : {
+      "comment" : "kind:menu · ⌘[ on Screenshots"
     },
     "Previous Product" : {
       "comment" : "kind:button"
@@ -24121,6 +24722,9 @@
     "Read App Review’s message in App Store Connect, fix the product, then submit it again." : {
       "comment" : "kind:description · how to fix an App Review risk"
     },
+    "Read Apple’s message in App Store Connect, then fix it and submit again from the version card." : {
+      "comment" : "kind:notification · body"
+    },
     "Read Apple’s message in App Store Connect. Fix what it asks, then submit again; the rest stays." : {
       "comment" : "kind:description"
     },
@@ -24290,7 +24894,7 @@
       "comment" : "kind:description"
     },
     "Ready" : {
-      "comment" : "kind:status · App Information page card, nothing left"
+      "comment" : "kind:status · a file that fits"
     },
     "Ready for Distribution" : {
       "comment" : "kind:pill"
@@ -24763,6 +25367,9 @@
     "Replace" : {
       "comment" : "kind:button"
     },
+    "Replace %@’s introductory offer" : {
+      "comment" : "kind:title"
+    },
     "Replace All" : {
       "comment" : "kind:button"
     },
@@ -24847,6 +25454,9 @@
     },
     "Replaced · not pushed" : {
       "comment" : "kind:status"
+    },
+    "Replaces %@. People already in it keep it. Nothing changes until you push." : {
+      "comment" : "kind:sheet-body"
     },
     "Replaces Atlas’s older entry, works in every project and opens Atlas if it’s closed. Start Claude Code in each app’s folder to match it to the app." : {
       "comment" : "kind:hint"
@@ -24990,13 +25600,46 @@
       "comment" : "kind:section-title"
     },
     "Required" : {
-      "comment" : "kind:placeholder"
+      "comment" : "kind:status · a device App Review needs screenshots for"
+    },
+    "Required because %@ runs on iPad." : {
+      "comment" : "kind:label · Sizes popover"
     },
     "Required by Apple" : {
       "comment" : "kind:menu-item"
     },
+    "Required for Apple Watch apps." : {
+      "comment" : "kind:label · device rule"
+    },
+    "Required for Mac apps." : {
+      "comment" : "kind:label · device rule"
+    },
+    "Required for apps that run on iPhone." : {
+      "comment" : "kind:label · device rule"
+    },
+    "Required for the Mac app." : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "Required for the tvOS app." : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "Required for the visionOS app." : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "Required for this device." : {
+      "comment" : "kind:banner · message"
+    },
+    "Required for tvOS apps." : {
+      "comment" : "kind:label · device rule"
+    },
+    "Required for visionOS apps." : {
+      "comment" : "kind:label · device rule"
+    },
     "Required from April 2027 for apps built with the iOS 27.1 SDK" : {
       "comment" : "kind:description"
+    },
+    "Required if the app runs on iPad." : {
+      "comment" : "kind:label · device rule"
     },
     "Required · always on" : {
       "comment" : "kind:section-title"
@@ -25454,6 +26097,9 @@
     "Rules and permits for some countries or kinds of apps." : {
       "comment" : "kind:description"
     },
+    "Rules for some countries or kinds of apps. Only you can answer them." : {
+      "comment" : "kind:description · version card"
+    },
     "Run %@" : {
       "comment" : "kind:progress-step · a command, e.g. Run git log"
     },
@@ -25742,7 +26388,7 @@
       "comment" : "kind:progress-step"
     },
     "Say what Analytics in Atlas will show for %@ once Apple's first reports arrive. Read get_analytics_funnel for where it stands: not set up, waiting for Apple, or downloading. In a few short lines, say what each step from impression to paid will tell, when the first reports usually arrive, and whether a vendor number or an Admin key is still missing. Don't propose changes and don't add findings yet." : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "Say what happens in the event instead of ranking it." : {
       "comment" : "kind:description"
@@ -25964,7 +26610,7 @@
       "comment" : "kind:progress-step"
     },
     "Screenshots" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:segment · Screenshots page"
     },
     "Screenshots %@ will be deleted in %@ when you push." : {
       "comment" : "kind:description"
@@ -26010,6 +26656,17 @@
     },
     "Screenshots · %@ in %@" : {
       "comment" : "kind:section-title"
+    },
+    "Screenshots · %@ · Header and search: %@" : {
+      "comment" : "kind:label · Review & Push row, one language's header and search changes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Screenshots · %1$@ · Header and search: %2$@"
+          }
+        }
+      }
     },
     "Screenshots · captures to redo" : {
       "comment" : "kind:section-title"
@@ -26084,7 +26741,7 @@
       "comment" : "kind:accessibility-label"
     },
     "Search results" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · column, In every language"
     },
     "Search results 3:2 only" : {
       "comment" : "kind:section-title"
@@ -26103,6 +26760,9 @@
     },
     "Search results · 3:2 · 3840 × 2560" : {
       "comment" : "kind:section-title"
+    },
+    "Search results: %@" : {
+      "comment" : "kind:label · VoiceOver, In every language"
     },
     "Search settings" : {
       "comment" : "kind:placeholder"
@@ -26347,6 +27007,9 @@
     "Send `rationale`: why the look suits this page’s audience, in a sentence." : {
       "comment" : "kind:error"
     },
+    "Send a %@ file." : {
+      "comment" : "kind:error · how to fix an Apple Watch file of another size"
+    },
     "Send a Test Suggestion" : {
       "comment" : "kind:section-title"
     },
@@ -26529,6 +27192,18 @@
     "Sent ✓" : {
       "comment" : "kind:done-state"
     },
+    "Series 1 to 3" : {
+      "comment" : "kind:label · Apple Watch models"
+    },
+    "Series 10 to 12" : {
+      "comment" : "kind:label · Apple Watch models"
+    },
+    "Series 4 to 6 and SE" : {
+      "comment" : "kind:label · Apple Watch models"
+    },
+    "Series 7 to 9" : {
+      "comment" : "kind:label · Apple Watch models"
+    },
     "Serif" : {
       "comment" : "kind:section-title"
     },
@@ -26656,7 +27331,7 @@
       "comment" : "kind:button"
     },
     "Sets, the template, captions and captures" : {
-      "comment" : "kind:tooltip"
+      "comment" : "kind:tooltip · Screenshots' More menu"
     },
     "Setting any price yourself is free" : {
       "comment" : "kind:description"
@@ -26790,6 +27465,9 @@
     "Show Me: %@" : {
       "comment" : "kind:button"
     },
+    "Show More Languages" : {
+      "comment" : "kind:button · scrolls Screenshots' language strip"
+    },
     "Show More Pages" : {
       "comment" : "kind:button · scrolls a strip of page cards\nkind:tooltip · scrolls a strip of page cards"
     },
@@ -26910,6 +27588,9 @@
     "Shown" : {
       "comment" : "kind:field-label"
     },
+    "Shown above" : {
+      "comment" : "kind:status · Header and Search, In every language"
+    },
     "Shown next to customer prices." : {
       "comment" : "kind:field-label"
     },
@@ -26939,6 +27620,9 @@
     },
     "Shows" : {
       "comment" : "kind:section-title"
+    },
+    "Shows %@’s header and search results artwork above." : {
+      "comment" : "kind:tooltip"
     },
     "Shows App Review the purchase in the app. Without it, it stays in Missing Metadata." : {
       "comment" : "kind:sheet-body"
@@ -27002,6 +27686,9 @@
     },
     "Shrinks to %lld u" : {
       "comment" : "kind:section-title"
+    },
+    "Side by side" : {
+      "comment" : "kind:status · Screenshots' All Languages card, nothing suggested"
     },
     "Side by side in each screenshot" : {
       "comment" : "kind:section-title"
@@ -27095,8 +27782,14 @@
     "Size" : {
       "comment" : "kind:section-title"
     },
+    "Sizes" : {
+      "comment" : "kind:button · opens a device's accepted sizes"
+    },
     "Sizes Apple asks for" : {
       "comment" : "kind:section-title"
+    },
+    "Sizes for %@" : {
+      "comment" : "kind:a11y"
     },
     "Skip" : {
       "comment" : "kind:section-title"
@@ -27212,6 +27905,18 @@
     "Small thumbnails" : {
       "comment" : "kind:section-title"
     },
+    "Smaller iPads" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "Smaller iPads use these, scaled" : {
+      "comment" : "kind:label · device note"
+    },
+    "Smaller iPhones" : {
+      "comment" : "kind:label · Sizes popover"
+    },
+    "Smaller iPhones use these, scaled" : {
+      "comment" : "kind:label · device note"
+    },
     "Smallest headline size" : {
       "comment" : "kind:section-title"
     },
@@ -27310,6 +28015,9 @@
     },
     "Space above the caption" : {
       "comment" : "kind:section-title"
+    },
+    "Space or Esc closes it." : {
+      "comment" : "kind:label · Preview sheet's footer"
     },
     "Space under the caption" : {
       "comment" : "kind:section-title"
@@ -28033,6 +28741,7 @@
       "comment" : "kind:other"
     },
     "Suggest Store Page text for %@ in Atlas: What’s New, promotional text and subtitle, in %@ and in every language that has a translation. %@" : {
+      "comment" : "kind:other · MCP or assistant prompt text",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -29022,6 +29731,9 @@
     "The artwork couldn’t be drawn for the loop." : {
       "comment" : "kind:error"
     },
+    "The artwork wasn’t copied. Try again, or add it to each language." : {
+      "comment" : "kind:error"
+    },
     "The assistant" : {
       "comment" : "kind:progress-step"
     },
@@ -29961,6 +30673,17 @@
     "The purchase didn’t finish." : {
       "comment" : "kind:error"
     },
+    "The push deletes %@, then new subscribers of %@ get this one in %@." : {
+      "comment" : "kind:sheet-body · an introductory offer that replaces the one a subscription has",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The push deletes %1$@, then new subscribers of %2$@ get this one in %3$@."
+          }
+        }
+      }
+    },
     "The push replaces the offer’s prices everywhere it runs. People who redeemed it keep what they pay." : {
       "comment" : "kind:sheet-body"
     },
@@ -30087,6 +30810,9 @@
     "The same screen, cropped and floating, no phone. Still shows the app, lighter." : {
       "comment" : "kind:hint"
     },
+    "The same size in every language" : {
+      "comment" : "kind:label · device note"
+    },
     "The same summary, to send to legal or keep with a release." : {
       "comment" : "kind:description"
     },
@@ -30183,6 +30909,9 @@
     },
     "The simulators start again. Trying the devices again." : {
       "comment" : "kind:history-entry"
+    },
+    "The sizes %@ takes" : {
+      "comment" : "kind:tooltip"
     },
     "The sky behind the frame goes day, dusk, night, dawn" : {
       "comment" : "kind:description"
@@ -30608,7 +31337,7 @@
       "comment" : "kind:tooltip"
     },
     "This key can’t create nominations." : {
-      "comment" : "kind:error"
+      "comment" : "kind:banner\nkind:error"
     },
     "This key can’t do that. Use an Admin or App Manager key." : {
       "comment" : "kind:error"
@@ -30864,7 +31593,7 @@
       "comment" : "kind:card-summary"
     },
     "Too few to tell" : {
-      "comment" : "kind:card-summary · Analytics strip, Overview\nkind:pill · After Changes"
+      "comment" : "kind:card-summary · Analytics strip, Overview"
     },
     "Too few to tell from chance: %@ before, %@ after." : {
       "comment" : "kind:banner · After Changes"
@@ -31057,7 +31786,7 @@
       "comment" : "kind:section-title"
     },
     "Transparent · skipped" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:status"
     },
     "Travel" : {
       "comment" : "kind:section-title"
@@ -31122,7 +31851,7 @@
       "comment" : "kind:help-article"
     },
     "Try Again" : {
-      "comment" : "kind:button"
+      "comment" : "kind:button\nkind:button · Refresh's error sheet"
     },
     "Try a bigger region." : {
       "comment" : "kind:inline-warning"
@@ -31246,6 +31975,12 @@
     },
     "Ultra 3" : {
       "comment" : "kind:description"
+    },
+    "Ultra 3 and Ultra 4" : {
+      "comment" : "kind:label · Apple Watch models"
+    },
+    "Ultra and Ultra 2" : {
+      "comment" : "kind:label · Apple Watch models"
     },
     "Unanswered reviews, in their language" : {
       "comment" : "kind:description · an Autopilot action"
@@ -31509,6 +32244,9 @@
     "Usage Data" : {
       "comment" : "kind:section-title"
     },
+    "Use" : {
+      "comment" : "kind:label · Sizes popover"
+    },
     "Use %@ Screenshots" : {
       "comment" : "kind:section-title"
     },
@@ -31650,6 +32388,9 @@
     "Use standard capitalization and one punctuation mark at a time." : {
       "comment" : "kind:description"
     },
+    "Use the %@ Artwork in Other Languages" : {
+      "comment" : "kind:sheet-title · Copy artwork sheet"
+    },
     "Use the %@ Capture" : {
       "comment" : "kind:button"
     },
@@ -31738,7 +32479,7 @@
       "comment" : "kind:section-title"
     },
     "Uses %@" : {
-      "comment" : "kind:placeholder"
+      "comment" : "kind:status · Screenshots' language strip, a language showing the primary language's screenshots"
     },
     "Uses %@ screenshots" : {
       "comment" : "kind:section-title"
@@ -32038,7 +32779,7 @@
       "comment" : "kind:hint"
     },
     "Vision Pro" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
     },
     "Voice" : {
       "comment" : "kind:section-title"
@@ -32066,6 +32807,12 @@
     },
     "Waiting" : {
       "comment" : "kind:section-title"
+    },
+    "Waiting %lld days" : {
+      "comment" : "kind:status · Review & Push row, how long a change has waited"
+    },
+    "Waiting 1 day" : {
+      "comment" : "kind:status · Review & Push row, how long a change has waited"
     },
     "Waiting for %@" : {
       "comment" : "kind:section-title"
@@ -32593,6 +33340,9 @@
     "Whether %@ uses encryption that needs documents." : {
       "comment" : "kind:description"
     },
+    "Whether %@ uses encryption. Submit for Review asks it." : {
+      "comment" : "kind:description · version card"
+    },
     "Whether you sell as a trader. A trader’s name, address, phone and email show on %@’s page in the EU." : {
       "comment" : "kind:description"
     },
@@ -32887,6 +33637,7 @@
       "comment" : "kind:other"
     },
     "Write What’s New for %@’s %@ in Atlas. Read get_app_versions and get_listing with fields [\"whatsNew\"] for what earlier versions said, and this project's history since the last release (git log, the changed screens) for what really changed. Write it for the people who use the app: what they can do now, what was fixed, in short lines, no internal names. Send it with suggest_fields for whatsNew in the primary language. Describe only what this version does. Then have it written in every other language the app has (get_store_page lists them) by native speakers: %@" : {
+      "comment" : "kind:other · MCP or assistant prompt text",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -33008,7 +33759,7 @@
       "comment" : "kind:section-title"
     },
     "Wrong size · skipped" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:status"
     },
     "Wrong size, not used · %@ doesn’t fit %@" : {
       "comment" : "kind:description"
@@ -33578,7 +34329,7 @@
       "comment" : "kind:other"
     },
     "a list of {phrase, original} objects" : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "a list of {productId, note} objects" : {
       "comment" : "kind:other"
@@ -33689,7 +34440,7 @@
       "comment" : "kind:other"
     },
     "a text the field takes (%@)" : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "a type" : {
       "comment" : "kind:other"
@@ -33707,7 +34458,7 @@
       "comment" : "kind:other"
     },
     "a {phrase, natural, why} object with the phrase and what to write instead" : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "about %@ requests, %lld%% of the hourly limit" : {
       "comment" : "kind:description"
@@ -33768,6 +34519,9 @@
     },
     "add a deep link" : {
       "comment" : "kind:hint"
+    },
+    "add screenshots in %@" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
     },
     "add the card image" : {
       "comment" : "kind:hint"
@@ -33917,6 +34671,18 @@
     },
     "another language" : {
       "comment" : "kind:other"
+    },
+    "answer %lld Age Rating questions" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
+    },
+    "answer %lld App Compliance questions" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
+    },
+    "answer 1 Age Rating question" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
+    },
+    "answer 1 App Compliance question" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
     },
     "answer the encryption question" : {
       "comment" : "kind:other"
@@ -34510,6 +35276,12 @@
     "end it after it starts" : {
       "comment" : "kind:hint"
     },
+    "enter %lld App Compliance answers in App Store Connect" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
+    },
+    "enter 1 App Compliance answer in App Store Connect" : {
+      "comment" : "kind:other · Submit footer, after “To submit,”"
+    },
     "equalized" : {
       "comment" : "kind:description"
     },
@@ -34691,25 +35463,28 @@
       "comment" : "kind:description"
     },
     "iPad" : {
-      "comment" : "kind:other"
+      "comment" : "kind:label · device"
     },
     "iPad 13″" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
     },
     "iPad Pro 13″" : {
       "comment" : "kind:other"
+    },
+    "iPad and Mac" : {
+      "comment" : "kind:section-title · device menu group"
     },
     "iPad orientation" : {
       "comment" : "kind:other"
     },
     "iPhone" : {
-      "comment" : "kind:other"
+      "comment" : "kind:label · device"
     },
     "iPhone 6.9″" : {
-      "comment" : "kind:section-title"
+      "comment" : "kind:label · device"
     },
     "iPhone Duo" : {
-      "comment" : "kind:error"
+      "comment" : "kind:label · device"
     },
     "iPhone Duo closed only" : {
       "comment" : "kind:description"
@@ -34757,10 +35532,13 @@
       "comment" : "kind:field-label"
     },
     "iPhone Duo · inner display" : {
-      "comment" : "kind:other"
+      "comment" : "kind:label · device"
     },
     "iPhone Duo · inner display · %@" : {
       "comment" : "kind:description"
+    },
+    "iPhone Duo · outer display" : {
+      "comment" : "kind:label · device"
     },
     "iPhone Duo: %@ taken from its inner display, recorded during the UI test" : {
       "comment" : "kind:other"
@@ -35129,7 +35907,7 @@
       "comment" : "kind:error"
     },
     "native, translated or off" : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
     },
     "natural: %@" : {
       "comment" : "kind:error"
@@ -35189,7 +35967,10 @@
       "comment" : "kind:other"
     },
     "none: end it without a locale" : {
-
+      "comment" : "kind:other · MCP or assistant prompt text"
+    },
+    "not checked" : {
+      "comment" : "kind:accessibility-label · a Submit sheet check"
     },
     "not collected" : {
       "comment" : "kind:other"
@@ -35474,6 +36255,9 @@
     },
     "reads commits and CHANGELOG.md, not code" : {
       "comment" : "kind:description"
+    },
+    "ready" : {
+      "comment" : "kind:accessibility-label · a Submit sheet check"
     },
     "rebased from v%lld" : {
       "comment" : "kind:other"
@@ -36279,7 +37063,7 @@
       "comment" : "kind:description"
     },
     "“%@”" : {
-      "comment" : "kind:other"
+      "comment" : "kind:error\nkind:other"
     },
     "“%@”\n%@" : {
       "comment" : "kind:other"
@@ -36343,6 +37127,9 @@
     },
     "“%@” is %@; App Store Connect takes %@ for the %@." : {
       "comment" : "kind:description"
+    },
+    "“%@” is a JPEG. The header takes PNG only: save it as PNG." : {
+      "comment" : "kind:error"
     },
     "“%@” is a draft in App Store Connect with %@. Start it there when you’ve looked it over." : {
       "comment" : "kind:description"
