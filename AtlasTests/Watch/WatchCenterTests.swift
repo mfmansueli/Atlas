@@ -55,11 +55,33 @@ struct WatchCenterTests {
     @Test func localOnlyFindingsNeedNoRun() {
         var inputs = WatchInputs(appID: Data.tempo, appName: "Tempo", now: clock.now)
         inputs.version = WatchInputs.Version(id: "t21", versionString: "2.1", phase: .prepare)
-        inputs.blockers = [.ageRating]
+        inputs.blockers = [.ageRating(unanswered: [.wellness])]
         let app = center.plan([inputs], context: context).apps.first
         #expect(app?.decisions.map(\.verdict) == [.localOnly])
         #expect(app?.refusal == nil)
         #expect(app?.startsRun == false)
+    }
+
+    /// No assistant takes a blocked version: Atlas tells the person once
+    /// (needs you), says it in the menu bar, and tells again a week later.
+    @Test func localOnlyFindingsAreToldThroughNeedsYou() async {
+        let notifier = AtlasNotifier(center: nil, preferences: NotificationPreferences(defaults: nil))
+        center.notifier = notifier
+        var inputs = WatchInputs(appID: Data.tempo, appName: "Tempo", now: clock.now)
+        inputs.version = WatchInputs.Version(id: "t21", versionString: "2.1", phase: .prepare)
+        inputs.hasReadPreparedVersion = true
+        inputs.blockers = [.ageRating(unanswered: [.wellness, .messaging, .webAccess])]
+        await center.check([inputs], context: context, suggestions: nil, launcher: nil)
+        #expect(notifier.sent.map(\.kind) == [.needsYou])
+        #expect(notifier.sent.first?.body == "To submit, answer 3 Age Rating questions.")
+        #expect(center.blockedVersion(for: Data.tempo)?.versionString == "2.1")
+        #expect(center.blockedVersion(for: Data.tempo)?.blockers.count == 1)
+
+        await center.check([inputs], context: context, suggestions: nil, launcher: nil)
+        #expect(notifier.sent.count == 1, "Told once a week")
+        clock.advance(by: WatchLedger.resendAfter)
+        await center.check([inputs], context: context, suggestions: nil, launcher: nil)
+        #expect(notifier.sent.count == 2)
     }
 
     @Test func oneRunPerCheckTheNextAppWaits() {

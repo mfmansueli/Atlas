@@ -55,18 +55,22 @@ struct ReleaseViewModelTests {
         #expect(model.phase == .prepare)
         #expect(model.cardTitle == "Lumen Journal 1.4 is almost ready for App Review")
         let checks = model.checks
-        #expect(checks.map(\.kind) == [.build, .whatsNew, .changes, .event])
+        #expect(checks.map(\.kind) == [.build, .whatsNew, .changes, .encryption, .event])
         #expect(checks[0].title == "Build 1.4 (212)")
         #expect(checks[0].isOK)
         #expect(checks[1].title == "What’s New in 9 of 10 languages")
         #expect(checks[1].detail == "Italian is missing; a suggestion is waiting")
         #expect(!checks[1].isOK)
         #expect(checks[2].title == "Store Page, Screenshots and Pricing are pushed")
-        #expect(checks[3].title == "In-App Event “Mood Calendar”")
-        #expect(checks[3].eventID == DebugInAppEventsData.moodID)
+        // Build 212 has no answer and Export Compliance none: the same
+        // blocker the Submit sheet names, opening the sheet.
+        #expect(checks[3].title == "Export Compliance needs an answer")
+        #expect(checks[3].destination == .submitSheet)
+        #expect(checks[4].title == "In-App Event “Mood Calendar”")
+        #expect(checks[4].eventID == DebugInAppEventsData.moodID)
         #expect(model.summary?.line == "Version 1.4 · Not submitted yet")
         // The card lists only what's missing (README — redesign, November 22).
-        #expect(model.cardSubtitle == "One thing left before you submit.")
+        #expect(model.cardSubtitle == "2 things left before you submit.")
     }
 
     @Test func withNothingMissingTheCardSaysSubmitWhenYouWant() async {

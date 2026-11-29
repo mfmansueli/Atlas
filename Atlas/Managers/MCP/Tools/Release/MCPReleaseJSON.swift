@@ -138,6 +138,8 @@ enum MCPReleaseJSON {
                 ]
             }),
             "submitBlockers": .array(readiness.blockers(for: status).map(JSONValue.string)),
+            "submitWarnings": .array(readiness.warnings(for: status).map(JSONValue.string)),
+            "ageRatingUnanswered": readiness.unansweredAgeRating.map { .array($0.map { .string($0.rawValue) }) } ?? .null,
         ]
         if let error = readiness.eventsError { object["eventsError"] = .string(error) }
         return object

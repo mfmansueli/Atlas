@@ -15,6 +15,9 @@ struct WelcomeFlowView: View {
     var notice: String?
     /// DEBUG scenes show the Reduce Motion header without the setting.
     var forcesStill = false
+    /// Where Connect looks for a key just downloaded (board 102); nil
+    /// doesn't look, and Connect shows its two cards.
+    var keyFinder: DownloadsKeyFinder?
     let onConnect: (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
 
     @State private var stage: WelcomeStage
@@ -27,11 +30,13 @@ struct WelcomeFlowView: View {
         stage: WelcomeStage? = nil,
         viewModel: ConnectViewModel? = nil,
         forcesStill: Bool = false,
+        keyFinder: DownloadsKeyFinder? = nil,
         onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
     ) {
         self.checker = checker
         self.notice = notice
         self.forcesStill = forcesStill
+        self.keyFinder = keyFinder
         self.onConnect = onConnect
         _stage = State(initialValue: stage ?? WelcomeStage.initial(hasNotice: notice != nil))
         _connect = State(initialValue: viewModel ?? ConnectViewModel(checker: checker, onConnect: onConnect))
@@ -63,6 +68,16 @@ struct WelcomeFlowView: View {
         .navigationTitle("Atlas")
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(stage == .welcome ? "welcome.view" : "connect.view")
+        .task(id: stage) { await lookForKey() }
+    }
+
+    /// Each time Connect opens without a key yet: the newest
+    /// `AuthKey_*.p8` in Downloads, read off the main thread.
+    private func lookForKey() async {
+        guard stage == .connect, let keyFinder, connect.privateKey == nil else { return }
+        let lookup = await Task.detached { keyFinder.find() }.value
+        guard !Task.isCancelled else { return }
+        connect.offer(lookup)
     }
 
     private func go(to stage: WelcomeStage) {

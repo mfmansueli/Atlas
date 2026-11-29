@@ -17,6 +17,24 @@ struct WatchPlan: Hashable, Sendable {
         var refusal: WatchBudgetRefusal?
         /// What the run starts with; nil when none starts.
         var prompt: String?
+        /// The kinds this check could look for (`WatchDetectors.checkedKinds`).
+        var checkedKinds: Set<WatchSignalKind> = Set(WatchSignalKind.allCases)
+        /// The version being prepared and what still stops it, for the
+        /// menu bar's line and the notification.
+        var versionString: String?
+        var blockers: [SubmissionBlocker] = []
+
+        /// The version can't be submitted yet, and the person didn't turn
+        /// the finding down: the menu bar says so.
+        var isBlocked: Bool {
+            decisions.contains { decision in
+                guard decision.signal.kind == .submissionBlocked else { return false }
+                switch decision.verdict {
+                case .send, .localOnly: return true
+                case let .skip(reason): return !reason.isTurnedDown
+                }
+            }
+        }
 
         var id: StoreApp.ID { appID }
 

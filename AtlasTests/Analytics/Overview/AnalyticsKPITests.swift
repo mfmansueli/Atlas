@@ -11,10 +11,11 @@ import Testing
 struct AnalyticsKPITests {
     private let period = AnalyticsPeriod(ending: AnalyticsDay(number: 20400), length: 28)
 
-    private func funnel(proceeds: Decimal?, previous: Decimal?) -> FunnelReport {
+    private func funnel(proceeds: Decimal?, previous: Decimal?, charges: (now: Int, before: Int)? = nil) -> FunnelReport {
         FunnelReport(
             days: 28, period: period, previous: period.previous, isNew: false, steps: [],
-            totals: FunnelTotals(proceeds: proceeds), previousTotals: FunnelTotals(proceeds: previous),
+            totals: FunnelTotals(proceeds: proceeds, charges: charges?.now),
+            previousTotals: FunnelTotals(proceeds: previous, charges: charges?.before),
             callout: FunnelCallout(kind: .steady, title: "", text: "")
         )
     }
@@ -60,10 +61,20 @@ struct AnalyticsKPITests {
     }
 
     @Test func proceedsSayTheChangeAfterApplesCommission() {
-        let number = AnalyticsKPI.proceeds(funnel(proceeds: 6040, previous: 5645), gap: nil, availability: .available)
+        let number = AnalyticsKPI.proceeds(funnel(proceeds: 6040, previous: 5645, charges: (1400, 1000)), gap: nil, availability: .available)
         #expect(number.value == AnalyticsText.dollars(6040))
         #expect(number.detail == "+7% · after Apple’s commission")
         #expect(number.link == "By Country")
+    }
+
+    @Test func proceedsThatCouldHaveChangedByChanceShowTheAmountBefore() {
+        // 100 charges against 90: +7% could be chance.
+        let number = AnalyticsKPI.proceeds(funnel(proceeds: 6040, previous: 5645, charges: (100, 90)), gap: nil, availability: .available)
+        #expect(number.detail == "\(AnalyticsText.dollars(5645)) before · after Apple’s commission")
+        #expect(!number.accessibilityText.contains("%"))
+        // Without the charges, no percent either.
+        let unknown = AnalyticsKPI.proceeds(funnel(proceeds: 6040, previous: 5645), gap: nil, availability: .available)
+        #expect(unknown.detail?.hasPrefix("+") == false)
     }
 
     @Test func proceedsWithoutSalesSayWhy() {
@@ -97,6 +108,23 @@ struct AnalyticsKPITests {
         #expect(number.tone == .warning)
         #expect(number.link == "Stability")
         #expect(number.accessibilityText.contains("per 1,000 sessions"))
+    }
+
+    @Test func crashTimesShowOnlyWhenTheRatesSurelyDiffer() {
+        // 30 against 21 crashes in 1,000 sessions each: 1.4× could be chance.
+        var report = stability(new: 30, old: 21)
+        report.comparison = .same
+        let number = AnalyticsKPI.crashes(report, availability: .available, hasTab: true)
+        #expect(number.detail == "per 1,000 sessions")
+        #expect(!number.accessibilityText.contains("×"))
+    }
+
+    @Test func subscribersThatCouldHaveChangedByChanceShowBothCounts() {
+        var report = subscriptions(active: 1284)
+        report.activeChange = nil
+        report.activeBefore = 1246
+        let number = AnalyticsKPI.subscribers(report, gap: nil, availability: .available)
+        #expect(number.detail == "\(AnalyticsText.count(1284)) against \(AnalyticsText.count(1246)) before")
     }
 
     @Test func aVersionTooNewShowsADashAndThePreviousRate() {

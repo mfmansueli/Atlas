@@ -36,7 +36,7 @@ struct AnalyticsSettingsSheet: View {
                         ForEach(AnalyticsRefreshMode.allCases) { Text($0.title).tag($0) }
                     }
                 } footer: {
-                    Text("Reports stay and are analyzed on this Mac. Apple’s numbers are 1 to 2 days behind.")
+                    Text("Reports stay and are analyzed on this Mac. Apple’s numbers can be up to 3 days behind.")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

@@ -16,6 +16,10 @@ struct WorkspaceToast: Identifiable, Hashable, Sendable {
         case suggestEverything
         /// "Open Analytics", when an app's first reports arrived.
         case openAnalytics(StoreApp.ID)
+        /// "Show Changes": Change the App…'s sheet on a change (board 100).
+        case showAppChange(ChangeAppLink.ID)
+        /// "Show in Activity": Review & Push's Activity, on that push.
+        case showInActivity(PushRecord.ID?)
     }
 
     var message: ToastMessage

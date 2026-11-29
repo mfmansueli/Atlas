@@ -79,8 +79,11 @@ struct GeneralSettingsPane: View {
                 .accessibilityIdentifier("settings.confirmsDiscarding")
             Toggle(isOn: $preferences.confirmsPriceIncreases) {
                 SettingsRowLabel(
-                    title: "Ask before pushing price increases",
-                    caption: String(localized: "Shows how many subscribers would be asked to agree.")
+                    title: "Ask before pushing price changes",
+                    caption: String(
+                        localized: "Increases, and cuts of 30% or more. Says how many subscribers would be asked to agree.",
+                        comment: "kind:description · Settings → General, under the price changes switch"
+                    )
                 )
             }
             .toggleStyle(.switch)

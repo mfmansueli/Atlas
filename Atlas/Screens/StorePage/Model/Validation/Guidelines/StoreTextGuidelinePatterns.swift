@@ -119,14 +119,26 @@ nonisolated enum StoreTextGuidelinePatterns {
                 + "|(?<![\\p{N}.,])\\d+(?:[.,]\\d+)*\\s?(?:USD|EUR|GBP|BRL|JPY|CNY|RMB|INR|AUD|CAD|CHF|MXN|KRW|RUB|SEK|NOK|DKK|PLN"
                 + "|CZK|HUF|dollars?|euros?|reais|pesos|yen)(?![\\p{L}])"
         ),
-        // A discount: "50% off", "50 % günstiger", "−50 %", "%50 indirim",
-        // "save 30%", "half price", "special offer".
+        // A discount: "50% off", "50 % günstiger", "Sale −50 %", "−50% on
+        // Premium", "%50 indirim", "save 30%", "half price", "special offer".
         regex(
             "(?<![\\p{L}\\p{N}])\\d{1,3}(?:[.,]\\d+)?\\s?[%％]\\s?(?:off|de\\s+desconto|de\\s+descuento|de\\s+réduction|de\\s+remise"
                 + "|di\\s+sconto|rabatt|korting|rabat|zniżki|indirim|скидка|günstiger|billiger|moins\\s+cher|más\\s+barato"
                 + "|mais\\s+barato|taniej|オフ|할인|הנחה|छूट)(?![\\p{L}])"
         ),
-        regex("(?<![\\p{L}\\p{N}])[−–-]\\s?\\d{1,3}(?:[.,]\\d+)?\\s?[%％]|(?<![\\p{L}\\p{N}])%\\d{1,3}\\s+indirim"),
+        // "−50%" only beside a sale or price word: "400 - 5% loss" is a sum
+        // (`bareDiscounts` finds the rest, for a closer look).
+        regex(
+            "(?<![\\p{L}])(?:sale|deal|offer|discount|now|only|price|promo|black\\s+friday|cyber\\s+monday|soldes|promoção|promoción"
+                + "|oferta|offre|angebot|offerta|sconto|rabatt|desconto|descuento|remise|korting|indirim)\\s*[:–—]?\\s*[−–-]\\s?\\d{1,3}"
+                + "(?:[.,]\\d+)?\\s?[%％]"
+        ),
+        regex(
+            "(?<![\\p{L}\\p{N}])(?<!\\p{N}\\s)(?<!\\p{N}\\s\\s)[−–-]\\s?\\d{1,3}(?:[.,]\\d+)?\\s?[%％]\\s*(?:off|on\\s+(?:all|every|the|your"
+                + "|premium|pro|plus|plans?|subscriptions?|annual|yearly|monthly|lifetime)|sale|discount|today|now|rabatt|desconto"
+                + "|descuento|de\\s+réduction|sconto|korting|indirim)(?![\\p{L}])"
+        ),
+        regex("(?<![\\p{L}\\p{N}])%\\d{1,3}\\s+indirim"),
         regex("(?<![\\p{L}])(?:save|économisez|ahorra|economize|spare)\\s+\\d{1,3}(?:[.,]\\d+)?\\s?%"),
         words([
             "half price", "half-price", "price drop", "special offer", "limited-time offer", "limited time offer", "introductory price",
@@ -136,6 +148,13 @@ nonisolated enum StoreTextGuidelinePatterns {
             "metà prezzo", "halve prijs", "halva priset", "pół ceny", "полцены", "yarı fiyat", "yarı fiyatına", "חצי מחיר", "आधी कीमत",
         ]),
         words(["期間限定", "限时优惠", "限時優惠", "기간 한정", "半額", "半价", "半價", "반값", "五折"], wholeWords: false),
+    ].compactMap(\.self)
+
+    /// A "−50%" with no sale or price word beside it: maybe a discount,
+    /// maybe a change ("battery use −5%"). Never refused; App Review risks
+    /// list it at Check (`StoreTextsCheck`). Not a sum: "400 - 5%".
+    static let bareDiscounts: [NSRegularExpression] = [
+        regex("(?<![\\p{L}\\p{N}])(?<!\\p{N}\\s)(?<!\\p{N}\\s\\s)[−–-]\\s?\\d{1,3}(?:[.,]\\d+)?\\s?[%％]"),
     ].compactMap(\.self)
 
     /// Promo codes in a reply: marketing (5.6.1).

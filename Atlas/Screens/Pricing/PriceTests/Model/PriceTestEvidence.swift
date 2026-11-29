@@ -5,8 +5,9 @@
 
 import Foundation
 
-/// A finished price test as HowSure reads it: a measured change for every
-/// country of its region, so their suggestions can be Sure
+/// A finished price test as HowSure reads it: a measured change for the
+/// countries in it, so their suggestions can be Sure, and an inferred one
+/// for the rest of its region, which stays Fairly sure
 /// (`PriceConfidenceRule`).
 struct PriceTestEvidence: Hashable, Sendable {
     var region: TerritoryRegion
@@ -18,6 +19,12 @@ struct PriceTestEvidence: Hashable, Sendable {
     var points: Double
     var low: Double
     var high: Double
+    /// The countries that paid the test price (alpha-3); empty when not
+    /// known.
+    var testedTerritoryIDs: Set<String> = []
+    /// Read for a country of the region that wasn't in the test: its result
+    /// is a likely one there, not a measured one.
+    var isInferred = false
 
     var excludesZero: Bool { low > 0 || high < 0 }
 
@@ -25,7 +32,10 @@ struct PriceTestEvidence: Hashable, Sendable {
         PriorChangeEffect(before: before, after: during, points: points, low: low, high: high)
     }
 
-    init(region: TerritoryRegion, endedOn: Date, before: SalesSignal, during: SalesSignal, points: Double, low: Double, high: Double) {
+    init(
+        region: TerritoryRegion, endedOn: Date, before: SalesSignal, during: SalesSignal, points: Double, low: Double, high: Double,
+        testedTerritoryIDs: Set<String> = []
+    ) {
         self.region = region
         self.endedOn = endedOn
         self.before = before
@@ -33,6 +43,7 @@ struct PriceTestEvidence: Hashable, Sendable {
         self.points = points
         self.low = low
         self.high = high
+        self.testedTerritoryIDs = testedTerritoryIDs
     }
 
     /// A test with its 28 days read; nil before.
@@ -40,7 +51,15 @@ struct PriceTestEvidence: Hashable, Sendable {
         guard let result = test.result, let endsOn = test.endsOn else { return nil }
         self.init(
             region: test.region, endedOn: endsOn, before: result.windows.testBefore, during: result.windows.testDuring,
-            points: result.points, low: result.low, high: result.high
+            points: result.points, low: result.low, high: result.high, testedTerritoryIDs: test.territoryIDs
         )
+    }
+
+    /// The evidence as `territoryID` reads it: inferred when the test is
+    /// known not to have included it.
+    func read(for territoryID: String) -> PriceTestEvidence {
+        var evidence = self
+        evidence.isInferred = !testedTerritoryIDs.isEmpty && !testedTerritoryIDs.contains(territoryID)
+        return evidence
     }
 }

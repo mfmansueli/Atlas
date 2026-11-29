@@ -27,6 +27,12 @@ final class ConnectViewModel {
     private(set) var isVerifying = false
     /// Fields the person has left at least once; only those show hints.
     private(set) var leftFields: Set<Field> = []
+    /// What Atlas found in Downloads (board 102); nil when it didn't look,
+    /// or couldn't, and the form is the usual one.
+    private(set) var downloadsKey: DownloadsKeyLookup?
+    /// The key App Store Connect refused for its role (403), kept to name
+    /// it on the card while Connect waits for another.
+    private(set) var refusedKey: ImportedPrivateKey?
 
     private let checker: any KeyChecker
     /// The check Connect started, so Cancel can stop it.
@@ -104,6 +110,7 @@ final class ConnectViewModel {
         }
         privateKey = key
         rejectedFileName = nil
+        refusedKey = nil
         if keyID.trimmingCharacters(in: .whitespaces).isEmpty, let fromName = KeyFileName.keyID(from: key.fileName) {
             keyID = fromName
         }
@@ -118,6 +125,45 @@ final class ConnectViewModel {
         privateKey = nil
         rejectedFileName = nil
         importErrorMessage = nil
+        refusedKey = nil
+    }
+
+    // MARK: - The key in Downloads (board 102)
+
+    /// What the look in Downloads found; nil keeps the usual form.
+    func offer(_ lookup: DownloadsKeyLookup?) {
+        downloadsKey = lookup
+    }
+
+    /// Use It: the found file, as if it were picked.
+    func useFoundKey() {
+        guard let file = downloadsKey?.file else { return }
+        importKey(file.key)
+    }
+
+    /// The found-file card's state; nil without a look in Downloads.
+    var foundFileState: FoundFileState? {
+        guard let downloadsKey else { return nil }
+        if isVerifying { return .checking }
+        if failure == .roleTooLow, refusedKey != nil { return .failed }
+        if privateKey != nil { return .used }
+        return downloadsKey.file == nil ? .missing : .found
+    }
+
+    /// Try Again on the refused key (board 102, `h-err`): the same file,
+    /// checked again (its role may have changed in App Store Connect).
+    func retryRefusedKey() {
+        guard let refusedKey else { return }
+        privateKey = refusedKey
+        self.refusedKey = nil
+        startConnect()
+    }
+
+    /// Whether the found-key form asks for the Key ID: not when the key's
+    /// file name already gave one that looks right.
+    var showsKeyIDField: Bool {
+        if privateKey != nil || refusedKey != nil { return !keyIDLooksRight }
+        return downloadsKey?.file?.keyID == nil
     }
 
     /// Connect (and Try Again): checks the key in a task Cancel can stop.
@@ -148,7 +194,10 @@ final class ConnectViewModel {
             let failure = KeyCheckFailure(error)
             self.failure = failure
             // The file itself is the problem: Connect waits for another one.
-            if failure == .roleTooLow { privateKey = nil }
+            if failure == .roleTooLow {
+                refusedKey = privateKey
+                privateKey = nil
+            }
         }
     }
 }

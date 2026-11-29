@@ -11,33 +11,41 @@ extension AnalyticsDataset {
         var totals = FunnelTotals()
         if engagementState == .ready {
             var impressions = 0, pageViews = 0, downloads = 0
+            var inputs = EngagementInputs()
             for fact in engagement where period.contains(fact.day) && filter.matches(fact) {
                 impressions += fact.impressions
                 pageViews += fact.pageViews
                 downloads += fact.downloads
+                inputs.add(fact)
             }
             totals.impressions = impressions
             totals.pageViews = pageViews
             totals.downloads = downloads
+            inputs.isComplete = !daysWithoutInputs.contains { period.contains($0) }
+            totals.inputs = inputs
         }
         guard hasSales, filter.allowsSales else { return totals }
-        var trials = 0, paid = 0, direct = 0
+        var trials = 0, converted = 0, lapsed = 0, direct = 0
         for event in events where period.contains(event.day) && filter.matches(territory: event.territory, device: event.device) {
             switch event.kind {
             case .trialStart: trials += event.quantity
-            case .paidFromTrial: paid += event.quantity
-            case .paidStart:
-                paid += event.quantity
-                direct += event.quantity
+            case .paidFromTrial: converted += event.quantity
+            case .paidStart: direct += event.quantity
+            // A trial canceled before any paid period ended without paying
+            // (Subscriptions' `trialOutcome`).
+            case .cancellation where event.paidPeriods == 0: lapsed += event.quantity
             default: break
             }
         }
         totals.trials = trials
-        totals.paid = paid
+        totals.paid = converted + direct
+        totals.paidFromTrial = converted
+        totals.trialsEnded = converted + lapsed
+        totals.directPurchases = direct
         totals.starts = trials + direct
-        totals.proceeds = subscribers
-            .filter { period.contains($0.day) && filter.matches(territory: $0.territory, device: $0.device) }
-            .reduce(Decimal(0)) { $0 + $1.proceeds }
+        let charges = subscribers.filter { period.contains($0.day) && filter.matches(territory: $0.territory, device: $0.device) }
+        totals.proceeds = charges.reduce(Decimal(0)) { $0 + $1.proceeds }
+        totals.charges = charges.reduce(0) { $0 + $1.charges }
         return totals
     }
 

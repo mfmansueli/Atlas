@@ -14,7 +14,11 @@ import Observation
 @MainActor
 @Observable
 final class ReleaseStore {
-    static let shared = ReleaseStore(directory: sharedDirectory)
+    static let shared: ReleaseStore = {
+        let store = ReleaseStore(directory: sharedDirectory)
+        store.publishesLiveDates = true
+        return store
+    }()
 
     static var defaultDirectory: URL {
         URL.applicationSupportDirectory.appending(path: "Atlas/Release")
@@ -30,6 +34,11 @@ final class ReleaseStore {
     private(set) var archive = ReleaseArchive()
     @ObservationIgnored private let directory: URL?
     @ObservationIgnored var now: () -> Date = { .now }
+    /// The app's own store shares its live dates with Analytics and MCP
+    /// (`ChangeLiveDates.current`); tests' and scenes' stores keep theirs.
+    @ObservationIgnored var publishesLiveDates = false {
+        didSet { if publishesLiveDates { publishLiveDates() } }
+    }
 
     init(directory: URL? = nil) {
         self.directory = directory
@@ -67,6 +76,7 @@ final class ReleaseStore {
         guard updated != archive else { return nil }
         archive = updated
         save()
+        if publishesLiveDates { publishLiveDates() }
         return moved ? status.phase : nil
     }
 

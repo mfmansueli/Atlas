@@ -28,6 +28,17 @@ import SwiftUI
 /// - `connect-checking`: the check never answers.
 /// - `connect-401` (also `connect-rejected`), `connect-403`, `connect-offline`:
 ///   the check fails that way after Connect.
+/// - `connect-found` (canvas `h`): board 102, the key Atlas found in
+///   Downloads offered with Use It and Choose Another…; only the Issuer ID
+///   to paste.
+/// - `connect-found-used` (`h-use`): Use It clicked, the Issuer ID filled:
+///   the card is green and Connect is ready.
+/// - `connect-found-check` (`h-check`): Connect clicked, “Checking the key
+///   with Apple…” never answering.
+/// - `connect-found-403` (`h-err`): Apple refused the key's role: the
+///   amber banner, Choose Another… on the card.
+/// - `connect-none` (`h-none`): no key file in Downloads: where to make
+///   one, Choose File…, the Issuer ID and the Key ID.
 /// - `sync`: "Reading your apps…" halfway through; Cancel goes back to
 ///   Welcome.
 /// - `sync-still`: the same as Reduce Motion shows it.
@@ -45,6 +56,7 @@ enum ConnectDebugScenes {
         "welcome", "welcome-still", "welcome-short",
         "connect", "connect-filled", "connect-key", "connect-hover", "connect-hints", "connect-how", "connect-short", "connect-checking",
         "connect-401", "connect-rejected", "connect-403", "connect-offline", "sync", "sync-still", "sync-done",
+        "connect-found", "connect-found-used", "connect-found-check", "connect-found-403", "connect-none",
         "addkey", "addkey-403", "addkey-check", "addkey-done",
     ]
 
@@ -55,9 +67,9 @@ enum ConnectDebugScenes {
     static func keyChecker(for id: String) -> any KeyChecker {
         switch id {
         case "connect-401", "connect-rejected": DebugKeyChecker(error: AppStoreConnectError.unauthorized)
-        case "connect-403", "addkey-403": DebugKeyChecker(error: AppStoreConnectError.forbidden(detail: nil))
+        case "connect-403", "addkey-403", "connect-found-403": DebugKeyChecker(error: AppStoreConnectError.forbidden(detail: nil))
         case "connect-offline": DebugKeyChecker(error: URLError(.notConnectedToInternet))
-        case "connect-checking", "addkey-check": DebugKeyChecker(delay: .seconds(3600))
+        case "connect-checking", "addkey-check", "connect-found-check": DebugKeyChecker(delay: .seconds(3600))
         default: DebugKeyChecker()
         }
     }
@@ -135,7 +147,9 @@ enum ConnectDebugScenes {
             id == "connect-short" || id == "welcome-short"
         }
 
-        private static let connectsOnLaunch: Set = ["connect-checking", "connect-401", "connect-403", "connect-offline"]
+        private static let connectsOnLaunch: Set = [
+            "connect-checking", "connect-401", "connect-403", "connect-offline", "connect-found-check", "connect-found-403",
+        ]
     }
 
     /// "Reading your apps…" with three of the sample apps read; Cancel
@@ -182,6 +196,10 @@ enum ConnectDebugScenes {
         onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
     ) -> ConnectViewModel {
         let model = ConnectViewModel(checker: keyChecker(for: id), onConnect: onConnect)
+        if id.hasPrefix("connect-found") || id == "connect-none" {
+            prepareFoundKey(model, id: id)
+            return model
+        }
         switch id {
         case "connect", "connect-how", "welcome", "welcome-still", "welcome-short":
             break
@@ -201,6 +219,21 @@ enum ConnectDebugScenes {
             model.importKey(DebugFixtures.privateKey)
         }
         return model
+    }
+
+    /// Board 102: the sample key found in Downloads at 10:12 today (or
+    /// none), used and filled in as the scene asks.
+    @MainActor
+    private static func prepareFoundKey(_ model: ConnectViewModel, id: String) {
+        guard id != "connect-none" else {
+            model.offer(.missing)
+            return
+        }
+        let downloaded = Calendar.current.date(bySettingHour: 10, minute: 12, second: 0, of: .now)
+        model.offer(.found(FoundKeyFile(key: DebugFixtures.privateKey, downloadedAt: downloaded)))
+        guard id != "connect-found" else { return }
+        model.useFoundKey()
+        model.issuerID = DebugFixtures.issuerID
     }
 }
 #endif

@@ -46,6 +46,6 @@ struct PriceChangeRecord: Identifiable, Hashable, Codable, Sendable {
     /// HowSure's evidence, once both windows are kept.
     var priorChange: PriorPriceChange? {
         guard let before, let after else { return nil }
-        return PriorPriceChange(date: date, previousPrice: oldPrice, before: before, after: after)
+        return PriorPriceChange(date: date, previousPrice: oldPrice, before: before, after: after, newPrice: newPrice)
     }
 }

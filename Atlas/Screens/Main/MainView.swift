@@ -24,6 +24,9 @@ struct MainView: View {
     /// The first sync read every app: "Your 6 apps are ready" waits for
     /// Open Atlas.
     @State private var isSyncRead = false
+    /// Open Atlas was clicked but Free's app is still to pick (board 102):
+    /// the first sync finishes with that choice, and Back undoes the key.
+    @State private var finishesSyncOnFreeAppChoice = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     private let services: WorkspaceServices
     private let accounts: [TeamAccount]
@@ -242,6 +245,8 @@ struct MainView: View {
                 onCancel: onCancelFirstSync,
                 onOpen: openAction
             )
+        } else if let pro, choosesFreeApp(pro) {
+            FreeAppChoiceScreen(pro: pro, library: viewModel, onBack: freeAppChoiceBack, onChosen: freeAppChosen)
         } else {
             library
         }
@@ -295,7 +300,8 @@ struct MainView: View {
                 productPages: productPages.count(for: app.id),
                 releaseProposals: ReleaseProposalStore.shared.pending(for: app.id).count,
                 nominations: NominationsStore.shared.count(for: app.id),
-                needsYou: SectionBadgeCounts.needsYou(appID: app.id, repliesArePro: !pro.isFree)
+                needsYou: SectionBadgeCounts.needsYou(appID: app.id, repliesArePro: !pro.isFree),
+                blockers: SubmissionBlocker.sectionCounts(of: sectionModels.models(for: app.id).release)
             )
         )
     }
@@ -313,6 +319,8 @@ struct MainView: View {
                 StorePageViewModel(app: app, services: services.storePage, queue: changes, suggestions: suggestions, summaries: summaries, push: push)
             }
         }
+        let refreshCount: @MainActor () -> Int = { [navigator] in navigator.refreshCount }
+        model.readSections(from: { [sectionModels] in sectionModels.models(for: app.id) }, refreshCount: refreshCount, summaries: summaries)
         model.onMessage = { [navigator] text in navigator.toast = WorkspaceToast(message: ToastMessage(text: text)) }
         model.onChanged = { [navigator, summaries] in
             summaries.invalidate(app.id)
@@ -330,12 +338,6 @@ struct MainView: View {
         #endif
     }
 
-    /// "Version 1.4 · Not submitted yet": the status once read, else what
-    /// the Store Page's summary knows.
-    private func versionSummary(_ app: StoreApp) -> VersionStatusSummary? {
-        releases.summary(for: app.id, model: sectionModels.models(for: app.id).release, storePage: summaries.storePage[app.id]?.value)
-    }
-
     /// The sidebar's footer: the Submit sheet before submitting, else the
     /// Overview's version card.
     private func openVersion() {
@@ -347,13 +349,12 @@ struct MainView: View {
     /// from one assistant when the toolbar indicator opened it.
     private func reviewViewModel() -> ReviewPushViewModel {
         let review = ReviewPushViewModel(
-            queue: changes,
-            push: push,
-            selectedAppID: viewModel.selectedAppID,
+            queue: changes, push: push, selectedAppID: viewModel.selectedAppID,
             appName: { [viewModel] id in viewModel.apps.first { $0.id == id }?.name ?? id },
-            pushConfirmation: preferences.pushConfirmation,
-            confirmsPriceIncreases: preferences.confirmsPriceIncreases
+            pushConfirmation: preferences.pushConfirmation, confirmsPriceIncreases: preferences.confirmsPriceIncreases
         )
+        review.editableVersion = { [sectionModels, viewModel] in viewModel.selectedAppID.flatMap { sectionModels.models(for: $0).releaseVersion } }
+        review.suggestionCounts = { viewModel.selectedApp.map(counts) }
         navigator.configure(review)
         return review
     }
@@ -363,11 +364,12 @@ struct MainView: View {
     private func configurePush() {
         push.transport = services.push
         push.appName = { [viewModel] id in viewModel.apps.first { $0.id == id }?.name ?? id }
-        push.onPushed = { [summaries, navigator] appIDs in
+        push.onPushed = { [summaries, navigator, pushHistory] appIDs in
             for appID in appIDs {
                 summaries.invalidate(appID)
             }
             navigator.refreshAfterChange()
+            if let toast = WorkspaceToast.goesLive(appIDs: appIDs, records: pushHistory?.records ?? []) { navigator.toast = toast }
         }
         push.screenshots.attach(ScreenshotPushWorkspace(teamName: teamName, services: services, apps: loadedApps))
     }
@@ -437,6 +439,12 @@ struct MainView: View {
 // MARK: - The library and background work
 
 extension MainView {
+    /// "Version 1.4 · Not submitted yet": the status once read, else what
+    /// the Store Page's summary knows.
+    private func versionSummary(_ app: StoreApp) -> VersionStatusSummary? {
+        releases.summary(for: app.id, model: sectionModels.models(for: app.id).release, storePage: summaries.storePage[app.id]?.value)
+    }
+
     /// Lets the menu bar check this account and open its places, while
     /// the window is on screen or hidden.
     private func attachBackgroundWork() {
@@ -452,12 +460,14 @@ extension MainView {
                 suggestions: suggestions,
                 changes: changes,
                 quota: { [currentAccountID] in currentAccountID.flatMap { AppStoreConnectQuota.shared.rateLimit(keyID: $0) } }
-            )
+            ),
+            pushRecords: { [pushHistory] in pushHistory?.records ?? [] }
         )
         AutoReplyCenter.shared.isPro = { [pro] in !pro.isFree }
         AutoReplyCenter.shared.sendFromNotification = { await handlers.sendReplyFromNotification(appID: $0, reviewID: $1) }
         background.library = viewModel.apps
         background.isFree = { [pro] in pro.isFree }
+        background.freeAppID = { [pro] in pro?.freeAppID }
         background.checkHandler = { await handlers.check() }
         background.tickHandler = { await handlers.sendDueReplies() }
         background.openHandler = { handlers.open($0) }
@@ -468,6 +478,12 @@ extension MainView {
     /// runs as soon as the list is in, with what went wrong.
     private func loadLibrary(onAppsRead: (RefreshProblem?) -> Void = { _ in }) async {
         let viewModel = viewModel
+        viewModel.initialSelection = { [pro] apps in
+            FreeAppChoice.initialSelection(
+                apps: apps.map(\.id), isFree: pro.isFree, freeAppID: pro?.freeAppID,
+                needsChoice: pro?.needsFreeAppChoice(appCount: apps.count) ?? false
+            )
+        }
         await viewModel.load()
         onAppsRead(viewModel.lastError.flatMap(RefreshProblem.make(for:)))
         async let icons: Void = viewModel.loadIcons()
@@ -517,10 +533,36 @@ extension MainView {
         return { openAfterFirstSync() }
     }
 
-    /// Open Atlas on "Your 6 apps are ready": the library, and the tour.
+    /// Open Atlas on "Your 6 apps are ready": the library, and the tour;
+    /// in Free with more than one app, first which app is Free's.
     private func openAfterFirstSync() {
         isSyncing = false
         isSyncRead = false
+        if let pro, choosesFreeApp(pro) {
+            finishesSyncOnFreeAppChoice = true
+        } else {
+            onFirstSyncFinished()
+        }
+    }
+
+    /// “Which app is yours to manage on Free?” instead of the library:
+    /// once the apps are in, with none open yet, or when Settings asked.
+    private func choosesFreeApp(_ pro: ProGate) -> Bool {
+        guard viewModel.hasLoaded, pro.needsFreeAppChoice(appCount: viewModel.apps.count) else { return false }
+        return viewModel.selectedAppID == nil || pro.isChoosingFreeApp
+    }
+
+    /// Back on “Which app is yours?”: after the first sync, to Connect
+    /// without the key; from Settings, to the app; otherwise none.
+    private var freeAppChoiceBack: (() -> Void)? {
+        if finishesSyncOnFreeAppChoice, let onCancelFirstSync { return onCancelFirstSync }
+        guard pro?.isChoosingFreeApp == true, pro?.freeAppID != nil else { return nil }
+        return { pro?.isChoosingFreeApp = false }
+    }
+
+    private func freeAppChosen() {
+        guard finishesSyncOnFreeAppChoice else { return }
+        finishesSyncOnFreeAppChoice = false
         onFirstSyncFinished()
     }
 }

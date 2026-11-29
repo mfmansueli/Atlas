@@ -45,6 +45,9 @@ struct ReleaseToolsTests {
         #expect(offered.contains { $0["id"] == .string(DebugInAppEventsData.moodID) })
         let blockers = try #require(MCPReleaseFixtures.strings(iOS["submitBlockers"]))
         #expect(blockers == ["add What’s New in Italian", "answer the encryption question"])
+        // The same list as the Submit sheet: every Age Rating question is
+        // answered in the release scenes' App Information.
+        #expect(iOS["ageRatingUnanswered"] == [])
         #expect(iOS["possibleActions"]?.arrayValue?.compactMap { $0["action"]?.stringValue } == ["submit"])
         #expect(iOS["rejection"] == nil)
         #expect(result["proposals"] == [])

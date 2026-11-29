@@ -8,13 +8,12 @@ import Foundation
 extension BreakdownTable {
     static func make(_ dataset: AnalyticsDataset, dimension: BreakdownDimension, period: AnalyticsPeriod, context: AnalyticsContext) -> BreakdownTable {
         let totals = dataset.totals(in: period)
-        let averages = (view: totals.fraction(.pageViews), download: totals.fraction(.downloads), start: totals.startFraction)
+        // Rates here; each row's standing against the rest comes after, with
+        // every row tested together (`judgedRows`).
         func row(id: String, name: String, region: String? = nil, detail: String? = nil, totals: FunnelTotals) -> BreakdownRow {
             BreakdownRow(
                 id: id, name: name, regionCode: region, detail: detail, totals: totals,
-                viewRate: totals.rate(.pageViews, average: averages.view),
-                downloadRate: totals.rate(.downloads, average: averages.download),
-                startRate: totals.startRate(average: averages.start)
+                viewRate: totals.rate(.pageViews), downloadRate: totals.rate(.downloads), startRate: totals.startRate()
             )
         }
         let facts = dataset.engagement.filter { period.contains($0.day) }
@@ -55,9 +54,27 @@ extension BreakdownTable {
             }
         }
         rows.sort { ($0.totals.impressions ?? 0, $1.name) > ($1.totals.impressions ?? 0, $0.name) }
+        rows = judgedRows(rows, all: totals)
         var table = BreakdownTable(dimension: dimension, period: period, totals: totals, rows: rows, footer: footer(dimension, hasSales: dataset.hasSales))
         table.addReports(dataset.reports)
+        if dimension == .territory { table.leftOut = leftOutRows(dataset, period: period, context: context) }
         return table
+    }
+
+    /// The left-out territories' rows, from their own facts only.
+    private static func leftOutRows(_ dataset: AnalyticsDataset, period: AnalyticsPeriod, context: AnalyticsContext) -> [BreakdownRow] {
+        guard dataset.hasLeftOut else { return [] }
+        var own = dataset
+        own.engagement = dataset.leftOutEngagement
+        own.events = []
+        own.subscribers = []
+        return dataset.leftOut.map { code in
+            let totals = own.totals(in: period, filter: FactFilter(territories: [code]))
+            return BreakdownRow(
+                id: code, name: AnalyticsDataset.territoryName(code), regionCode: code, detail: context.locale(for: code)?.name, totals: totals,
+                viewRate: totals.rate(.pageViews), downloadRate: totals.rate(.downloads), startRate: .missing
+            )
+        }
     }
 
     /// The Detailed facts by product page, referrer or campaign, each with
@@ -93,7 +110,8 @@ extension BreakdownTable {
         FunnelTotals(
             impressions: facts.reduce(0) { $0 + $1.impressions },
             pageViews: facts.reduce(0) { $0 + $1.pageViews },
-            downloads: facts.reduce(0) { $0 + $1.downloads }
+            downloads: facts.reduce(0) { $0 + $1.downloads },
+            inputs: EngagementInputs.sum(facts)
         )
     }
 
@@ -114,9 +132,14 @@ extension BreakdownTable {
     /// link them; `hasSample`: deletions and sessions show, which count
     /// only people who share analytics.
     static func footer(_ dimension: BreakdownDimension, hasSales _: Bool, linksSubscribers: Bool = false, hasSample: Bool = false) -> String {
-        var privacy = String(
-            localized: "Apple hides rows under five people and adds noise, so rows may total less."
-        )
+        // Only the Detailed reports (pages, referrers, campaigns) leave rows
+        // out; the Standard ones count everyone.
+        var privacy = switch dimension {
+        case .productPage, .referrer, .campaign:
+            String(localized: "Apple hides rows under five people and adds noise of about ±2, so rows may total less.", comment: "kind:description")
+        case .territory, .language, .source, .device:
+            String(localized: "The newest 3 days are still arriving: Apple completes a day within 3 days.", comment: "kind:description")
+        }
         if hasSample {
             privacy = String(localized: "Deletions and sessions are a sample: only people who share analytics.", comment: "kind:description")
                 + " " + privacy

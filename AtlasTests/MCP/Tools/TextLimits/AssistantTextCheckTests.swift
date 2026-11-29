@@ -119,7 +119,7 @@ struct AssistantTextCheckTests {
             ProposeAppVersionTool(), ProposeIntroductoryOfferTool(), ProposeEndIntroductoryOfferTool(), ProposePromotionalOfferTool(),
             ProposeWinBackOfferTool(),
             ProposeOfferCodeTool(), ProposeInAppPurchaseOfferCodeTool(), ProposeInAppEventTool(), ProposeEventDetailsTool(),
-            ProposeInAppReviewNoteTool(),
+            ProposeInAppReviewNoteTool(), ProposePlanTool(),
         ]
         for tool in keepers {
             #expect(tool.definition.inputSchema.jsonString().contains("\"details\""), "\(tool.definition.name)")

@@ -21,6 +21,10 @@ struct MenuBarMenuView: View {
         VStack(alignment: .leading, spacing: 1) {
             status
             separator
+            if !snapshot.nextUp.isEmpty {
+                MenuBarNextUpSection(snapshot: snapshot, actions: actions)
+                separator
+            }
             if !snapshot.needs.isEmpty {
                 header("Needs you")
                 ForEach(snapshot.needs) { need in

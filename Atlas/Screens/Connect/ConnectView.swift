@@ -112,6 +112,8 @@ struct ConnectView: View {
             case let .failure(error): viewModel.importFailed(error)
             }
         }
+        // Choose Another… opens where the found key is.
+        .fileDialogDefaultDirectory(viewModel.downloadsKey == nil ? nil : DownloadsKeyFinder.userDownloads)
         .task {
             if startsConnecting { viewModel.startConnect() }
         }
@@ -125,10 +127,19 @@ struct ConnectView: View {
                     InlineMessage.warning(notice)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                cards
-                // Under the fields, where the person fixes it (board 45).
-                if let failure = viewModel.failure {
-                    ConnectFailureBanner(failure: failure) { viewModel.startConnect() }
+                if let foundState {
+                    // Atlas looked in Downloads (board 102): one column.
+                    ConnectFoundKeyForm(
+                        viewModel: viewModel, state: foundState, focusedField: $focusedField, showsHints: showsFieldHints,
+                        onChooseFile: { isImportingKey = true }, onDrop: importKey(at:)
+                    )
+                    .frame(maxWidth: .infinity)
+                } else {
+                    cards
+                    // Under the fields, where the person fixes it (board 45).
+                    if let failure = viewModel.failure {
+                        ConnectFailureBanner(failure: failure) { viewModel.startConnect() }
+                    }
                 }
                 footer
             }
@@ -142,6 +153,12 @@ struct ConnectView: View {
     }
 
     private var isSheet: Bool { onCancel != nil }
+
+    /// The found-key card's state once Atlas has looked in Downloads, on
+    /// the first run only; nil keeps the two cards.
+    private var foundState: FoundFileState? {
+        isSheet ? nil : viewModel.foundFileState
+    }
 
     /// The sheet's layout, or the preferred sheet's when none was given.
     private var sheetLayout: WelcomeLayout {
@@ -204,6 +221,8 @@ struct ConnectView: View {
     /// In the sheet, the team that stays connected and where to switch.
     private var subtitle: Text {
         if isSheet, let keptTeam { return Text(AddKeyCopy.subtitle(keeping: keptTeam)) }
+        // Board 102's shorter line over the found key.
+        if foundState != nil { return Text("Atlas uses an App Store Connect key to read your apps and push what you approve.") }
         return Text("Atlas uses an App Store Connect key to read your apps and push what you approve. You do this once.")
     }
 
@@ -257,25 +276,39 @@ struct ConnectView: View {
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("connect.backButton")
             }
-            Button {
-                viewModel.startConnect()
-            } label: {
-                HStack(spacing: Spacing.xSmall) {
-                    if viewModel.isVerifying {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                    Text(viewModel.isVerifying ? "Checking…" : "Connect")
-                }
-                .frame(minWidth: 84)
+            if foundState == .failed {
+                // Apple refused the found key's role (board 102, `h-err`).
+                Button("Try Again") { viewModel.retryRefusedKey() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("connect.tryAgainButton")
+            } else {
+                connectButton
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
-            .disabled(!viewModel.canConnect)
-            .accessibilityIdentifier("connect.connectButton")
         }
         .padding(.horizontal, Spacing.xSmall)
+    }
+
+    private var connectButton: some View {
+        Button {
+            viewModel.startConnect()
+        } label: {
+            HStack(spacing: Spacing.xSmall) {
+                // With the found key, its card says the check is running.
+                if viewModel.isVerifying, foundState == nil {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                Text(viewModel.isVerifying && foundState == nil ? "Checking…" : "Connect")
+            }
+            .frame(minWidth: 84)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .keyboardShortcut(.defaultAction)
+        .disabled(!viewModel.canConnect)
+        .accessibilityIdentifier("connect.connectButton")
     }
 
     private func importKey(at url: URL) {

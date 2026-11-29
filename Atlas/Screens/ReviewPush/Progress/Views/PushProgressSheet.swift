@@ -21,6 +21,8 @@ struct PushProgressSheet: View {
     /// Hides the sheet while the push goes on; the toolbar's Review & Push
     /// shows how far it got and opens it again.
     let onMinimize: () -> Void
+    /// Submit for Review…, after a push of a version's texts.
+    var onSubmit: () -> Void = {}
 
     @State private var artwork = PushProgressArtworkCache()
 
@@ -48,19 +50,21 @@ struct PushProgressSheet: View {
             )
             Divider()
             PushProgressFooter(
-                summary: summary, doneNote: doneNote(summary), cancelHelp: cancelHelp, changedPrices: push.changedPrices,
+                summary: summary, doneNote: doneNote(summary), cancelHelp: cancelHelp, changedPrices: push.hasResults,
                 onCancelRemaining: cancelRemaining, onMinimize: onMinimize, onRetryFailed: retryFailed, onViewResults: onViewResults,
-                onShowInActivity: onShowInActivity, onDone: onDone
+                onShowInActivity: onShowInActivity, onDone: onDone, onSubmit: viewModel.offersSubmit ? onSubmit : nil
             )
             .padding(.horizontal, Spacing.xLarge)
             .padding(.vertical, Spacing.medium)
         }
     }
 
-    /// "Retry sends only the failed ones.", or once the screenshots all
-    /// went: "Live on the App Store once version 1.4 is released."
+    /// "Retry sends only the failed ones.", once a version's texts went:
+    /// "Goes live after 1.4’s review.", or once the screenshots all went:
+    /// "Live on the App Store once version 1.4 is released."
     private func doneNote(_ summary: PushProgressSummary) -> String {
         if summary.failedCount > 0 { return String(localized: "Retry sends only the failed ones.") }
+        if let note = viewModel.versionDoneNote { return note }
         guard let run = screenshots.run, run.doneCount > 0 else { return "" }
         let versions = Set(run.plans.map(\.version.versionString))
         guard versions.count == 1, let version = versions.first else { return "" }

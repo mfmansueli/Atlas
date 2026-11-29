@@ -13,7 +13,6 @@ struct ProductPageBriefNote: View {
     @Bindable var viewModel: ProductPagesViewModel
     let page: ProductPage
     let brief: ProductPageBrief
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
@@ -32,16 +31,10 @@ struct ProductPageBriefNote: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pages.brief.screens")
-            Text(page.isDraft ? Self.draftText : Self.pushedText)
+            Text(Self.nextStepText)
                 .font(.subheadline)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)
-            if !page.isDraft {
-                Button("Open in App Store Connect") { openURL(viewModel.appStoreConnectURL) }
-                    .buttonStyle(.link)
-                    .controlSize(.regular)
-                    .accessibilityIdentifier("pages.brief.open")
-            }
         }
         .padding(Spacing.small)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -50,17 +43,11 @@ struct ProductPageBriefNote: View {
         .accessibilityIdentifier("pages.brief")
     }
 
-    static var draftText: String {
+    /// Both ways to give the page its own screenshots, here in Atlas.
+    static var nextStepText: String {
         String(localized: """
-        Make Screenshots for This Page… lays these out from the default page’s screens. Until then the page shows the \
-        default page’s, in search results too.
-        """)
-    }
-
-    static var pushedText: String {
-        String(localized: """
-        Make Screenshots for This Page… lays these out from the default page’s screens, or add your own in App Store \
-        Connect. Until then the page shows the default page’s, in search results too.
-        """)
+        Make Screenshots for This Page… lays these out from the default page’s screens, or Choose Files… adds your own. \
+        Until then the page shows the default page’s, in search results too.
+        """, comment: "kind:description · a product page's brief, under its screenshots")
     }
 }

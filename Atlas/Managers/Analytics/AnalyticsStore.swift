@@ -42,6 +42,10 @@ final class AnalyticsStore {
     /// What went wrong reading the newer reports; the funnel still shows.
     var reportsError: String?
 
+    /// Why each app's last check failed, in Atlas's words with Apple's
+    /// apart, for the notice's Show Details (board 95).
+    private(set) var refreshFailures: [StoreApp.ID: AppleErrorCopy] = [:]
+
     /// The app's Billing Grace Period, read with the reports; nil until read.
     private(set) var gracePeriods: [StoreApp.ID: GracePeriodSetting] = [:]
 
@@ -65,7 +69,10 @@ final class AnalyticsStore {
 
     func archive(for appID: StoreApp.ID) -> EngagementArchive {
         if let archive = archives[appID] { return archive }
-        let archive = directory.flatMap { Self.read(EngagementArchive.self, at: $0.appending(path: "engagement-\(appID).json")) } ?? EngagementArchive()
+        var archive = directory.flatMap { Self.read(EngagementArchive.self, at: $0.appending(path: "engagement-\(appID).json")) } ?? EngagementArchive()
+        // Saved by an Atlas that read less of each file (no Get taps): the
+        // next refresh reads Apple's files again.
+        _ = archive.rereadForNewerReader()
         archives[appID] = archive
         return archive
     }
@@ -92,14 +99,21 @@ final class AnalyticsStore {
         return sales.days.isEmpty ? .waiting : .ready
     }
 
-    /// Everything known about `app`, for the views to compute from.
+    /// Everything known about `app`, for the views to compute from, without
+    /// the territories the person left out (board 96).
     func dataset(for app: StoreApp, sellsSubscriptions: Bool) -> AnalyticsDataset {
+        fullDataset(for: app, sellsSubscriptions: sellsSubscriptions).leavingOut(Set(traffic(for: app.id).leftOut))
+    }
+
+    /// Everything known about `app`, left-out territories included.
+    func fullDataset(for app: StoreApp, sellsSubscriptions: Bool) -> AnalyticsDataset {
         let archive = archive(for: app.id)
         return AnalyticsDataset(
             appID: app.id,
             appName: app.name,
             engagement: archive.facts,
             pages: archive.pageFacts,
+            daysWithoutInputs: archive.daysWithoutInputs,
             events: sales.events.filter { $0.appID == app.id },
             subscribers: sales.subscribers.filter { $0.appID == app.id },
             active: sales.active.filter { $0.appID == app.id },
@@ -117,6 +131,21 @@ final class AnalyticsStore {
 
     func findings(for appID: StoreApp.ID) -> AnalyticsFindingsState {
         settings.findings[appID] ?? AnalyticsFindingsState()
+    }
+
+    /// What the person answered to "Is this you?" for the app.
+    func traffic(for appID: StoreApp.ID) -> TrafficChoices {
+        settings.traffic?[appID] ?? TrafficChoices()
+    }
+
+    func updateTraffic(_ change: (inout TrafficChoices) -> Void, for appID: StoreApp.ID) {
+        var choices = traffic(for: appID)
+        change(&choices)
+        guard choices != traffic(for: appID) else { return }
+        var all = settings.traffic ?? [:]
+        all[appID] = choices.isEmpty ? nil : choices
+        settings.traffic = all.isEmpty ? nil : all
+        save()
     }
 
     /// New findings to read, for the section's gray count.
@@ -196,6 +225,19 @@ final class AnalyticsStore {
 
     func setActivity(_ value: AnalyticsActivity, for appID: StoreApp.ID) {
         activity[appID] = value
+        if case .failed = value { return }
+        refreshFailures[appID] = nil
+    }
+
+    /// The check failed with `copy`: the activity, and Apple's words kept
+    /// apart for Show Details.
+    func setFailure(_ copy: AppleErrorCopy, for appID: StoreApp.ID) {
+        activity[appID] = .failed(copy.text)
+        refreshFailures[appID] = copy
+    }
+
+    func refreshFailure(for appID: StoreApp.ID) -> AppleErrorCopy? {
+        refreshFailures[appID]
     }
 
     func apply(_ batches: [EngagementBatch], to appID: StoreApp.ID) {

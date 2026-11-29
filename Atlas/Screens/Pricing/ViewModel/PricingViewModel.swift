@@ -58,6 +58,9 @@ final class PricingViewModel {
     private(set) var offers: LoadState<[SubscriptionOffer]> = .idle
     var selectedOfferID: SubscriptionOffer.ID?
     private(set) var results: PriceResultsModel?
+    /// Pricing → Results' trials and offers (board 101,
+    /// `PricingViewModel+OfferResults`).
+    var offerResults: OfferResultsModel?
 
     // MARK: - Product cards
 
@@ -422,5 +425,6 @@ final class PricingViewModel {
     /// A push finished: Results compare again when shown.
     func resultsDidChange() {
         results = nil
+        offerResults = nil
     }
 }

@@ -32,7 +32,8 @@ struct GetProductPagesTool: MCPTool {
         prepared or reviewed, deepLink, `languages` with their own promotional text, keywords and screenshots \
         (`textFromDefault` when only the text is the default page's), `showsDefaultIn` the languages with nothing of \
         their own, `numbers` for the last 28 days (impressions, pageViews, downloads, downloadRate, and `vsDefault`: \
-        above or below by points, aboutTheSame, or tooFewToCompare under 200 page views: never quote a rate then; \
+        above or below by points when the difference is real at 90%, aboutTheSame when it could be chance, or \
+        tooFewToCompare under \(ProductPageNumbers.fewestViewsToCompare) page views: never quote a rate then; \
         `arrivals`, where the page's link is used: campaign tokens and referring apps or sites, most page views first), \
         `queued` (changes waiting in Review & Push, not pushed), `takesTexts` (false with `why`; `newVersionNote` \
         for an approved page), and `brief`: who an accepted suggestion's page is for and the screenshots it asked for \
@@ -88,6 +89,17 @@ struct GetProductPagesTool: MCPTool {
             Atlas has no product page numbers for \(app.name) on this Mac: Analytics is off, its reports haven't come, or \
             Apple's Detailed reports have no product pages yet.
             """))
+        }
+        if let coverage = state.pageCoverage, coverage.isThresholded {
+            let percent = Int((coverage.share * 100).rounded())
+            result["pageCoverage"] = [
+                "share": .double((coverage.share * 100).rounded() / 100),
+                "note": .string("""
+                Apple's Detailed reports, the only ones by page, show \(percent)% of the Standard report's impressions: they leave \
+                out rows under 5 people and add noise of about ±2. A page without numbers may still have had a few visitors; \
+                don't call it unseen.
+                """),
+            ]
         }
         if !withTexts {
             result["textsLeftOut"] = .string(String(localized: "Pages' texts are left out past \(Self.pagesWithTexts) pages: pass pageId to read one."))

@@ -43,7 +43,8 @@ final class AppPreferences {
         didSet { defaults?.set(pushConfirmation.rawValue, forKey: Key.pushConfirmation) }
     }
 
-    /// General → "Ask before pushing price increases".
+    /// General → "Ask before pushing price changes": increases, and cuts of
+    /// 30% or more.
     var confirmsPriceIncreases: Bool {
         didSet { defaults?.set(confirmsPriceIncreases, forKey: Key.confirmsPriceIncreases) }
     }

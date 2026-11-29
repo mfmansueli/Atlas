@@ -17,6 +17,9 @@ struct VersionCard<Notice: View>: View {
     let onOpenEvent: (InAppEvent.ID) -> Void
     let onOpenReviewInformation: () -> Void
     let onSeeReviews: () -> Void
+    /// A check's button that names where its fix is: an App Information
+    /// page, the Submit sheet, Review & Push.
+    let onOpen: (SubmissionBlocker.Destination) -> Void
     /// Under the steps once submitted: Overview's crash banner.
     @ViewBuilder var notice: () -> Notice
 
@@ -134,11 +137,15 @@ struct VersionCard<Notice: View>: View {
     }
 
     private func act(on check: ReleaseCheck) {
+        if let destination = check.destination {
+            onOpen(destination)
+            return
+        }
         switch check.kind {
         case .whatsNew: onSubmit()
         case .event: check.eventID.map(onOpenEvent)
         case .reviewInformation: onOpenReviewInformation()
-        case .build, .changes: break
+        case .build, .changes, .encryption, .appCompliance, .ageRating, .screenshots: break
         }
     }
 

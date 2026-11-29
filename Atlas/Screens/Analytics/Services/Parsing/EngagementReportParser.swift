@@ -12,28 +12,65 @@ enum EngagementReportParser {
     /// App Store, and the sheet other apps show.
     private static let productPageTypes: Set<String> = ["product page", "store sheet"]
 
-    /// Impressions and product page views, per day and dimension.
+    /// Apple's page type for a screenshot or preview opened full screen.
+    private static let mediaViewType = "media view"
+
+    /// Impressions, product page views, Get taps (straight from the results
+    /// and on the page) and media views, per day and dimension, with
+    /// Apple's Unique Counts beside the first two.
     static func engagement(_ table: DelimitedTable, appID: String?) -> [EngagementFact] {
         var facts: [EngagementFact] = []
         for row in table.rows {
-            guard let fact = base(table, row, appID: appID) else { continue }
-            var counted = fact
-            let count = table.int("Counts", in: row)
-            switch table.value("Event", in: row).lowercased() {
-            case "impression":
-                counted.impressions = count
-            case "page view" where productPageTypes.contains(table.value("Page Type", in: row).lowercased()):
-                counted.pageViews = count
-            default:
-                continue
-            }
+            guard let fact = base(table, row, appID: appID), let counted = counted(fact, table, row) else { continue }
             facts.append(counted)
         }
         return EngagementFact.merged(facts)
     }
 
-    /// First-time downloads and redownloads; updates and restores aren't
-    /// part of the funnel.
+    /// The row's counts on `fact`; nil for a row the funnel doesn't read
+    /// (Share and Open taps, other pages' views).
+    private static func counted(_ fact: EngagementFact, _ table: DelimitedTable, _ row: [String]) -> EngagementFact? {
+        var fact = fact
+        let count = table.int("Counts", in: row)
+        let unique = table.int("Unique Counts", in: row)
+        let pageType = table.value("Page Type", in: row).lowercased()
+        switch table.value("Event", in: row).lowercased() {
+        case "impression":
+            fact.impressions = count
+            fact.uniqueImpressions = unique
+        case _ where pageType == mediaViewType:
+            fact.mediaViews = count
+        case "page view" where productPageTypes.contains(pageType):
+            fact.pageViews = count
+            fact.uniquePageViews = unique
+        case "tap" where isGet(table.value("Engagement Type", in: row)):
+            switch getTapPlace(pageType) {
+            case .some(true): fact.getTapsFromResults = count
+            case .some(false): fact.getTapsOnPage = count
+            case .none: return nil
+            }
+        default:
+            return nil
+        }
+        return fact
+    }
+
+    /// "Get", and its pre-order form; Share and Open aren't downloads.
+    private static func isGet(_ engagementType: String) -> Bool {
+        engagementType.lowercased().hasPrefix("get")
+    }
+
+    /// true for a Get tap straight from the results ("No page"), false on
+    /// the product page or the sheet; nil anywhere else.
+    private static func getTapPlace(_ pageType: String) -> Bool? {
+        if pageType == "no page" || pageType.isEmpty { return true }
+        if productPageTypes.contains(pageType) { return false }
+        return nil
+    }
+
+    /// First-time downloads (and those straight from the results, without
+    /// the page) and redownloads; updates and restores aren't part of the
+    /// funnel.
     static func downloads(_ table: DelimitedTable, appID: String?) -> [EngagementFact] {
         var facts: [EngagementFact] = []
         for row in table.rows {
@@ -41,7 +78,9 @@ enum EngagementReportParser {
             var counted = fact
             let count = table.int("Counts", in: row)
             switch table.value("Download Type", in: row).lowercased() {
-            case "first-time download": counted.downloads = count
+            case "first-time download":
+                counted.downloads = count
+                if table.value("Page Type", in: row).lowercased() == "no page" { counted.downloadsWithoutPage = count }
             case "redownload": counted.redownloads = count
             default: continue
             }

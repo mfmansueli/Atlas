@@ -58,13 +58,16 @@ struct SubscriptionsReport: Hashable, Sendable {
 
     var period: AnalyticsPeriod
     var active: Int?
-    /// "+3%" against the snapshot one period earlier.
+    /// "+3%" against the snapshot one period earlier, only when the change
+    /// is real (Poisson test); nil when it could be chance.
     var activeChange: String?
     /// Of the trials that ended in the period, the share that paid.
     var trialToPaid: AnalyticsRate
     var trialToPaidComparison: PeriodComparison?
     var trialAverage: Double?
     var proceeds: Decimal
+    /// "+7%" against the period before, only when the number of charges
+    /// changed for real the same way; nil when it could be chance.
     var proceedsChange: String?
     var refunds: Int
     var charges: Int
@@ -75,6 +78,12 @@ struct SubscriptionsReport: Hashable, Sendable {
     var earlyCancellations: Int
     var products: [Product]
     var territories: [TerritoryRow]
+    /// The snapshot one period earlier, and the test against it.
+    var activeBefore: Int?
+    var activeComparison: CountComparison?
+    /// The period before's proceeds, and its charges against this period's.
+    var proceedsBefore: Decimal?
+    var chargesComparison: CountComparison?
 
     /// The share of cancellations that came before the first renewal.
     var earlyShare: AnalyticsRate {

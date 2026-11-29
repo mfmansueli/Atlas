@@ -12,11 +12,25 @@ struct FunnelTotals: Hashable, Sendable {
     var pageViews: Int?
     var downloads: Int?
     var trials: Int?
+    /// Paid starts: trials that converted, and direct purchases.
     var paid: Int?
     /// Subscription starts: trials begun plus direct purchases.
     var starts: Int?
     /// After Apple's commission and taxes, in US dollars.
     var proceeds: Decimal?
+    /// Trials that became paid…
+    var paidFromTrial: Int?
+    /// …of the trials that ended (paid, or canceled before any paid
+    /// period): Subscriptions' trial → paid, the funnel's "Paid per trial".
+    var trialsEnded: Int?
+    /// Paid without a trial: counted in `paid`, never in "Paid per trial".
+    var directPurchases: Int?
+    /// Charges behind `proceeds`: the count a change in proceeds is
+    /// tested with.
+    var charges: Int?
+    /// Get taps, downloads without a page, media views and unique counts,
+    /// for the assistant; nil without store-page data.
+    var inputs: EngagementInputs?
 
     func count(_ stage: FunnelStage) -> Int? {
         switch stage {
@@ -28,15 +42,28 @@ struct FunnelTotals: Hashable, Sendable {
         }
     }
 
+    /// What a step's rate counts: the step itself, but only trials that
+    /// converted for Paid.
+    func rateCount(_ stage: FunnelStage) -> Int? {
+        stage == .paid ? paidFromTrial : count(stage)
+    }
+
+    /// What a step's rate divides by: the step before, but the trials that
+    /// ended for Paid (one definition with Subscriptions' trial → paid).
+    func rateTotal(_ stage: FunnelStage) -> Int? {
+        if stage == .paid { return trialsEnded }
+        return stage.previous.flatMap(count)
+    }
+
     /// The step's rate from the one before, against `average`.
     func rate(_ stage: FunnelStage, average: Double? = nil) -> AnalyticsRate {
-        guard let previous = stage.previous else { return .missing }
-        return AnalyticsStatistics.rate(count: count(stage), total: count(previous), average: average)
+        guard stage.previous != nil else { return .missing }
+        return AnalyticsStatistics.rate(count: rateCount(stage), total: rateTotal(stage), average: average)
     }
 
     /// The plain fraction of a step, nil without both counts.
     func fraction(_ stage: FunnelStage) -> Double? {
-        guard let previous = stage.previous, let count = count(stage), let total = self.count(previous), total > 0 else { return nil }
+        guard stage.previous != nil, let count = rateCount(stage), let total = rateTotal(stage), total > 0 else { return nil }
         return Double(count) / Double(total)
     }
 

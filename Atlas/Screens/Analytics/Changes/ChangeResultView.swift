@@ -80,6 +80,13 @@ struct ChangeResultView: View {
             .atlasTextStyle(.subheadline)
             .foregroundStyle(Palette.label2)
             .monospacedDigit()
+        if let partial = result.partialBeforeText {
+            Text(partial)
+                .atlasTextStyle(.subheadline)
+                .foregroundStyle(Palette.label2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("analytics.changes.partialBefore")
+        }
         results(result)
         if let chart { ChangeChartView(chart: chart) }
         switch result.state {
@@ -185,7 +192,8 @@ struct ChangeResultView: View {
     private func counts(_ rate: AnalyticsRate) -> String {
         switch rate {
         case .missing: "—"
-        case let .tooFew(count, total): String(localized: "\(AnalyticsText.count(count)) of \(AnalyticsText.count(total))")
+        case let .tooFew(count, total), let .moreThanTotal(count, total):
+            String(localized: "\(AnalyticsText.count(count)) of \(AnalyticsText.count(total))")
         case let .measured(rate): String(localized: "\(AnalyticsText.count(rate.count)) of \(AnalyticsText.count(rate.total))")
         }
     }

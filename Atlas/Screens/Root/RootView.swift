@@ -64,7 +64,7 @@ struct RootView: View {
             // A different key is a different account: start over.
             .id(credentials)
         } else {
-            WelcomeFlowView(checker: keyChecker, notice: session.loadErrorMessage) { try session.connect($0, check: $1) }
+            WelcomeFlowView(checker: keyChecker, notice: session.loadErrorMessage, keyFinder: .live) { try session.connect($0, check: $1) }
         }
     }
 }

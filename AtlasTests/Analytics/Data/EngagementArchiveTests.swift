@@ -76,4 +76,61 @@ struct EngagementArchiveTests {
         let data = try JSONEncoder().encode(archive)
         #expect(try JSONDecoder().decode(EngagementArchive.self, from: data) == archive)
     }
+
+    // MARK: - Get taps and the older reader
+
+    @Test func aReprocessedDayReplacesItsTapsToo() {
+        var first = fact(day, impressions: 100)
+        first.getTapsFromResults = 9
+        first.mediaViews = 2
+        var later = fact(day, impressions: 120)
+        later.getTapsFromResults = 11
+        var archive = EngagementArchive()
+        archive.apply([batch("e1", .engagement, processed: 1, [first])])
+        archive.apply([batch("e2", .engagement, processed: 3, [later])])
+        #expect(archive.facts.count == 1)
+        #expect(archive.facts[0].getTapsFromResults == 11)
+        #expect(archive.facts[0].mediaViews == 0)
+    }
+
+    @Test func aFactWithOnlyTapsIsKept() {
+        var taps = fact(day)
+        taps.getTapsOnPage = 3
+        var archive = EngagementArchive()
+        archive.apply([batch("e1", .engagement, processed: 1, [taps])])
+        #expect(archive.facts.map(\.getTapsOnPage) == [3])
+    }
+
+    @Test func factsSavedBeforeTheTapsDecodeAsZero() throws {
+        let saved = #"{"facts":[{"d":20000,"t":"US","s":"App Store Search","v":"iPhone","p":"","i":100,"w":8,"n":3,"r":0}],"#
+            + #""pageFacts":[],"processed":{"engagement|false|20000":20001},"instanceIDs":["e1"]}"#
+        var archive = try JSONDecoder().decode(EngagementArchive.self, from: Data(saved.utf8))
+        #expect(archive.facts[0].impressions == 100)
+        #expect(archive.facts[0].getTapsFromResults == 0)
+        #expect(archive.reader == nil)
+        #expect(archive.daysWithoutInputs.isEmpty)
+        // An older reader's archive: read Apple's files again, and say
+        // which days have no taps until then.
+        #expect(archive.rereadForNewerReader())
+        #expect(archive.instanceIDs.isEmpty)
+        #expect(archive.reader == EngagementArchive.currentReader)
+        #expect(archive.daysWithoutInputs == [day])
+        #expect(archive.facts[0].impressions == 100)
+        #expect(!archive.rereadForNewerReader())
+        // Both reports read again: the day has its taps.
+        var tapped = fact(day, impressions: 100, views: 8)
+        tapped.getTapsFromResults = 4
+        archive.apply([batch("e1", .engagement, processed: 1, [tapped])])
+        #expect(archive.daysWithoutInputs == [day])
+        archive.apply([batch("d1", .downloads, processed: 1, [fact(day, downloads: 3)])])
+        #expect(archive.daysWithoutInputs.isEmpty)
+        #expect(archive.facts[0].getTapsFromResults == 4)
+    }
+
+    @Test func aNewArchiveUsesTheCurrentReader() {
+        var archive = EngagementArchive()
+        #expect(!archive.rereadForNewerReader())
+        archive.apply([batch("e1", .engagement, processed: 1, [fact(day, impressions: 1)])])
+        #expect(archive.daysWithoutInputs.isEmpty)
+    }
 }

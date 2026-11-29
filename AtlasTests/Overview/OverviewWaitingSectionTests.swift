@@ -36,6 +36,17 @@ struct OverviewWaitingSectionTests {
         #expect(rows[2].accessibilityText == "Open Pricing")
     }
 
+    /// Nothing was ever suggested: there's nothing that was reviewed.
+    @Test func aSectionNothingWasSuggestedInSaysSo() {
+        let facts = OverviewWaitingSection.Facts(counts: SectionBadgeCounts(), neverSuggested: [.screenshots, .storePage])
+        let rows = OverviewWaitingSection.rows(facts)
+        #expect(rows.map(\.detail) == ["Nothing suggested", "Nothing suggested", "Every price reviewed", "Every page reviewed"])
+        #expect(rows.map(\.wasSuggested) == [false, false, true, true])
+        // A suggestion open now wins over the past.
+        let open = OverviewWaitingSection.Facts(counts: SectionBadgeCounts([.screenshots: 2]), captionLanguages: 1, neverSuggested: [.screenshots])
+        #expect(OverviewWaitingSection.rows(open)[1].detail == "Captions in 1 language")
+    }
+
     @Test func singularsAndAPricingEstimate() {
         let facts = OverviewWaitingSection.Facts(
             counts: SectionBadgeCounts([.storePage: 1, .subscriptionPricing: 1]),

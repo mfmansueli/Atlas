@@ -39,13 +39,19 @@ struct SubscriptionsReportTests {
     @Test func theCardsAddUp() throws {
         let report = try #require(SubscriptionsReport.make(dataset, period: period))
         #expect(report.active == 1284)
-        #expect(report.activeChange == "+3%")
+        // 1,284 against 1,246 could be chance (Poisson): no percent.
+        #expect(report.activeChange == nil)
+        #expect(report.activeBefore == 1246)
+        #expect(report.activeComparison?.outcome == .same)
         // 66 paid of 177 trials that ended.
         #expect(report.trialToPaid.measured?.count == 66)
         #expect(report.trialToPaid.measured?.total == 177)
         #expect(report.trialToPaidComparison?.outcome == .lower(.fairlySure))
         #expect(report.proceeds == 4920)
-        #expect(report.proceedsChange == "+7%")
+        // 200 charges against 190: proceeds' +7% could be chance too.
+        #expect(report.proceedsChange == nil)
+        #expect(report.proceedsBefore == 4600)
+        #expect(report.chargesComparison?.outcome == .same)
         #expect(report.refunds == 3)
         #expect(report.charges == 200)
     }
@@ -78,9 +84,20 @@ struct SubscriptionsReportTests {
         let brazil = try #require(report.territories.last)
         #expect(brazil.paid == 5)
         #expect(brazil.ended == 36)
+        // Against the rest (the US, 61 of 141), not an average Brazil is in.
         #expect(brazil.trialToPaid.measured?.standing == .worse)
+        #expect(brazil.trialToPaid.measured?.reference.map { ($0 * 1000).rounded() } == 433)
+        #expect(report.territories.first?.trialToPaid.measured?.standing == .better)
         #expect(report.products.map(\.name) == ["Annual"])
         #expect(report.products.first?.active == 1284)
+    }
+
+    @Test func aRealChangeInChargesSaysProceedsPercent() {
+        let charges = AnalyticsStatistics.compareCounts(1400, previous: 1000)
+        #expect(SubscriptionsReport.proceedsChange(6040, from: 5645, charges: charges) == "+7%")
+        // Charges rose but proceeds fell: no percent that contradicts the test.
+        #expect(SubscriptionsReport.proceedsChange(5000, from: 5645, charges: charges) == nil)
+        #expect(SubscriptionsReport.proceedsChange(6040, from: 5645, charges: AnalyticsStatistics.compareCounts(100, previous: 90)) == nil)
     }
 
     @Test func withoutSalesThereIsNoReport() {

@@ -48,6 +48,23 @@ enum AnalyticsText {
         return "\(sign)\(Int(abs(percent)))%"
     }
 
+    /// "fewer than 1 in 10": an upper bound under one half, as "1 in N" with
+    /// N rounded down (so the words stay true).
+    static func fewerThan(_ bound: Double, startsSentence: Bool = false) -> String {
+        let whole = Int((1 / max(bound, 1e-9)).rounded(.down))
+        let step = whole > 1000 ? 100 : whole > 100 ? 10 : whole > 10 ? 5 : 1
+        let denominator = count(max(2, whole / step * step))
+        return startsSentence
+            ? String(localized: "Fewer than 1 in \(denominator)", comment: "kind:label · an upper bound of a small rate, e.g. 0 of 24, on its own")
+            : String(localized: "fewer than 1 in \(denominator)", comment: "kind:label · an upper bound of a small rate, e.g. 0 of 24")
+    }
+
+    /// "184,200 against 171,900 before": two counts, when their change
+    /// could be chance.
+    static func against(_ value: String, before: String) -> String {
+        String(localized: "\(value) against \(before) before", comment: "kind:label · a count against the previous period's, when the change could be chance")
+    }
+
     /// "$4,920", in US dollars.
     static func dollars(_ amount: Decimal) -> String {
         amount.formatted(.currency(code: "USD").precision(.fractionLength(0)))

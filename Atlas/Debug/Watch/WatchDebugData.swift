@@ -97,7 +97,7 @@ enum WatchDebugData {
     static func tempo(now: Date) -> WatchInputs {
         var inputs = WatchInputs(appID: AppIDs.tempo, appName: "Tempo Metronome", now: now)
         inputs.version = WatchInputs.Version(id: "tempo-2.1", versionString: "2.1", phase: .prepare)
-        inputs.blockers = [.exportCompliance, .ageRating]
+        inputs.blockers = [.encryption, .ageRating(unanswered: [.wellness, .messaging, .webAccess])]
         return inputs
     }
 }

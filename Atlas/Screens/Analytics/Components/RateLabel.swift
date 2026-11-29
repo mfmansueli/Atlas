@@ -19,7 +19,7 @@ struct RateLabel: View {
             switch rate {
             case .missing:
                 Text("—").foregroundStyle(Palette.label2)
-            case .tooFew:
+            case .tooFew, .moreThanTotal:
                 Text(rate.text).foregroundStyle(Palette.label2)
             case let .measured(measured):
                 Text(rate.text)
@@ -28,7 +28,8 @@ struct RateLabel: View {
                         .font(.footnote)
                         .foregroundStyle(Self.color(for: standing))
                 }
-                ConfidenceMeter(bars: measured.bars)
+                // How sure the claim is (its standing), not how tight the range.
+                ConfidenceMeter(bars: measured.howSure.steps)
             }
         }
         .font(font)

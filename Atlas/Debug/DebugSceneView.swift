@@ -21,14 +21,14 @@ import SwiftUI
 ///   screenshots taking 8 seconds each to download.
 ///
 /// Ids it doesn't know go to each area's own list (`ConnectDebugScenes`,
-/// `SettingsDebugScenes`, `ReviewPushDebugScenes`, `ReviewPushPillDebugScenes`, `PricingDebugScenes`, `PricesByCountryDebugScenes`, `PricingConfidenceDebugScenes`, `PricingDecisionsDebugScenes`,
+/// `SettingsDebugScenes`, `ReviewPushDebugScenes`, `ReviewPushPillDebugScenes`, `PricingDebugScenes`, `PricesByCountryDebugScenes`, `PricingConfidenceDebugScenes`, `PricingDecisionsDebugScenes`, `OfferResultsDebugScenes`,
 /// `PricingMCPDebugScenes`, `AppPriceDebugScenes`,
 /// `RetentionDebugScenes`, `StorePageDebugScenes`, `StorePreviewDebugScenes`, `AppInformationDebugScenes`,
 /// `ScreenshotsDebugScenes`, `ScreenshotsPushDebugScenes`, `ExtrasPushDebugScenes`,
 /// `ScreenshotsProposalsDebugScenes`, `ScreenshotsHandDebugScenes`, `AssistantDebugScenes`,
 /// `SuggestionsDebugScenes`, `AssistDebugScenes`, `EverythingDebugScenes`, `NativeTranslationDebugScenes`,
 /// `NewLanguagesDebugScenes`, `StudioDebugScenes`, `ClaudeCodeDebugScenes`,
-/// `ProductPagesDebugScenes`, `RefreshDebugScenes`, `PageActionDebugScenes`, `TourDebugScenes`, `AutopilotBarDebugScenes`, `MenuBarDebugScenes`,
+/// `ProductPagesDebugScenes`, `RefreshDebugScenes`, `PageActionDebugScenes`, `TourDebugScenes`, `FreeAppChoiceDebugScenes`, `NextUpDebugScenes`, `ResultsDebugScenes`, `AutopilotBarDebugScenes`, `MenuBarDebugScenes`,
 /// `DesignSystemDebugScenes`, `AppIconDebugScenes`, `LoadingDebugScenes`, `PaywallDebugScenes`, `TranslationsDebugScenes`). Canvas names for states drawn
 /// under another id resolve through `DesignSceneAliases`.
 struct DebugSceneView: View {
@@ -79,6 +79,7 @@ struct DebugSceneView: View {
             PricingConfidenceDebugScenes.view(for:),
             PricingDecisionsDebugScenes.view(for:),
             PriceTestDebugScenes.view(for:),
+            OfferResultsDebugScenes.view(for:),
             PricingMCPDebugScenes.view(for:),
             NewSubscriptionPricesDebugScenes.view(for:),
             AppPriceDebugScenes.view(for:),
@@ -109,6 +110,7 @@ struct DebugSceneView: View {
             ChatRoomDebugScenes.view(for:),
             AnalyticsDebugScenes.view(for:),
             AnalyticsEmptyDebugScenes.view(for:),
+            AnalyticsLoopDebugScenes.view(for:),
             ReviewsDebugScenes.view(for:),
             EmptyStatesDebugScenes.view(for:),
             AutoReplyDebugScenes.view(for:),
@@ -126,6 +128,9 @@ struct DebugSceneView: View {
             RefreshDebugScenes.view(for:),
             PageActionDebugScenes.view(for:),
             TourDebugScenes.view(for:),
+            FreeAppChoiceDebugScenes.view(for:),
+            NextUpDebugScenes.view(for:),
+            ResultsDebugScenes.view(for:),
             MenuBarDebugScenes.view(for:),
             DesignSystemDebugScenes.view(for:),
             AppIconDebugScenes.view(for:),
@@ -134,6 +139,8 @@ struct DebugSceneView: View {
             MCPGapsDebugScenes.view(for:),
             ReviewRisksDebugScenes.view(for:),
             TranslationsDebugScenes.view(for:),
+            GrowPlanDebugScenes.view(for:),
+            ChangeAppDebugScenes.view(for:),
         ]
         return areas.lazy.compactMap { $0(id) }.first
     }

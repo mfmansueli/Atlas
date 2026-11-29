@@ -30,6 +30,7 @@ struct GetPriceHistoryTool: MCPTool {
         Results' verdict (better, about the same, worse, too few to tell). Use it before proposing a price where one \
         changed before; never quote a result marked tooLittleData. productId reads one product, territories (codes) \
         only those countries; limit is \(defaultLimit) changes per product unless given; `hint` explains the fields. \
+        Trials and offers (introductory, promotional, win-back, offer codes) before and after: get_offer_results. \
         Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(

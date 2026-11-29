@@ -31,6 +31,11 @@ final class ReviewPushViewModel {
     let queue: ChangeQueue
     let push: PushController
     let selectedAppID: StoreApp.ID?
+    /// The selected app's version that can still change, as its release
+    /// model read it (`ReviewPushViewModel+Version`).
+    @ObservationIgnored var editableVersion: @MainActor () -> ReviewPushVersion? = { nil }
+    /// The selected app's suggestions per section, for "Nothing to push".
+    @ObservationIgnored var suggestionCounts: @MainActor () -> SectionBadgeCounts? = { nil }
     private let appName: (StoreApp.ID) -> String
     private let pushConfirmation: PushConfirmation
     private let confirmsPriceIncreases: Bool
@@ -282,7 +287,10 @@ final class ReviewPushViewModel {
     }
 
     /// What a push of `changes` should confirm first, if anything: a large
-    /// push, or price increases existing subscribers may have to agree to.
+    /// push, price increases existing subscribers may have to agree to, or
+    /// price cuts of 30% or more (`PendingChange.isLargePriceCut`), which
+    /// lower what everyone pays. Both price lines follow Settings' "Ask
+    /// before pushing price changes".
     func confirmationMessage(for changes: [PendingChange]) -> String? {
         var lines: [String] = []
         if pushConfirmation.requiresConfirmation(changeCount: changes.count) {
@@ -292,7 +300,24 @@ final class ReviewPushViewModel {
         if confirmsPriceIncreases, increases > 0 {
             lines.append(String(localized: "\(increases) prices go up. Apple may ask existing subscribers to agree before they renew."))
         }
+        let cuts = changes.count(where: \.isLargePriceCut)
+        if confirmsPriceIncreases, cuts > 0 {
+            lines.append(Self.cutLine(cuts))
+        }
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
+    }
+
+    /// Risk level 3: what goes, who it reaches, when, and how to undo it.
+    static func cutLine(_ count: Int) -> String {
+        count == 1
+            ? String(localized: """
+            1 price drops by \(PendingChange.largeCut)% or more. Buyers pay less once Apple processes it; Activity’s Restore Previous \
+            Values puts it back.
+            """, comment: "kind:confirmation · Review & Push, before a push with a large price cut")
+            : String(localized: """
+            \(count) prices drop by \(PendingChange.largeCut)% or more. Buyers pay less once Apple processes them; Activity’s Restore \
+            Previous Values puts them back.
+            """, comment: "kind:confirmation · Review & Push, before a push with large price cuts")
     }
 
     /// Starts pushing; the sheet switches to the progress list.

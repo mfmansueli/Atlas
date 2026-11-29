@@ -63,7 +63,7 @@ struct ActivityRow: View {
 
     private var actions: some View {
         HStack(spacing: Spacing.small) {
-            if record.changedPrices {
+            if record.hasResults {
                 Button(String(localized: "Results", comment: "kind:button · a price push in Activity"), action: onResults)
                     .accessibilityIdentifier("activity.results")
             }

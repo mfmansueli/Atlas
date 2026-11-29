@@ -33,6 +33,8 @@ final class BackgroundWork {
     /// Whether the account is on Free, where suggested review replies
     /// don't exist.
     var isFree: @MainActor () -> Bool = { false }
+    /// The app Free follows, for Next up (board 97).
+    var freeAppID: @MainActor () -> StoreApp.ID? = { nil }
     /// Reply Automatically, for the menu's Pause Auto-Reply and its
     /// "Needs you" lines (board 58).
     var autoReply: AutoReplyCenter = .shared
@@ -51,18 +53,19 @@ final class BackgroundWork {
     private(set) var connectionProblem: String?
 
     private let push: PushController
-    private let changes: ChangeQueue
-    private let suggestions: FieldSuggestionStore
+    let changes: ChangeQueue
+    let suggestions: FieldSuggestionStore
     private let preferences: AppPreferences
     private let autopilot: AutopilotCenter
-    private let reviews: ReviewsStore
-    private let releases: ReleaseStore
+    let reviews: ReviewsStore
+    let releases: ReleaseStore
     private let releaseProposals: ReleaseProposalStore
-    private let analytics: AnalyticsStore
+    let analytics: AnalyticsStore
     private let artwork: EventArtworkStudio
     private let pageShots: PageShotsStudio
+    let watch: WatchCenter
     private let defaults: UserDefaults?
-    private let now: () -> Date
+    let now: () -> Date
     private var loop: Task<Void, Never>?
 
     /// An Autopilot run whose assistant has sent nothing for this long
@@ -83,6 +86,7 @@ final class BackgroundWork {
         analytics: AnalyticsStore = .shared,
         artwork: EventArtworkStudio = .shared,
         pageShots: PageShotsStudio = .shared,
+        watch: WatchCenter = .shared,
         defaults: UserDefaults? = .standard,
         now: @escaping () -> Date = { .now }
     ) {
@@ -97,6 +101,7 @@ final class BackgroundWork {
         self.analytics = analytics
         self.artwork = artwork
         self.pageShots = pageShots
+        self.watch = watch
         self.defaults = defaults
         self.now = now
         isPaused = defaults?.bool(forKey: Key.isPaused) ?? false
@@ -124,7 +129,9 @@ final class BackgroundWork {
             reviewPushCount: changes.totalCount,
             isPaused: isPaused,
             autoReplyPaused: isFree() ? nil : autoReply.pausedState(for: library.map(\.id)),
-            connectionProblem: connectionProblem
+            connectionProblem: connectionProblem,
+            nextUp: nextUp,
+            nextUpProLine: nextUpProLine
         )
     }
 
@@ -153,7 +160,11 @@ final class BackgroundWork {
                 },
                 releaseProposals: releaseProposals.pending(for: app.id).map { proposal in
                     BackgroundAppFacts.ReleaseProposalFact(client: proposal.client, title: proposal.title)
-                }
+                },
+                rejectedVersion: snapshot?.phase == .rejected ? snapshot?.versionString : nil,
+                blockedVersion: snapshot?.phase == .prepare ? watch.blockedVersion(for: app.id).map {
+                    BackgroundAppFacts.BlockedVersion(versionString: $0.versionString, blockers: $0.blockers)
+                } : nil
             )
         }
         return BackgroundNeedsBuilder.needs(for: facts, namesApps: library.count > 1)

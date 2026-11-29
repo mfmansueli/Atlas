@@ -18,18 +18,73 @@ final class ProGate {
 
     @ObservationIgnored private let defaults: UserDefaults?
 
-    /// Free's one app: the first the person opens. Kept, so it's the same
-    /// app at the next launch.
+    /// Free's one app: the one picked on “Which app is yours to manage on
+    /// Free?”, or with a single app the first opened. Kept, so it's the
+    /// same app at the next launch.
     private(set) var freeAppID: String? {
         didSet { defaults?.set(freeAppID, forKey: Self.freeAppKey) }
     }
 
     static let freeAppKey = "pro.freeAppID"
 
+    /// The free app's name, for Settings → Atlas Pro.
+    private(set) var freeAppName: String? {
+        didSet { defaults?.set(freeAppName, forKey: Self.freeAppNameKey) }
+    }
+
+    static let freeAppNameKey = "pro.freeAppName"
+
+    /// When the person last picked the free app on “Which app is yours to
+    /// manage on Free?” (board 102); the next switch waits a month.
+    private(set) var freeAppChosenAt: Date? {
+        didSet { defaults?.set(freeAppChosenAt, forKey: Self.freeAppChosenAtKey) }
+    }
+
+    static let freeAppChosenAtKey = "pro.freeAppChosenAt"
+
+    /// Switch App… in Settings asked for the choice again; the main window
+    /// shows it.
+    var isChoosingFreeApp = false
+
     init(entitlements: Entitlements, defaults: UserDefaults? = nil) {
         self.entitlements = entitlements
         self.defaults = defaults
         freeAppID = defaults?.string(forKey: Self.freeAppKey)
+        freeAppName = defaults?.string(forKey: Self.freeAppNameKey)
+        freeAppChosenAt = defaults?.object(forKey: Self.freeAppChosenAtKey) as? Date
+    }
+
+    // MARK: - Which app is Free's (board 102)
+
+    /// Whether the main window asks which app is Free's before opening
+    /// one: in Free, with more than one app and none picked yet, or when
+    /// Settings asked to switch.
+    func needsFreeAppChoice(appCount: Int) -> Bool {
+        guard isFree, appCount > 1 else { return false }
+        return freeAppID == nil || isChoosingFreeApp
+    }
+
+    /// Manage <app>: `appID` becomes Free's app, from now on.
+    func chooseFreeApp(_ appID: String, name: String, now: Date = .now) {
+        if appID != freeAppID { freeAppChosenAt = now }
+        freeAppID = appID
+        freeAppName = name
+        isChoosingFreeApp = false
+    }
+
+    /// Free's app may be switched once a month.
+    static let freeAppSwitchInterval = DateComponents(month: 1)
+
+    /// When Switch App… is allowed again; nil when it is now.
+    func nextFreeAppSwitch(now: Date = .now, calendar: Calendar = .current) -> Date? {
+        guard let freeAppChosenAt, let next = calendar.date(byAdding: Self.freeAppSwitchInterval, to: freeAppChosenAt) else { return nil }
+        return next > now ? next : nil
+    }
+
+    /// Switch App… in Settings: the choice again, when a month has passed.
+    func requestFreeAppSwitch(now: Date = .now) {
+        guard isFree, nextFreeAppSwitch(now: now) == nil else { return }
+        isChoosingFreeApp = true
     }
 
     /// Whether `appID` may be opened: any app with Pro; in Free the first

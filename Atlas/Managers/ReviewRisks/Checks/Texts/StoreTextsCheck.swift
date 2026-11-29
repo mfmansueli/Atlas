@@ -21,8 +21,40 @@ struct StoreTextsCheck: ReviewRiskCheck {
             return .notChecked(facts.gap(for: id, fallback: String(localized: "Atlas couldn’t read the store texts.", comment: "kind:error")))
         }
         return .risks(texts.texts.flatMap { text in
-            Self.issues(in: text, allowance: texts.allowance).map { risk(for: $0, in: text) }
+            let issues = Self.issues(in: text, allowance: texts.allowance)
+            return issues.map { risk(for: $0, in: text) } + bareDiscountRisk(in: text, besides: issues)
         })
+    }
+
+    /// A "−50%" with no sale or price word beside it, in a text that breaks
+    /// no pricing rule already: maybe a discount, maybe a measured change
+    /// ("battery use −5%"), so Check, not Likely, and never refused.
+    private func bareDiscountRisk(in text: ReviewRiskText, besides issues: [StoreTextGuidelineIssue]) -> [ReviewRisk] {
+        guard text.place != .reviewNotes, !issues.contains(where: { $0.kind == .pricing }) else { return [] }
+        let phrases = StoreTextGuidelineCheck.phrases(in: text.text, matching: StoreTextGuidelinePatterns.bareDiscounts)
+        guard !phrases.isEmpty else { return [] }
+        let issue = StoreTextGuidelineIssue(kind: .pricing, phrases: phrases)
+        var fix = Self.fix(issue, text: text)
+        fix.advice = String(
+            localized: "If it’s a discount, take it out; a measured change, like less battery use, can stay.",
+            comment: "kind:fix · an App Review risk: a “−N%” that may be a discount"
+        )
+        return [ReviewRisk(
+            check: id,
+            subject: "\(text.key).pricing.bareDiscount",
+            guideline: StoreTextGuidelineKind.pricing.guideline,
+            level: .check,
+            title: String(localized: "Maybe a discount in \(text.label)", comment: "kind:title · an App Review risk; the place is e.g. Description · German"),
+            why: String(
+                localized: "A minus percentage with no price beside it can read as a discount, which App Review rejects (2.3.7).",
+                comment: "kind:why · an App Review risk"
+            ),
+            evidence: phrases.prefix(3).map { phrase in
+                ReviewRiskEvidence(place: text.label, excerpt: ReviewRiskTextExcerpt.around(phrase, in: text.text), locale: text.locale)
+            },
+            howSure: .notVerySure,
+            fix: fix
+        )]
     }
 
     /// What App Review would reject in `text`, by the rules of its place,

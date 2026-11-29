@@ -11,8 +11,9 @@ import Observation
 /// itself once per Mac, the first time the main window shows an app after
 /// connecting, and the sidebar's Show the Tour starts it again. Next moves
 /// to the following tip and Done ends it; Skip the Tour and the close
-/// button end it on any tip; the last tip's Connect an Assistant… ends it
-/// on Settings → AI Assistants.
+/// button end it on any tip; the Settings tip's Connect an Assistant…
+/// ends it on Settings → AI Assistants. The last tip, “Start here”, points
+/// at Overview's Next up (board 102).
 @MainActor
 @Observable
 final class FirstRunTour {
@@ -80,12 +81,12 @@ final class FirstRunTour {
         step = step?.next
     }
 
-    /// The tip's second button: Skip the Tour, or the last tip's Connect an
-    /// Assistant….
+    /// The tip's second button: Skip the Tour, or the Settings tip's
+    /// Connect an Assistant….
     func alternative() -> Outcome {
-        let wasLast = step?.isLast == true
+        let connects = step?.alternativeConnectsAssistant == true
         step = nil
-        return wasLast ? .connectsAssistant : .ended
+        return connects ? .connectsAssistant : .ended
     }
 
     /// The tip's close button.

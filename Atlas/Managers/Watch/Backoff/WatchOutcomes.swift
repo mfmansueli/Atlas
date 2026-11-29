@@ -18,9 +18,12 @@ enum WatchOutcomes {
         var open = 0
     }
 
-    /// Nil while it can still go either way.
+    /// Nil while it can still go either way. `wasChecked` is false when
+    /// this check couldn't look for its kind (what it reads wasn't read):
+    /// gone then means unknown, not fixed.
     static func outcome(
-        of signal: WatchSignal, record: WatchRecord?, isStillFound: Bool, suggestions: Suggestions = Suggestions(), sentAt: Date, now: Date
+        of signal: WatchSignal, record: WatchRecord?, isStillFound: Bool, wasChecked: Bool = true, suggestions: Suggestions = Suggestions(),
+        sentAt: Date, now: Date
     ) -> WatchSignalOutcome? {
         switch record?.state {
         case .accepted: return .accepted
@@ -31,8 +34,8 @@ enum WatchOutcomes {
         if suggestions.accepted > 0 { return .accepted }
         if suggestions.dismissed > 0, suggestions.open == 0 { return .dismissed }
         // Fixed after the run: what's gone counts as taken, unless it only
-        // went because its day passed.
-        if !isStillFound, signal.deadline.map({ $0 > now }) ?? true { return .accepted }
+        // went because its day passed, or this check couldn't look for it.
+        if !isStillFound, wasChecked, signal.deadline.map({ $0 > now }) ?? true { return .accepted }
         if now.timeIntervalSince(sentAt) >= WatchBackoff.settleTime { return .ignored }
         return nil
     }

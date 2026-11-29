@@ -61,6 +61,57 @@ struct ReportParsingTests {
         #expect(referrer?.device == "iPad")
         // A territory written as a name is the same territory.
         #expect(referrer?.territory == "DE")
+        // The Get tap on the page meets the same fact; unique counts sit beside.
+        #expect(search?.getTapsOnPage == 4)
+        #expect(search?.getTapsFromResults == 0)
+        #expect(search?.uniqueImpressions == 108)
+        #expect(search?.uniquePageViews == 8)
+    }
+
+    @Test func getTapsSplitTheResultsFromThePageAndMediaViewsAreKept() {
+        let table = DelimitedTable(text: """
+        Date,App Name,App Apple Identifier,Event,Page Type,Source Type,Engagement Type,Device,Platform Version,Territory,Counts,Unique Counts
+        2026-11-09,Lumen,6450000001,Impression,No page,App Store search,,iPhone,iOS 27.1,BR,200,180
+        2026-11-09,Lumen,6450000001,Tap,No page,App Store search,Get,iPhone,iOS 27.1,BR,7,7
+        2026-11-09,Lumen,6450000001,Tap,Product page,App Store search,Get,iPhone,iOS 27.1,BR,3,3
+        2026-11-09,Lumen,6450000001,Tap,Store sheet,App Store search,Get,iPhone,iOS 27.1,BR,1,1
+        2026-11-09,Lumen,6450000001,Tap,Product page,App Store search,Share,iPhone,iOS 27.1,BR,9,9
+        2026-11-09,Lumen,6450000001,Tap,No page,App Store search,Open,iPhone,iOS 27.1,BR,5,5
+        2026-11-09,Lumen,6450000001,Page view,Media view,App Store search,,iPhone,iOS 27.1,BR,6,4
+        """)
+        let facts = EngagementReportParser.engagement(table, appID: "6450000001")
+        #expect(facts.count == 1)
+        let brazil = facts.first
+        #expect(brazil?.impressions == 200)
+        #expect(brazil?.getTapsFromResults == 7)
+        #expect(brazil?.getTapsOnPage == 4)
+        #expect(brazil?.mediaViews == 6)
+        // A media view isn't a product page view.
+        #expect(brazil?.pageViews == 0)
+    }
+
+    @Test func aFileWithOnlyTapsStillMakesFacts() {
+        let table = DelimitedTable(text: """
+        Date,App Apple Identifier,Event,Page Type,Source Type,Engagement Type,Device,Territory,Counts
+        2026-11-09,1,Tap,No page,App Store browse,Get,iPad,JP,2
+        """)
+        let facts = EngagementReportParser.engagement(table, appID: "1")
+        #expect(facts.map(\.getTapsFromResults) == [2])
+        #expect(facts.first?.hasCounts == true)
+        // No Unique Counts column: zero, not a guess.
+        #expect(facts.first?.uniqueImpressions == 0)
+    }
+
+    @Test func downloadsWithoutAPageAreCountedApart() {
+        let table = DelimitedTable(text: """
+        Date,App Name,App Apple Identifier,Download Type,App Version,Device,Platform Version,Source Type,Page Type,Pre-Order,Territory,Counts
+        2026-11-09,Lumen,6450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,30
+        2026-11-09,Lumen,6450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,No page,,US,12
+        2026-11-09,Lumen,6450000001,Redownload,3.1,iPhone,iOS 27.1,App Store search,No page,,US,6
+        """)
+        let facts = EngagementReportParser.downloads(table, appID: "6450000001")
+        #expect(facts.reduce(0) { $0 + $1.downloads } == 42)
+        #expect(facts.reduce(0) { $0 + $1.downloadsWithoutPage } == 12)
     }
 
     @Test func downloadsCountFirstTimeAndRedownloadsOnly() {

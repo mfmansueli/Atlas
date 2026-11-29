@@ -23,4 +23,10 @@ extension LivePricingServices {
     func priceHistory(for product: PricingProduct) -> [PriceChangeRecord] {
         sales.priceHistory(for: product)
     }
+
+    /// The app's downloads, trials and paid starts as Analytics holds them
+    /// now, for Results' trials and offers.
+    func salesInput(for app: StoreApp) async throws -> PricingSalesInput? {
+        PricingSalesInput(store: sales.analytics, appID: app.id, usesSalesData: sales.usesSalesData())
+    }
 }

@@ -23,6 +23,9 @@ enum Palette {
     /// Links and plain buttons.
     static let accentText = Color(.accentText)
     static let accentTint = Color(.accentTint)
+    /// The keyboard focus ring, the system's: around the item the tour's
+    /// last tip points at (README-DS §18, board 102).
+    static let focusRing = Color(nsColor: .keyboardFocusIndicatorColor)
     /// Review & Push's tint on its Liquid Glass: the accent, see-through,
     /// so the page shows behind it (stronger with Increase Contrast).
     static let accentGlass = Color(.accentGlass)
@@ -86,6 +89,9 @@ enum Palette {
     /// Needs an answer; close to a limit.
     static let warn = Color(.warn)
     static let warnMark = Color(.warnMark)
+    /// The text on `warnMark`: a blocker badge (README-DS §18.3), dark in
+    /// every appearance.
+    static let warnMarkLabel = Color(.warnMarkLabel)
     static let warnTint = Color(.warnTint)
     /// Errors, rejected, destructive button text. Never decoration.
     static let err = Color(.err)
@@ -120,6 +126,17 @@ enum Palette {
     static let sectionPricing = SectionStyle.pricing.color
     static let sectionReviews = SectionStyle.reviews.color
     static let sectionAnalytics = SectionStyle.analytics.color
+
+    // MARK: - Chart series
+
+    /// Analytics' two paths to a download (README-DS §18.1): people who
+    /// opened the page, and people who got it straight from search
+    /// results. Chart series only, never an action, a state or a section.
+    static let analyticsPage = Color(.analyticsPage)
+    static let analyticsSearch = Color(.analyticsSearch)
+    /// Days whose numbers are still arriving: a 45° hatch in `label3`
+    /// (`ChartPendingHatch`), never a colour of its own.
+    static let chartPending = ChartPendingHatch()
 
     // MARK: - Brand
 

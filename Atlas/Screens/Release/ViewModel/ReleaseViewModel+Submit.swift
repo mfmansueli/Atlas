@@ -57,27 +57,25 @@ extension ReleaseViewModel {
     // MARK: - What's missing
 
     /// What stops Submit, in the footer's words: "add What’s New in
-    /// Swedish", "answer the encryption question".
+    /// Swedish", "answer the encryption question", "answer 3 Age Rating
+    /// questions". The version's blockers are the shared ones
+    /// (`SubmissionFacts`) that stop Submit; the sheet's choices add
+    /// theirs after the encryption question.
     var blockers: [String] {
-        guard let status else { return [] }
-        var blockers: [String] = []
-        if selectedBuild == nil {
-            let hasOneReady = status.builds.contains(where: \.isSelectable)
-            blockers.append(hasOneReady ? String(localized: "choose a build") : String(localized: "upload a build from Xcode"))
+        guard status != nil else { return [] }
+        let shared = submissionBlockers.filter(\.stopsSubmit)
+        let comesBeforeChoices: (SubmissionBlocker) -> Bool = {
+            switch $0 {
+            case .build, .whatsNew, .encryption: true
+            case .reviewInformation, .appCompliance, .ageRating, .screenshots: false
+            }
         }
-        let rows = whatsNewRows
-        let missing = rows.filter(\.isMissing)
-        if let first = missing.first {
-            blockers.append(missing.count == 1
-                ? String(localized: "add What’s New in \(first.locale.name)")
-                : String(localized: "add What’s New in \(first.locale.name) and \(missing.count - 1) more"))
-        }
-        if needsEncryptionAnswer { blockers.append(String(localized: "answer the encryption question")) }
+        var blockers = shared.filter(comesBeforeChoices).map(\.phrase)
         if options.timing == .scheduled, options.releaseDate <= now() { blockers.append(String(localized: "pick a release date that’s still ahead")) }
-        if !options.pushesChanges, rows.contains(where: { $0.state == .notPushed }) {
+        if !options.pushesChanges, whatsNewRows.contains(where: { $0.state == .notPushed }) {
             blockers.append(String(localized: "push the changes (What’s New is among them)"))
         }
-        if !status.isReviewInformationComplete { blockers.append(String(localized: "complete the App Review information")) }
+        blockers += shared.filter { !comesBeforeChoices($0) }.map(\.phrase)
         blockers += eventBlockers
         return blockers
     }

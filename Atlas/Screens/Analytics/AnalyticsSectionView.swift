@@ -167,8 +167,12 @@ struct AnalyticsSectionView: View {
         guard let reviewsStore else { return nil }
         return { [app, services] in
             let archive = reviewsStore.archive(for: app.id)
-            let average = await RatingsSummary.average(of: app, archive: archive, services: services.reviews)
-            return OverviewRating.make(average: average, reviews: archive.reviews, currentVersion: archive.currentVersion)
+            let summary = await RatingsSummary.summary(of: app, archive: archive, services: services.reviews)
+            var rating = OverviewRating.make(
+                average: summary.average, ratingCount: summary.ratingCount, reviews: archive.reviews, currentVersion: archive.currentVersion
+            )
+            rating.territories = summary.territories
+            return rating
         }
     }
 

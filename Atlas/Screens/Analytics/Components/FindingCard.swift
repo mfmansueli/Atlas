@@ -24,51 +24,52 @@ struct FindingCard: View {
                 Pill(text: finding.area.title, style: .outline)
                 if isNew { Pill(text: String(localized: "New"), style: .accent) }
                 Spacer(minLength: Spacing.small)
-                Pill(text: finding.sureness)
+                Pill(text: finding.sureness.word)
                     .help(finding.surenessDetail)
             }
             Text(finding.title)
-                .font(.body.weight(.semibold))
+                .atlasTextStyle(.headline)
                 .fixedSize(horizontal: false, vertical: true)
             Text(finding.why)
-                .font(.callout)
+                .atlasTextStyle(.callout)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)
             if !finding.numbers.isEmpty {
                 FlowLayout(spacing: Spacing.small) {
                     ForEach(finding.numbers, id: \.self) { number in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(number.label).font(.subheadline).foregroundStyle(Palette.label2)
-                            Text(number.value).font(.callout.weight(.semibold)).monospacedDigit()
+                        VStack(alignment: .leading, spacing: Spacing.tiny) {
+                            Text(number.label).atlasTextStyle(.subheadline).foregroundStyle(Palette.label2)
+                            Text(number.value).atlasTextStyle(.callout).fontWeight(.semibold).monospacedDigit()
                             if let note = number.note, !note.isEmpty {
-                                Text(note).font(.subheadline).foregroundStyle(Palette.label2).monospacedDigit()
+                                Text(note).atlasTextStyle(.subheadline).foregroundStyle(Palette.label2).monospacedDigit()
                             }
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, Spacing.small)
+                        .padding(.vertical, Spacing.xSmall)
                         .background(Palette.fill1, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                         .accessibilityElement(children: .combine)
                     }
                 }
             }
             Text("How sure: \(finding.surenessDetail)")
-                .font(.subheadline)
+                .atlasTextStyle(.subheadline)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)
             if let read = finding.read, !read.isEmpty {
                 Text("Read: \(read.joined(separator: " · "))")
-                    .font(.subheadline.monospaced())
+                    .atlasTextStyle(.subheadline)
+                    .monospaced()
                     .foregroundStyle(Palette.label2)
                     .lineLimit(2)
                     .accessibilityIdentifier("analytics.finding.read.\(finding.id)")
             }
             if let state {
                 HStack(spacing: Spacing.small) {
-                    Text(state).font(.callout)
+                    Text(state).atlasTextStyle(.callout)
                     Spacer(minLength: Spacing.small)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, Spacing.small)
+                .padding(.vertical, Spacing.xSmall)
                 .background(Palette.accentTint, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
             }
             HStack(spacing: Spacing.small) {
@@ -77,9 +78,16 @@ struct FindingCard: View {
                 if let second = finding.secondAction {
                     Button(second.title, action: onSecondAction)
                 }
-                Button(finding.action.title, action: onAction)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("analytics.finding.action")
+                if finding.action == .appCode {
+                    // Starting the assistant from a page: secondary, sparkles, purple (board 100).
+                    Button(action: onAction) { AIStartLabel(finding.action.title) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("analytics.finding.action")
+                } else {
+                    Button(finding.action.title, action: onAction)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("analytics.finding.action")
+                }
             }
             .controlSize(.regular)
             if let details = finding.details { SuggestionDetailsDisclosure(details: details) }

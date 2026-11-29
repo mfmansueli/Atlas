@@ -128,12 +128,58 @@ struct ReviewPushViewModelTests {
 
     @Test func largePushesAndPriceIncreasesAskFirst() {
         let vm = makeViewModel()
-        let small = [PushFixtures.price("BRA")]
+        let small = [PushFixtures.price("BRA", delta: -5)]
         #expect(vm.confirmationMessage(for: small) == nil)
         let increase = [PushFixtures.price("BRA", delta: 12)]
         #expect(vm.confirmationMessage(for: increase)?.contains("1 prices go up") == true)
-        let many = (0..<51).map { PushFixtures.price("T\($0)") }
+        let many = (0..<51).map { PushFixtures.price("T\($0)", delta: -5) }
         #expect(vm.confirmationMessage(for: many)?.contains("51 changes") == true)
         #expect(makeViewModel(confirmation: .never).confirmationMessage(for: many) == nil)
+    }
+
+    /// A cut of 30% or more lowers what everyone pays: it asks like an
+    /// increase, saying what, who, when and how to undo it (risk level 3).
+    @Test func largePriceCutsAskFirstToo() throws {
+        let vm = makeViewModel()
+        #expect(vm.confirmationMessage(for: [PushFixtures.price("BRA", delta: -29)]) == nil)
+        let one = try #require(vm.confirmationMessage(for: [PushFixtures.price("BRA", delta: -30)]))
+        #expect(one.hasPrefix("1 price drops by 30% or more."))
+        #expect(one.contains("Restore Previous Values"))
+        let two = try #require(vm.confirmationMessage(for: [PushFixtures.price("BRA"), PushFixtures.price("ARG", delta: -55)]))
+        #expect(two.hasPrefix("2 prices drop by 30% or more."))
+        // Offers live in Pricing too, but set no price.
+        var offer = PushFixtures.price("BRA", delta: -50)
+        offer.id = "introOffer.lumen.annual"
+        #expect(vm.confirmationMessage(for: [offer]) == nil)
+    }
+
+    // MARK: - After a version's texts went
+
+    @Test func aVersionsTextsSayWhenTheyGoLiveAndOfferSubmit() async {
+        queue.upsert(Self.versionText("whatsNew"))
+        let vm = makeViewModel()
+        let version = ReviewPushVersion(appID: "lumen", versionID: "v14", versionString: "1.4", canSubmit: true)
+        vm.editableVersion = { version }
+        #expect(vm.pushedVersion == nil, "Nothing pushed yet")
+        vm.startPush(queue.changes)
+        await vm.push.waitUntilFinished()
+        #expect(vm.versionDoneNote == "Goes live after 1.4’s review.")
+        #expect(vm.offersSubmit)
+        vm.editableVersion = { ReviewPushVersion(appID: "lumen", versionID: "v14", versionString: "1.4", canSubmit: false) }
+        #expect(!vm.offersSubmit, "No build ready to go with it")
+    }
+
+    @Test func promotionalTextAndOtherVersionsDontWaitForReview() {
+        let version = ReviewPushVersion(appID: "lumen", versionID: "v14", versionString: "1.4", canSubmit: true)
+        #expect(version.holds(Self.versionText("description")))
+        #expect(!version.holds(Self.versionText("promotionalText")))
+        #expect(!version.holds(Self.versionText("whatsNew", versionID: "v15")))
+        #expect(!version.holds(PushFixtures.listing("Subtitle")))
+    }
+
+    private static func versionText(_ field: String, versionID: String = "v14") -> PendingChange {
+        var change = PushFixtures.listing(field)
+        change.id = "storePage.lumen.version.\(versionID).de-DE.\(field)"
+        return change
     }
 }

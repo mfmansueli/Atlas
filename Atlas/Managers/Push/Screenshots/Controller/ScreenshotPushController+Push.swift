@@ -93,7 +93,7 @@ extension ScreenshotPushController {
                 appName: run.plans.first { $0.appID == appID }?.appName ?? appName(appID),
                 title: summary(of: items, backupID: run.backupID).title,
                 pushed: [],
-                screenshots: summary(of: items, backupID: run.backupID)
+                screenshots: summary(of: items, backupID: run.backupID, versionID: run.plans.first { $0.appID == appID }?.version.id)
             ))
         }
         guard !changed.isEmpty else { return }
@@ -149,7 +149,7 @@ extension ScreenshotPushController {
         }
     }
 
-    private func summary(of items: [ScreenshotUploadItem], backupID: String) -> ScreenshotPushSummary {
+    private func summary(of items: [ScreenshotUploadItem], backupID: String, versionID: String? = nil) -> ScreenshotPushSummary {
         let done = items.filter { $0.status == .done }
         // A full set's old screenshot can be gone even when its new one failed.
         let kept = items.filter { $0.backup != nil && ($0.status == .done || $0.isOldDeleted) }
@@ -159,7 +159,8 @@ extension ScreenshotPushController {
             locales: Self.unique(items.map(\.plan.cell.locale)),
             keptLocales: Self.unique(kept.map(\.plan.cell.locale)),
             backupID: kept.isEmpty ? nil : backupID,
-            isRestore: items.allSatisfy(\.plan.isRestore)
+            isRestore: items.allSatisfy(\.plan.isRestore),
+            versionID: versionID
         )
     }
 

@@ -49,7 +49,7 @@ struct WatchInputs: Hashable, Sendable {
     /// The groups an assistant sent before.
     var themes: [ReviewTheme] = []
     /// What the version being prepared still lacks.
-    var blockers: [WatchSubmissionBlocker] = []
+    var blockers: [SubmissionBlocker] = []
     /// The App Review checks' last findings (`ReviewRiskCenter`), the
     /// person's dismissals left out.
     var reviewRisks: [ReviewRisk] = []
@@ -57,6 +57,13 @@ struct WatchInputs: Hashable, Sendable {
     var unansweredProjectChecks: [ReviewRiskCheckID] = []
     /// Atlas knows the app's project folder.
     var hasProjectFolder = false
+    /// The kept release model had the version being prepared, so its
+    /// blockers and What's New were read this time.
+    var hasReadPreparedVersion = false
+    /// The app's events were read (by In-App Events or the release model).
+    var hasReadEvents = false
+    /// The App Review checks have run for the app.
+    var hasReviewRiskReport = false
 
     init(appID: StoreApp.ID, appName: String, now: Date) {
         self.appID = appID

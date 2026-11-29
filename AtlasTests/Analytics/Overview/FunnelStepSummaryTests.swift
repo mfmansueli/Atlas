@@ -30,7 +30,8 @@ struct FunnelStepSummaryTests {
     @Test func eachStepHasItsOwnSentence() {
         #expect(FunnelStepSummary.sentence(.downloads, share: "x") == "x of page views downloaded")
         #expect(FunnelStepSummary.sentence(.trials, share: "x") == "x of downloads started a trial")
-        #expect(FunnelStepSummary.sentence(.paid, share: "x") == "x of trials paid")
+        #expect(FunnelStepSummary.sentence(.paid, share: "x") == "x of ended trials paid")
+        #expect(FunnelStepSummary.sentence(.downloads, share: "x", base: .impressions) == "x of impressions became downloads")
         #expect(FunnelStepSummary.sentence(.impressions, share: "x") == nil)
     }
 
@@ -67,10 +68,46 @@ struct FunnelStepSummaryTests {
     @Test func theFirstStepComparesItsCountAndANewAppHasNoVerdict() {
         var first = FunnelStep(stage: .impressions, count: 182_800, rate: .missing)
         first.change = "+7%"
-        #expect(FunnelStepSummary.make(first, isNew: false).sentence == "+7% vs before")
+        first.countComparison = AnalyticsStatistics.compareCounts(182_800, previous: 171_900)
+        let real = FunnelStepSummary.make(first, isNew: false)
+        #expect(real.sentence == "+7% vs before")
+        #expect(real.verdict == .better)
+        #expect(real.howSure == .sure)
         let step = FunnelStep(stage: .pageViews, count: 500, rate: measured(500, of: 9000))
         let new = FunnelStepSummary.make(step, isNew: true)
         #expect(new.verdict == nil)
         #expect(new.plainWord == "No earlier period yet")
+    }
+
+    @Test func aCountChangeThatCouldBeChanceShowsBothCounts() {
+        var first = FunnelStep(stage: .impressions, count: 3, rate: .missing)
+        first.countComparison = AnalyticsStatistics.compareCounts(3, previous: 1)
+        let summary = FunnelStepSummary.make(first, isNew: false)
+        #expect(summary.sentence == "3 against 1 before")
+        #expect(summary.verdict == nil)
+    }
+
+    @Test func underThreeSaysAnUpperBoundNotVerySure() {
+        let step = FunnelStep(stage: .trials, count: 0, rate: AnalyticsStatistics.rate(count: 0, total: 24))
+        let summary = FunnelStepSummary.make(step, isNew: false)
+        #expect(summary.sentence == "0 of 24 downloads started a trial")
+        #expect(summary.plainWord == "Fewer than 1 in 10")
+        #expect(summary.howSure == .notVerySure)
+    }
+
+    @Test func moreInAStepThanTheOneBeforeSaysSoWithoutAPercent() {
+        let step = FunnelStep(stage: .downloads, count: 312, rate: AnalyticsStatistics.rate(count: 312, total: 280))
+        let summary = FunnelStepSummary.make(step, isNew: false)
+        #expect(summary.sentence == "312 downloads, more than the 280 page views")
+        #expect(summary.verdict == nil)
+    }
+
+    @Test func theDownloadsCardSaysDownloadsPerImpression() throws {
+        let report = try #require(FunnelReport.make(AnalyticsTestData.lumen, days: 28))
+        let downloads = try #require(FunnelStepSummary.make(report).first { $0.stage == .downloads })
+        #expect(downloads.sentence == "\(AnalyticsText.percent(3120.0 / 184_200)) of impressions became downloads")
+        // 1.69% against 1.85% of impressions, one source: lower for sure.
+        #expect(downloads.verdict == .worse)
+        #expect(downloads.howSure == .sure)
     }
 }

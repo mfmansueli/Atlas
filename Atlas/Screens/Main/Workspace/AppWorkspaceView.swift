@@ -128,6 +128,8 @@ struct AppWorkspaceView: View {
                 appID: finished.appID, subject: finished.subject, text: ending ?? finished.text, failed: finished.isFailure, section: navigator.section
             )
         }
+        // Change the App… (board 100): its sheet and the build watch.
+        .changeAppPresenter(app: app, release: services.release)
         .navigationTitle(app.name)
         .navigationSubtitle(app.bundleID)
         .toolbar(removing: .title)
@@ -344,7 +346,8 @@ struct AppWorkspaceView: View {
                 app: app, services: services.storePage, reviews: services.reviews,
                 complianceAnswers: SectionBadgeCounts.complianceCount(
                     appID: app.id, model: sectionModels?.keptModels(for: app.id)?.appInformation, notes: services.appInformation.notes
-                )
+                ),
+                counts: counts, appCount: library.count
             )
         case .subscriptionPricing:
             PricingSectionView(
@@ -508,6 +511,8 @@ extension AppWorkspaceView {
         case let .openAnalytics(appID): navigator.open(.analytics, appID: appID)
         case let .openOverview(appID): navigator.open(.overview, appID: appID)
         case .suggestEverything: navigator.suggestEverything()
+        case let .showAppChange(linkID): ChangeAppStore.shared.present(linkID: linkID)
+        case let .showInActivity(pushID): navigator.openActivity(highlighting: pushID)
         case nil: break
         }
     }

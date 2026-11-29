@@ -13,9 +13,16 @@ extension PushController {
     var finishedCount: Int { items.count { $0.status.isFinished } }
     var progress: Double { items.isEmpty ? 0 : Double(finishedCount) / Double(items.count) }
     var isRunning: Bool { phase == .running }
-    /// Whether this push changed prices, so "View Results" applies.
+    /// Whether this push changed prices, so "View Results" applies: an
+    /// offer-only push doesn't (`PendingChange.isPriceChange`).
     var changedPrices: Bool {
-        items.contains { $0.status == .done && $0.change.section == .subscriptionPricing }
+        items.contains { $0.status == .done && $0.change.isPriceChange }
+    }
+
+    /// Whether "View Results" applies: prices, or an introductory or other
+    /// subscription offer whose trials Results reads (board 101).
+    var hasResults: Bool {
+        items.contains { $0.status == .done && $0.change.hasResults }
     }
 
     var title: String {

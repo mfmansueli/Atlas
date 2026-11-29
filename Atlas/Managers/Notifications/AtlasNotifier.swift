@@ -21,6 +21,10 @@ final class AtlasNotifier {
         case pushFailed
         case newReviews
         case analytics
+        /// Results' first reading of a change, on day 7 (board 98).
+        case resultFirst
+        /// Results' final reading, on day 28 (board 98).
+        case resultFinal
     }
 
     private let center: UNUserNotificationCenter?
@@ -56,7 +60,7 @@ final class AtlasNotifier {
         case .pushFinished: preferences.pushFinished
         case .pushFailed: true
         case .newReviews: preferences.newReviews != .never
-        case .analytics: preferences.analytics != .never
+        case .analytics, .resultFirst, .resultFinal: preferences.analytics != .never
         }
     }
 

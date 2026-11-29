@@ -22,6 +22,10 @@ struct OverviewSectionView: View {
     /// App Compliance answers an assistant suggested, for App
     /// Information's row (the workspace's count).
     var complianceAnswers = 0
+    /// The app's counts per section, for Next up's section items.
+    var counts = SectionBadgeCounts()
+    /// Apps in the library, for Next up's Free footer.
+    var appCount = 1
 
     @Environment(AppSummaryStore.self) private var summaries
     @Environment(ChangeQueue.self) private var changes
@@ -45,6 +49,10 @@ struct OverviewSectionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.large) {
+                OverviewLoopCards(
+                    app: app, services: services, release: release, content: shownContent, counts: counts, appCount: appCount,
+                    isLoading: isLoading, failed: errorMessage != nil
+                )
                 if isLoading {
                     OverviewSkeleton()
                 } else {
@@ -52,6 +60,8 @@ struct OverviewSectionView: View {
                         InlineMessage.error(message)
                             .accessibilityIdentifier("overview.error")
                     }
+                    // The grow plan, above Next up (board 99).
+                    OverviewGrowPlanSlot(app: app)
                     OverviewPageAndWaiting(
                         app: app, services: services, content: shownContent, storePage: storePage, newLanguages: newLanguages,
                         release: release, afterRelease: afterRelease, complianceAnswers: complianceAnswers

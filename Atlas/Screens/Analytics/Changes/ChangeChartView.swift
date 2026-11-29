@@ -15,7 +15,7 @@ struct ChangeChartView: View {
         Card(padding: Spacing.medium) {
             FlowLayout(spacing: Spacing.medium) {
                 Text(chart.title).atlasTextStyle(.headline)
-                legend(String(localized: "28 days before", comment: "kind:label · After Changes chart legend")) {
+                legend(String(localized: "\(chart.afterStart) days before", comment: "kind:label · After Changes chart legend")) {
                     Rectangle().fill(Palette.fill2)
                 }
                 legend(String(localized: "Daily rate", comment: "kind:label · After Changes chart legend")) {

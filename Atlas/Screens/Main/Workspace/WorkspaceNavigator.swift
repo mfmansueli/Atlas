@@ -99,6 +99,9 @@ final class WorkspaceNavigator {
     /// Submit for Review, from the Overview's version card or the sidebar's
     /// footer.
     var isSubmitPresented = false
+    /// Submit for Review… at the end of a push: the Submit sheet opens once
+    /// Review & Push has closed, since one sheet can't open over another.
+    var opensSubmitAfterReview = false
     /// Whether the sidebar shows: hidden, the toolbar has the section menu
     /// and the app's title instead.
     var isSidebarShown = true
@@ -154,6 +157,9 @@ final class WorkspaceNavigator {
             openAnalytics(tab, pane: action == .billing ? .billing : nil, appID: origin.appID)
             return
         }
+        // A fix in the app's own code has no screen in Atlas: nothing opens
+        // (the finding's button copies it instead).
+        if action == .appCode { return }
         var origin = origin
         origin.section = action.section
         analyticsOrigin = origin
@@ -167,10 +173,10 @@ final class WorkspaceNavigator {
         case .pricingResults: open(.subscriptionPricing, intent: .showResults, appID: origin.appID)
         case .retention, .retentionLanguages: open(.subscriptionPricing, intent: .showRetention, appID: origin.appID)
         case .offerMessage: open(.subscriptionPricing, intent: .newRetentionMessage, appID: origin.appID)
-        case .inAppTexts: open(.storePage, appID: origin.appID)
+        case .inAppTexts: open(.storePage, intent: .showInAppTexts, appID: origin.appID)
         case let .productPage(name): open(.productPages, intent: .showProductPage(name: name), appID: origin.appID)
         case let .pageScreenshots(name): open(.productPages, intent: .makePageScreenshots(name: name), appID: origin.appID)
-        case .stability, .billing, .changes: break
+        case .stability, .billing, .changes, .appCode: break
         }
     }
 
@@ -250,6 +256,10 @@ final class WorkspaceNavigator {
         reviewSection = nil
         isReviewTabChosen = false
         highlightedPushID = nil
+        if opensSubmitAfterReview {
+            opensSubmitAfterReview = false
+            isSubmitPresented = true
+        }
     }
 
     /// Review & Push on `tab`, whatever waits.

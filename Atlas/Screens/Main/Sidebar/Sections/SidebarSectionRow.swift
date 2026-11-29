@@ -27,7 +27,7 @@ struct SidebarSectionRow: View {
             }
             // On the badge's own view, which stays at zero, so the first
             // suggestion ticks too; gray counts are findings, not suggestions.
-            SectionCountBadge(count: counts.count(for: section), isNeutral: counts.isNeutral(section))
+            SectionCountBadge(count: counts.count(for: section), isNeutral: counts.isNeutral(section), blockers: counts.blockerCount(for: section))
                 .modifier(CountTick(count: counts.isNeutral(section) ? 0 : counts.count(for: section), scope: appID))
         }
         .accessibilityElement(children: .ignore)

@@ -48,7 +48,11 @@ enum ReviewRiskEngine {
         let answered = Set(ledger.reported.values.map(\.check)).union(ledger.cleared.values.map(\.check))
         gaps.removeAll { answered.contains($0.check) && $0.check.needsProject }
         let hidden = Set(ledger.dismissed.keys).union(ledger.cleared.keys)
-        let shown = found.filter { !hidden.contains($0.id) }.sorted(by: ReviewRisk.ordered)
+        // The same risk in several languages is one, with each language's
+        // evidence; a dismissed group stays out like a dismissed risk.
+        let visible = found.filter { !hidden.contains($0.id) }
+        let groups = ReviewRiskGrouping.grouped(visible.sorted(by: ReviewRisk.ordered))
+        let shown = groups.filter { !hidden.contains($0.id) }
         return ReviewRiskReport(
             appID: facts.appID,
             appName: facts.appName,
@@ -56,7 +60,7 @@ enum ReviewRiskEngine {
             versionString: versionString,
             risks: shown,
             notChecked: gaps,
-            dismissedCount: found.count - shown.count
+            dismissedCount: found.count - visible.count + groups.count - shown.count
         )
     }
 }

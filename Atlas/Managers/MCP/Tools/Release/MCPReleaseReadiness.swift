@@ -8,8 +8,9 @@ import Foundation
 /// What the Submit sheet checks before a version goes to App Review, read
 /// for the release tools: What's New in every language (written, accepted
 /// and not pushed, suggested or missing), the In-App Events that could go
-/// with it, the encryption answer kept in Export Compliance, and the
-/// changes waiting in Review & Push.
+/// with it, the encryption answer kept in Export Compliance, the changes
+/// waiting in Review & Push, and App Compliance and the age rating as App
+/// Information works them out.
 @MainActor
 struct MCPReleaseReadiness {
     var whatsNew: [WhatsNewRow] = []
@@ -19,6 +20,10 @@ struct MCPReleaseReadiness {
     var eventsError: String?
     var savedEncryption: EncryptionAnswer?
     var pendingChanges = 0
+    /// Nil when App Information couldn't be read.
+    var unansweredAgeRating: [AgeRatingQuestion]?
+    /// Nil when App Compliance couldn't be worked out.
+    var compliance: SubmissionFacts.ComplianceCounts?
 
     static func load(for status: ReleaseStatus, app: StoreApp, in context: MCPToolContext, now: Date) async -> MCPReleaseReadiness {
         let workspace = context.workspace
@@ -35,7 +40,23 @@ struct MCPReleaseReadiness {
         }
         readiness.savedEncryption = EncryptionAnswer(services.appInformation.notes.notes(for: app.id).exportAnswers)
         readiness.pendingChanges = workspace.changes.count(for: app.id)
+        await readiness.readAppInformation(app, workspace: workspace)
         return readiness
+    }
+
+    /// Age Rating's answers with the queued ones on top, and App
+    /// Compliance's page, as the App Information section works them out.
+    private mutating func readAppInformation(_ app: StoreApp, workspace: MCPWorkspace) async {
+        if let content = try? await workspace.services.appInformation.content(for: app, versionID: nil) {
+            let builder = AppInformationChangeBuilder(appID: app.id, ids: content.ids, versionString: content.version?.versionString)
+            let values = AppInformationSlotValues(
+                content: content, accessibility: nil, builder: builder, changes: workspace.changes.changes(for: app.id, section: .appInformation)
+            )
+            unansweredAgeRating = AgeRatingQuestion.allCases.filter { values.value(.ageRating($0)).isEmpty }
+        }
+        if let state = try? await MCPComplianceState.load(app, workspace: workspace) {
+            compliance = SubmissionFacts.ComplianceCounts(state.report)
+        }
     }
 
     /// The answer `build` carries, else the one kept in Export Compliance.
@@ -53,20 +74,31 @@ struct MCPReleaseReadiness {
         whatsNew.filter { if case .suggested = $0.state { true } else { false } }
     }
 
-    /// What stops Submit with the sheet's starting choices, in the sheet's
-    /// words: "choose a build", "add What’s New in Italian"…
-    func blockers(for status: ReleaseStatus) -> [String] {
-        var blockers: [String] = []
+    /// The shared facts with the sheet's starting choices: the attached
+    /// build, else the newest that's ready (`SubmissionFacts`).
+    func facts(for status: ReleaseStatus) -> SubmissionFacts {
         let build = ReleaseViewModel.defaultBuildID(in: status).flatMap { id in status.builds.first { $0.id == id } }
-        if build == nil {
-            blockers.append(String(localized: "upload a build from Xcode (none is ready yet)"))
-        }
-        let missing = whatsNew.filter(\.isMissing)
-        if !missing.isEmpty {
-            blockers.append(String(localized: "add What’s New in \(missing.map(\.locale.name).formatted(.list(type: .and)))"))
-        }
-        if encryption(for: build) == nil { blockers.append(String(localized: "answer the encryption question")) }
-        if !status.isReviewInformationComplete { blockers.append(String(localized: "complete the App Review information")) }
-        return blockers
+        return SubmissionFacts(
+            build: build,
+            hasReadyBuild: build != nil,
+            whatsNew: whatsNew,
+            encryption: encryption(for: build),
+            isReviewInformationComplete: status.isReviewInformationComplete,
+            compliance: compliance,
+            unansweredAgeRating: unansweredAgeRating
+        )
+    }
+
+    /// What stops Submit with the sheet's starting choices, in the sheet's
+    /// words: "upload a build from Xcode", "add What’s New in Italian",
+    /// "answer 3 Age Rating questions"…
+    func blockers(for status: ReleaseStatus) -> [String] {
+        facts(for: status).blockers.filter(\.stopsSubmit).map(\.phrase)
+    }
+
+    /// What the person should still do that doesn't stop Submit: App
+    /// Compliance, whose missing answers stop sales in some countries.
+    func warnings(for status: ReleaseStatus) -> [String] {
+        facts(for: status).blockers.filter { !$0.stopsSubmit }.map(\.phrase)
     }
 }

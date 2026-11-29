@@ -7,7 +7,8 @@ import Foundation
 
 /// Words the menu bar's "Needs you" lines from each app's facts, in the
 /// design's order: what Autopilot waits on, event artwork concepts to
-/// choose from, an approved version to release, reviews with suggested
+/// choose from, a version App Review sent back or that can't be submitted
+/// yet, an approved version to release, reviews with suggested
 /// replies, new Analytics findings, then release actions an assistant
 /// proposed and suggestions to accept. With more than one app in the library each
 /// detail starts with the app's name, so "6 reviews need a reply" says
@@ -42,6 +43,7 @@ enum BackgroundNeedsBuilder {
                     systemImage: "photo"
                 ))
             }
+            approved += versionNeeds(for: facts, prefix: prefix)
             if let version = facts.approvedVersion {
                 approved.append(BackgroundNeed(
                     id: "approved-\(facts.appID)",
@@ -76,6 +78,32 @@ enum BackgroundNeedsBuilder {
             suggestions += suggestionNeeds(for: facts, prefix: prefix)
         }
         return autopilot + artwork + approved + reviews + findings + suggestions
+    }
+
+    /// A version App Review sent back, or one that can't be submitted yet:
+    /// both open the version card.
+    private static func versionNeeds(for facts: BackgroundAppFacts, prefix: String) -> [BackgroundNeed] {
+        var needs: [BackgroundNeed] = []
+        if let version = facts.rejectedVersion {
+            needs.append(BackgroundNeed(
+                id: "rejected-\(facts.appID)",
+                title: String(localized: "App Review sent \(facts.appName) \(version) back", comment: "kind:title · menu bar Needs you line"),
+                detail: prefix + String(localized: "Fix what it asks, then submit again", comment: "kind:description · menu bar Needs you line"),
+                destination: .version(appID: facts.appID),
+                systemImage: "arrow.uturn.backward.circle"
+            ))
+        }
+        if let blocked = facts.blockedVersion, !blocked.blockers.isEmpty {
+            let phrases = blocked.blockers.map(\.phrase).formatted(.list(type: .and))
+            needs.append(BackgroundNeed(
+                id: "blocked-\(facts.appID)",
+                title: String(localized: "\(facts.appName) \(blocked.versionString) can’t go to App Review yet", comment: "kind:title · menu bar Needs you line"),
+                detail: prefix + String(localized: "To submit, \(phrases)."),
+                destination: .version(appID: facts.appID),
+                systemImage: "exclamationmark.triangle"
+            ))
+        }
+        return needs
     }
 
     /// Reviews Reply Automatically left for the person, then reviews with

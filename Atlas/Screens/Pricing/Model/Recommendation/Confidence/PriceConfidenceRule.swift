@@ -18,7 +18,10 @@ import Foundation
 ///   own, in its pooled region (`PooledConversion.regionTotal`).
 /// - **Sure**: an earlier change there with `minimumDaysEachSide` days on
 ///   each side, at least `minimumStartsEachSide` starts on each side, and a
-///   90% range for the effect on conversion that excludes zero.
+///   90% range for the effect on conversion that excludes zero; or a clear
+///   price test that included the country. A region's test only says
+///   Fairly sure for its countries that weren't in it: inferred, not
+///   measured.
 ///
 /// The 28 days before a change are the ones Atlas keeps with it, so only
 /// the days after are counted, up to `asOf`.
@@ -85,7 +88,7 @@ enum PriceConfidenceRule {
     /// A finished price test in the region counts as a measured change
     /// (board 76): 30 starts on each side and a 90% range clear of zero.
     private static func priceTestSure(_ input: PriceConfidenceInput) -> PriceConfidence? {
-        guard let test = input.priceTest, test.excludesZero,
+        guard let test = input.priceTest, !test.isInferred, test.excludesZero,
               test.before.starts >= minimumStartsEachSide, test.during.starts >= minimumStartsEachSide
         else { return nil }
         let low = PriceConfidenceText.points(test.low)
@@ -116,29 +119,45 @@ enum PriceConfidenceRule {
     private static func fairly(_ input: PriceConfidenceInput) -> PriceConfidence? {
         let own = input.signal ?? .zero
         if meetsSample(own, usesTrials: input.usesTrials) {
-            return PriceConfidence(level: .medium, reason: sampleLine(input.territoryName, own, usesTrials: input.usesTrials))
+            return PriceConfidence(level: .medium, reason: sampleLine(input.territoryName, own, input: input))
         }
+        if let inferred = inferredFromTest(input) { return inferred }
         guard own.pageViews > 0, let pooled = input.pooled, meetsSample(pooled.regionTotal, usesTrials: input.usesTrials) else { return nil }
         return PriceConfidence(
             level: .medium,
-            reason: sampleLine(pooled.region.title, pooled.regionTotal, usesTrials: input.usesTrials),
+            reason: sampleLine(pooled.region.title, pooled.regionTotal, input: input),
             borrowedFrom: pooled.region
         )
     }
 
-    /// "Europe: 2,100 page views and 24 trials in 90 days."
-    private static func sampleLine(_ name: String, _ signal: SalesSignal, usesTrials: Bool) -> String {
+    /// A clear price test in the region that didn't include this country:
+    /// its result is likely here too, but wasn't measured here, so Fairly
+    /// sure, never Sure.
+    private static func inferredFromTest(_ input: PriceConfidenceInput) -> PriceConfidence? {
+        guard let test = input.priceTest, test.isInferred, test.excludesZero,
+              test.before.starts >= minimumStartsEachSide, test.during.starts >= minimumStartsEachSide
+        else { return nil }
+        let reason = String(
+            localized: "From your \(test.region.title) price test, which didn’t include \(input.territoryName): not measured here.",
+            comment: "kind:description · how sure a price is, from a test in other countries of the region"
+        )
+        return PriceConfidence(level: .medium, reason: reason, effect: test.effect)
+    }
+
+    /// "Europe: 2,100 page views and 24 trials in 90 days." (in 22 days
+    /// while the reports cover only those).
+    private static func sampleLine(_ name: String, _ signal: SalesSignal, input: PriceConfidenceInput) -> String {
         let views = PriceConfidenceText.pageViews(signal.pageViews)
-        let starts = PriceConfidenceText.starts(counted(signal, usesTrials: usesTrials), trials: usesTrials)
-        return String(localized: "\(name): \(views) and \(starts) in 90 days.", comment: "kind:description")
+        let starts = PriceConfidenceText.starts(counted(signal, usesTrials: input.usesTrials), trials: input.usesTrials)
+        return String(localized: "\(name): \(views) and \(starts) in \(input.signalDays) days.", comment: "kind:description")
     }
 
     private static func tooFewReason(_ input: PriceConfidenceInput) -> String {
         guard let signal = input.signal, signal.pageViews > 0 else {
-            return String(localized: "Purchasing power only: no page views here in 90 days.", comment: "kind:description")
+            return String(localized: "Purchasing power only: no page views here in \(input.signalDays) days.", comment: "kind:description")
         }
         let views = PriceConfidenceText.pageViews(signal.pageViews)
         let starts = PriceConfidenceText.starts(counted(signal, usesTrials: input.usesTrials), trials: input.usesTrials)
-        return String(localized: "Too few yet: \(views) and \(starts) in 90 days.", comment: "kind:description")
+        return String(localized: "Too few yet: \(views) and \(starts) in \(input.signalDays) days.", comment: "kind:description")
     }
 }

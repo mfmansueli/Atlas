@@ -74,9 +74,7 @@ struct AnalyticsMCPContext {
 
     /// What's missing and why, so the assistant can tell the person.
     var notes: [JSONValue] {
-        var notes: [String] = [
-            "Apple's numbers are 1 to 2 days behind, and rows with fewer than five people are left out, so parts can add up to less than totals.",
-        ]
+        var notes: [String] = [Self.arrivingNote(dataset), Self.privacyNote]
         switch dataset.salesState {
         case .ready: break
         case .needsVendorNumber: notes.append("Trials, paid starts and proceeds are missing: the person hasn't entered the vendor number (Analytics settings).")
@@ -88,6 +86,22 @@ struct AnalyticsMCPContext {
             notes.append("Impressions, page views and downloads are missing: Apple's analytics reports haven't arrived.")
         }
         if !dataset.sellsSubscriptions { notes.append("The app has no subscription: the funnel ends at downloads.") }
+        if let leftOut = AnalyticsMCPJSON.leftOutNote(dataset) { notes.append(leftOut) }
         return notes.map(JSONValue.string)
     }
+
+    /// Apple's own rule: a day can take up to three days to be complete.
+    static func arrivingNote(_ dataset: AnalyticsDataset) -> String {
+        let rule = "Apple's numbers can be up to three days behind: a day is complete within three days."
+        guard let arriving = dataset.arriving else { return rule }
+        return "\(rule) \(arriving.first.iso) to \(arriving.last.iso) are still arriving, so their counts can rise; "
+            + "don't call a fall that rests on them real."
+    }
+
+    /// Which of Apple's reports leave rows out: only the Detailed ones.
+    static let privacyNote = """
+    The Standard reports (territory, source, device) count everyone. The Detailed ones (productPage, referrer, campaign) \
+    leave out rows under 5 people and add noise of about ±2 to the rest, so their rows add up to less than the totals and \
+    small counts there are rough.
+    """
 }

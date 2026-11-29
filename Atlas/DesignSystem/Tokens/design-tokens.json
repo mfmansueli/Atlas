@@ -312,6 +312,24 @@
       "dark": "#2A1203",
       "highContrastLight": "#FFFFFF",
       "highContrastDark": "#2A1203"
+    },
+    "analyticsPage": {
+      "light": "#6866E0",
+      "dark": "#9E9CFF",
+      "highContrastLight": "#3A38A8",
+      "highContrastDark": "#BDBBFF"
+    },
+    "analyticsSearch": {
+      "light": "#0A84C6",
+      "dark": "#4CB8F0",
+      "highContrastLight": "#005A8C",
+      "highContrastDark": "#7FD0FF"
+    },
+    "warnMarkLabel": {
+      "light": "#3A2A00",
+      "dark": "#3A2A00",
+      "highContrastLight": "#3A2A00",
+      "highContrastDark": "#3A2A00"
     }
   },
   "type": {
@@ -714,7 +732,15 @@
   "analyticsOverview": {
     "$description": "Board 92 / README-DS §16: Analytics → Overview. The four number cards are at least 128 wide (as many in a row as fit); a funnel step card at least 112, with a 12 chevron column between steps; under that the funnel scrolls sideways.",
     "kpiMinWidth": 128,
-    "funnelCardMinWidth": 112
+    "funnelCardMinWidth": 112,
+    "twoPath": {
+      "$description": "README-DS §18.1 (board 95): a path's box has a 3 pt rule on the left in analytics.page or analytics.search; the split bar under Downloads is 6 tall; a box is at least 150 wide (under four side by side they stack); By source hides Impressions and Page views under 700 pt; Downloads per day is 150 tall.",
+      "rule": 3,
+      "splitBar": 6,
+      "boxMinWidth": 150,
+      "sourceTableCompactWidth": 700,
+      "chartHeight": 150
+    }
   },
   "refresh": {
     "$description": "Board 90 / README-DS §15: Refresh is an icon-only toolbar button (arrow.clockwise) in the sidebar's top row, left of Hide Sidebar, in the toolbar's own style: the same 36 pt glass circle as Hide Sidebar, no size of its own. A 6 pt dot on its icon's corner says the last refresh failed (amber) or found no network (grey). The status line explains it.",
@@ -766,5 +792,43 @@
       "maxHeight": 760,
       "windowMargin": 48
     }
+  },
+  "loop": {
+    "$description": "README-DS §18 (boards 95–102, proposed 29 November). color.analyticsPage and color.analyticsSearch are chart series only (Opened the page · Got it from search results), never actions; color.warnMarkLabel is the text on a blocker badge (Badge.blocker: warn-mark fill, the same capsule as §5). chartPending is the 45° hatch in label3 for the days still arriving (the newest 3). A NextUpItem's lead is 22 with a 13 symbol; a list shows at most 6 items before Show N More; a row is at least 52 tall and a dismissed one dims to 0.6; the tour's ringed item has a 3 pt focus ring. A MetricTile is at least 170 wide. FoundFileCard's key sits on a 34 tile with a 17 symbol. The Free app list's icons are 30. Change the App… is a 540 sheet whose key-value rows keep a 72 key column (board 100).",
+    "leadSize": 22,
+    "leadSymbol": 13,
+    "nextUpLimit": 6,
+    "rowMinHeight": 52,
+    "dimmedOpacity": 0.6,
+    "focusRing": 3,
+    "metricTileMinWidth": 170,
+    "foundFileTile": 34,
+    "foundFileSymbol": 17,
+    "freeAppIcon": 30,
+    "changeAppSheet": 540,
+    "changeAppKey": 72,
+    "chartPending": {
+      "angle": 45,
+      "color": "label3",
+      "lineWidth": 1,
+      "spacing": 4,
+      "newestDays": 3
+    }
+  },
+  "results": {
+    "$description": "README-DS §18.4 (board 98). A result's chart draws the change's line 2 wide in accent and the places without the change dashed 4–3 in label3, the same width; the live day's rule is a 1 pt hairline in label2. Restore…'s confirmation sheet is 460 wide; a result's details, 620.",
+    "chartLine": 2,
+    "chartDash": [
+      4,
+      3
+    ],
+    "chartRule": 1,
+    "restoreSheetWidth": 460,
+    "detailSheetWidth": 620
+  },
+  "nextUp": {
+    "$description": "README-DS §18.3 (board 97). The menu bar icon while Next up has items: the Atlas glyph, a 6 pt dot in warn and the count in the menu bar font with tabular digits, 3 pt apart.",
+    "menuBarDot": 6,
+    "menuBarGap": 3
   }
 }

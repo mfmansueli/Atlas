@@ -48,6 +48,8 @@ struct SubmitForReviewSheet: View {
         .frame(width: 840, height: 540)
         .disabled(viewModel.isSubmitting)
         .task { await keepBuildsFresh() }
+        // App Compliance and Age Rating can stop it too.
+        .task { await viewModel.readAppInformationIfNeeded() }
         .task {
             // A deep link or art added on the event's page since shows here.
             await viewModel.refreshEvents()
@@ -199,22 +201,42 @@ struct SubmitForReviewSheet: View {
                     }
                 }
             }
-            HStack(alignment: .top, spacing: Spacing.small) {
-                StatusMark(isOK: viewModel.status?.isReviewInformationComplete ?? true, size: 18)
-                caption(
-                    String(localized: "Screenshots, age rating, App Review information"),
-                    viewModel.status?.isReviewInformationComplete == false
-                        ? String(localized: "App Review needs a contact, and the demo account when sign-in is required")
-                        : String(localized: "As they are in App Store Connect")
-                )
-                Button("Open") {
-                    dismiss()
-                    navigator.open(.appInformation, intent: .openAppInformationPage(.appReview))
-                }
-                .buttonStyle(.link)
-                .controlSize(.regular)
-                .accessibilityIdentifier("submit.openReviewInformation")
+            // Each with its own mark and the page that fixes it; a missing
+            // one also keeps Submit off (`SubmissionFacts`).
+            ForEach(viewModel.submitChecks) { check in
+                checkRow(check)
             }
+        }
+    }
+
+    private func checkRow(_ check: SubmitCheck) -> some View {
+        HStack(alignment: .top, spacing: Spacing.small) {
+            checkMark(check.state)
+            caption(check.title, check.detail)
+            Button("Open") {
+                dismiss()
+                navigator.open(check.destination)
+            }
+            .buttonStyle(.link)
+            .controlSize(.regular)
+            .accessibilityLabel(Text("Open \(check.title)"))
+            .accessibilityIdentifier("submit.check.\(check.id).open")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(check.accessibilityText))
+        .accessibilityIdentifier("submit.check.\(check.id)")
+    }
+
+    /// Done or needs you; the grey info mark when Atlas hasn't read it.
+    @ViewBuilder
+    private func checkMark(_ state: SubmitCheck.State) -> some View {
+        switch state {
+        case .ready: StatusMark(isOK: true, size: 18)
+        case .missing: StatusMark(isOK: false, size: 18)
+        case .notChecked:
+            StatusSymbol.info.image
+                .frame(width: 18, height: 18)
+                .accessibilityLabel(Text("Not checked", comment: "kind:accessibility-label · a Submit sheet check Atlas hasn't read"))
         }
     }
 
