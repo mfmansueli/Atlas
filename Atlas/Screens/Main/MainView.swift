@@ -354,12 +354,9 @@ struct MainView: View {
     /// from one assistant when the toolbar indicator opened it.
     private func reviewViewModel() -> ReviewPushViewModel {
         let review = ReviewPushViewModel(
-            queue: changes,
-            push: push,
-            selectedAppID: viewModel.selectedAppID,
+            queue: changes, push: push, selectedAppID: viewModel.selectedAppID,
             appName: { [viewModel] id in viewModel.apps.first { $0.id == id }?.name ?? id },
-            pushConfirmation: preferences.pushConfirmation,
-            confirmsPriceIncreases: preferences.confirmsPriceIncreases
+            pushConfirmation: preferences.pushConfirmation, confirmsPriceIncreases: preferences.confirmsPriceIncreases
         )
         review.editableVersion = { [sectionModels, viewModel] in viewModel.selectedAppID.flatMap { sectionModels.models(for: $0).releaseVersion } }
         review.suggestionCounts = { viewModel.selectedApp.map(counts) }
