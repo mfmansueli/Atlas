@@ -49,6 +49,19 @@ struct StabilityAvailabilityTests {
         #expect(availability(Rows.archive([.sessions: sessions])) == .available)
     }
 
+    /// Apple makes no App Crashes instance for a day under 5 people: a
+    /// check 6 days after the first that still finds none is Apple's
+    /// answer, not a report on its way (Alba).
+    @Test func noInstanceLongAfterTheFirstCheckIsApplesAnswer() {
+        var archive = ReportsArchive()
+        let first = Date(timeIntervalSince1970: 1_795_392_000)
+        archive.apply(ReportsDownload(listed: [.crashes: 0]), now: first)
+        archive.apply(ReportsDownload(listed: [.crashes: 0]), now: first.addingTimeInterval(6 * 86400))
+        #expect(CrashesSoFar.make(dataset(archive)).isReported)
+        #expect(availability(archive) == .noCrashes)
+        #expect(availability(archive, days: 22, downloads: 24) == .notEnoughPeople)
+    }
+
     // MARK: - No crashes reported
 
     @Test func crashesSentEmptyAreNoCrashesReported() {

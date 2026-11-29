@@ -109,6 +109,64 @@ struct LiveAnalyticsServicesTests {
         #expect(file.value(forHTTPHeaderField: "Authorization") == nil)
     }
 
+    // MARK: - Newer reports
+
+    private static let sessionsReports = list("analyticsReports", [
+        ("repD", #""name":"App Sessions Detailed","category":"APP_USAGE""#),
+        ("repS", #""name":"App Sessions Standard","category":"APP_USAGE""#),
+        ("repW", #""name":"App Store Web Preview Engagement Standard","category":"APP_STORE_ENGAGEMENT""#),
+    ])
+
+    @Test func anEmptyDetailedReportFallsBackToTheStandardOne() async throws {
+        let sessions = """
+        Date,App Apple Identifier,App Version,Device,Source Type,Territory,Sessions,Total Session Duration,Unique Devices
+        2026-11-26,42,1.2,iPhone,App Store search,BR,12,2400,6
+        """
+        let transport = FakeHTTPTransport([], routes: [
+            (text: "/v1/apps/42/analyticsReportRequests", response: Self.requests([("r1", "ONGOING", false)])),
+            (text: "/v1/analyticsReportRequests/r1/reports", response: Self.sessionsReports),
+            (text: "/v1/analyticsReports/repD/instances", response: Self.list("analyticsReportInstances", [])),
+            (text: "/v1/analyticsReports/repS/instances", response: Self.list("analyticsReportInstances", [
+                ("i1", #""granularity":"DAILY","processingDate":"2026-11-27""#),
+            ])),
+            (text: "/v1/analyticsReports/repW/instances", response: Self.list("analyticsReportInstances", [])),
+            (text: "/v1/analyticsReportInstances/i1/segments", response: Self.list("analyticsReportSegments", [
+                ("s1", #""url":"https://files.example.com/sessions.csv.gz","sizeInBytes":120"#),
+            ])),
+            (text: "files.example.com", response: CannedHTTPResponse(body: sessions)),
+        ])
+        let download = try await services(transport).downloadReports(appID: "42", known: [])
+        let batch = try #require(download.batches.first)
+        #expect(batch.kind == .sessions)
+        #expect(batch.instanceID == "i1")
+        #expect(batch.facts.first?.counts.first == 12)
+        #expect(download.listed[.sessions] == 1)
+        #expect(download.weeklyOrMonthly[.sessions] == nil)
+        // Listed with no instance at all: kept as listed, at 0.
+        #expect(download.listed[.webPreview] == 0)
+        let paths = transport.requests.compactMap { $0.url?.path }
+        #expect(paths.contains("/v1/analyticsReports/repD/instances"), "The Detailed one is asked first")
+    }
+
+    @Test func aReportWithNoDailyInstanceCountsItsWeeklyAndMonthlyOnes() async throws {
+        let none = Self.list("analyticsReportInstances", [])
+        let weekly = Self.list("analyticsReportInstances", [("w1", #""granularity":"WEEKLY","processingDate":"2026-11-28""#)])
+        let transport = FakeHTTPTransport([], routes: [
+            (text: "/v1/apps/42/analyticsReportRequests", response: Self.requests([("r1", "ONGOING", false)])),
+            (text: "/v1/analyticsReportRequests/r1/reports", response: Self.sessionsReports),
+            (text: "repS/instances?filter[granularity]=WEEKLY", response: weekly),
+            (text: "/instances", response: none),
+        ])
+        let download = try await services(transport).downloadReports(appID: "42", known: [])
+        #expect(download.batches.isEmpty, "Weekly totals are counted, not read")
+        #expect(download.listed[.sessions] == 0)
+        #expect(download.weeklyOrMonthly[.sessions] == 1)
+        #expect(download.weeklyOrMonthly[.webPreview] == nil)
+        let asked = transport.requests.compactMap { $0.url?.absoluteString.removingPercentEncoding }
+        #expect(asked.contains { $0.contains("repD/instances?filter[granularity]=MONTHLY") })
+        #expect(asked.contains { $0.contains("repW/instances?filter[granularity]=WEEKLY") })
+    }
+
     @Test func salesAreReadPerDayAndAMissingDayIsEmpty() async throws {
         let day = try #require(AnalyticsDay(iso: "2026-11-09"))
         let events = "Event Date\tEvent\tApp Apple ID\tSubscription Name\tCountry\tQuantity\n2026-11-09\tSubscribe\t42\tAnnual\tUS\t2\n"

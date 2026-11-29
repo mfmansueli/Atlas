@@ -109,18 +109,23 @@ struct LiveAnalyticsServices: AnalyticsServices {
         let client = client
         let requests = try await client.analyticsReportRequests(appID: appID).filter { $0.attributes.stoppedDueToInactivity != true }
         var listed: [AppleReportKind: Int] = [:]
+        var withoutDaily: [AppleReportKind: [String]] = [:]
         var pending: [PendingReport] = []
         for request in requests {
             let reports = try await client.analyticsReports(requestID: request.id, category: nil)
-            // The Detailed report has every column the Standard one has, and
-            // the page and campaign: read only it when Apple makes both.
-            let matched = reports.compactMap { report -> (String, AppleReportKind, Bool)? in
+            let matched = reports.compactMap { report -> (id: String, kind: AppleReportKind, isDetailed: Bool)? in
                 guard let name = report.attributes.name, let kind = AppleReportKind.kind(reportName: name) else { return nil }
                 return (report.id, kind, name.lowercased().contains("detailed"))
             }
-            let detailedKinds = Set(matched.filter(\.2).map(\.1))
-            for (reportID, kind, isDetailed) in matched where isDetailed || !detailedKinds.contains(kind) {
-                let instances = try await client.analyticsReportInstances(reportID: reportID)
+            for kind in AppleReportKind.allCases {
+                let variants = matched.filter { $0.kind == kind }.sorted { $0.isDetailed && !$1.isDetailed }
+                guard !variants.isEmpty else { continue }
+                listed[kind, default: 0] += 0
+                let instances = try await Self.dailyInstances(variants.map(\.id), client: client)
+                guard !instances.isEmpty else {
+                    withoutDaily[kind, default: []] += variants.map(\.id)
+                    continue
+                }
                 listed[kind, default: 0] += instances.count
                 for instance in instances where !known.contains(instance.id) {
                     guard let processing = instance.attributes.processingDate.flatMap(AnalyticsDay.init(iso:)) else { continue }
@@ -128,6 +133,7 @@ struct LiveAnalyticsServices: AnalyticsServices {
                 }
             }
         }
+        let weeklyOrMonthly = try await Self.weeklyOrMonthly(withoutDaily.filter { listed[$0.key] == 0 }, client: client)
         let batches = try await withThrowingTaskGroup(of: ReportBatch.self) { group in
             var batches: [ReportBatch] = []
             var iterator = pending.makeIterator()
@@ -144,7 +150,40 @@ struct LiveAnalyticsServices: AnalyticsServices {
             }
             return batches
         }
-        return ReportsDownload(batches: batches, listed: listed)
+        return ReportsDownload(batches: batches, listed: listed, weeklyOrMonthly: weeklyOrMonthly)
+    }
+
+    /// The daily instances of one report, its Detailed variant first. The
+    /// Detailed report has every column the Standard one has, and the page
+    /// and campaign; Apple leaves more out of it for privacy, so with no
+    /// instance of it the Standard one is read.
+    private static func dailyInstances(
+        _ reportIDs: [String], client: AppStoreConnectClient
+    ) async throws -> [AppStoreConnectResource<AnalyticsReportInstanceAttributes>] {
+        for id in reportIDs {
+            let instances = try await client.analyticsReportInstances(reportID: id)
+            if !instances.isEmpty { return instances }
+        }
+        return []
+    }
+
+    /// Apple makes an instance only for a period with enough data, so a
+    /// report with no daily one may still have a week's or a month's.
+    /// Counted, not read, so Reports from Apple can say so.
+    private static func weeklyOrMonthly(
+        _ reportIDs: [AppleReportKind: [String]], client: AppStoreConnectClient
+    ) async throws -> [AppleReportKind: Int] {
+        var counts: [AppleReportKind: Int] = [:]
+        for (kind, ids) in reportIDs.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            var count = 0
+            for id in ids where count == 0 {
+                for granularity in ["WEEKLY", "MONTHLY"] {
+                    count += try await client.analyticsReportInstances(reportID: id, granularity: granularity).count
+                }
+            }
+            if count > 0 { counts[kind] = count }
+        }
+        return counts
     }
 
     func gracePeriod(appID: StoreApp.ID) async throws -> GracePeriodSetting? {
