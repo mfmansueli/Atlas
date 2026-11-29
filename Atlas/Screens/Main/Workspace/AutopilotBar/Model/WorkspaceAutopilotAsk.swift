@@ -33,6 +33,7 @@ struct WorkspaceAutopilotAsk: Equatable {
     private static var byApp: [WorkspaceAutopilotAction: (String) -> WorkspaceAutopilotAsk] {
         [
             .recaptureSome: recapture(app:),
+            .makeGrowPlan: GrowPlanAskPrompt.ask(app:),
             .writeEventTexts: eventTexts(app:),
             .checkEventsForReview: eventsReview(app:),
             .suggestEvent: InAppEventsAskPrompt.suggest(app:),

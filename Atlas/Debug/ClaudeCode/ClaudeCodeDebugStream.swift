@@ -37,6 +37,11 @@ enum ClaudeCodeDebugStream {
         toolUse("Read", id: id, input: ["file_path": path])
     }
 
+    /// An Edit of `path`, as Change the App… makes them.
+    static func edit(_ path: String, id: String) -> String {
+        toolUse("Edit", id: id, input: ["file_path": path])
+    }
+
     static func said(_ text: String) -> String {
         line(["type": "assistant", "message": ["role": "assistant", "content": [["type": "text", "text": text]]]])
     }

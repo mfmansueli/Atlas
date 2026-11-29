@@ -15,6 +15,8 @@ import Foundation
 enum WorkspaceAutopilotAction: Hashable, Sendable {
     // Overview
     case suggestEverything
+    /// Make a Grow Plan (board 99): up to five steps by impact, on Overview.
+    case makeGrowPlan
     case writeWhatsNew
     // Store Page
     case suggestTexts
@@ -61,7 +63,7 @@ enum WorkspaceAutopilotAction: Hashable, Sendable {
     /// The section's actions, the bar's two buttons first.
     static func actions(for section: AppWorkspaceSection) -> [Self] {
         switch section {
-        case .overview: [.suggestEverything, .makeScreenshots, .writeWhatsNew]
+        case .overview: [.suggestEverything, .makeGrowPlan, .makeScreenshots, .writeWhatsNew]
         case .storePage: [.suggestTexts, .translateNewLanguage, .suggestSourceLanguageOnly]
         case .screenshots: [.makeScreenshots, .makeAppPreview, .makeArtwork, .recaptureSome]
         case .productPages: [.suggestPages, .makePageScreenshots]
@@ -112,6 +114,7 @@ enum WorkspaceAutopilotAction: Hashable, Sendable {
     private static var titles: [Self: String] {
         [
             .suggestEverything: String(localized: "Suggest Everything…"),
+            .makeGrowPlan: String(localized: "Make a Grow Plan…", comment: "kind:menu-item · the Autopilot bar's action on Overview"),
             .suggestTexts: String(localized: "Suggest Texts…"),
             .translateNewLanguage: String(localized: "Translate into a New Language…"),
             .makeScreenshots: String(localized: "Make Screenshots…"),
@@ -158,6 +161,7 @@ enum WorkspaceAutopilotAction: Hashable, Sendable {
         case .findWhatToTry: "lightbulb"
         case .explainChange: "questionmark.circle"
         case .askWhatAnalyticsShows: "questionmark.bubble"
+        case .makeGrowPlan: "chart.line.uptrend.xyaxis"
         case .suggestEverything, .suggestTexts, .suggestSourceLanguageOnly, .suggestPages, .suggestEvent, .suggestNomination,
              .suggestAnswers, .suggestPrices, .makeReviewScreenshots:
             "sparkles"
@@ -191,7 +195,7 @@ enum WorkspaceAutopilotAction: Hashable, Sendable {
         case .writeEventTexts, .checkEventsForReview, .suggestEvent, .suggestNomination, .writeNominationDescription, .writeWhatsNew,
              .suggestSourceLanguageOnly, .recaptureSome,
              .suggestPrices, .writeRetentionOffer, .draftReplies, .summarizeRequests, .findWhatToTry, .explainChange,
-             .askWhatAnalyticsShows:
+             .askWhatAnalyticsShows, .makeGrowPlan:
             nil
         }
     }

@@ -27,4 +27,8 @@ extension Metrics {
     static let foundFileSymbol: CGFloat = 17
     /// An app's icon in "Which app is yours to manage on Free?".
     static let freeAppIcon: CGFloat = 30
+    /// Change the App…'s sheet (board 100), and its key-value rows' key
+    /// column (Why, Change, Project, Branch, Expected).
+    static let changeAppSheet: CGFloat = 540
+    static let changeAppKey: CGFloat = 72
 }

@@ -31,6 +31,9 @@ struct AnalyticsFinding: Hashable, Sendable, Identifiable, Codable {
     /// For an assistant's finding: the cause and the rest of the numbers,
     /// shown on demand. nil in findings saved before it existed.
     var details: String?
+    /// For a fix in the app's own code: the change, as a short title
+    /// (“Show the free week in onboarding”), for Change the App….
+    var codeChange: String?
 
     var area: AnalyticsArea { action.area }
 }
@@ -57,6 +60,7 @@ extension AnalyticsFinding {
         signal = try container.decodeIfPresent(Double.self, forKey: .signal)
         read = try container.decodeIfPresent([String].self, forKey: .read)
         details = try container.decodeIfPresent(String.self, forKey: .details)
+        codeChange = try container.decodeIfPresent(String.self, forKey: .codeChange)
     }
 
     /// The old words, or MCP's codes, on the fixed scale; anything else is

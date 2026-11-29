@@ -53,6 +53,13 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
     /// read and answered with suggestions, with nobody watching
     /// (`WatchCenter`).
     case watch
+    /// Make a Grow Plan (board 99): up to five steps by impact, sent with
+    /// `propose_plan`; nothing changes until the person accepts them.
+    case growPlan
+    /// Change the App… (board 100): Claude Code changes the app's code on
+    /// a new branch of its project (`ChangeAppLink`), never main, never
+    /// pushed.
+    case changeApp(linkID: String)
 
     /// Make Screenshots for This Page's sessions: the plan's, the looks'
     /// and the captures'.
@@ -86,6 +93,8 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
         case .hello: String(localized: "Connection hello")
         case .chat: String(localized: "Chat")
         case .watch: String(localized: "Look for Improvements", comment: "kind:label")
+        case .growPlan: String(localized: "Grow plan", comment: "kind:label · a Claude Code run's name")
+        case .changeApp: String(localized: "Change the app", comment: "kind:label · a Claude Code run's name")
         }
     }
 
@@ -99,7 +108,7 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
         case .encryptionKey: String(localized: "Export compliance key")
         case .pageScreenshots, .pageLooks, .pageCaptures: String(localized: "Custom Product Page screenshots")
         case .test, .suggestEverything, .autopilot, .translation, .captions, .privacyScan, .eventArtworkConcepts, .autoReply, .hello,
-             .reviewScreenshots, .chat, .watch: title
+             .reviewScreenshots, .chat, .watch, .growPlan, .changeApp: title
         }
     }
 
@@ -113,9 +122,10 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
         case .deepLinkCheck: .deepLinkCheck
         case .deepLinkWork: .deepLinkWork
         case .encryptionKey: .encryptionKey
+        case .changeApp: .changeApp
         case .pageCaptures: .pageCaptures
         case let .reviewScreenshots(addsStoreKit): addsStoreKit ? .reviewShotsStoreKit : .reviewShots
-        case .ask, .suggestEverything, .translation, .captions, .privacyScan, .pageScreenshots, .pageLooks, .autoReply, .watch: .readProject
+        case .ask, .suggestEverything, .translation, .captions, .privacyScan, .pageScreenshots, .pageLooks, .autoReply, .watch, .growPlan: .readProject
         }
     }
 }

@@ -128,13 +128,12 @@ struct AnalyticsView: View {
     }
 
     /// A finding's button: marks it acted on, then follows it. A fix in the
-    /// app's own code has no screen in Atlas: it's copied for the app's
-    /// project instead.
+    /// app's own code opens Change the App… (board 100): Claude Code makes
+    /// it on a branch of the app's project.
     private func act(_ finding: AnalyticsFinding, _ action: FindingAction) {
         viewModel.markActed(finding)
         if action == .appCode {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(FindingProjectText.text(finding), forType: .string)
+            ChangeAppStore.shared.present(.finding(finding, app: viewModel.app))
             return
         }
         onAct(action, finding.title)

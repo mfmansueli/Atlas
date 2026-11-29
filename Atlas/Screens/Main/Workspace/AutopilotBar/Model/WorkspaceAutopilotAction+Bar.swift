@@ -35,6 +35,7 @@ extension WorkspaceAutopilotAction {
     var subtitle: String? {
         switch self {
         case .suggestEverything: String(localized: "Every section, every language", comment: "kind:description · an Autopilot action")
+        case .makeGrowPlan: String(localized: "Up to 5 steps, by impact", comment: "kind:description · an Autopilot action")
         case .writeWhatsNew: String(localized: "From the commits since the last version", comment: "kind:description · an Autopilot action")
         case .suggestTexts: String(localized: "Every field in this language", comment: "kind:description · an Autopilot action")
         case .suggestSourceLanguageOnly: String(localized: "The primary language; the others follow", comment: "kind:description · an Autopilot action")

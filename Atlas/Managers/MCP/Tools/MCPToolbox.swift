@@ -114,6 +114,8 @@ struct MCPToolbox {
             GetAnalyticsAfterDownloadTool(),
             GetAnalyticsWebPreviewTool(),
             AddFindingTool(),
+            ProposePlanTool(),
+            ReportAppChangeTool(),
             AskInChatTool(),
             GetReviewsTool(),
             ProposeReviewRepliesTool(),

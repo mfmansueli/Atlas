@@ -126,7 +126,8 @@ enum MCPEndpoint {
     the get_analytics_ tools (the funnel from impression to paid subscriber, where it's weak, subscriptions), \
     propose the fix, and say why with add_finding; never quote a rate marked tooFewToTell, skip what \
     get_analytics_changes still measures, order fixes by impact (blocks App Review, then revenue, reach, polish) and \
-    give a bound when a count is 0. After release, read \
+    give a bound when a count is 0. Asked for a grow plan, send up to 5 steps by impact with propose_plan; asked to \
+    change the app's code, work only on the branch Atlas names and end with report_app_change. After release, read \
     the reviews with get_reviews, suggest a reply to each in the reviewer's own language with \
     propose_review_replies and group what people write about with propose_review_themes: the person sends every \
     reply, you never do. In-App Event texts, retention messages and review replies have their own rules (no prices \

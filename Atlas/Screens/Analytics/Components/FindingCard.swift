@@ -78,9 +78,16 @@ struct FindingCard: View {
                 if let second = finding.secondAction {
                     Button(second.title, action: onSecondAction)
                 }
-                Button(finding.action.title, action: onAction)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("analytics.finding.action")
+                if finding.action == .appCode {
+                    // Starting the assistant from a page: secondary, sparkles, purple (board 100).
+                    Button(action: onAction) { AIStartLabel(finding.action.title) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("analytics.finding.action")
+                } else {
+                    Button(finding.action.title, action: onAction)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("analytics.finding.action")
+                }
             }
             .controlSize(.regular)
             if let details = finding.details { SuggestionDetailsDisclosure(details: details) }

@@ -179,7 +179,7 @@ struct AddFindingEvidenceTests {
         #expect(finding.area.section == .analytics)
         #expect(FindingAction.appCode.isInsideAnalytics)
         #expect(FindingAction.appCode.section == nil)
-        #expect(FindingAction.appCode.title == "Copy for the App’s Project")
+        #expect(FindingAction.appCode.title == "Change the App…")
         let text = FindingProjectText.text(finding)
         #expect(text.hasPrefix("Germany opens the page less\nFewer views per impression than the rest."))
         #expect(text.contains("How sure: Not very sure"))

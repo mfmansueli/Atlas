@@ -178,6 +178,11 @@ struct WorkspaceAutopilotBar: View {
                         sentProgress: progress(of: askCenter.ask(for: appID)?.runID),
                         onSend: send, onRetry: retry, onShowOutput: { launcher.shownRunID = $0 }, onShow: show, onConnect: connect
                     )
+                    // The grow plan, compact (board 99).
+                    AutopilotBarPlanSlot(appID: appID, appName: context.appName) {
+                        chatCenter.setOpen(false)
+                        onShow(.overview)
+                    }
                 }
                 .padding(.horizontal, Spacing.medium)
                 .padding(.vertical, Spacing.medium)
