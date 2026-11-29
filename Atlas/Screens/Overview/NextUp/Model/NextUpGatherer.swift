@@ -18,6 +18,8 @@ struct NextUpGatherer {
     var analytics: AnalyticsStore?
     var reviews: ReviewsStore?
     var risks: ReviewRiskCenter = .shared
+    /// The assistant's Grow plans: accepted steps join Next up (board 99).
+    var plans: GrowPlanStore = .shared
     /// On Free, suggested review replies don't exist.
     var isFree = false
 
@@ -43,6 +45,9 @@ struct NextUpGatherer {
             sources.append(FindingsNextUpSource(findings: analytics.findings(for: appID).open))
         }
         if let reviews, !isFree { sources.append(ReviewRepliesNextUpSource(count: reviews.suggestionCount(for: appID), date: .distantPast)) }
+        if let plan = plans.plan(for: appID), !plan.isDismissed {
+            sources.append(GrowPlanNextUpSource(steps: plan.steps, planDate: plan.createdAt))
+        }
         for extra in Self.extraSources {
             sources += extra(appID)
         }

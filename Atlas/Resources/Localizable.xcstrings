@@ -17774,6 +17774,9 @@
     "From the Asset Library. PNG, 3840 wide, 160 to 2160 tall, no transparency. Apple shows it in light and dark." : {
       "comment" : "kind:sheet-body"
     },
+    "From the Grow plan · %@" : {
+      "comment" : "kind:description · menu bar, Next up line"
+    },
     "From the Screenshots run on %@ · %@ · %@" : {
       "comment" : "kind:description"
     },
@@ -18886,6 +18889,9 @@
     },
     "In the app’s colors, with nothing busy in the lower third, where the App Store writes the event’s name." : {
       "comment" : "kind:other"
+    },
+    "In the plan" : {
+      "comment" : "kind:pill · Next up, a Grow plan step"
     },
     "In this run the header and search are concepts of their own: send them with propose_artwork_concept, and the direction without artworkDesign." : {
       "comment" : "kind:other"
@@ -29157,6 +29163,9 @@
     },
     "Show the App Store’s name and description over the image" : {
       "comment" : "kind:tooltip"
+    },
+    "Show the Plan" : {
+      "comment" : "kind:button · Next up, a Grow plan step for the app's code"
     },
     "Show the Tour" : {
       "comment" : "kind:section-title"
