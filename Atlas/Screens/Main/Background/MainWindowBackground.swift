@@ -32,6 +32,8 @@ struct MainWindowBackground {
     /// the window beyond the stores above.
     var watch: WatchCenter = .shared
     var watchSources = WatchSources()
+    /// What was pushed, for Results' first and final readings (board 98).
+    var pushRecords: @MainActor () -> [PushRecord] = { [] }
 
     /// One pass over App Store Connect, every `CheckInterval` and on Check
     /// Now: the app list, the versions with App Review, approved or
@@ -56,6 +58,7 @@ struct MainWindowBackground {
         await replyAutomatically()
         let findings = library.apps.reduce(0) { $0 + analytics.newFindingCount(for: $1.id) }
         AtlasNotifications.analyticsFindings(findings, now: .now)
+        postResultNotices()
         await lookForImprovements()
         return nil
     }

@@ -1,0 +1,61 @@
+//
+//  ResultNoticeTests.swift
+//  AtlasTests
+//
+
+import Foundation
+import Testing
+@testable import Atlas
+
+/// Board 98: Results' first and final notifications, each sent once,
+/// title at most 6 words, body at most 14 and ending with the app.
+@Suite("Results · notifications")
+struct ResultNoticeTests {
+    private let live = Date(timeIntervalSince1970: 1_794_916_800)
+
+    private func entry(day: Int, verdict: Verdict? = .worse, kind: ChangeKind = .screenshots) -> ResultEntry {
+        let now = Calendar.current.date(byAdding: .day, value: day - 1, to: live) ?? live
+        let change = MeasuredChange(id: "c", date: live, kind: kind, title: "US price", localeCodes: ["en-US"])
+        return ResultEntry(
+            change: change, stage: .live(ResultReading(live: live, now: now)), verdict: verdict, howSure: .notVerySure,
+            title: "", why: ""
+        )
+    }
+
+    private func words(_ text: String) -> Int {
+        text.split(separator: " ").count
+    }
+
+    @Test func nothingIsSentInTheFirstWeek() {
+        #expect(ResultNotice.due([entry(day: 5)], appName: "Alba", sent: []).isEmpty)
+    }
+
+    @Test func theFirstReadingIsSentOnce() throws {
+        let notice = try #require(ResultNotice.due([entry(day: 8)], appName: "Alba", sent: []).first)
+        #expect(notice.kind == .first)
+        #expect(notice.title == "First reading: new screenshots")
+        #expect(notice.body == "Search taps look lower, not very sure yet. Day 8 of 28 in Alba.")
+        #expect(words(notice.title) <= 6)
+        #expect(words(notice.body) <= 14)
+        #expect(notice.notifierKind == .resultFirst)
+        #expect(ResultNotice.due([entry(day: 9)], appName: "Alba", sent: [notice.identifier]).isEmpty)
+    }
+
+    @Test func theFinalReadingAsksToKeepOrRestore() throws {
+        let notice = try #require(ResultNotice.due([entry(day: 28)], appName: "Alba", sent: ["result.first.c"]).first)
+        #expect(notice.kind == .final)
+        #expect(notice.title == "Screenshots: worse, not very sure")
+        #expect(notice.body.hasSuffix("after 28 days. Keep or restore in Alba."))
+        #expect(notice.identifier == "result.final.c")
+    }
+
+    @Test func aPriceSaysWhenItsReadNext() throws {
+        let notice = try #require(ResultNotice.due([entry(day: 8, verdict: nil, kind: .prices)], appName: "Alba", sent: []).first)
+        #expect(notice.title == "US price: read in Pricing")
+        #expect(notice.body.hasPrefix("8 days of 28 in Alba. Next reading"))
+    }
+
+    @Test func noReportsYetSendsNothing() {
+        #expect(ResultNotice.due([entry(day: 10, verdict: .tooEarly)], appName: "Alba", sent: []).isEmpty)
+    }
+}

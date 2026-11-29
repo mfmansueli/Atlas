@@ -21,6 +21,14 @@ struct MenuBarSnapshot: Hashable, Sendable {
     var autoReplyPaused: Bool?
     /// The key was refused or Apple can't be reached: what went wrong.
     var connectionProblem: String?
+    /// Next up per app the account follows (board 97), apps with nothing
+    /// too ("Nothing needs you").
+    var nextUp: [MenuBarNextUpApp] = []
+    /// On Free: "Bruma, Cue and 2 more · Pro".
+    var nextUpProLine: String?
+
+    /// Every app's Next up count, for the icon's dot and number.
+    var nextUpCount: Int { nextUp.reduce(0) { $0 + $1.count } }
 
     var state: MenuBarIconState {
         MenuBarIconState.resolve(

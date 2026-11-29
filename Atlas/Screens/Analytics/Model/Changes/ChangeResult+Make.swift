@@ -11,7 +11,8 @@ extension ChangeResult {
     /// days Apple's data reaches; the after side stops before the newest
     /// three days, which are still arriving.
     static func make(_ change: MeasuredChange, dataset: AnalyticsDataset, context: AnalyticsContext) -> ChangeResult? {
-        guard change.stage != nil, let settled = dataset.settledThrough, let first = dataset.firstDay else { return nil }
+        // A change waiting for its version isn't on the App Store yet.
+        guard change.isLive, change.stage != nil, let settled = dataset.settledThrough, let first = dataset.firstDay else { return nil }
         let window = ResultsEvaluator.windowDays
         let fullBefore = AnalyticsPeriod(ending: change.day.adding(-1), length: window)
         let hasBefore = fullBefore.last >= first

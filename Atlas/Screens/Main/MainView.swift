@@ -300,7 +300,8 @@ struct MainView: View {
                 productPages: productPages.count(for: app.id),
                 releaseProposals: ReleaseProposalStore.shared.pending(for: app.id).count,
                 nominations: NominationsStore.shared.count(for: app.id),
-                needsYou: SectionBadgeCounts.needsYou(appID: app.id, repliesArePro: !pro.isFree)
+                needsYou: SectionBadgeCounts.needsYou(appID: app.id, repliesArePro: !pro.isFree),
+                blockers: SubmissionBlocker.sectionCounts(of: sectionModels.models(for: app.id).release)
             )
         )
     }
@@ -337,12 +338,6 @@ struct MainView: View {
         #endif
     }
 
-    /// "Version 1.4 · Not submitted yet": the status once read, else what
-    /// the Store Page's summary knows.
-    private func versionSummary(_ app: StoreApp) -> VersionStatusSummary? {
-        releases.summary(for: app.id, model: sectionModels.models(for: app.id).release, storePage: summaries.storePage[app.id]?.value)
-    }
-
     /// The sidebar's footer: the Submit sheet before submitting, else the
     /// Overview's version card.
     private func openVersion() {
@@ -369,11 +364,12 @@ struct MainView: View {
     private func configurePush() {
         push.transport = services.push
         push.appName = { [viewModel] id in viewModel.apps.first { $0.id == id }?.name ?? id }
-        push.onPushed = { [summaries, navigator] appIDs in
+        push.onPushed = { [summaries, navigator, pushHistory] appIDs in
             for appID in appIDs {
                 summaries.invalidate(appID)
             }
             navigator.refreshAfterChange()
+            if let toast = WorkspaceToast.goesLive(appIDs: appIDs, records: pushHistory?.records ?? []) { navigator.toast = toast }
         }
         push.screenshots.attach(ScreenshotPushWorkspace(teamName: teamName, services: services, apps: loadedApps))
     }
@@ -443,6 +439,12 @@ struct MainView: View {
 // MARK: - The library and background work
 
 extension MainView {
+    /// "Version 1.4 · Not submitted yet": the status once read, else what
+    /// the Store Page's summary knows.
+    private func versionSummary(_ app: StoreApp) -> VersionStatusSummary? {
+        releases.summary(for: app.id, model: sectionModels.models(for: app.id).release, storePage: summaries.storePage[app.id]?.value)
+    }
+
     /// Lets the menu bar check this account and open its places, while
     /// the window is on screen or hidden.
     private func attachBackgroundWork() {
@@ -458,12 +460,14 @@ extension MainView {
                 suggestions: suggestions,
                 changes: changes,
                 quota: { [currentAccountID] in currentAccountID.flatMap { AppStoreConnectQuota.shared.rateLimit(keyID: $0) } }
-            )
+            ),
+            pushRecords: { [pushHistory] in pushHistory?.records ?? [] }
         )
         AutoReplyCenter.shared.isPro = { [pro] in !pro.isFree }
         AutoReplyCenter.shared.sendFromNotification = { await handlers.sendReplyFromNotification(appID: $0, reviewID: $1) }
         background.library = viewModel.apps
         background.isFree = { [pro] in pro.isFree }
+        background.freeAppID = { [pro] in pro?.freeAppID }
         background.checkHandler = { await handlers.check() }
         background.tickHandler = { await handlers.sendDueReplies() }
         background.openHandler = { handlers.open($0) }

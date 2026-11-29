@@ -22,6 +22,10 @@ struct OverviewSectionView: View {
     /// App Compliance answers an assistant suggested, for App
     /// Information's row (the workspace's count).
     var complianceAnswers = 0
+    /// The app's counts per section, for Next up's section items.
+    var counts = SectionBadgeCounts()
+    /// Apps in the library, for Next up's Free footer.
+    var appCount = 1
 
     @Environment(AppSummaryStore.self) private var summaries
     @Environment(ChangeQueue.self) private var changes
@@ -45,6 +49,10 @@ struct OverviewSectionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.large) {
+                OverviewLoopCards(
+                    app: app, services: services, release: release, content: shownContent, counts: counts, appCount: appCount,
+                    isLoading: isLoading, failed: errorMessage != nil
+                )
                 if isLoading {
                     OverviewSkeleton()
                 } else {
@@ -66,8 +74,6 @@ struct OverviewSectionView: View {
                     }
                 }
             }
-            // The tour's “Start here” (board 102) points at the top.
-            .overlay(alignment: .top) { OverviewNextUpAnchor() }
             // The prototype's Overview: 12 pt under the toolbar, 20 at the
             // sides, at most 1080 wide and centred.
             .padding(EdgeInsets(top: Spacing.medium, leading: Spacing.xLarge, bottom: Spacing.xxLarge, trailing: Spacing.xLarge))

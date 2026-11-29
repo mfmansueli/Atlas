@@ -33,6 +33,8 @@ final class BackgroundWork {
     /// Whether the account is on Free, where suggested review replies
     /// don't exist.
     var isFree: @MainActor () -> Bool = { false }
+    /// The app Free follows, for Next up (board 97).
+    var freeAppID: @MainActor () -> StoreApp.ID? = { nil }
     /// Reply Automatically, for the menu's Pause Auto-Reply and its
     /// "Needs you" lines (board 58).
     var autoReply: AutoReplyCenter = .shared
@@ -51,19 +53,19 @@ final class BackgroundWork {
     private(set) var connectionProblem: String?
 
     private let push: PushController
-    private let changes: ChangeQueue
-    private let suggestions: FieldSuggestionStore
+    let changes: ChangeQueue
+    let suggestions: FieldSuggestionStore
     private let preferences: AppPreferences
     private let autopilot: AutopilotCenter
-    private let reviews: ReviewsStore
-    private let releases: ReleaseStore
+    let reviews: ReviewsStore
+    let releases: ReleaseStore
     private let releaseProposals: ReleaseProposalStore
-    private let analytics: AnalyticsStore
+    let analytics: AnalyticsStore
     private let artwork: EventArtworkStudio
     private let pageShots: PageShotsStudio
-    private let watch: WatchCenter
+    let watch: WatchCenter
     private let defaults: UserDefaults?
-    private let now: () -> Date
+    let now: () -> Date
     private var loop: Task<Void, Never>?
 
     /// An Autopilot run whose assistant has sent nothing for this long
@@ -127,7 +129,9 @@ final class BackgroundWork {
             reviewPushCount: changes.totalCount,
             isPaused: isPaused,
             autoReplyPaused: isFree() ? nil : autoReply.pausedState(for: library.map(\.id)),
-            connectionProblem: connectionProblem
+            connectionProblem: connectionProblem,
+            nextUp: nextUp,
+            nextUpProLine: nextUpProLine
         )
     }
 
