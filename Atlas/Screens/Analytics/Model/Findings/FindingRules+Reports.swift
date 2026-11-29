@@ -62,7 +62,7 @@ extension FindingRules {
                     FindingNumber(label: String(localized: "With an offer"), value: offerRate.text),
                     FindingNumber(label: String(localized: "Text only"), value: textRate.text),
                 ],
-                sureness: confidence == .sure ? String(localized: "Sure") : String(localized: "Fairly sure"),
+                sureness: confidence.howSure,
                 surenessDetail: String(localized: "\(AnalyticsText.count(offerCounts.stayed)) of \(AnalyticsText.count(offerCounts.opened)) against \(AnalyticsText.count(textCounts.stayed)) of \(AnalyticsText.count(textCounts.opened)), last 28 complete days"),
                 action: .retention, secondAction: .offerMessage, date: now, signal: offerRate.fraction
             ))
@@ -80,7 +80,7 @@ extension FindingRules {
                     FindingNumber(label: String(localized: "No Message"), value: report.noMessage.text),
                     FindingNumber(label: String(localized: "With a message"), value: report.withMessage.text),
                 ],
-                sureness: confidence == .sure ? String(localized: "Sure") : String(localized: "Fairly sure"),
+                sureness: confidence.howSure,
                 surenessDetail: String(localized: "\(AnalyticsText.count(report.noMessageStayed)) of \(AnalyticsText.count(report.noMessageOpened)) against \(AnalyticsText.count(report.withMessageStayed)) of \(AnalyticsText.count(report.withMessageOpened))"),
                 action: languages > 0 ? .retentionLanguages(count: languages) : .retention, date: now, signal: report.noMessage.fraction
             ))
@@ -112,7 +112,7 @@ extension FindingRules {
                 FindingNumber(label: String(localized: "Recovered"), value: AnalyticsText.count(report.recovered)),
                 FindingNumber(label: String(localized: "Lost"), value: AnalyticsText.count(report.lost)),
             ],
-            sureness: String(localized: "Sure"),
+            sureness: .sure,
             surenessDetail: String(localized: "Counted by Apple’s subscription event report, every subscriber"),
             action: .billing, date: now, signal: Double(report.lost)
         )
@@ -132,7 +132,7 @@ extension FindingRules {
                     FindingNumber(label: String(localized: "Paid afterwards"), value: AnalyticsText.percent(measured.value)),
                     FindingNumber(label: String(localized: "Every offer"), value: AnalyticsText.percent(average)),
                 ],
-                sureness: measured.sureness,
+                sureness: measured.howSure,
                 surenessDetail: offer.rate.detail(),
                 action: .pricing(territory: nil), date: now, signal: measured.value
             )
@@ -169,7 +169,7 @@ extension FindingRules {
                     FindingNumber(label: String(localized: "Deleted in 30 days"), value: rate.text),
                     FindingNumber(label: String(localized: "Default page"), value: base.text),
                 ],
-                sureness: confidence == .sure ? String(localized: "Sure") : String(localized: "Fairly sure"),
+                sureness: confidence.howSure,
                 surenessDetail: String(localized: "\(AnalyticsText.count(numbers.recentDeletions)) of \(AnalyticsText.count(numbers.installs)) installs, a sample of people who share analytics"),
                 action: .productPage(name: page), secondAction: .pageScreenshots(name: page), date: now, signal: rate.fraction
             )
@@ -195,7 +195,7 @@ extension FindingRules {
                 FindingNumber(label: String(localized: "Crashes per 1,000 sessions · \(report.latest.version)"), value: new),
                 FindingNumber(label: previous.version, value: old),
             ],
-            sureness: confidence == .sure ? String(localized: "Sure") : String(localized: "Fairly sure"),
+            sureness: confidence.howSure,
             surenessDetail: String(localized: "\(AnalyticsText.count(report.latest.crashes)) crashes in \(AnalyticsText.count(report.latest.sessions)) sessions against \(AnalyticsText.count(previous.crashes)) in \(AnalyticsText.count(previous.sessions)), a sample"),
             action: .stability, date: now, signal: report.times
         )
@@ -207,27 +207,47 @@ extension FindingRules {
         guard let previous = stability.previous, stability.comparison == .same || stability.comparison.isLower else { return nil }
         let new = AfterDownloadNumbers.make(reports, period: stability.period) { $0[.appVersion] == stability.latest.version }
         let old = AfterDownloadNumbers.make(reports, period: stability.period) { $0[.appVersion] == previous.version }
-        guard new.deviceDays > 0, old.deviceDays > 0 else { return nil }
-        let outcome = AnalyticsStatistics.compare(
-            count: min(new.deletions, new.deviceDays), total: new.deviceDays, previousCount: min(old.deletions, old.deviceDays), previousTotal: old.deviceDays,
-            minimumTotal: AnalyticsStatistics.minimumTotal, minimumCount: AnalyticsStatistics.minimumCount
-        ).outcome
-        guard case let .higher(confidence) = outcome else { return nil }
-        let newRate = Double(new.deletions) * 1000 / Double(new.deviceDays)
-        let oldRate = Double(old.deletions) * 1000 / Double(old.deviceDays)
+        guard new.deviceDays >= AnalyticsStatistics.minimumTotal, old.deviceDays >= AnalyticsStatistics.minimumTotal,
+              new.deletions + old.deletions >= AnalyticsStatistics.minimumComparedCount,
+              let newRate = new.deletionsPerThousandDeviceDays, let oldRate = old.deletionsPerThousandDeviceDays
+        else { return nil }
+        // Deletions per device-day: the same devices repeat every day, so
+        // the days aren't independent and a plain test would be too sure.
+        // The test is widened by `AfterDownloadNumbers.deviceDayDispersion`.
+        let comparison = AnalyticsStatistics.compareCounts(
+            new.deletions, exposure: Double(new.deviceDays), previous: old.deletions, previousExposure: Double(old.deviceDays),
+            dispersion: AfterDownloadNumbers.deviceDayDispersion
+        )
+        guard case let .higher(confidence) = comparison.outcome else { return nil }
         return AnalyticsFinding(
             id: "stability.deletions.\(stability.latest.version)", source: .builtIn,
             title: String(localized: "Deletions rose with \(stability.latest.version); crashes didn’t"),
-            why: String(localized: """
-            \(AnalyticsText.perThousand(newRate)) per 1,000 devices on \(stability.latest.version), \(AnalyticsText.perThousand(oldRate)) on \
-            \(previous.version). Something new may put people off; check its reviews.
-            """),
+            why: String(
+                localized: """
+                \(AnalyticsText.perThousand(newRate)) per 1,000 device-days on \(stability.latest.version), \(AnalyticsText.perThousand(oldRate)) on \
+                \(previous.version). Something new may put people off; check its reviews.
+                """,
+                comment: "kind:description · deletions per 1,000 device-days, newest version against the one before"
+            ),
             numbers: [
-                FindingNumber(label: String(localized: "Deletions per 1,000 active devices · \(stability.latest.version)"), value: AnalyticsText.perThousand(newRate)),
+                FindingNumber(
+                    label: String(
+                        localized: "Deletions per 1,000 device-days · \(stability.latest.version)",
+                        comment: "kind:label · a device-day is one device active on one day"
+                    ),
+                    value: AnalyticsText.perThousand(newRate)
+                ),
                 FindingNumber(label: previous.version, value: AnalyticsText.perThousand(oldRate)),
             ],
-            sureness: confidence == .sure ? String(localized: "Sure") : String(localized: "Fairly sure"),
-            surenessDetail: String(localized: "Same days, a sample of people who share analytics"),
+            sureness: confidence.howSure,
+            surenessDetail: String(
+                localized: """
+                \(AnalyticsText.count(new.deletions)) deletions in \(AnalyticsText.count(new.deviceDays)) device-days against \
+                \(AnalyticsText.count(old.deletions)) in \(AnalyticsText.count(old.deviceDays)), the same days. A sample; the same devices \
+                count every day, so the test is wider.
+                """,
+                comment: "kind:tooltip · how sure deletions rose"
+            ),
             action: .changes, date: now, signal: newRate
         )
     }

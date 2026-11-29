@@ -21,16 +21,41 @@ struct FunnelReport: Hashable, Sendable {
     /// The line under the funnel about what's missing or how to read it.
     var note: String?
     var noteIsWarning = false
+    /// Downloads per impression: the headline conversion, since many
+    /// downloads skip the page (Get in search results).
+    var impressionRate: AnalyticsRate = .missing
+    /// Downloads per impression against the previous period, source by
+    /// source (each source at its own earlier rate), so a shift from
+    /// search to browse isn't read as a worse page; nil without one.
+    var impressionComparison: PeriodComparison?
 
     func step(_ stage: FunnelStage) -> FunnelStep? {
         steps.first { $0.stage == stage }
     }
 
-    /// The step whose rate fell most surely against the previous period.
+    /// The step that lost the most people, among the ones whose rate surely
+    /// fell: what it lost at its earlier rate, carried to the funnel's end
+    /// at the later steps' rates, so every step is counted in the same
+    /// people (downloads, or paid starts with a subscription).
     var worstStep: FunnelStep? {
         steps
-            .filter { ($0.comparison?.zScore ?? 0) < -AnalyticsStatistics.z90 }
-            .min { ($0.comparison?.zScore ?? 0) < ($1.comparison?.zScore ?? 0) }
+            .compactMap { step in loss(step).map { (step, $0) } }
+            .max { $0.1 < $1.1 }?.0
+    }
+
+    /// People `step` lost against its previous rate, carried to the end of
+    /// the funnel; nil unless its rate surely fell.
+    func loss(_ step: FunnelStep) -> Double? {
+        guard let comparison = step.comparison, comparison.outcome.isLower,
+              let before = previousTotals?.fraction(step.stage), let now = totals.fraction(step.stage),
+              let entered = totals.rateTotal(step.stage)
+        else { return nil }
+        var lost = max(0, before - now) * Double(entered)
+        for later in steps.drop(while: { $0.stage != step.stage }).dropFirst() {
+            guard let fraction = totals.fraction(later.stage) else { break }
+            lost *= min(fraction, 1)
+        }
+        return lost
     }
 
     /// "Oct 13–Nov 9 · compared with Sep 15–Oct 12".

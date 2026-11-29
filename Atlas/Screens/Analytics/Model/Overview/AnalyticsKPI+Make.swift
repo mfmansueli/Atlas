@@ -68,9 +68,11 @@ extension AnalyticsKPI {
             return missing(.proceeds, title: title, detail: notReported, link: nil)
         }
         let amount = AnalyticsText.dollars(proceeds)
-        let change = AnalyticsText.change(whole(proceeds), from: funnel.previousTotals?.proceeds.map { whole($0) })
+        let change = proceedsChange(funnel)
         let commission = String(localized: "after Apple’s commission", comment: "kind:label · Analytics Overview: proceeds")
-        let detail = [change, commission].compactMap(\.self).joined(separator: " · ")
+        // A change that could be chance shows the amount before instead.
+        let before = change == nil ? funnel.previousTotals?.proceeds.map { amountBefore($0) } : nil
+        let detail = [change, before, commission].compactMap(\.self).joined(separator: " · ")
         let spoken = change.map { String(localized: "Proceeds \(amount), \($0) against the previous period", comment: "kind:accessibility-label") }
             ?? String(localized: "Proceeds \(amount)", comment: "kind:accessibility-label")
         return AnalyticsKPI(
@@ -100,7 +102,9 @@ extension AnalyticsKPI {
         guard let active = report?.active else { return missing(.subscribers, title: title, detail: notReported, link: link) }
         let value = AnalyticsText.count(active)
         let change = report?.activeChange
+        // A change that could be chance shows both counts instead.
         let detail = change.map { String(localized: "\($0) vs before", comment: "kind:label · a count against the previous period") }
+            ?? report?.activeBefore.map { AnalyticsText.against(value, before: AnalyticsText.count($0)) }
         let spoken = change.map { String(localized: "Active subscribers \(value), \($0) against before", comment: "kind:accessibility-label") }
             ?? String(localized: "Active subscribers \(value)", comment: "kind:accessibility-label")
         return AnalyticsKPI(kind: .subscribers, title: title, value: value, detail: detail, link: link, accessibilityText: opening(spoken, link))
@@ -144,7 +148,8 @@ extension AnalyticsKPI {
         let perThousand = String(localized: "per 1,000 sessions", comment: "kind:label · Analytics Overview: crash rate")
         var detail = perThousand
         var spoken = String(localized: "Crashes on version \(report.latest.version): \(value) per 1,000 sessions", comment: "kind:accessibility-label")
-        if let previous = report.previous, let times = report.times {
+        // "3.0× 1.2.0" only when the rates surely differ: otherwise it's chance.
+        if let previous = report.previous, let times = report.times, report.comparison.isReal {
             detail = "\(AnalyticsText.times(times)) \(previous.version) · \(perThousand)"
             spoken += ", " + String(
                 localized: "\(AnalyticsText.times(times)) version \(previous.version)",
@@ -178,7 +183,18 @@ extension AnalyticsKPI {
         return sentence + ". " + String(localized: "Open \(link)", comment: "kind:accessibility-hint · where an Overview number leads")
     }
 
-    private static func whole(_ amount: Decimal) -> Int {
-        NSDecimalNumber(decimal: amount).rounding(accordingToBehavior: nil).intValue
+    /// Proceeds' change against the previous period, only when the charges
+    /// behind them changed for real the same way (Poisson).
+    static func proceedsChange(_ funnel: FunnelReport) -> String? {
+        guard let proceeds = funnel.totals.proceeds, let previous = funnel.previousTotals, let before = previous.proceeds,
+              let charges = funnel.totals.charges, let chargesBefore = previous.charges
+        else { return nil }
+        let counts = AnalyticsStatistics.compareCounts(charges, previous: chargesBefore)
+        return SubscriptionsReport.proceedsChange(proceeds, from: before, charges: counts)
+    }
+
+    /// "$4,600 before".
+    private static func amountBefore(_ amount: Decimal) -> String {
+        String(localized: "\(AnalyticsText.dollars(amount)) before", comment: "kind:label · Analytics Overview: proceeds of the previous period")
     }
 }

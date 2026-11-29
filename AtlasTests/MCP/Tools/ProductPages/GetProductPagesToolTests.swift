@@ -81,9 +81,9 @@ struct GetProductPagesToolTests {
         #expect(sleep["newVersion"] == ["number": 2, "state": "IN_REVIEW"])
         #expect(sleep["takesTexts"] == false)
         #expect(sleep["why"]?.stringValue?.contains("App Review") == true)
-        // 96 views: no rate to quote.
-        #expect(sleep["numbers"]?["vsDefault"] == ["result": "tooFewToCompare", "pageViews": 96, "needs": 200])
-        #expect(sleep["numbers"]?["downloadRate"] == nil)
+        // 34 of 96 against 31.7%: enough for Analytics' test, and chance.
+        #expect(sleep["numbers"]?["vsDefault"] == ["result": "aboutTheSame"])
+        #expect(sleep["numbers"]?["downloadRate"] == .double(35.4))
 
         #expect(try fixtures.page("Therapists", in: result)["numbers"] == "Hidden, so nobody sees it")
         #expect(try fixtures.page("Year in review", in: result)["state"] == "REJECTED")

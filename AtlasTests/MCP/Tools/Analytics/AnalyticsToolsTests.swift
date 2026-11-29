@@ -121,7 +121,7 @@ struct AnalyticsToolsTests {
         let finding = try #require(store.findings(for: DebugFixtures.AppID.lumen).fromAssistants.first)
         #expect(finding.source == .assistant("Claude Code"))
         #expect(finding.action == .storePage(locale: "ja"))
-        #expect(finding.sureness == "Rough")
+        #expect(finding.sureness == .notVerySure)
         #expect(finding.numbers == [FindingNumber(label: "View rate", value: "4.1%", note: "Lumen 4.9%")])
         #expect(store.findings(for: DebugFixtures.AppID.lumen).isNew(finding))
 

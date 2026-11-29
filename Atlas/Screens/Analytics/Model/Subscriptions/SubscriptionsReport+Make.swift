@@ -18,29 +18,39 @@ extension SubscriptionsReport {
         let chargesBefore = dataset.subscribers.filter { period.previous.contains($0.day) }
         let proceeds = charges.reduce(Decimal(0)) { $0 + $1.proceeds }
         let proceedsBefore = chargesBefore.reduce(Decimal(0)) { $0 + $1.proceeds }
+        let chargeCounts = AnalyticsStatistics.compareCounts(
+            charges.reduce(0) { $0 + $1.charges }, previous: chargesBefore.reduce(0) { $0 + $1.charges }
+        )
         let cancels = events.filter { $0.kind == .cancellation }
         let cancelCount = cancels.reduce(0) { $0 + $1.quantity }
-        let (active, activeChange) = activeCounts(dataset, period: period)
-        return SubscriptionsReport(
+        let active = activeCounts(dataset, period: period)
+        var report = SubscriptionsReport(
             period: period,
-            active: active,
-            activeChange: activeChange,
+            active: active.now,
+            activeChange: active.comparison?.changeText,
             trialToPaid: AnalyticsStatistics.rate(count: trial.paid, total: trial.ended),
             trialToPaidComparison: trialBefore.ended > 0
-                ? AnalyticsStatistics.compare(count: trial.paid, total: trial.ended, previousCount: trialBefore.paid, previousTotal: trialBefore.ended)
+                ? AnalyticsStatistics.compareAllowingFew(
+                    count: trial.paid, total: trial.ended, previousCount: trialBefore.paid, previousTotal: trialBefore.ended
+                )
                 : nil,
             trialAverage: average,
             proceeds: proceeds,
-            proceedsChange: change(proceeds, from: proceedsBefore),
+            proceedsChange: chargesBefore.isEmpty ? nil : proceedsChange(proceeds, from: proceedsBefore, charges: chargeCounts),
             refunds: charges.reduce(0) { $0 + $1.refunds },
             charges: charges.reduce(0) { $0 + $1.charges },
             renewals: renewals(events),
             cancellations: cancelCount,
             reasons: reasons(cancels, total: cancelCount),
             earlyCancellations: cancels.filter { $0.paidPeriods <= 1 }.reduce(0) { $0 + $1.quantity },
-            products: products(dataset, events: events, charges: charges, average: average),
-            territories: territories(events, average: average)
+            products: products(dataset, events: events, charges: charges, all: trial),
+            territories: territories(events, all: trial)
         )
+        report.activeBefore = active.before
+        report.activeComparison = active.comparison
+        report.proceedsBefore = chargesBefore.isEmpty ? nil : proceedsBefore
+        report.chargesComparison = chargesBefore.isEmpty ? nil : chargeCounts
+        return report
     }
 
     /// Trials that ended: the ones that paid, and the ones cancelled
@@ -51,20 +61,28 @@ extension SubscriptionsReport {
         return (paid, paid + lapsed)
     }
 
-    private static func change(_ value: Decimal, from previous: Decimal) -> String? {
-        guard previous > 0 else { return nil }
+    /// Proceeds' change in percent, said only when the charges behind it
+    /// changed for real (a Poisson test of their counts) the same way:
+    /// dollars aren't counts, so they aren't tested themselves.
+    static func proceedsChange(_ value: Decimal, from previous: Decimal, charges: CountComparison) -> String? {
+        guard previous > 0, charges.isReal else { return nil }
         let percent = NSDecimalNumber(decimal: (value - previous) / previous * 100).doubleValue.rounded()
+        guard (percent >= 0) == charges.outcome.isHigher, percent != 0 else { return nil }
         return "\(percent >= 0 ? "+" : "−")\(Int(abs(percent)))%"
     }
 
-    private static func activeCounts(_ dataset: AnalyticsDataset, period: AnalyticsPeriod) -> (Int?, String?) {
+    /// The newest snapshot of active subscribers, the one a period
+    /// earlier, and the test between them.
+    private static func activeCounts(
+        _ dataset: AnalyticsDataset, period: AnalyticsPeriod
+    ) -> (now: Int?, before: Int?, comparison: CountComparison?) {
         let days = Set(dataset.active.map(\.day))
-        guard let latest = days.max() else { return (nil, nil) }
+        guard let latest = days.max() else { return (nil, nil, nil) }
         let now = dataset.active.filter { $0.day == latest }.reduce(0) { $0 + $1.paid + $1.trials }
         let wanted = latest.adding(-period.length)
-        guard let earlier = days.filter({ $0 <= wanted }).max() else { return (now, nil) }
+        guard let earlier = days.filter({ $0 <= wanted }).max() else { return (now, nil, nil) }
         let before = dataset.active.filter { $0.day == earlier }.reduce(0) { $0 + $1.paid + $1.trials }
-        return (now, AnalyticsText.change(now, from: before))
+        return (now, before, AnalyticsStatistics.compareCounts(now, previous: before))
     }
 
     private static func renewals(_ events: [SubscriptionEventFact]) -> [Renewal] {
@@ -122,31 +140,42 @@ extension SubscriptionsReport {
         }
     }
 
+    /// Each subscription's trial → paid against the other subscriptions
+    /// together (itself left out), all tested at once.
     private static func products(
-        _ dataset: AnalyticsDataset, events: [SubscriptionEventFact], charges: [SubscriberFact], average: Double?
+        _ dataset: AnalyticsDataset, events: [SubscriptionEventFact], charges: [SubscriberFact], all: (paid: Int, ended: Int)
     ) -> [Product] {
         let latest = dataset.active.map(\.day).max()
         let names = Set(events.map(\.subscription)).union(charges.map(\.subscription)).union(dataset.active.map(\.subscription)).filter { !$0.isEmpty }
-        return names.sorted().map { name in
-            let trial = trialOutcome(events.filter { $0.subscription == name })
+            .sorted()
+        let trials = names.map { name in trialOutcome(events.filter { $0.subscription == name }) }
+        let rates = AnalyticsStatistics.rowRates(trials.map { (count: $0.paid, total: $0.ended) }, all: (count: all.paid, total: all.ended))
+        return zip(names, rates).map { name, rate in
             let active = latest.map { day in dataset.active.filter { $0.day == day && $0.subscription == name }.reduce(0) { $0 + $1.paid + $1.trials } }
             return Product(
-                name: name, active: active,
-                trialToPaid: AnalyticsStatistics.rate(count: trial.paid, total: trial.ended, average: average),
+                name: name, active: active, trialToPaid: rate,
                 proceeds: charges.filter { $0.subscription == name }.reduce(Decimal(0)) { $0 + $1.proceeds }
             )
         }
     }
 
-    private static func territories(_ events: [SubscriptionEventFact], average: Double?) -> [TerritoryRow] {
-        Dictionary(grouping: events, by: \.territory).compactMap { code, events -> TerritoryRow? in
+    /// Each territory's trial → paid against the rest of the app's (the
+    /// territory left out), all territories tested at once.
+    private static func territories(_ events: [SubscriptionEventFact], all: (paid: Int, ended: Int)) -> [TerritoryRow] {
+        let rows = Dictionary(grouping: events, by: \.territory).compactMap { code, events -> TerritoryRow? in
             let trial = trialOutcome(events)
             guard !code.isEmpty, trial.ended > 0 else { return nil }
             return TerritoryRow(
                 code: code, name: TerritoryCatalog.standard.territory(alpha2: code)?.name ?? code, paid: trial.paid, ended: trial.ended,
-                trialToPaid: AnalyticsStatistics.rate(count: trial.paid, total: trial.ended, average: average)
+                trialToPaid: .missing
             )
         }
         .sorted { ($0.ended, $1.name) > ($1.ended, $0.name) }
+        let rates = AnalyticsStatistics.rowRates(rows.map { (count: $0.paid, total: $0.ended) }, all: (count: all.paid, total: all.ended))
+        return zip(rows, rates).map { row, rate in
+            var row = row
+            row.trialToPaid = rate
+            return row
+        }
     }
 }

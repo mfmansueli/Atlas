@@ -265,7 +265,7 @@ enum DebugAnalyticsData {
                 FindingNumber(label: "Tap-through from search", value: "2.1%", note: "Lumen 5.4% overall"),
                 FindingNumber(label: "Before and after Oct 21", value: "2.4% → 1.9%"),
             ],
-            sureness: "Fairly sure",
+            sureness: .fairlySure,
             surenessDetail: "3,094 page views from 147,360 search impressions. The drop after Oct 21 is 20 days old; the full 28 days end Nov 18.",
             action: .screenshots(locale: "en-US"), date: date(month: 11, day: 10)
         )

@@ -13,8 +13,8 @@ struct ProductPageNumbers: Hashable, Sendable {
     /// The period, the same as Analytics' default.
     static let days = 28
     /// Fewer page views than this is too few to compare a rate with the
-    /// default page's.
-    static let fewestViewsToCompare = 200
+    /// default page's: Analytics' minimum for a rate.
+    static let fewestViewsToCompare = AnalyticsStatistics.minimumTotal
 
     var impressions = 0
     var pageViews = 0

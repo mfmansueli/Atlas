@@ -61,6 +61,20 @@ struct BreakdownTableTests {
         #expect(table.totals.impressions == 89100)
     }
 
+    @Test func eachRowIsComparedWithTheRestOfTheApp() throws {
+        let table = BreakdownTable.make(dataset, dimension: .territory, period: period, context: context)
+        // The US is most of the app: against the rest (282 of 1,640), not
+        // an average it's mostly in.
+        let unitedStates = try #require(table.row("US")?.downloadRate.measured)
+        #expect(unitedStates.reference.map { ($0 * 1000).rounded() } == 172)
+        #expect(unitedStates.howSure == .sure)
+        // Austria, 21 of 120, against the rest's 1,450 of 5,130.
+        let austria = try #require(table.row("AT")?.downloadRate.measured)
+        #expect(austria.reference.map { ($0 * 1000).rounded() } == 283)
+        #expect(austria.standing == .worse)
+        #expect(austria.howSure != .notVerySure)
+    }
+
     @Test func rowsSortByAnyColumnWithMissingValuesLast() {
         let table = BreakdownTable.make(dataset, dimension: .territory, period: period, context: context)
         #expect(table.sorted(by: .downloadRate, ascending: true).first?.id == "TR")

@@ -188,7 +188,7 @@ struct AnalyticsStoreTests {
         services.batches = [batch]
         await store.refresh(app.id, services: services)
         let finding = AnalyticsFinding(
-            id: "cc.1", source: .assistant("Claude Code"), title: "Search is weak", why: "", sureness: "Sure", surenessDetail: "",
+            id: "cc.1", source: .assistant("Claude Code"), title: "Search is weak", why: "", sureness: .sure, surenessDetail: "",
             action: .screenshots(locale: nil)
         )
         store.add(finding, for: app.id)

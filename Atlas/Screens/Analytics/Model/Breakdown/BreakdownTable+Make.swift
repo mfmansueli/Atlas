@@ -8,13 +8,12 @@ import Foundation
 extension BreakdownTable {
     static func make(_ dataset: AnalyticsDataset, dimension: BreakdownDimension, period: AnalyticsPeriod, context: AnalyticsContext) -> BreakdownTable {
         let totals = dataset.totals(in: period)
-        let averages = (view: totals.fraction(.pageViews), download: totals.fraction(.downloads), start: totals.startFraction)
+        // Rates here; each row's standing against the rest comes after, with
+        // every row tested together (`judgedRows`).
         func row(id: String, name: String, region: String? = nil, detail: String? = nil, totals: FunnelTotals) -> BreakdownRow {
             BreakdownRow(
                 id: id, name: name, regionCode: region, detail: detail, totals: totals,
-                viewRate: totals.rate(.pageViews, average: averages.view),
-                downloadRate: totals.rate(.downloads, average: averages.download),
-                startRate: totals.startRate(average: averages.start)
+                viewRate: totals.rate(.pageViews), downloadRate: totals.rate(.downloads), startRate: totals.startRate()
             )
         }
         let facts = dataset.engagement.filter { period.contains($0.day) }
@@ -55,6 +54,7 @@ extension BreakdownTable {
             }
         }
         rows.sort { ($0.totals.impressions ?? 0, $1.name) > ($1.totals.impressions ?? 0, $0.name) }
+        rows = judgedRows(rows, all: totals)
         var table = BreakdownTable(dimension: dimension, period: period, totals: totals, rows: rows, footer: footer(dimension, hasSales: dataset.hasSales))
         table.addReports(dataset.reports)
         return table

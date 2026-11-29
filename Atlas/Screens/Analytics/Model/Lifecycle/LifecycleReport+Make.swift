@@ -64,22 +64,34 @@ extension LifecycleReport {
         let started = starts.total()
         let converted = paid.total()
         let average = started > 0 ? Double(converted) / Double(started) : nil
-        let offers = startsByName.map { offerName, records -> Offer in
-            let paid = paidByName[offerName]?.total() ?? 0
+        let names = startsByName.keys.sorted()
+        // When the first people reach the regular price, for an offer too
+        // young to have a rate.
+        var young: [String: AnalyticsDay] = [:]
+        for offerName in names where (paidByName[offerName]?.total() ?? 0) == 0 {
             let firstStart = all.filter { name($0) == offerName && $0.lower(.grouping).hasPrefix("offer starts") }.map(\.day).min()
-            let length = records.compactMap { OfferDuration.days($0[.offerDuration]) }.max()
-            let firstRenewal = firstStart.flatMap { start in length.map { start.adding($0) } }
-            let tooYoung = paid == 0 && (firstRenewal.map { $0 > through } ?? false)
-            let rate = tooYoung ? AnalyticsRate.missing : AnalyticsStatistics.rate(count: paid, total: records.total(), average: average)
+            let length = startsByName[offerName]?.compactMap { OfferDuration.days($0[.offerDuration]) }.max()
+            if let firstRenewal = firstStart.flatMap({ start in length.map { start.adding($0) } }), firstRenewal > through {
+                young[offerName] = firstRenewal
+            }
+        }
+        // Each offer against the others together (itself left out), all
+        // offers tested at once; a too-young one has no rate yet.
+        let rates = AnalyticsStatistics.rowRates(
+            names.map { young[$0] == nil ? (count: paidByName[$0]?.total() ?? 0, total: startsByName[$0]?.total()) : (count: nil, total: nil) },
+            all: (count: converted, total: started)
+        )
+        let offers = zip(names, rates).map { offerName, rate -> Offer in
+            let records = startsByName[offerName] ?? []
             return Offer(
                 name: offerName,
                 type: records.first { !$0[.offerType].isEmpty }?[.offerType] ?? "",
                 subscriptions: Set(records.map { $0[.subscription] }).filter { !$0.isEmpty }.sorted(),
                 started: records.total(),
-                paidAfterwards: paid,
+                paidAfterwards: paidByName[offerName]?.total() ?? 0,
                 rate: rate,
                 standing: rate.measured?.standing,
-                firstRenewal: tooYoung ? firstRenewal : nil
+                firstRenewal: young[offerName]
             )
         }
         .sorted { ($0.started, $1.name) > ($1.started, $0.name) }

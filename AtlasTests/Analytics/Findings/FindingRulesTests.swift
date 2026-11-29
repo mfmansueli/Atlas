@@ -46,7 +46,7 @@ struct FindingRulesTests {
         #expect(step.area == .screenshots)
         #expect(step.action == .screenshots(locale: nil))
         #expect(step.numbers.map(\.label) == ["Last 28 days", "28 days before", "Difference"])
-        #expect(step.sureness == "Sure")
+        #expect(step.sureness == .sure)
     }
 
     @Test func aTerritoryThatDownloadsLessNamesWhatItsPageLooksLike() throws {
@@ -97,7 +97,7 @@ struct FindingRulesTests {
     // MARK: - State
 
     private func finding(_ id: String, signal: Double? = nil, source: FindingSource = .builtIn) -> AnalyticsFinding {
-        AnalyticsFinding(id: id, source: source, title: id, why: "", sureness: "Sure", surenessDetail: "", action: .retention, signal: signal)
+        AnalyticsFinding(id: id, source: source, title: id, why: "", sureness: .sure, surenessDetail: "", action: .retention, signal: signal)
     }
 
     @Test func findingsAreNewUntilSeenAndKeepTheirFirstDate() {

@@ -23,7 +23,6 @@ extension BreakdownTable {
         let hasAfter = reports.hasRows(.installs) || reports.hasRows(.sessions)
         guard hasSubscribers || hasAfter else { return }
         let all = reports.subscribers(in: period) { _ in true }
-        let average = all.trialToPaidFraction
         let allAfter = AfterDownloadNumbers.make(reports, period: period)
         subscribers = hasSubscribers ? all : nil
         afterDownload = hasAfter ? allAfter : nil
@@ -34,11 +33,7 @@ extension BreakdownTable {
         rows = rows.map { row in
             var row = row
             let matches: (ReportRecord) -> Bool = { record in Self.record(record, isIn: row, dimension: dimension) }
-            if hasSubscribers {
-                let counts = reports.subscribers(in: period, matching: matches)
-                row.subscribers = counts
-                row.trialToPaid = counts.trialToPaid(average: average)
-            }
+            if hasSubscribers { row.subscribers = reports.subscribers(in: period, matching: matches) }
             if hasAfter {
                 let numbers = AfterDownloadNumbers.make(reports, period: period, matching: matches)
                 row.afterDownload = numbers
@@ -47,6 +42,10 @@ extension BreakdownTable {
             }
             return row
         }
+        guard hasSubscribers else { return }
+        // Each row against the rest of the app, all rows tested together.
+        let rates = Self.judgedTrialToPaid(rows.map(\.subscribers), all: all)
+        for index in rows.indices { rows[index].trialToPaid = rates[index] }
     }
 
     private static func record(_ record: ReportRecord, isIn row: BreakdownRow, dimension: BreakdownDimension) -> Bool {

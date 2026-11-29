@@ -33,10 +33,10 @@ struct AnalyticsStatisticsTests {
         #expect(AnalyticsRate.missing.text == "—")
     }
 
-    @Test func betterOrWorseOnlyWhenTheWholeRangeIsBeyondTheAverage() {
+    @Test func betterOrWorseOnlyWhenTheDifferenceIsReal() {
         #expect(AnalyticsStatistics.rate(count: 260, total: 1480, average: 0.316).measured?.standing == .worse)
         #expect(AnalyticsStatistics.rate(count: 1190, total: 3610, average: 0.316).measured?.standing == .better)
-        // 31 of 100 against 31.6%: the range includes the average.
+        // 31 of 100 against 31.6%: could be chance.
         #expect(AnalyticsStatistics.rate(count: 31, total: 100, average: 0.316).measured?.standing == .same)
     }
 
@@ -44,7 +44,10 @@ struct AnalyticsStatisticsTests {
         #expect(AnalyticsStatistics.rate(count: 3120, total: 9870).measured?.bars == 3)
         #expect(AnalyticsStatistics.rate(count: 12, total: 100).measured?.bars == 1)
         #expect(AnalyticsStatistics.rate(count: 60, total: 300).measured?.bars == 2)
-        #expect(AnalyticsStatistics.rate(count: 60, total: 300).measured?.sureness == "Fairly sure")
+        #expect(AnalyticsStatistics.rate(count: 60, total: 300).measured?.howSure == .fairlySure)
+        // With an average, how sure is the claim's test, not the range.
+        #expect(AnalyticsStatistics.rate(count: 3120, total: 9870, average: 0.316).measured?.howSure == .notVerySure)
+        #expect(AnalyticsStatistics.rate(count: 260, total: 1480, average: 0.316).measured?.howSure == .sure)
     }
 
     // MARK: - Two periods

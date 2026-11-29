@@ -5,31 +5,41 @@
 
 import Foundation
 
-/// A page's download rate next to the default page's: within 1.5 points is
-/// about the same; under 200 page views is too few to say.
+/// A page's download rate next to the default page's, by the same test as
+/// Analytics (`AnalyticsStatistics.compare`, two groups seen at the same
+/// time): above or below only when the difference is real at 90%; too few
+/// under `ProductPageNumbers.fewestViewsToCompare` page views or 3
+/// downloads.
 enum ProductPageComparison: Hashable, Sendable {
-    /// Points it differs by is under the threshold.
+    /// The difference could be chance.
     case aboutTheSame
     case above(points: Double)
     case below(points: Double)
     case tooFewViews(Int)
 
-    /// Points closer than this read as about the same.
-    static let sameWithin = 1.5
-
     init?(page: ProductPageNumbers, reference: ProductPageNumbers) {
-        guard page.pageViews > 0, let rate = page.downloadRate else { return nil }
+        guard page.pageViews > 0, page.downloadRate != nil else { return nil }
         guard page.pageViews >= ProductPageNumbers.fewestViewsToCompare else {
             self = .tooFewViews(page.pageViews)
             return
         }
-        guard let referenceRate = reference.downloadRate else { return nil }
-        let points = rate - referenceRate
-        if abs(points) < Self.sameWithin {
-            self = .aboutTheSame
-        } else {
+        guard reference.downloadRate != nil else { return nil }
+        let comparison = Self.comparison(page: page, reference: reference)
+        switch comparison.outcome {
+        case .tooFew: self = .tooFewViews(page.pageViews)
+        case .same: self = .aboutTheSame
+        case .higher, .lower:
+            let points = comparison.points ?? 0
             self = points > 0 ? .above(points: points) : .below(points: -points)
         }
+    }
+
+    /// The page's downloads per page view against the default page's.
+    static func comparison(page: ProductPageNumbers, reference: ProductPageNumbers) -> PeriodComparison {
+        AnalyticsStatistics.compare(
+            count: page.downloads, total: page.pageViews, previousCount: reference.downloads, previousTotal: reference.pageViews,
+            minimumTotal: AnalyticsStatistics.minimumTotal, minimumCount: AnalyticsStatistics.minimumCount
+        )
     }
 
     /// "about the same as default", "2.1 pt above default",

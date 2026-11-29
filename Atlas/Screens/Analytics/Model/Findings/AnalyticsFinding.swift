@@ -15,8 +15,8 @@ struct AnalyticsFinding: Hashable, Sendable, Identifiable, Codable {
     var title: String
     var why: String
     var numbers: [FindingNumber] = []
-    /// "Sure", "Fairly sure" or "Rough".
-    var sureness: String
+    /// How sure the claim is, in the design system's fixed words.
+    var sureness: HowSure
     /// The counts and range behind `sureness`.
     var surenessDetail: String
     var action: FindingAction
@@ -33,4 +33,39 @@ struct AnalyticsFinding: Hashable, Sendable, Identifiable, Codable {
     var details: String?
 
     var area: AnalyticsArea { action.area }
+}
+
+extension AnalyticsFinding {
+    /// Findings saved before `sureness` was a `HowSure` kept the words
+    /// ("Sure", "Fairly sure", "Rough"): they're read into the fixed scale.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        source = try container.decode(FindingSource.self, forKey: .source)
+        title = try container.decode(String.self, forKey: .title)
+        why = try container.decode(String.self, forKey: .why)
+        numbers = try container.decode([FindingNumber].self, forKey: .numbers)
+        if let level = try? container.decode(HowSure.self, forKey: .sureness) {
+            sureness = level
+        } else {
+            sureness = try Self.sureness(words: container.decode(String.self, forKey: .sureness))
+        }
+        surenessDetail = try container.decode(String.self, forKey: .surenessDetail)
+        action = try container.decode(FindingAction.self, forKey: .action)
+        secondAction = try container.decodeIfPresent(FindingAction.self, forKey: .secondAction)
+        date = try container.decode(Date.self, forKey: .date)
+        signal = try container.decodeIfPresent(Double.self, forKey: .signal)
+        read = try container.decodeIfPresent([String].self, forKey: .read)
+        details = try container.decodeIfPresent(String.self, forKey: .details)
+    }
+
+    /// The old words, or MCP's codes, on the fixed scale; anything else is
+    /// Not very sure.
+    static func sureness(words: String) -> HowSure {
+        switch words.trimmingCharacters(in: .whitespaces).lowercased() {
+        case "sure", "3": .sure
+        case "fairly sure", "fairlysure", "2": .fairlySure
+        default: .notVerySure
+        }
+    }
 }
