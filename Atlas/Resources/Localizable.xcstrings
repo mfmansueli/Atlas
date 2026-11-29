@@ -225,6 +225,17 @@
     "%@ (new)" : {
       "comment" : "kind:other"
     },
+    "%@ (new, from %@)" : {
+      "comment" : "kind:label · Change the App…'s new branch and where it starts",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (new, from %2$@)"
+          }
+        }
+      }
+    },
     "%@ (no World Bank data)" : {
       "comment" : "kind:other"
     },
@@ -263,6 +274,9 @@
     },
     "%@ Choose %@’s project folder so it reads the right code." : {
       "comment" : "kind:description"
+    },
+    "%@ Claude Code can try again with this error." : {
+      "comment" : "kind:error · Change the App… failed; the problem first"
     },
     "%@ Fix it and propose again." : {
       "comment" : "kind:other"
@@ -842,6 +856,17 @@
         }
       }
     },
+    "%@ ended without a plan; nothing changed in %@." : {
+      "comment" : "kind:error · a grow plan's run",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ ended without a plan; nothing changed in %2$@."
+          }
+        }
+      }
+    },
     "%@ equalized × %@ = %@ → %@ → %@" : {
       "comment" : "kind:description"
     },
@@ -861,6 +886,9 @@
           }
         }
       }
+    },
+    "%@ failed" : {
+      "comment" : "kind:label · the Change the App… step that failed"
     },
     "%@ failed with error %lld. Try again in a minute." : {
       "comment" : "kind:error"
@@ -1963,6 +1991,9 @@
     },
     "%@ needs both a header and a message." : {
       "comment" : "kind:error"
+    },
+    "%@ not run" : {
+      "comment" : "kind:label · a Change the App… step that didn't run"
     },
     "%@ now goes to everyone with automatic updates." : {
       "comment" : "kind:description"
@@ -3202,8 +3233,30 @@
     "%@ · %lld changes" : {
       "comment" : "kind:other"
     },
+    "%@ · %lld commits" : {
+      "comment" : "kind:label · a branch and its commits",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld commits"
+          }
+        }
+      }
+    },
     "%@ · %lld fields" : {
       "comment" : "kind:other"
+    },
+    "%@ · %lld files" : {
+      "comment" : "kind:hint · a change's branch and its files\nkind:progress-step · Change the App…",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld files"
+          }
+        }
+      }
     },
     "%@ · %lld languages" : {
       "comment" : "kind:other"
@@ -3241,8 +3294,14 @@
     "%@ · %lld%%. You’ll be notified when it needs you." : {
       "comment" : "kind:description"
     },
+    "%@ · 1 commit" : {
+      "comment" : "kind:label · a branch and its commits"
+    },
     "%@ · 1 field" : {
       "comment" : "kind:other"
+    },
+    "%@ · 1 file" : {
+      "comment" : "kind:hint · a change's branch and its files"
     },
     "%@ · About the app" : {
       "comment" : "kind:other"
@@ -3552,6 +3611,17 @@
     "%@ · made again when needed." : {
       "comment" : "kind:hint"
     },
+    "%@ · matches %@" : {
+      "comment" : "kind:label · the project builds the app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · matches %2$@"
+          }
+        }
+      }
+    },
     "%@ · never below %@" : {
       "comment" : "kind:other"
     },
@@ -3569,6 +3639,9 @@
     },
     "%@ · not connected" : {
       "comment" : "kind:sheet-body"
+    },
+    "%@ · not found in this project" : {
+      "comment" : "kind:label · the project doesn't name the app's bundle ID"
     },
     "%@ · not in this run yet" : {
       "comment" : "kind:description"
@@ -3689,6 +3762,9 @@
     },
     "%@ ★ · 1 rating in %@" : {
       "comment" : "kind:description"
+    },
+    "%@ ✓" : {
+      "comment" : "kind:label · a Change the App… step that worked"
     },
     "%@%% left" : {
       "comment" : "kind:description"
@@ -3891,6 +3967,17 @@
     },
     "%@, its caption doesn’t fit" : {
       "comment" : "kind:accessibility-label"
+    },
+    "%@, line %lld" : {
+      "comment" : "kind:error · where a build failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, line %2$lld"
+          }
+        }
+      }
     },
     "%@, not published yet" : {
       "comment" : "kind:accessibility-label"
@@ -4304,6 +4391,17 @@
     "%@; a suggestion is waiting" : {
       "comment" : "kind:description"
     },
+    "%@; nothing changed in %@." : {
+      "comment" : "kind:error · a grow plan's run failed; the failure's title first",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@; nothing changed in %2$@."
+          }
+        }
+      }
+    },
     "%@; other languages show it" : {
       "comment" : "kind:description"
     },
@@ -4553,6 +4651,17 @@
     },
     "%lld B" : {
       "comment" : "kind:other"
+    },
+    "%lld Files Changed on %@" : {
+      "comment" : "kind:sheet-title · Change the App…'s diff",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld Files Changed on %2$@"
+          }
+        }
+      }
     },
     "%lld Reviews Need You" : {
       "comment" : "kind:other"
@@ -4875,8 +4984,14 @@
     "%lld directions still to design" : {
       "comment" : "kind:other"
     },
+    "%lld dismissed" : {
+      "comment" : "kind:section-summary · a grow plan's steps"
+    },
     "%lld display types" : {
       "comment" : "kind:other"
+    },
+    "%lld done" : {
+      "comment" : "kind:section-summary · a grow plan's steps"
     },
     "%lld don’t fit and are flagged." : {
       "comment" : "kind:description"
@@ -5199,6 +5314,17 @@
     },
     "%lld of %lld %@" : {
       "comment" : "kind:other"
+    },
+    "%lld of %lld accepted" : {
+      "comment" : "kind:section-summary · a grow plan's steps",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld accepted"
+          }
+        }
+      }
     },
     "%lld of %lld approved. Approve All adds them to Review & Push. Nothing is sent yet." : {
       "comment" : "kind:sheet-body"
@@ -5670,6 +5796,17 @@
     "%lld stars" : {
       "comment" : "kind:other"
     },
+    "%lld steps by impact · from %@, %@" : {
+      "comment" : "kind:section-summary · a grow plan that just arrived",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld steps by impact · from %2$@, %3$@"
+          }
+        }
+      }
+    },
     "%lld still to review. Accept All can be undone." : {
       "comment" : "kind:hint"
     },
@@ -5764,6 +5901,9 @@
     },
     "%lld territories go up" : {
       "comment" : "kind:section-title"
+    },
+    "%lld tests passed" : {
+      "comment" : "kind:status · Change the App…'s checks"
     },
     "%lld texts" : {
       "comment" : "kind:description"
@@ -6057,6 +6197,9 @@
     },
     "1 Apple Watch screen" : {
       "comment" : "kind:other"
+    },
+    "1 File Changed on %@" : {
+      "comment" : "kind:sheet-title · Change the App…'s diff"
     },
     "1 Finding" : {
       "comment" : "kind:button · Analytics Overview: opens What to Try"
@@ -6675,6 +6818,9 @@
     },
     "1. Find the app target that ships: the one whose PRODUCT_BUNDLE_IDENTIFIER is %@ (fill in $(…) references and settings from .xcconfig files; with a workspace, look in each .xcodeproj).\n2. Add the key the way that target is set up. When it has GENERATE_INFOPLIST_FILE = YES, add the build setting to every build configuration of that target (Debug, Release and any other), beside its other INFOPLIST_KEY_ settings in project.pbxproj, or in the .xcconfig file its configurations use when that's where they are. Otherwise add the key to the Info.plist its INFOPLIST_FILE names, in the file's own format. Not both. When a key isn't one this Xcode generates from an INFOPLIST_KEY_ setting, put it in the target's Info.plist instead.\n3. Leave other targets alone: extensions, widgets, frameworks and test targets ship inside the app's upload, and App Store Connect asks the question once for it. Only an embedded app with its own bundle that App Store Connect reads in the upload too, such as a watchOS app, gets the same key the same way; name it in where.\n4. When the key is already there with %@, change nothing and report alreadyThere. When it says the other value, change it to %@ (the answer is settled in Atlas), report added, and say in notes what it was.\n5. Check it: plutil -lint <the Info.plist>, or xcodebuild -showBuildSettings for the target. Don't build, archive or upload: the person uploads the next build." : {
       "comment" : "kind:other"
+    },
+    "1. Read the code the change touches. 2. Change it, in the project's own style, with its strings in every language the app has. 3. Build it for an iOS simulator with xcodebuild build. 4. Run the project's tests with xcodebuild test when it has some. Then commit on the branch with git add and git commit." : {
+      "comment" : "kind:other · Change the App…'s prompt for Claude Code"
     },
     "1.0" : {
       "comment" : "kind:placeholder"
@@ -7527,6 +7673,9 @@
     "Accept Dates" : {
       "comment" : "kind:button"
     },
+    "Accept Plan" : {
+      "comment" : "kind:button · Primary"
+    },
     "Accept Store Page suggestions in every language" : {
       "comment" : "kind:suggestion-title"
     },
@@ -7684,6 +7833,9 @@
     },
     "Accepting" : {
       "comment" : "kind:section-title"
+    },
+    "Accepting adds each step to Next up. Nothing is sent yet." : {
+      "comment" : "kind:safety-line · a grow plan"
     },
     "Accepting makes a draft in Atlas. You push and submit it yourself." : {
       "comment" : "kind:description"
@@ -11120,6 +11272,9 @@
     "Atlas reads all %lld apps; Free changes only the one you pick." : {
       "comment" : "kind:footnote"
     },
+    "Atlas reads and changes files only in that folder, on a branch." : {
+      "comment" : "kind:safety-line · Change the App…"
+    },
     "Atlas reads the store page, products, links and age rating for what App Review rejects." : {
       "comment" : "kind:summary · before the first App Review check"
     },
@@ -11848,6 +12003,9 @@
     "Bought once · billed by the App Store" : {
       "comment" : "kind:description"
     },
+    "Branch" : {
+      "comment" : "kind:label · Change the App…"
+    },
     "Brand" : {
       "comment" : "kind:section-title"
     },
@@ -11932,6 +12090,9 @@
     "Build %@ can’t go to App Review: %@.%@" : {
       "comment" : "kind:other"
     },
+    "Build %@ includes the fix" : {
+      "comment" : "kind:title · Next up, after Change the App…"
+    },
     "Build %@ is older than the build where %@ opens these links (%@)." : {
       "comment" : "kind:description"
     },
@@ -11947,11 +12108,28 @@
     "Build %@’s answer and the app’s encryption declaration disagree. Answer the questions above first." : {
       "comment" : "kind:description"
     },
+    "Build the app" : {
+      "comment" : "kind:progress-step · Change the App…"
+    },
+    "Building the app" : {
+      "comment" : "kind:progress-step · Change the App…"
+    },
     "Builds %@ arrived" : {
       "comment" : "kind:description"
     },
     "Builds already answer it" : {
       "comment" : "kind:section-title"
+    },
+    "Built from %@%@." : {
+      "comment" : "kind:why · Next up, the build with the fix",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Built from %1$@%2$@."
+          }
+        }
+      }
     },
     "Built · Atlas.icns" : {
       "comment" : "kind:label · debug icon scene"
@@ -11970,6 +12148,9 @@
     },
     "Built-in strategy" : {
       "comment" : "kind:accessibility-label"
+    },
+    "Bundle ID" : {
+      "comment" : "kind:label · Change the App…"
     },
     "Bundled snapshot from %@ · works offline" : {
       "comment" : "kind:hint"
@@ -12402,6 +12583,17 @@
     "Change" : {
       "comment" : "kind:column-header"
     },
+    "Change %@'s code (bundle ID %@) in this project: %@.%@ Why: %@" : {
+      "comment" : "kind:other · Change the App…'s prompt for Claude Code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Change %1$@'s code (bundle ID %2$@) in this project: %3$@.%4$@ Why: %5$@"
+          }
+        }
+      }
+    },
     "Change Dates…" : {
       "comment" : "kind:button"
     },
@@ -12435,8 +12627,17 @@
     "Change single territories with propose_availability's makeAvailable and makeUnavailable. Apple's API can't change availableInNewTerritories once the availability exists." : {
       "comment" : "kind:other"
     },
+    "Change the App…" : {
+      "comment" : "kind:button · AI, secondary\nkind:button · AI, secondary · a finding whose fix is in the app's code\nkind:label · a run's permissions in Settings"
+    },
+    "Change the app" : {
+      "comment" : "kind:label · a Claude Code run's name"
+    },
     "Change the app’s price" : {
       "comment" : "kind:section-title"
+    },
+    "Change the code" : {
+      "comment" : "kind:progress-step · Change the App…"
     },
     "Change the price in %@, now %@" : {
       "comment" : "kind:label",
@@ -12469,6 +12670,9 @@
     },
     "Changed Only" : {
       "comment" : "kind:menu-item"
+    },
+    "Changed files" : {
+      "comment" : "kind:accessibility-label · Change the App…"
     },
     "Changed in App Store Connect since your last fetch." : {
       "comment" : "kind:description"
@@ -12505,6 +12709,34 @@
     },
     "Change…" : {
       "comment" : "kind:button · a subscription's introductory offer"
+    },
+    "Changing %@" : {
+      "comment" : "kind:progress-step · Change the App…"
+    },
+    "Changing %@ on %@" : {
+      "comment" : "kind:sheet-title · Change the App… while it runs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Changing %1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "Changing the app, step %lld of %lld" : {
+      "comment" : "kind:accessibility-label · Change the App… while it runs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Changing the app, step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Changing the code" : {
+      "comment" : "kind:progress-step · Change the App…"
     },
     "Changing “%@”" : {
       "comment" : "kind:description"
@@ -12596,6 +12828,9 @@
     "Check they hold on %@ before you push." : {
       "comment" : "kind:description"
     },
+    "Check what changed and how it did" : {
+      "comment" : "kind:progress-step · a grow plan's run"
+    },
     "Checked %@" : {
       "comment" : "kind:caption · when the App Review checks last ran"
     },
@@ -12673,6 +12908,9 @@
     },
     "Checking this Mac…" : {
       "comment" : "kind:loading"
+    },
+    "Checking what changed" : {
+      "comment" : "kind:progress-step · a grow plan's run"
     },
     "Checking with %@…" : {
       "comment" : "kind:loading"
@@ -13000,6 +13238,9 @@
     "Claude Code captures these screens again. Nothing is sent." : {
       "comment" : "kind:tooltip"
     },
+    "Claude Code changes %@’s code on a new branch. Nothing is sent to Apple." : {
+      "comment" : "kind:sheet-text · Change the App…"
+    },
     "Claude Code couldn’t find the paywall. Say where it is, then Try Again." : {
       "comment" : "kind:other"
     },
@@ -13008,6 +13249,9 @@
     },
     "Claude Code couldn’t start" : {
       "comment" : "kind:error"
+    },
+    "Claude Code couldn’t start here. The request is copied: paste it into Claude Code in the project’s folder." : {
+      "comment" : "kind:error · Change the App… couldn't start Claude Code"
     },
     "Claude Code didn’t add Atlas." : {
       "comment" : "kind:description"
@@ -13021,6 +13265,9 @@
     "Claude Code ended early" : {
       "comment" : "kind:error"
     },
+    "Claude Code ended without saying what changed." : {
+      "comment" : "kind:error · Change the App… run ended without a report"
+    },
     "Claude Code gives each language its own native-speaker writer. Each language’s suggestions show on its page as soon as it’s done." : {
       "comment" : "kind:body"
     },
@@ -13032,6 +13279,9 @@
     },
     "Claude Code is capturing %@’s screens again." : {
       "comment" : "kind:description"
+    },
+    "Claude Code is making a plan for %@" : {
+      "comment" : "kind:status · a grow plan's run"
     },
     "Claude Code is working" : {
       "comment" : "kind:section-title"
@@ -13050,6 +13300,12 @@
     },
     "Claude Code may read this folder. It can’t write to it." : {
       "comment" : "kind:description"
+    },
+    "Claude Code needs the folder with %@ to change the code." : {
+      "comment" : "kind:sheet-text · Change the App…, project found"
+    },
+    "Claude Code needs the folder with %@’s Xcode project to change the code." : {
+      "comment" : "kind:sheet-text · Change the App…, no project found"
     },
     "Claude Code needs you to log in" : {
       "comment" : "kind:error"
@@ -13335,6 +13591,17 @@
     },
     "Commas only, no spaces: each space costs a byte." : {
       "comment" : "kind:description"
+    },
+    "Commit %@ · not merged into %@" : {
+      "comment" : "kind:status · Change the App…'s checks",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Commit %1$@ · not merged into %2$@"
+          }
+        }
+      }
     },
     "Commit messages and CHANGELOG.md from %@, never code." : {
       "comment" : "kind:hint"
@@ -14932,6 +15199,9 @@
     "Dismiss All, %lld suggested" : {
       "comment" : "kind:accessibility-label"
     },
+    "Dismiss Plan" : {
+      "comment" : "kind:button · Secondary"
+    },
     "Dismiss the suggestion for %@" : {
       "comment" : "kind:label"
     },
@@ -15069,6 +15339,9 @@
     },
     "Done. The groups are in Reviews." : {
       "comment" : "kind:done-state"
+    },
+    "Done. The grow plan is on Overview." : {
+      "comment" : "kind:done-state · the Autopilot bar's strip"
     },
     "Done. The person chooses one of the three in Atlas and starts Autopilot." : {
       "comment" : "kind:other"
@@ -15414,6 +15687,9 @@
     },
     "Edits the app target’s build settings or Info.plist; never builds, uploads or pushes" : {
       "comment" : "kind:description"
+    },
+    "Edits the project on a new atlas/ branch, builds, tests and commits there; never main, never pushes or uploads" : {
+      "comment" : "kind:description · a run's permissions in Settings"
     },
     "Edit…" : {
       "comment" : "kind:button"
@@ -16092,6 +16368,20 @@
     "Expanded" : {
       "comment" : "kind:accessibility-label"
     },
+    "Expected" : {
+      "comment" : "kind:label · Change the App…"
+    },
+    "Expected: %@ · check on %@" : {
+      "comment" : "kind:hint · a grow plan step's expected effect and the plan's check-on day",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Expected: %1$@ · check on %2$@"
+          }
+        }
+      }
+    },
     "Expired" : {
       "comment" : "kind:section-title"
     },
@@ -16425,6 +16715,17 @@
     "Finish the worksheet first: %@." : {
       "comment" : "kind:sheet-body"
     },
+    "Finish with report_app_change, linkId %@: status changed, or failed when the build or tests fail; summary (what the app does now, one sentence); files from git diff --numstat %@...HEAD (path, added, removed, isNew, languages for a strings catalog); built; testsPassed and testsFailed; commit (short hash) and commits; and for a failure, problem {file, line, message}. Never merge, push, archive or upload: the person reviews the branch and uploads the build from Xcode." : {
+      "comment" : "kind:other · Change the App…'s prompt for Claude Code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Finish with report_app_change, linkId %1$@: status changed, or failed when the build or tests fail; summary (what the app does now, one sentence); files from git diff --numstat %2$@...HEAD (path, added, removed, isNew, languages for a strings catalog); built; testsPassed and testsFailed; commit (short hash) and commits; and for a failure, problem {file, line, message}. Never merge, push, archive or upload: the person reviews the branch and uploads the build from Xcode."
+          }
+        }
+      }
+    },
     "Finished" : {
       "comment" : "kind:done-state"
     },
@@ -16520,6 +16821,9 @@
     },
     "Fix it with propose_nomination first." : {
       "comment" : "kind:error"
+    },
+    "Fix on branch %@ · waiting for a build" : {
+      "comment" : "kind:hint · a grow plan step"
     },
     "Fix the captions in `refused` and send them again with the same screens: the rest stay." : {
       "comment" : "kind:other"
@@ -16687,6 +16991,9 @@
     },
     "Forward 5 seconds" : {
       "comment" : "kind:tooltip"
+    },
+    "Found" : {
+      "comment" : "kind:label · Change the App…"
     },
     "Found %@ in Downloads" : {
       "comment" : "kind:title"
@@ -17123,6 +17430,31 @@
     },
     "Group reference name" : {
       "comment" : "kind:section-title"
+    },
+    "Grow %@: %lld steps" : {
+      "comment" : "kind:card-title · the Autopilot bar's grow plan",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Grow %1$@: %2$lld steps"
+          }
+        }
+      }
+    },
+    "Grow plan" : {
+      "comment" : "kind:card-title\nkind:label · a Claude Code run's name"
+    },
+    "Grow plan from %@, %lld steps" : {
+      "comment" : "kind:accessibility-label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Grow plan from %1$@, %2$lld steps"
+          }
+        }
+      }
     },
     "Guideline %@" : {
       "comment" : "kind:label · the App Review guideline a risk breaks"
@@ -17904,6 +18236,9 @@
     },
     "In US$" : {
       "comment" : "kind:column"
+    },
+    "In Xcode" : {
+      "comment" : "kind:pill · a grow plan step whose fix is on a branch"
     },
     "In a phased release, pause it while you fix it." : {
       "comment" : "kind:suggestion-why"
@@ -19124,6 +19459,9 @@
     "Link" : {
       "comment" : "kind:section-title"
     },
+    "Link %@’s Xcode Project" : {
+      "comment" : "kind:sheet-title · Change the App…"
+    },
     "Link an Event…" : {
       "comment" : "kind:button"
     },
@@ -19637,11 +19975,28 @@
     "Make Them Move" : {
       "comment" : "kind:button"
     },
+    "Make a Grow Plan" : {
+      "comment" : "kind:button · AI, secondary"
+    },
+    "Make a Grow Plan…" : {
+      "comment" : "kind:menu-item · the Autopilot bar's action on Overview"
+    },
     "Make a New One…" : {
       "comment" : "kind:menu"
     },
     "Make a Team Key with Admin or App Manager access." : {
       "comment" : "kind:error"
+    },
+    "Make a grow plan for %@ in Atlas: up to %lld steps that would bring the most downloads, trials and paid subscribers, ordered by impact. Read first, in this order: get_overview (its forAPlan part has the funnel's headline, what blocks submitting the version, the changes still being measured and the plan the person has now), get_analytics_funnel and get_analytics_breakdown for the last 28 days (their notes say which territories are left out; leave them out too), get_analytics_changes, get_prices and get_review_risks. Then send the plan with one propose_plan call. Order: what blocks App Review first, then revenue, reach and polish. Skip what get_analytics_changes still measures and what the current plan already has accepted. Each step: a title (what to do, at most 8 words), why (one number, at most 110 characters), expected (what to see by the check-on day, e.g. \"about 1 in 10 start a trial\"), impact, area (where it's done; app for a change in the app's own code, with change saying what changes) and confidence. One checkOn date for the whole plan, about 3 weeks out. Never quote a rate marked tooFewToTell. Don't propose the fixes themselves in this run: the person accepts each step first. %@" : {
+      "comment" : "kind:other · the grow plan's prompt for Claude Code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make a grow plan for %1$@ in Atlas: up to %2$lld steps that would bring the most downloads, trials and paid subscribers, ordered by impact. Read first, in this order: get_overview (its forAPlan part has the funnel's headline, what blocks submitting the version, the changes still being measured and the plan the person has now), get_analytics_funnel and get_analytics_breakdown for the last 28 days (their notes say which territories are left out; leave them out too), get_analytics_changes, get_prices and get_review_risks. Then send the plan with one propose_plan call. Order: what blocks App Review first, then revenue, reach and polish. Skip what get_analytics_changes still measures and what the current plan already has accepted. Each step: a title (what to do, at most 8 words), why (one number, at most 110 characters), expected (what to see by the check-on day, e.g. \"about 1 in 10 start a trial\"), impact, area (where it's done; app for a change in the app's own code, with change saying what changes) and confidence. One checkOn date for the whole plan, about 3 weeks out. Never quote a rate marked tooFewToTell. Don't propose the fixes themselves in this run: the person accepts each step first. %3$@"
+          }
+        }
+      }
     },
     "Make a key in App Store Connect. About two minutes." : {
       "comment" : "kind:description"
@@ -19708,6 +20063,17 @@
     },
     "Making" : {
       "comment" : "kind:progress-step"
+    },
+    "Making a grow plan, step %lld of %lld" : {
+      "comment" : "kind:accessibility-label · a grow plan's run",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Making a grow plan, step %1$lld of %2$lld"
+          }
+        }
+      }
     },
     "Making and editing pages needs the Admin, App Manager or Marketing role." : {
       "comment" : "kind:banner"
@@ -20649,6 +21015,9 @@
     "Next: The Look" : {
       "comment" : "kind:button"
     },
+    "Next: upload a build in Xcode" : {
+      "comment" : "kind:next-step-title · Change the App…"
+    },
     "No" : {
       "comment" : "kind:description"
     },
@@ -21193,6 +21562,9 @@
     },
     "No product page had five or more people, Apple’s minimum." : {
       "comment" : "kind:empty-state"
+    },
+    "No project found yet" : {
+      "comment" : "kind:empty-state · Change the App…"
     },
     "No proposal of yours waits for %@; nothing changed." : {
       "comment" : "kind:other"
@@ -22423,6 +22795,9 @@
     "On %@ the trial ends and the subscription starts. To stop it, cancel in your App Store subscriptions before then." : {
       "comment" : "kind:notification"
     },
+    "On %@, Results reads each step and says what worked." : {
+      "comment" : "kind:safety-line · a grow plan once decided"
+    },
     "On %@. Problems like a keyboard in the way are fixed and listed." : {
       "comment" : "kind:description"
     },
@@ -23008,6 +23383,9 @@
     "Open in Terminal starts Claude Code in %@ with the prompt ready. Press Return after /login." : {
       "comment" : "kind:hint"
     },
+    "Open in Xcode" : {
+      "comment" : "kind:button · Primary"
+    },
     "Open it in %@ to connect" : {
       "comment" : "kind:description"
     },
@@ -23346,6 +23724,9 @@
     },
     "Overview" : {
       "comment" : "kind:tab · Analytics view"
+    },
+    "Overview · grow plan" : {
+      "comment" : "kind:status · what the Autopilot bar's strip says the assistant works on"
     },
     "Own" : {
       "comment" : "kind:section-title"
@@ -24005,6 +24386,9 @@
     "Plan changes" : {
       "comment" : "kind:section-title"
     },
+    "Plan of %lld" : {
+      "comment" : "kind:pill · the Autopilot bar's grow plan"
+    },
     "Plan the set and send it with propose_page_screenshots: the angle, the screens in order, and a caption for each in every language." : {
       "comment" : "kind:other"
     },
@@ -24544,6 +24928,9 @@
     },
     "Product pages didn’t load." : {
       "comment" : "kind:error"
+    },
+    "Product → Archive, then Distribute App. Atlas watches App Store Connect and tells you when it arrives." : {
+      "comment" : "kind:next-step-text · Change the App…"
     },
     "Productivity" : {
       "comment" : "kind:section-title"
@@ -25097,6 +25484,9 @@
     "Read %@’s prices again" : {
       "comment" : "kind:accessibility-label"
     },
+    "Read Analytics" : {
+      "comment" : "kind:progress-step · a grow plan's run"
+    },
     "Read App Review’s message in App Store Connect, fix the product, then submit it again." : {
       "comment" : "kind:description · how to fix an App Review risk"
     },
@@ -25127,8 +25517,14 @@
     "Read every store page, screenshot and price." : {
       "comment" : "kind:done-state"
     },
+    "Read the code" : {
+      "comment" : "kind:progress-step · Change the App…"
+    },
     "Read the design project: %@" : {
       "comment" : "kind:history-entry"
+    },
+    "Read the overview" : {
+      "comment" : "kind:progress-step · a grow plan's run"
     },
     "Read the project folder" : {
       "comment" : "kind:section-title"
@@ -25156,6 +25552,9 @@
     },
     "Reading 220 reviews…" : {
       "comment" : "kind:other"
+    },
+    "Reading Analytics" : {
+      "comment" : "kind:progress-step · a grow plan's run"
     },
     "Reading App Previews…" : {
       "comment" : "kind:status"
@@ -25196,6 +25595,9 @@
     "Reading the Asset Library…" : {
       "comment" : "kind:loading"
     },
+    "Reading the code" : {
+      "comment" : "kind:progress-step · Change the App…"
+    },
     "Reading the default page’s screenshots…" : {
       "comment" : "kind:loading"
     },
@@ -25204,6 +25606,9 @@
     },
     "Reading the library…" : {
       "comment" : "kind:loading"
+    },
+    "Reading the overview" : {
+      "comment" : "kind:progress-step · a grow plan's run"
     },
     "Reading the price…" : {
       "comment" : "kind:loading"
@@ -26511,6 +26916,9 @@
     "Run the UI test now on this simulator (-destination 'id=%@') with -resultBundlePath and an absolute path, then call finish_display_recording with that path. Don’t screenshot iPhone Duo yourself meanwhile." : {
       "comment" : "kind:other"
     },
+    "Run the tests" : {
+      "comment" : "kind:progress-step · Change the App…"
+    },
     "Run “%@” has no language “%@”. Its languages: %@." : {
       "comment" : "kind:error",
       "localizations" : {
@@ -26533,6 +26941,9 @@
     },
     "Running now" : {
       "comment" : "kind:menu-item"
+    },
+    "Running the tests" : {
+      "comment" : "kind:progress-step · Change the App…"
     },
     "Running · %lld assistant connected · %@" : {
       "comment" : "kind:description"
@@ -27819,6 +28230,9 @@
     "Show Atlas in the menu bar" : {
       "comment" : "kind:section-title"
     },
+    "Show Changes" : {
+      "comment" : "kind:button · a toast"
+    },
     "Show Countries" : {
       "comment" : "kind:button\nkind:menu-item"
     },
@@ -27831,6 +28245,9 @@
     "Show Details (%lld)" : {
       "comment" : "kind:button"
     },
+    "Show Diff" : {
+      "comment" : "kind:button · Plain"
+    },
     "Show Hidden and Rejected" : {
       "comment" : "kind:button"
     },
@@ -27842,6 +28259,9 @@
     },
     "Show Less" : {
       "comment" : "kind:button"
+    },
+    "Show Log" : {
+      "comment" : "kind:button · Plain"
     },
     "Show Me How" : {
       "comment" : "kind:other"
@@ -27935,6 +28355,9 @@
     },
     "Show it larger" : {
       "comment" : "kind:accessibility-label"
+    },
+    "Show on Overview" : {
+      "comment" : "kind:button · Plain"
     },
     "Show password" : {
       "comment" : "kind:accessibility-label"
@@ -28523,6 +28946,9 @@
     "Start here" : {
       "comment" : "kind:section-title"
     },
+    "Start on a Branch" : {
+      "comment" : "kind:button · Primary"
+    },
     "Start rate" : {
       "comment" : "kind:section-title"
     },
@@ -28885,6 +29311,9 @@
     },
     "Submit %@ for App Review" : {
       "comment" : "kind:section-title"
+    },
+    "Submit %@ for Review…" : {
+      "comment" : "kind:button · Next up, the build with the fix"
     },
     "Submit %@ with %@" : {
       "comment" : "kind:title · an App Review risk",
@@ -29732,6 +30161,9 @@
     "Testing the connection…" : {
       "comment" : "kind:loading"
     },
+    "Tests" : {
+      "comment" : "kind:label · a Change the App… step"
+    },
     "Tests one idea. Apple splits traffic between your page and this treatment; results show in App Store Connect." : {
       "comment" : "kind:description"
     },
@@ -30028,6 +30460,12 @@
     "The Autopilot run couldn’t be asked for a variant. Ask the person to open its run." : {
       "comment" : "kind:other"
     },
+    "The Build Failed After the Change" : {
+      "comment" : "kind:sheet-title · Change the App… failed"
+    },
+    "The Change Stopped Before It Was Done" : {
+      "comment" : "kind:sheet-title · Change the App… failed"
+    },
     "The Keychain couldn't store the key: %@" : {
       "comment" : "kind:error"
     },
@@ -30055,6 +30493,9 @@
     "The Store Page didn’t load." : {
       "comment" : "kind:error"
     },
+    "The Tests Failed After the Change" : {
+      "comment" : "kind:sheet-title · Change the App… failed"
+    },
     "The United States’ price is the offer’s price; set the other countries or regions apart." : {
       "comment" : "kind:error"
     },
@@ -30080,6 +30521,9 @@
     },
     "The app" : {
       "comment" : "kind:section-title"
+    },
+    "The app builds" : {
+      "comment" : "kind:status · Change the App…'s checks"
     },
     "The app has a dark appearance and follows the system setting." : {
       "comment" : "kind:description"
@@ -30176,6 +30620,9 @@
     "The base price. Other countries keep their prices until you change them." : {
       "comment" : "kind:label"
     },
+    "The branch is kept; nothing in %@ changed." : {
+      "comment" : "kind:sheet-text · Change the App… failed"
+    },
     "The build answers “%@”; Submit writes “%@” on it instead." : {
       "comment" : "kind:other"
     },
@@ -30247,6 +30694,15 @@
     },
     "The card’s date has passed: App Store Connect only takes dates in the future." : {
       "comment" : "kind:description"
+    },
+    "The change is on %@. Upload a build in Xcode next." : {
+      "comment" : "kind:toast · Change the App… done"
+    },
+    "The change is on its branch; nothing in %@ changed." : {
+      "comment" : "kind:sheet-text · Change the App…'s diff"
+    },
+    "The change on %@ didn’t finish." : {
+      "comment" : "kind:toast · Change the App… failed"
     },
     "The change wasn’t sent." : {
       "comment" : "kind:error"
@@ -30624,6 +31080,17 @@
     },
     "The last frame doesn’t match the first, so the loop jumps when it repeats." : {
       "comment" : "kind:description"
+    },
+    "The last try failed: %@. Go on with the same branch: git switch %@, and fix it there." : {
+      "comment" : "kind:other · Change the App…'s prompt for Claude Code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The last try failed: %1$@. Go on with the same branch: git switch %2$@, and fix it there."
+          }
+        }
+      }
     },
     "The latest is %@, %@." : {
       "comment" : "kind:sheet-body"
@@ -31034,6 +31501,9 @@
     },
     "The plan is in Atlas. The person looks at it and starts Autopilot." : {
       "comment" : "kind:other"
+    },
+    "The plan stopped before it was ready." : {
+      "comment" : "kind:error · a grow plan's run"
     },
     "The previous value for 1 change is in Review & Push. Nothing was pushed." : {
       "comment" : "kind:toast · Restore Previous Values"
@@ -32573,6 +33043,12 @@
     "Up to 10 per subscription. Your app offers it by its identifier." : {
       "comment" : "kind:sheet-body"
     },
+    "Up to 5 steps by impact, each with what to expect and a day to check." : {
+      "comment" : "kind:description · the grow plan card before its first plan"
+    },
+    "Up to 5 steps, by impact" : {
+      "comment" : "kind:description · an Autopilot action"
+    },
     "Up to 70 pages, each reviewed alone, with no new app version." : {
       "comment" : "kind:description"
     },
@@ -32657,6 +33133,9 @@
     },
     "Upload both on App Store Connect’s App Compliance page, then mark it as declared in Atlas." : {
       "comment" : "kind:detail · how to fix an App Review risk"
+    },
+    "Upload from Xcode; Atlas checks App Store Connect every 5 minutes." : {
+      "comment" : "kind:why · Next up, after Change the App…"
     },
     "Upload not finished" : {
       "comment" : "kind:section-title"
@@ -32786,6 +33265,9 @@
     },
     "Use This Music" : {
       "comment" : "kind:section-title"
+    },
+    "Use This Project" : {
+      "comment" : "kind:button · Primary"
     },
     "Use This Template" : {
       "comment" : "kind:button"
@@ -33305,6 +33787,9 @@
     },
     "Waiting for Review." : {
       "comment" : "kind:section-title"
+    },
+    "Waiting for a build with the fix" : {
+      "comment" : "kind:title · Next up, after Change the App…"
     },
     "Waiting for a first call" : {
       "comment" : "kind:section-title"
@@ -34011,6 +34496,17 @@
     "Words repeated between name, subtitle and keywords" : {
       "comment" : "kind:suggestion-title"
     },
+    "Work on a new branch: git switch -c %@, from %@. Never change %@ or any other branch." : {
+      "comment" : "kind:other · Change the App…'s prompt for Claude Code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Work on a new branch: git switch -c %1$@, from %2$@. Never change %3$@ or any other branch."
+          }
+        }
+      }
+    },
     "Worked out from GDP figures" : {
       "comment" : "kind:hint"
     },
@@ -34154,6 +34650,9 @@
     "Write the whole reply, with no brackets or fields left to fill in." : {
       "comment" : "kind:description"
     },
+    "Write up to 5 steps" : {
+      "comment" : "kind:progress-step · a grow plan's run"
+    },
     "Write what changed in version %@, in this language." : {
       "comment" : "kind:fix · What’s New"
     },
@@ -34168,6 +34667,9 @@
     },
     "Writing the answer…" : {
       "comment" : "kind:loading · the chat's last step: the assistant writes its reply"
+    },
+    "Writing up to 5 steps" : {
+      "comment" : "kind:progress-step · a grow plan's run"
     },
     "Writing…" : {
       "comment" : "kind:loading"
@@ -34326,6 +34828,9 @@
     "You can close this window; Autopilot keeps going." : {
       "comment" : "kind:sheet-body"
     },
+    "You can close this; Atlas tells you when it’s done." : {
+      "comment" : "kind:hint · Change the App… while it runs"
+    },
     "You can only archive it later. It can’t be withdrawn or edited." : {
       "comment" : "kind:description"
     },
@@ -34373,6 +34878,9 @@
     },
     "You replied %@. Apple shows it under the review, usually within a day." : {
       "comment" : "kind:description"
+    },
+    "You review the change and upload the build from Xcode yourself." : {
+      "comment" : "kind:safety-line · Change the App…"
     },
     "You watch and adjust the loop after Localize and check." : {
       "comment" : "kind:hint"
@@ -35553,6 +36061,9 @@
     },
     "characters" : {
       "comment" : "kind:other"
+    },
+    "check on %@" : {
+      "comment" : "kind:section-summary · a grow plan's check-on day"
     },
     "choose a build" : {
       "comment" : "kind:other"

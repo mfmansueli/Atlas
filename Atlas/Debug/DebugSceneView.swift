@@ -135,6 +135,8 @@ struct DebugSceneView: View {
             MCPGapsDebugScenes.view(for:),
             ReviewRisksDebugScenes.view(for:),
             TranslationsDebugScenes.view(for:),
+            GrowPlanDebugScenes.view(for:),
+            ChangeAppDebugScenes.view(for:),
         ]
         return areas.lazy.compactMap { $0(id) }.first
     }

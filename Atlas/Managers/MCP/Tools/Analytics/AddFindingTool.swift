@@ -62,6 +62,9 @@ struct AddFindingTool: MCPTool {
                 "locale": MCPToolDefinition.string("A store page locale code such as de-DE, for storePage and screenshots."),
                 "territory": MCPToolDefinition.string("A territory's alpha-2 code such as BR, for pricing."),
                 "id": MCPToolDefinition.string("The id of a finding you added before, to replace it."),
+                "change": MCPToolDefinition.string(
+                    "With area app: the change to make in the app's code, at most \(AssistantTextLimits.titleWords) words, e.g. “Show the free week in onboarding”. Change the App… starts from it."
+                ),
             ],
             required: ["appId", "title", "why", "area"]
         )
@@ -77,7 +80,9 @@ struct AddFindingTool: MCPTool {
         let locale = try arguments.optionalString("locale")
         let territory = try arguments.optionalString("territory").map { $0.uppercased() }
         let evidence = try FindingEvidence.parse(arguments)
+        let change = try arguments.optionalString("change")?.trimmingCharacters(in: .whitespacesAndNewlines)
         let refused = Self.textRefusal(title: title, why: why, details: details)
+            ?? change.flatMap { AssistantTextLimits.titleRefusal($0, field: "change") }
             ?? refusal(howSure: howSure, hasEvidence: !evidence.isEmpty, locale: locale, territory: territory, app: app)
         if let refused { return .refused(refused, target: target) }
         let recounts = evidence.map { FindingRecount.make($0, in: store.dataset(for: app, sellsSubscriptions: true)) }
@@ -92,7 +97,8 @@ struct AddFindingTool: MCPTool {
             AnalyticsFinding(
                 id: id, source: .assistant(context.clientName), title: title, why: why, numbers: Self.numbers(arguments),
                 sureness: sureness, surenessDetail: Self.surenessDetail(howSure, recounts: recounts),
-                action: action, date: store.now(), read: read.map { Array($0.prefix(8)) }, details: details
+                action: action, date: store.now(), read: read.map { Array($0.prefix(8)) }, details: details,
+                codeChange: action == .appCode ? change : nil
             ),
             for: app.id
         )

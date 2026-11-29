@@ -13,6 +13,8 @@ import Foundation
 /// and reviews waiting. Each part that can't be read says so. Read-only.
 struct GetOverviewTool: MCPTool {
     var reviews = ReviewsStore.shared
+    var analytics = AnalyticsStore.shared
+    var now: () -> Date = { .now }
 
     let definition = MCPToolDefinition(
         name: "get_overview",
@@ -24,7 +26,9 @@ struct GetOverviewTool: MCPTool {
         hand, countries where the price likely holds people back), appInformation (age rating, App Privacy, \
         privacy URLs missing, App Review contact complete), waiting (changes in Review & Push per section), \
         suggestionsToReview, reviews needing a reply, and appReview (the App Review checks' last report: risks, the \
-        most serious three; get_review_risks has the evidence and fixes). A part Atlas couldn't read has an error instead. Start here \
+        most serious three; get_review_risks has the evidence and fixes), and forAPlan (for a grow plan: the funnel's \
+        headline for 28 days, what blocks submitting the version, the changes still being measured, the current plan and \
+        the app changes waiting for a build). A part Atlas couldn't read has an error instead. Start here \
         to decide what to work on, then read the section's own get_ tool. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -58,6 +62,7 @@ struct GetOverviewTool: MCPTool {
             "suggestionsToReview": .int(context.workspace.suggestions?.toReview(for: app.id).count ?? 0),
         ]
         result["appReview"] = Self.appReview(ReviewRiskCenter.shared.lastReport(for: app.id))
+        result["forAPlan"] = await Self.forAPlan(app: app, in: context, analytics: analytics, now: now())
         if archive.fetchedAt != nil {
             result["reviews"] = ["needReply": .int(archive.needsReplyCount), "repliesSuggested": .int(archive.openSuggestionCount)]
         }

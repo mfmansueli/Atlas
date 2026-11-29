@@ -51,6 +51,10 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
     /// The assistant chat in the window's corner (board 69): read Atlas
     /// and the project like suggestions do, with the person there to ask.
     case chat
+    /// Change the App… (board 100): read the project, change its code on a
+    /// new `atlas/` branch, build and test it, and commit there. Never main,
+    /// never merges, never pushes, never archives or uploads.
+    case changeApp
 
     /// `--tools`: the built-in tools available at all.
     var tools: [String] {
@@ -60,7 +64,7 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         // with the same tools and rules as the run.
         case .readProject, .chat: ["Read", "Grep", "Glob", "Bash", Self.agentTool]
         case .autopilot, .eventArtwork, .deepLinkCheck, .pageCaptures, .reviewShots: ["Read", "Grep", "Glob", "Bash"]
-        case .deepLinkWork, .reviewShotsStoreKit, .encryptionKey: ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
+        case .deepLinkWork, .reviewShotsStoreKit, .encryptionKey, .changeApp: ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
         }
     }
 
@@ -111,6 +115,8 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
             let capturing = atlas + reading + Self.linkCommands + ["Bash(xcrun xcresulttool:*)"]
                 + Self.uploadRules(port: port, path: MCPEndpoint.reviewScreenshotPath)
             return self == .reviewShotsStoreKit ? capturing + ["Edit", "Write"] : capturing
+        case .changeApp:
+            return atlas + reading + ["Edit", "Write"] + Self.linkCommands + ["Bash(xcrun xcresulttool:*)"] + Self.branchCommands
         }
     }
 
@@ -173,6 +179,9 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
             Self.uploadCommands + ["Bash(xcrun simctl io * screenConfig*)"]
         case .encryptionKey:
             Self.uploadCommands + ["Bash(xcodebuild archive*)", "Bash(xcodebuild * archive*)", "Bash(git push:*)"]
+        case .changeApp:
+            Self.uploadCommands + ["Bash(xcodebuild archive*)", "Bash(xcodebuild * archive*)", "Bash(xcrun simctl io * screenConfig*)"]
+                + Self.branchDenials
         }
     }
 
@@ -199,9 +208,10 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
             "Never push or change App Store Connect directly; everything goes through Atlas's tools, and the person reviews it there.",
             "If something you need is refused or missing, say so in one sentence in your last message and finish.",
         ]
-        if [.readProject, .chat, .eventArtwork, .deepLinkCheck, .deepLinkWork, .encryptionKey, .pageCaptures, .reviewShots, .reviewShotsStoreKit]
-            .contains(self)
-        {
+        if [
+            .readProject, .chat, .eventArtwork, .deepLinkCheck, .deepLinkWork, .encryptionKey, .pageCaptures, .reviewShots, .reviewShotsStoreKit,
+            .changeApp,
+        ].contains(self) {
             lines.append(
                 "Find files with Glob and Grep and read them with Read. Run each allowed command on its own: "
                     + "a pipe, ;, && or cd in front of it is refused."
@@ -281,6 +291,9 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         if self == .chat {
             lines.append(Self.chatPrompt)
         }
+        if self == .changeApp {
+            lines.append(Self.changeAppPrompt)
+        }
         if self == .autopilot {
             lines.append(
                 "For screenshots you may also run xcodebuild, xcrun simctl, xcrun xcresulttool, open -a Simulator, mkdir, ls, sleep and echo, "
@@ -359,6 +372,7 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         case .reviewShots: String(localized: "Pricing review screenshots")
         case .reviewShotsStoreKit: String(localized: "Pricing review screenshots with StoreKit")
         case .chat: String(localized: "Chat with the assistant")
+        case .changeApp: String(localized: "Change the App…", comment: "kind:label · a run's permissions in Settings")
         }
     }
 
@@ -376,6 +390,11 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         case .reviewShots: String(localized: "Reading the project, xcodebuild, xcrun simctl and uploads of review screenshots to Atlas")
         case .reviewShotsStoreKit: String(localized: "Also adds a StoreKit configuration in the project folder; never uploads a build")
         case .chat: String(localized: "Atlas’s tools, reading the project, read-only git; asks you in the chat")
+        case .changeApp:
+            String(
+                localized: "Edits the project on a new atlas/ branch, builds, tests and commits there; never main, never pushes or uploads",
+                comment: "kind:description · a run's permissions in Settings"
+            )
         }
     }
 }

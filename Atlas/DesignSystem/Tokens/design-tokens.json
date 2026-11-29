@@ -786,7 +786,7 @@
     }
   },
   "loop": {
-    "$description": "README-DS §18 (boards 95–102, proposed 29 November). color.analyticsPage and color.analyticsSearch are chart series only (Opened the page · Got it from search results), never actions; color.warnMarkLabel is the text on a blocker badge (Badge.blocker: warn-mark fill, the same capsule as §5). chartPending is the 45° hatch in label3 for the days still arriving (the newest 3). A NextUpItem's lead is 22 with a 13 symbol; a list shows at most 6 items before Show N More; a row is at least 52 tall and a dismissed one dims to 0.6; the tour's ringed item has a 3 pt focus ring. A MetricTile is at least 170 wide. FoundFileCard's key sits on a 34 tile with a 17 symbol. The Free app list's icons are 30.",
+    "$description": "README-DS §18 (boards 95–102, proposed 29 November). color.analyticsPage and color.analyticsSearch are chart series only (Opened the page · Got it from search results), never actions; color.warnMarkLabel is the text on a blocker badge (Badge.blocker: warn-mark fill, the same capsule as §5). chartPending is the 45° hatch in label3 for the days still arriving (the newest 3). A NextUpItem's lead is 22 with a 13 symbol; a list shows at most 6 items before Show N More; a row is at least 52 tall and a dismissed one dims to 0.6; the tour's ringed item has a 3 pt focus ring. A MetricTile is at least 170 wide. FoundFileCard's key sits on a 34 tile with a 17 symbol. The Free app list's icons are 30. Change the App… is a 540 sheet whose key-value rows keep a 72 key column (board 100).",
     "leadSize": 22,
     "leadSymbol": 13,
     "nextUpLimit": 6,
@@ -797,6 +797,8 @@
     "foundFileTile": 34,
     "foundFileSymbol": 17,
     "freeAppIcon": 30,
+    "changeAppSheet": 540,
+    "changeAppKey": 72,
     "chartPending": {
       "angle": 45,
       "color": "label3",

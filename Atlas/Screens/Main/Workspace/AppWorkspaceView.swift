@@ -128,6 +128,8 @@ struct AppWorkspaceView: View {
                 appID: finished.appID, subject: finished.subject, text: ending ?? finished.text, failed: finished.isFailure, section: navigator.section
             )
         }
+        // Change the App… (board 100): its sheet and the build watch.
+        .changeAppPresenter(app: app, release: services.release)
         .navigationTitle(app.name)
         .navigationSubtitle(app.bundleID)
         .toolbar(removing: .title)
@@ -508,6 +510,7 @@ extension AppWorkspaceView {
         case let .openAnalytics(appID): navigator.open(.analytics, appID: appID)
         case let .openOverview(appID): navigator.open(.overview, appID: appID)
         case .suggestEverything: navigator.suggestEverything()
+        case let .showAppChange(linkID): ChangeAppStore.shared.present(linkID: linkID)
         case nil: break
         }
     }

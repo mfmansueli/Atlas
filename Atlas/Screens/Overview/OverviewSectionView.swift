@@ -52,6 +52,8 @@ struct OverviewSectionView: View {
                         InlineMessage.error(message)
                             .accessibilityIdentifier("overview.error")
                     }
+                    // The grow plan, above Next up (board 99).
+                    OverviewGrowPlanSlot(app: app)
                     OverviewPageAndWaiting(
                         app: app, services: services, content: shownContent, storePage: storePage, newLanguages: newLanguages,
                         release: release, afterRelease: afterRelease, complianceAnswers: complianceAnswers

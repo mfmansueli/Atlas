@@ -32,6 +32,8 @@ struct LoopTokensTests {
         "foundFileTile": Metrics.foundFileTile,
         "foundFileSymbol": Metrics.foundFileSymbol,
         "freeAppIcon": Metrics.freeAppIcon,
+        "changeAppSheet": Metrics.changeAppSheet,
+        "changeAppKey": Metrics.changeAppKey,
     ]
 
     @Test func everySizeMatchesTheJSON() throws {

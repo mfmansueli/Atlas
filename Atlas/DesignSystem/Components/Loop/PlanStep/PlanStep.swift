@@ -20,6 +20,15 @@ struct PlanStep<Action: View>: View {
     var expected: String?
     var state: PlanStepState = .suggested
     @ViewBuilder let action: () -> Action
+    /// Beside the title: how sure the assistant is and the step's state in
+    /// words (“In Xcode”, “Not pushed”, “Done”). Under the why: the gloss
+    /// (“Means: …”) and a note with its symbol (“Fix on branch atlas/free-week
+    /// · waiting for a build”). Set with `details(…)`.
+    private var confidence: HowSure?
+    private var pill: Pill?
+    private var gloss: String?
+    private var note: String?
+    private var noteSystemImage = "info.circle"
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -41,14 +50,30 @@ struct PlanStep<Action: View>: View {
 
     var body: some View {
         NextUpItem(lead: lead, title: title, why: why) {
-            EmptyView()
+            if let confidence, !state.showsCheck, !state.isDimmed {
+                HowSureLabel(confidence: confidence)
+            }
+            if let pill { pill }
         } below: {
+            if let gloss {
+                GlossLine(gloss: gloss)
+            }
             if let expected {
                 Label {
                     Text(expected)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "chart.line.uptrend.xyaxis")
+                }
+                .atlasTextStyle(.callout)
+                .foregroundStyle(Palette.label2)
+            }
+            if let note {
+                Label {
+                    Text(note)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: noteSystemImage)
                 }
                 .atlasTextStyle(.callout)
                 .foregroundStyle(Palette.label2)
@@ -61,6 +86,19 @@ struct PlanStep<Action: View>: View {
         .animation(reduceMotion ? MotionTiming.fast.animation : MotionTiming.base.animation, value: state)
         .accessibilityLabel(Text(verbatim: [title, why].compactMap(\.self).joined(separator: ". ")))
         .accessibilityValue(Text(stateWord))
+    }
+
+    /// The step's how-sure, state pill, gloss and note (all optional).
+    func details(
+        confidence: HowSure? = nil, pill: Pill? = nil, gloss: String? = nil, note: String? = nil, noteSystemImage: String = "info.circle"
+    ) -> Self {
+        var step = self
+        step.confidence = confidence
+        step.pill = pill
+        step.gloss = gloss
+        step.note = note
+        step.noteSystemImage = noteSystemImage
+        return step
     }
 
     private var lead: NextUpLead {
