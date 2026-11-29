@@ -1993,6 +1993,17 @@
         }
       }
     },
+    "%@ of %@ downloads started a trial, %@." : {
+      "comment" : "kind:why · trial starts per download since an offer went live",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ downloads started a trial, %3$@."
+          }
+        }
+      }
+    },
     "%@ of %@ ended trials paid" : {
       "comment" : "kind:label · funnel step, too few for a rate",
       "localizations" : {
@@ -3066,6 +3077,17 @@
     "%@ · %@ px · steps through the %lld localized sets" : {
       "comment" : "kind:description"
     },
+    "%@ · %@ still arriving" : {
+      "comment" : "kind:hint · a count, then Apple's newest days that can still rise",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ still arriving"
+          }
+        }
+      }
+    },
     "%@ · %@ · %@" : {
       "comment" : "kind:history-entry · app, when, how many changes",
       "localizations" : {
@@ -3414,6 +3436,9 @@
     "%@ · Suggestions" : {
       "comment" : "kind:other"
     },
+    "%@ · Trial and offer results" : {
+      "comment" : "kind:other"
+    },
     "%@ · User Privacy Choices URL" : {
       "comment" : "kind:section-title"
     },
@@ -3665,6 +3690,9 @@
     },
     "%@ · waits in Review & Push" : {
       "comment" : "kind:tooltip"
+    },
+    "%@ · what matters" : {
+      "comment" : "kind:label · the metric a change is judged by"
     },
     "%@ · within Apple’s 15–30 seconds" : {
       "comment" : "kind:description"
@@ -4044,6 +4072,9 @@
     "%@. Test it by canceling a sandbox subscription once Apple approves it." : {
       "comment" : "kind:description"
     },
+    "%@. The old values wait in Review & Push until you push them; discard them there to undo." : {
+      "comment" : "kind:sheet-body · Results' Restore…: what, when, how to undo"
+    },
     "%@. To change terms or prices, delete it and add another." : {
       "comment" : "kind:sheet-body"
     },
@@ -4110,6 +4141,17 @@
     },
     "%@: %@ · %lld-second loop" : {
       "comment" : "kind:progress-step"
+    },
+    "%@: %@ → %@ in %@" : {
+      "comment" : "kind:title · one country's price change in Results",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ → %3$@ in %4$@"
+          }
+        }
+      }
     },
     "%@: %@, %@ against the previous period" : {
       "comment" : "kind:progress-step"
@@ -4225,6 +4267,17 @@
     },
     "%@: parts of it are see-through — Apple takes no alpha or transparency here." : {
       "comment" : "kind:description"
+    },
+    "%@: prices in %lld countries" : {
+      "comment" : "kind:title · a price push in Results",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: prices in %2$lld countries"
+          }
+        }
+      }
     },
     "%@: purchase %@, offer %@" : {
       "comment" : "kind:accessibility-label"
@@ -7378,6 +7431,31 @@
     "About %lld min. Autopilot stops only where it says You." : {
       "comment" : "kind:sheet-body"
     },
+    "About %lld months to Fairly sure at today’s traffic (%@)." : {
+      "comment" : "kind:hint · time to an answer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$lld months to Fairly sure at today’s traffic (%2$@)."
+          }
+        }
+      }
+    },
+    "About %lld weeks to Fairly sure at today’s traffic (%@)." : {
+      "comment" : "kind:hint · time to an answer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$lld weeks to Fairly sure at today’s traffic (%2$@)."
+          }
+        }
+      }
+    },
+    "About 1 week to Fairly sure at today’s traffic (%@)." : {
+      "comment" : "kind:hint · time to an answer"
+    },
     "About 400 tokens." : {
       "comment" : "kind:progress-step"
     },
@@ -9299,6 +9377,9 @@
     },
     "App Store Connect answered 403 (FORBIDDEN_ERROR)." : {
       "comment" : "kind:error"
+    },
+    "App Store Connect answered 403 for Sales and Trends." : {
+      "comment" : "kind:error · details"
     },
     "App Store Connect asks every app. %@ isn’t sold in China mainland, so answer No there, then mark it as declared." : {
       "comment" : "kind:description"
@@ -11631,6 +11712,9 @@
     },
     "Before and after %@" : {
       "comment" : "kind:section-title"
+    },
+    "Before and after each change" : {
+      "comment" : "kind:card-title"
     },
     "Before and after · stress strip" : {
       "comment" : "kind:description"
@@ -15306,6 +15390,9 @@
     },
     "Each of setupCommands is run as it is, so it’s one line starting with xcrun or xcodebuild, and “%@” isn’t. A switch like TEST_RUNNER_X=1 belongs in the scheme’s Test action or test plan, and an instruction goes in setupNotes." : {
       "comment" : "kind:error"
+    },
+    "Each offer or price change is read for 28 days after it goes live." : {
+      "comment" : "kind:description"
     },
     "Each period" : {
       "comment" : "kind:field-label"
@@ -20017,6 +20104,9 @@
     "More starts, less proceeds" : {
       "comment" : "kind:section-title"
     },
+    "More than a year to Fairly sure at today’s traffic (%@)." : {
+      "comment" : "kind:hint · time to an answer"
+    },
     "More than one account is part of Atlas Pro." : {
       "comment" : "kind:description"
     },
@@ -21115,6 +21205,9 @@
     },
     "No offer codes yet" : {
       "comment" : "kind:section-title"
+    },
+    "No offer to read yet" : {
+      "comment" : "kind:empty"
     },
     "No offers in this period" : {
       "comment" : "kind:empty-state"
@@ -23489,6 +23582,9 @@
     "Paid months before someone is eligible must be 1 to 24, 36, 48 or 60." : {
       "comment" : "kind:error"
     },
+    "Paid per download" : {
+      "comment" : "kind:label"
+    },
     "Paid per trial" : {
       "comment" : "kind:progress-step"
     },
@@ -23509,6 +23605,9 @@
     },
     "Paid up front" : {
       "comment" : "kind:section-title"
+    },
+    "Paid without a trial" : {
+      "comment" : "kind:label"
     },
     "Pair Assistant…" : {
       "comment" : "kind:button"
@@ -25169,6 +25268,9 @@
     "Reading Apple’s sizes and asset library…" : {
       "comment" : "kind:progress-step"
     },
+    "Reading Apple’s subscription reports…" : {
+      "comment" : "kind:loading"
+    },
     "Reading accessibility labels from Apple…" : {
       "comment" : "kind:accessibility-label"
     },
@@ -26103,6 +26205,9 @@
     "Restore the old price in %@" : {
       "comment" : "kind:accessibility-label"
     },
+    "Restore what was there before?" : {
+      "comment" : "kind:sheet-title · Results' Restore…"
+    },
     "Restored" : {
       "comment" : "kind:section-title"
     },
@@ -26114,6 +26219,9 @@
     },
     "Restored · not rendered" : {
       "comment" : "kind:section-title"
+    },
+    "Restore…" : {
+      "comment" : "kind:button · a change that got worse in Results"
     },
     "Restoring makes a new version; nothing is lost." : {
       "comment" : "kind:history-entry"
@@ -26140,6 +26248,9 @@
       "comment" : "kind:error"
     },
     "Results need sales data" : {
+      "comment" : "kind:empty"
+    },
+    "Results start the day after a download first sees an offer or a free trial." : {
       "comment" : "kind:empty"
     },
     "Resume" : {
@@ -28615,6 +28726,9 @@
     },
     "Starts with %@ screenshots, App Previews and promotional text in %@." : {
       "comment" : "kind:description"
+    },
+    "Starts with the first trial" : {
+      "comment" : "kind:hint · trial → paid before any trial ended"
     },
     "Starts · required" : {
       "comment" : "kind:description"
@@ -31769,6 +31883,9 @@
     "This key can’t read or create nominations: the person needs an Admin or App Manager key." : {
       "comment" : "kind:error"
     },
+    "This key can’t read sales." : {
+      "comment" : "kind:error · Pricing → Results"
+    },
     "This key isn’t an Admin key." : {
       "comment" : "kind:description"
     },
@@ -32235,6 +32352,9 @@
     "Trial starts" : {
       "comment" : "kind:progress-step"
     },
+    "Trial starts per download" : {
+      "comment" : "kind:label"
+    },
     "Trial → paid" : {
       "comment" : "kind:label · Analytics empty state fact"
     },
@@ -32267,6 +32387,9 @@
     "Trials per download" : {
       "comment" : "kind:progress-step"
     },
+    "Trials per download need Sales and Trends and App Analytics. Set them up in Analytics." : {
+      "comment" : "kind:empty"
+    },
     "Trials start on the paywall. Next: check onboarding still reaches it and it names the free trial." : {
       "comment" : "kind:why · a funnel finding on trials: what decides the step and what to check"
     },
@@ -32281,6 +32404,26 @@
     },
     "Trials, paid starts, renewals, cancellations and proceeds need your vendor number." : {
       "comment" : "kind:sheet-body"
+    },
+    "Trials: %@ of %@ downloads" : {
+      "comment" : "kind:title · a small count of trial starts",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Trials: %1$@ of %2$@ downloads"
+          }
+        }
+      }
+    },
+    "Trials: %@ of downloads start one" : {
+      "comment" : "kind:title"
+    },
+    "Trials: about 1 in %@ start one" : {
+      "comment" : "kind:title · a measured trial rate, e.g. 13.2%"
+    },
+    "Trials: fewer than 1 in %@ start one" : {
+      "comment" : "kind:title · a small count's bound, e.g. 0 of 24"
     },
     "Trivia" : {
       "comment" : "kind:section-title"
@@ -32428,6 +32571,9 @@
     },
     "Unchanged" : {
       "comment" : "kind:section-title"
+    },
+    "Under 1 in %@" : {
+      "comment" : "kind:value · the 90% upper bound of a small rate, e.g. 0 of 24"
     },
     "Under Apple’s 5-person minimum" : {
       "comment" : "kind:status · Custom Product Pages, a page without numbers"
@@ -32798,6 +32944,9 @@
     },
     "Use a full link that starts with https://" : {
       "comment" : "kind:error"
+    },
+    "Use a key with Admin, Finance or Sales access." : {
+      "comment" : "kind:error · Pricing → Results"
     },
     "Use a number higher than %@, the latest version." : {
       "comment" : "kind:error"
@@ -34936,6 +35085,9 @@
     "a {phrase, natural, why} object with the phrase and what to write instead" : {
       "comment" : "kind:other · MCP or assistant prompt text"
     },
+    "about %@ downloads a week" : {
+      "comment" : "kind:hint · today's traffic"
+    },
     "about %@ requests, %lld%% of the hourly limit" : {
       "comment" : "kind:description"
     },
@@ -34962,6 +35114,9 @@
     },
     "about %lld minutes" : {
       "comment" : "kind:accessibility-label"
+    },
+    "about 1 download a week" : {
+      "comment" : "kind:hint · today's traffic"
     },
     "about 1 minute" : {
       "comment" : "kind:accessibility-label"
@@ -35496,6 +35651,17 @@
     },
     "becomes" : {
       "comment" : "kind:accessibility-label"
+    },
+    "before %@, after %@" : {
+      "comment" : "kind:accessibility-label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "before %1$@, after %2$@"
+          }
+        }
+      }
     },
     "before, %@ screens existed in %lld" : {
       "comment" : "kind:description"
@@ -36088,6 +36254,9 @@
     "in Downloads" : {
       "comment" : "kind:label"
     },
+    "in Review & Push" : {
+      "comment" : "kind:label · where a change waits"
+    },
     "in a review submission" : {
       "comment" : "kind:error"
     },
@@ -36441,6 +36610,12 @@
     },
     "no keywords" : {
       "comment" : "kind:other"
+    },
+    "no offer after" : {
+      "comment" : "kind:label · Results' after column"
+    },
+    "no offer before" : {
+      "comment" : "kind:label · Results' before column"
     },
     "no state" : {
       "comment" : "kind:other"
@@ -37336,6 +37511,9 @@
     },
     "unanswered" : {
       "comment" : "kind:other"
+    },
+    "under 1 download a week" : {
+      "comment" : "kind:hint · today's traffic"
     },
     "under Apple’s 15 s: add a moment" : {
       "comment" : "kind:description"

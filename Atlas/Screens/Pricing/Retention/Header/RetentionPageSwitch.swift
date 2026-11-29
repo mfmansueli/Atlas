@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Prices | Retention, with Retention tagged New. On both pages, so the
+/// Prices | Retention | Results, with Retention tagged New. On every page, so the
 /// person can go back and forth.
 struct RetentionPageSwitch: View {
     @Binding var page: PricingPage
@@ -18,6 +18,7 @@ struct RetentionPageSwitch: View {
                 RetentionSegment(
                     value: .retention, title: PricingPage.retention.title, badge: String(localized: "New"), identifier: "pricing.page.retention"
                 ),
+                RetentionSegment(value: .results, title: PricingPage.results.title, identifier: "pricing.page.results"),
             ],
             selection: $page,
             identifier: "pricing.page"

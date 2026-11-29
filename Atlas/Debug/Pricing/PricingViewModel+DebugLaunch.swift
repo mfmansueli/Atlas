@@ -54,6 +54,7 @@ extension PricingViewModel {
         await applyProductPageDebugLaunch(launch.productPage ?? debugPageRoute(launch))
         await applyCountriesDebugLaunch(launch)
         applyDebugArrival(launch)
+        page = launch.pricingPage ?? page
     }
 
     /// Scenes without a page of their own open the selected product's.

@@ -18,6 +18,8 @@ struct PushProgressFooter: View {
     let doneNote: String
     /// Cancel Remaining's help: why it's safe for screenshots.
     let cancelHelp: String?
+    /// The push changed prices or an offer Results reads
+    /// (`PushController.hasResults`): View Results shows.
     let changedPrices: Bool
     let onCancelRemaining: () -> Void
     let onMinimize: () -> Void

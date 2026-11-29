@@ -49,4 +49,8 @@ protocol PricingServices {
     /// The product's price changes, pushed by Atlas or read from App Store
     /// Connect, newest first, for Results.
     func priceHistory(for product: PricingProduct) -> [PriceChangeRecord]
+
+    /// What Analytics downloaded for `app` (downloads, trials, paid starts),
+    /// for Results' trials and offers (board 101); nil without it.
+    func salesInput(for app: StoreApp) async throws -> PricingSalesInput?
 }

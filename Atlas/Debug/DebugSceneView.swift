@@ -21,7 +21,7 @@ import SwiftUI
 ///   screenshots taking 8 seconds each to download.
 ///
 /// Ids it doesn't know go to each area's own list (`ConnectDebugScenes`,
-/// `SettingsDebugScenes`, `ReviewPushDebugScenes`, `ReviewPushPillDebugScenes`, `PricingDebugScenes`, `PricesByCountryDebugScenes`, `PricingConfidenceDebugScenes`, `PricingDecisionsDebugScenes`,
+/// `SettingsDebugScenes`, `ReviewPushDebugScenes`, `ReviewPushPillDebugScenes`, `PricingDebugScenes`, `PricesByCountryDebugScenes`, `PricingConfidenceDebugScenes`, `PricingDecisionsDebugScenes`, `OfferResultsDebugScenes`,
 /// `PricingMCPDebugScenes`, `AppPriceDebugScenes`,
 /// `RetentionDebugScenes`, `StorePageDebugScenes`, `StorePreviewDebugScenes`, `AppInformationDebugScenes`,
 /// `ScreenshotsDebugScenes`, `ScreenshotsPushDebugScenes`, `ExtrasPushDebugScenes`,
@@ -79,6 +79,7 @@ struct DebugSceneView: View {
             PricingConfidenceDebugScenes.view(for:),
             PricingDecisionsDebugScenes.view(for:),
             PriceTestDebugScenes.view(for:),
+            OfferResultsDebugScenes.view(for:),
             PricingMCPDebugScenes.view(for:),
             NewSubscriptionPricesDebugScenes.view(for:),
             AppPriceDebugScenes.view(for:),

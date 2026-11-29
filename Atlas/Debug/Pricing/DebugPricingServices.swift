@@ -42,6 +42,13 @@ struct DebugPricingServices: PricingServices {
     /// When Apple's price points read for every territory, for
     /// get_prices' grid; nil keeps no read date.
     var laddersReadOn: Date?
+    /// What Results' trials and offers read (board 101, `pr-trials*`); nil
+    /// reads nothing.
+    var offerInput: PricingSalesInput?
+    /// How long that read takes; long enough keeps the skeleton up.
+    var offerInputDelay: Duration?
+    /// Thrown by that read alone (`pr-trials-fail`).
+    var offerInputError: AppStoreConnectError?
     let calls = DebugPricingCallLog()
 
     func summary(for app: StoreApp) async throws -> PricingSummary {
@@ -116,6 +123,13 @@ struct DebugPricingServices: PricingServices {
 
     func priceHistory(for product: PricingProduct) -> [PriceChangeRecord] {
         priceChanges.filter { $0.productID == product.id }.sorted { $0.date > $1.date }
+    }
+
+    /// The scene's downloads, trials and paid starts (`DebugOfferResults`).
+    func salesInput(for _: StoreApp) async throws -> PricingSalesInput? {
+        if let offerInputDelay { try await Task.sleep(for: offerInputDelay) }
+        if let error = offerInputError ?? error { throw error }
+        return offerInput
     }
 
     /// The sample snapshot, which already holds the imported custom index,
