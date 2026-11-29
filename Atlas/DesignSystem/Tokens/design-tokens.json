@@ -804,5 +804,21 @@
       "spacing": 4,
       "newestDays": 3
     }
+  },
+  "results": {
+    "$description": "README-DS §18.4 (board 98). A result's chart draws the change's line 2 wide in accent and the places without the change dashed 4–3 in label3, the same width; the live day's rule is a 1 pt hairline in label2. Restore…'s confirmation sheet is 460 wide; a result's details, 620.",
+    "chartLine": 2,
+    "chartDash": [
+      4,
+      3
+    ],
+    "chartRule": 1,
+    "restoreSheetWidth": 460,
+    "detailSheetWidth": 620
+  },
+  "nextUp": {
+    "$description": "README-DS §18.3 (board 97). The menu bar icon while Next up has items: the Atlas glyph, a 6 pt dot in warn and the count in the menu bar font with tabular digits, 3 pt apart.",
+    "menuBarDot": 6,
+    "menuBarGap": 3
   }
 }

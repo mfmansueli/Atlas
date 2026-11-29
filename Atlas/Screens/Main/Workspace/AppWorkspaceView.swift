@@ -344,7 +344,8 @@ struct AppWorkspaceView: View {
                 app: app, services: services.storePage, reviews: services.reviews,
                 complianceAnswers: SectionBadgeCounts.complianceCount(
                     appID: app.id, model: sectionModels?.keptModels(for: app.id)?.appInformation, notes: services.appInformation.notes
-                )
+                ),
+                counts: counts, appCount: library.count
             )
         case .subscriptionPricing:
             PricingSectionView(
@@ -508,6 +509,7 @@ extension AppWorkspaceView {
         case let .openAnalytics(appID): navigator.open(.analytics, appID: appID)
         case let .openOverview(appID): navigator.open(.overview, appID: appID)
         case .suggestEverything: navigator.suggestEverything()
+        case let .showInActivity(pushID): navigator.openActivity(highlighting: pushID)
         case nil: break
         }
     }

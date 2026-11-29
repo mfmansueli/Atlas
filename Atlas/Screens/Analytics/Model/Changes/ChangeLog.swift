@@ -6,21 +6,24 @@
 import Foundation
 
 /// Reads Atlas's push history as the changes Analytics measures:
-/// one per push and kind, newest first.
+/// one per push and kind, newest first, each dated by the day it went
+/// live (`ChangeLiveDates`; the release store's by default).
 enum ChangeLog {
     private static let searchFields: Set<String> = ["name", "subtitle", "keywords"]
 
-    static func changes(for appID: StoreApp.ID, in records: [PushRecord]) -> [MeasuredChange] {
-        records.filter { $0.appID == appID }.flatMap(changes(in:)).sorted { $0.date > $1.date }
+    static func changes(for appID: StoreApp.ID, in records: [PushRecord], liveDates: ChangeLiveDates = .current) -> [MeasuredChange] {
+        records.filter { $0.appID == appID }.flatMap { changes(in: $0, liveDates: liveDates) }.sorted { $0.date > $1.date }
     }
 
-    static func changes(in record: PushRecord) -> [MeasuredChange] {
+    static func changes(in record: PushRecord, liveDates: ChangeLiveDates = .current) -> [MeasuredChange] {
         var result: [MeasuredChange] = []
         if let screenshots = record.screenshots, screenshots.pushedCount > 0, !screenshots.isRestore {
-            result.append(MeasuredChange(
+            var change = MeasuredChange(
                 id: "\(record.id.uuidString).screenshots", date: record.date, kind: .screenshots,
                 title: title(String(localized: "New screenshots"), locales: screenshots.locales), localeCodes: screenshots.locales
-            ))
+            )
+            change.changeCount = screenshots.pushedCount
+            result.append(dated(change, versionID: screenshots.versionID, record: record, liveDates: liveDates))
         }
         let byKind = Dictionary(grouping: record.pushed.compactMap { change in kind(of: change).map { ($0, change) } }, by: \.0)
         for kind in [ChangeKind.searchText, .pageText, .prices, .inAppTexts] {
@@ -34,9 +37,37 @@ enum ChangeLog {
                 change.oldValue = changes[0].oldValue
                 change.newValue = changes[0].newValue
             }
-            result.append(change)
+            change.changeCount = changes.count
+            result.append(dated(change, versionID: changes.lazy.compactMap(versionID(of:)).first, record: record, liveDates: liveDates))
         }
         return result
+    }
+
+    /// `change` dated by the day it went live, or held as waiting for its
+    /// version.
+    private static func dated(_ change: MeasuredChange, versionID: String?, record: PushRecord, liveDates: ChangeLiveDates) -> MeasuredChange {
+        var change = change
+        change.recordID = record.id
+        change.versionID = versionID
+        switch liveDates.live(versionID: versionID, appID: record.appID, pushedAt: record.date) {
+        case let .since(date):
+            change.date = date
+            if date != record.date { change.pushedAt = record.date }
+        case let .waiting(_, versionString):
+            change.waitingVersion = versionString
+        }
+        return change
+    }
+
+    /// The version a Store Page text goes live with, from
+    /// "storePage.<app>.version.<id>.<locale>.<field>"; nil for Promotional
+    /// Text and in-app texts, which go live when pushed.
+    static func versionID(of change: PendingChange) -> String? {
+        let parts = change.id.split(separator: ".").map(String.init)
+        guard change.id.hasPrefix("storePage."), parts.count >= 6, parts[2] == "version",
+              parts.last != ListingField.promotionalText.rawValue
+        else { return nil }
+        return parts[3]
     }
 
     /// nil for changes Analytics doesn't measure (App Information,

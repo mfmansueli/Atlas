@@ -32,6 +32,8 @@ final class MenuBarController {
     /// What the button shows now; nil before the first image.
     private var shownFrame: MenuBarGlyphFrame?
     private var shownLabel: String?
+    /// Next up's count beside the glyph (board 97); nil before the first.
+    private var shownNextUpCount: Int?
     /// The working loop's frames, drawn the first time something works.
     private var loopImages: [NSImage] = []
     private var observers: [any NSObjectProtocol] = []
@@ -77,6 +79,7 @@ final class MenuBarController {
             _ = notifications.showsMenuBarDot
             _ = notifications.showsDockCount
             _ = work.needs.count
+            _ = work.nextUpCount
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.update()
@@ -100,7 +103,10 @@ final class MenuBarController {
             player = MenuBarGlyphPlayer(state: state)
         }
         player.show(state, animated: Self.animates(preference: preferences.animatesMenuBarIcon), at: now)
-        let label = state.accessibilityLabel
+        // Settings' dot switch covers Next up's dot and number too.
+        let nextUpCount = notifications.showsMenuBarDot ? work.nextUpCount : 0
+        showNextUp(nextUpCount, on: button)
+        let label = nextUpCount > 0 ? MenuBarNextUpApp.accessibilityText(count: nextUpCount) : state.accessibilityLabel
         if label != shownLabel {
             shownLabel = label
             button.setAccessibilityLabel(label)
@@ -110,6 +116,15 @@ final class MenuBarController {
     }
 
     /// Whether the icon moves: the setting on and Reduce Motion off.
+    /// The warn dot and the count after the glyph; the item widens for them.
+    private func showNextUp(_ count: Int, on button: NSStatusBarButton) {
+        guard count != shownNextUpCount else { return }
+        shownNextUpCount = count
+        button.attributedTitle = MenuBarNextUpBadge.title(count: count)
+        button.imagePosition = count > 0 ? .imageLeading : .imageOnly
+        statusItem?.length = count > 0 ? NSStatusItem.variableLength : NSStatusItem.squareLength
+    }
+
     static func animates(preference: Bool, reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) -> Bool {
         preference && !reduceMotion
     }
@@ -189,6 +204,7 @@ final class MenuBarController {
         statusItem = item
         shownFrame = nil
         shownLabel = nil
+        shownNextUpCount = nil
         let button = item.button!
         button.target = self
         button.action = #selector(statusItemClicked)
@@ -205,6 +221,7 @@ final class MenuBarController {
         statusItem = nil
         shownFrame = nil
         shownLabel = nil
+        shownNextUpCount = nil
     }
 
     // MARK: - The menu

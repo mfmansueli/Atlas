@@ -20,11 +20,18 @@ struct SectionBadgeCounts: Equatable {
     /// New Analytics findings to read: a gray count, since purple stays
     /// for suggestions to accept.
     private let newFindings: Int
+    /// Answers and fixes that stop App Review, per section where they're
+    /// made: an amber count that wins over the purple one (board 97).
+    let blockers: [AppWorkspaceSection: Int]
 
-    init(_ counts: [AppWorkspaceSection: Int] = [:], newFindings: Int = 0, needsYou: Set<AppWorkspaceSection> = []) {
+    init(
+        _ counts: [AppWorkspaceSection: Int] = [:], newFindings: Int = 0, needsYou: Set<AppWorkspaceSection> = [],
+        blockers: [AppWorkspaceSection: Int] = [:]
+    ) {
         self.counts = counts
         self.newFindings = newFindings
         self.needsYou = needsYou
+        self.blockers = blockers
     }
 
     /// The open field suggestions, captions an assistant suggested, from
@@ -49,6 +56,7 @@ struct SectionBadgeCounts: Equatable {
         self.counts = counts
         newFindings = extras.newFindings
         needsYou = extras.needsYou
+        blockers = extras.blockers
     }
 
     /// The counts that don't come from field suggestions.
@@ -73,6 +81,8 @@ struct SectionBadgeCounts: Equatable {
         var nominations = 0
         /// Sections where Autopilot waits for the person.
         var needsYou: Set<AppWorkspaceSection> = []
+        /// What stops App Review, per section (`SubmissionBlocker.sectionCounts`).
+        var blockers: [AppWorkspaceSection: Int] = [:]
     }
 
     /// Where Autopilot waits for the person: Screenshots while the guided
@@ -156,11 +166,25 @@ struct SectionBadgeCounts: Equatable {
         return count > Self.maximumShown ? "\(Self.maximumShown)+" : "\(count)"
     }
 
+    /// What stops App Review in `section`: its amber count.
+    func blockerCount(for section: AppWorkspaceSection) -> Int {
+        blockers[section] ?? 0
+    }
+
     /// "Store Page, 12 suggestions to review", "Analytics, 2 new
-    /// findings", or just the section's name.
+    /// findings", "App Information, 4 answers block App Review", or just
+    /// the section's name.
     func accessibilityText(for section: AppWorkspaceSection) -> String {
-        let text = countText(for: section)
+        let blocking = blockerCount(for: section)
+        let text = blocking > 0 ? Self.blockerText(blocking, section: section) : countText(for: section)
         return needsYou.contains(section) ? String(localized: "\(text), Autopilot needs you") : text
+    }
+
+    /// "App Information, 4 answers block App Review".
+    static func blockerText(_ count: Int, section: AppWorkspaceSection) -> String {
+        count == 1
+            ? String(localized: "\(section.title), 1 answer blocks App Review", comment: "kind:accessibility-label · sidebar row with a blocker badge")
+            : String(localized: "\(section.title), \(count) answers block App Review", comment: "kind:accessibility-label · sidebar row with a blocker badge")
     }
 
     private func countText(for section: AppWorkspaceSection) -> String {
@@ -177,7 +201,8 @@ struct SectionBadgeCounts: Equatable {
     /// Every section's exact count, for VoiceOver: "Store Page, 12
     /// suggestions to review. App Information, 1 suggestion to review."
     var accessibilitySummary: String {
-        let parts = AppWorkspaceSection.allCases.filter { count(for: $0) > 0 || needsYou.contains($0) }.map(accessibilityText)
+        let parts = AppWorkspaceSection.allCases.filter { count(for: $0) > 0 || needsYou.contains($0) || blockerCount(for: $0) > 0 }
+            .map(accessibilityText)
         return parts.isEmpty ? String(localized: "No suggestions to review") : parts.joined(separator: ". ")
     }
 }

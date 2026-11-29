@@ -20,6 +20,9 @@ struct ScreenshotPushSummary: Codable, Hashable, Sendable {
     var backupID: String?
     /// The push put kept screenshots back.
     var isRestore: Bool
+    /// The version the screenshots went to: they go live with it, after
+    /// App Review (Results, board 98). Nil in pushes recorded before.
+    var versionID: String?
 
     var failedCount: Int { failures.count }
     var imageCount: Int { pushedCount + failedCount }

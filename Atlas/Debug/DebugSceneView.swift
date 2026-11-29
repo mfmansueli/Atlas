@@ -28,7 +28,7 @@ import SwiftUI
 /// `ScreenshotsProposalsDebugScenes`, `ScreenshotsHandDebugScenes`, `AssistantDebugScenes`,
 /// `SuggestionsDebugScenes`, `AssistDebugScenes`, `EverythingDebugScenes`, `NativeTranslationDebugScenes`,
 /// `NewLanguagesDebugScenes`, `StudioDebugScenes`, `ClaudeCodeDebugScenes`,
-/// `ProductPagesDebugScenes`, `RefreshDebugScenes`, `PageActionDebugScenes`, `TourDebugScenes`, `FreeAppChoiceDebugScenes`, `AutopilotBarDebugScenes`, `MenuBarDebugScenes`,
+/// `ProductPagesDebugScenes`, `RefreshDebugScenes`, `PageActionDebugScenes`, `TourDebugScenes`, `FreeAppChoiceDebugScenes`, `NextUpDebugScenes`, `ResultsDebugScenes`, `AutopilotBarDebugScenes`, `MenuBarDebugScenes`,
 /// `DesignSystemDebugScenes`, `AppIconDebugScenes`, `LoadingDebugScenes`, `PaywallDebugScenes`, `TranslationsDebugScenes`). Canvas names for states drawn
 /// under another id resolve through `DesignSceneAliases`.
 struct DebugSceneView: View {
@@ -127,6 +127,8 @@ struct DebugSceneView: View {
             PageActionDebugScenes.view(for:),
             TourDebugScenes.view(for:),
             FreeAppChoiceDebugScenes.view(for:),
+            NextUpDebugScenes.view(for:),
+            ResultsDebugScenes.view(for:),
             MenuBarDebugScenes.view(for:),
             DesignSystemDebugScenes.view(for:),
             AppIconDebugScenes.view(for:),

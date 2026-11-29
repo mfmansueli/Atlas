@@ -134,6 +134,12 @@
         }
       }
     },
+    "%@ %@ after 28 days in %@." : {
+      "comment" : "kind:notification-body · Results, final"
+    },
+    "%@ %@ after 28 days. Keep or restore in %@." : {
+      "comment" : "kind:notification-body · Results, final and worse"
+    },
     "%@ %@ can’t go to App Review yet" : {
       "comment" : "kind:title · menu bar Needs you line",
       "localizations" : {
@@ -162,6 +168,15 @@
     },
     "%@ %@ slot %lld" : {
       "comment" : "kind:section-title"
+    },
+    "%@ %@ suggested" : {
+      "comment" : "kind:title · Next up, a language’s suggestions"
+    },
+    "%@ %@ suggested %lld days ago" : {
+      "comment" : "kind:title · Next up, a language’s suggestions"
+    },
+    "%@ %@ suggested 1 day ago" : {
+      "comment" : "kind:title · Next up, a language’s suggestions"
     },
     "%@ %@ was approved" : {
       "comment" : "kind:section-title"
@@ -263,6 +278,9 @@
     },
     "%@ Choose %@’s project folder so it reads the right code." : {
       "comment" : "kind:description"
+    },
+    "%@ Day %lld of %lld in %@." : {
+      "comment" : "kind:notification-body · Results, day 8"
     },
     "%@ Fix it and propose again." : {
       "comment" : "kind:other"
@@ -577,6 +595,9 @@
     "%@ cancel before first renewal; no retention message" : {
       "comment" : "kind:suggestion-title"
     },
+    "%@ can’t be submitted" : {
+      "comment" : "kind:title · Next up, a version with blockers"
+    },
     "%@ can’t connect" : {
       "comment" : "kind:section-title"
     },
@@ -782,6 +803,9 @@
     "%@ doesn’t run on %@. Its devices are %@." : {
       "comment" : "kind:other"
     },
+    "%@ doubled since %@" : {
+      "comment" : "kind:title · Results row"
+    },
     "%@ downloads from %@ impressions; %@ at the rest of %@’s rate for each source." : {
       "comment" : "kind:tooltip · how sure a territory downloads less, source by source",
       "localizations" : {
@@ -962,6 +986,9 @@
     "%@ gives its own reason once it has read the project." : {
       "comment" : "kind:description"
     },
+    "%@ goes back to what was live before %@." : {
+      "comment" : "kind:description · Results, Restore"
+    },
     "%@ had %@" : {
       "comment" : "kind:label · the previous version's crashes per 1,000 sessions",
       "localizations" : {
@@ -978,6 +1005,9 @@
     },
     "%@ had no screenshots of its own then. To match, leave it out of localized locales; nothing live is deleted." : {
       "comment" : "kind:empty-state"
+    },
+    "%@ halved since %@" : {
+      "comment" : "kind:title · Results row"
     },
     "%@ has %@ downloads so far." : {
       "comment" : "kind:description · Analytics → Stability, a new app",
@@ -1253,6 +1283,9 @@
     },
     "%@ hasn’t made its settings folder yet. Open it once, then try again." : {
       "comment" : "kind:error"
+    },
+    "%@ held steady since %@" : {
+      "comment" : "kind:title · Results row"
     },
     "%@ higher, %@" : {
       "comment" : "kind:label",
@@ -1585,6 +1618,9 @@
     "%@ is left out (%@). Add them in App Store Connect before submitting." : {
       "comment" : "kind:hint"
     },
+    "%@ is live and every suggestion is decided. Results keep reading what you changed." : {
+      "comment" : "kind:empty-text · Next up"
+    },
     "%@ is live once Apple processes it. This can’t be undone." : {
       "comment" : "kind:description"
     },
@@ -1900,6 +1936,15 @@
     },
     "%@ left out of this run" : {
       "comment" : "kind:history-entry"
+    },
+    "%@ look about the same so far." : {
+      "comment" : "kind:notification-body · Results, day 8"
+    },
+    "%@ look higher, %@ yet." : {
+      "comment" : "kind:notification-body · Results, day 8"
+    },
+    "%@ look lower, %@ yet." : {
+      "comment" : "kind:notification-body · Results, day 8"
     },
     "%@ loop" : {
       "comment" : "kind:other"
@@ -2278,6 +2323,9 @@
     },
     "%@ price" : {
       "comment" : "kind:other"
+    },
+    "%@ price %@ waiting %@" : {
+      "comment" : "kind:title · Next up, a price change not pushed"
     },
     "%@ price test" : {
       "comment" : "kind:title"
@@ -2715,6 +2763,9 @@
     "%@ suggested as not collected" : {
       "comment" : "kind:banner"
     },
+    "%@ suggested in %lld languages" : {
+      "comment" : "kind:title · Next up, one field suggested in many languages"
+    },
     "%@ suggested this text. Atlas’s check stopped it." : {
       "comment" : "kind:error"
     },
@@ -2988,6 +3039,12 @@
     },
     "%@ was moved or deleted. Choose the project folder again." : {
       "comment" : "kind:error"
+    },
+    "%@ went down since %@" : {
+      "comment" : "kind:title · Results row"
+    },
+    "%@ went up since %@" : {
+      "comment" : "kind:title · Results row"
     },
     "%@ will be deleted in %@ when you push." : {
       "comment" : "kind:toast",
@@ -3678,6 +3735,24 @@
     "%@ → %@" : {
       "comment" : "kind:other"
     },
+    "%@ → %@ has been in Review & Push since %@." : {
+      "comment" : "kind:description · Next up, a price change not pushed"
+    },
+    "%@ → %@ of downloads started a free trial." : {
+      "comment" : "kind:description · Results row"
+    },
+    "%@ → %@ of free trials became paid plans." : {
+      "comment" : "kind:description · Results row"
+    },
+    "%@ → %@ of people who opened the page downloaded %@." : {
+      "comment" : "kind:description · Results row"
+    },
+    "%@ → %@ of people who saw %@ in search opened its page." : {
+      "comment" : "kind:description · Results row"
+    },
+    "%@ → %@ of people who saw %@ opened its page." : {
+      "comment" : "kind:description · Results row"
+    },
     "%@ ★" : {
       "comment" : "kind:other"
     },
@@ -3795,6 +3870,9 @@
     "%@, %@. Open its result" : {
       "comment" : "kind:accessibility-label"
     },
+    "%@, %lld answers block App Review" : {
+      "comment" : "kind:accessibility-label · sidebar row with a blocker badge"
+    },
     "%@, %lld lines added, %lld removed" : {
       "comment" : "kind:accessibility-label"
     },
@@ -3809,6 +3887,9 @@
     },
     "%@, %lld suggestions to review" : {
       "comment" : "kind:other"
+    },
+    "%@, 1 answer blocks App Review" : {
+      "comment" : "kind:accessibility-label · sidebar row with a blocker badge"
     },
     "%@, 1 new finding" : {
       "comment" : "kind:other"
@@ -4229,6 +4310,9 @@
     "%@: purchase %@, offer %@" : {
       "comment" : "kind:accessibility-label"
     },
+    "%@: read in Pricing" : {
+      "comment" : "kind:notification-title · Results, a price"
+    },
     "%@: review screenshot accepted. In Review & Push." : {
       "comment" : "kind:sheet-body"
     },
@@ -4507,8 +4591,17 @@
     "%lld / %lld" : {
       "comment" : "kind:other"
     },
+    "%lld Age Rating questions and App Compliance have no answer yet." : {
+      "comment" : "kind:description · Next up, why a version can’t be submitted"
+    },
     "%lld Age Rating questions have no answer" : {
       "comment" : "kind:title · version card"
+    },
+    "%lld Age Rating questions have no answer yet." : {
+      "comment" : "kind:description · Next up, why a version can’t be submitted"
+    },
+    "%lld App Information answers suggested" : {
+      "comment" : "kind:title · Next up"
     },
     "%lld App Information suggestions on %lld %@" : {
       "comment" : "kind:description"
@@ -4578,8 +4671,14 @@
     "%lld animation(s) don’t repeat evenly in %lld s, so the loop may jump." : {
       "comment" : "kind:other"
     },
+    "%lld answers" : {
+      "comment" : "kind:pill · Next up, answers a version waits on"
+    },
     "%lld answers here come from %@’s code. They need an assistant that reads code, like Claude Code." : {
       "comment" : "kind:description"
+    },
+    "%lld answers left" : {
+      "comment" : "kind:status · version card, answers that stop the submission"
     },
     "%lld answers needed to sell in some countries" : {
       "comment" : "kind:description · a Submit sheet check"
@@ -4699,6 +4798,9 @@
     },
     "%lld changes wait in Review & Push: the sheet pushes them with the submission unless the person unticks it." : {
       "comment" : "kind:other"
+    },
+    "%lld changes waiting %@" : {
+      "comment" : "kind:title · Next up, changes not pushed"
     },
     "%lld characters" : {
       "comment" : "kind:section-title"
@@ -4830,6 +4932,9 @@
     "%lld days free" : {
       "comment" : "kind:description"
     },
+    "%lld days of %lld in %@. Next reading %@." : {
+      "comment" : "kind:notification-body · Results, a price"
+    },
     "%lld days · needs %lld" : {
       "comment" : "kind:label",
       "localizations" : {
@@ -4940,6 +5045,9 @@
     },
     "%lld fields skipped." : {
       "comment" : "kind:error"
+    },
+    "%lld fields wait in Store Page." : {
+      "comment" : "kind:description · Next up, a language’s suggestions"
     },
     "%lld files" : {
       "comment" : "kind:description"
@@ -5417,6 +5525,9 @@
     "%lld other apps" : {
       "comment" : "kind:other"
     },
+    "%lld other changes went live in these days" : {
+      "comment" : "kind:hint · Results row"
+    },
     "%lld pages" : {
       "comment" : "kind:other"
     },
@@ -5463,6 +5574,9 @@
     },
     "%lld plan changes" : {
       "comment" : "kind:other"
+    },
+    "%lld price changes have been in Review & Push since %@." : {
+      "comment" : "kind:description · Next up, price changes not pushed"
     },
     "%lld price changes scheduled." : {
       "comment" : "kind:description"
@@ -5734,6 +5848,9 @@
         }
       }
     },
+    "%lld suggestions wait in Store Page; nothing changes until you accept them." : {
+      "comment" : "kind:description · Next up, suggestions to accept"
+    },
     "%lld suggestions · about %lld min" : {
       "comment" : "kind:status · App Information header, suggestions and the minutes to review them",
       "localizations" : {
@@ -5773,6 +5890,9 @@
     },
     "%lld things App Review may reject" : {
       "comment" : "kind:summary · App Review risks"
+    },
+    "%lld things for %@" : {
+      "comment" : "kind:section-summary · Next up, before “ · the first one…”"
     },
     "%lld things left before you submit." : {
       "comment" : "kind:description"
@@ -6037,8 +6157,17 @@
     "1 %@ capture" : {
       "comment" : "kind:other"
     },
+    "1 Age Rating question and App Compliance have no answer yet." : {
+      "comment" : "kind:description · Next up, why a version can’t be submitted"
+    },
     "1 Age Rating question has no answer" : {
       "comment" : "kind:title · version card"
+    },
+    "1 Age Rating question has no answer yet." : {
+      "comment" : "kind:description · Next up, why a version can’t be submitted"
+    },
+    "1 App Information answer suggested" : {
+      "comment" : "kind:title · Next up"
     },
     "1 App Preview" : {
       "comment" : "kind:label"
@@ -6070,8 +6199,14 @@
     "1 age rating question not answered" : {
       "comment" : "kind:title · an App Review risk"
     },
+    "1 answer" : {
+      "comment" : "kind:pill · Next up, answers a version waits on"
+    },
     "1 answer here comes from %@’s code. It needs an assistant that reads code, like Claude Code." : {
       "comment" : "kind:description"
+    },
+    "1 answer left" : {
+      "comment" : "kind:status · version card, answers that stop the submission"
     },
     "1 answer needed to sell in some countries" : {
       "comment" : "kind:description · a Submit sheet check"
@@ -6148,6 +6283,9 @@
     "1 change ready" : {
       "comment" : "kind:button"
     },
+    "1 change waiting %@" : {
+      "comment" : "kind:title · Next up, changes not pushed"
+    },
     "1 character" : {
       "comment" : "kind:section-title"
     },
@@ -6195,6 +6333,9 @@
     },
     "1 country or region" : {
       "comment" : "kind:label"
+    },
+    "1 day" : {
+      "comment" : "kind:other · Next up, how long"
     },
     "1 day · needs %lld" : {
       "comment" : "kind:label"
@@ -6258,6 +6399,9 @@
     },
     "1 field skipped." : {
       "comment" : "kind:error"
+    },
+    "1 field waits in Store Page." : {
+      "comment" : "kind:description · Next up, a language’s suggestions"
     },
     "1 file" : {
       "comment" : "kind:description"
@@ -6402,6 +6546,9 @@
     },
     "1 other app" : {
       "comment" : "kind:other"
+    },
+    "1 other change went live in these days" : {
+      "comment" : "kind:hint · Results row"
     },
     "1 page" : {
       "comment" : "kind:other"
@@ -6633,6 +6780,9 @@
     },
     "1 thing App Review may reject" : {
       "comment" : "kind:summary · App Review risks"
+    },
+    "1 thing for %@" : {
+      "comment" : "kind:section-summary · Next up, before “ · the first one…”"
     },
     "1 thing needs you" : {
       "comment" : "kind:status"
@@ -8287,6 +8437,9 @@
     "After" : {
       "comment" : "kind:section-title"
     },
+    "After Apple approves the next version" : {
+      "comment" : "kind:description · Results, Restore"
+    },
     "After Changes" : {
       "comment" : "kind:tab · Analytics view"
     },
@@ -8912,6 +9065,9 @@
     },
     "App Compliance and Export Compliance" : {
       "comment" : "kind:section-title"
+    },
+    "App Compliance has no answer yet." : {
+      "comment" : "kind:description · Next up, why a version can’t be submitted"
     },
     "App Compliance needs %lld answers" : {
       "comment" : "kind:title · version card"
@@ -9731,6 +9887,9 @@
     "Apple didn’t answer in time." : {
       "comment" : "kind:error"
     },
+    "Apple didn’t answer." : {
+      "comment" : "kind:error · Next up"
+    },
     "Apple didn’t answer. Try again in a minute." : {
       "comment" : "kind:error"
     },
@@ -10159,6 +10318,9 @@
     },
     "Apple’s reports for %@ are here." : {
       "comment" : "kind:toast"
+    },
+    "Apple’s reports for these days haven’t arrived yet." : {
+      "comment" : "kind:description · Results row"
     },
     "Apple’s reports miss this change’s dates or measured step." : {
       "comment" : "kind:empty-state · After Changes"
@@ -11189,6 +11351,12 @@
     "Atlas's settled answer is %@, from %@, so the key is %@, not %@. Change it to %@ in the project and report again; if the answer is wrong, the person changes it on the Export Compliance page first." : {
       "comment" : "kind:other"
     },
+    "Atlas, %lld things need you" : {
+      "comment" : "kind:accessibility-label · menu bar icon"
+    },
+    "Atlas, 1 thing needs you" : {
+      "comment" : "kind:accessibility-label · menu bar icon"
+    },
     "Atlas, can’t connect" : {
       "comment" : "kind:label · the menu bar icon, key refused or Apple unreachable"
     },
@@ -11796,6 +11964,9 @@
     },
     "Blob" : {
       "comment" : "kind:section-title"
+    },
+    "Blocks App Review" : {
+      "comment" : "kind:group-title · Next up"
     },
     "Blocks review" : {
       "comment" : "kind:badge · an App Review risk that stops the submission"
@@ -13634,6 +13805,12 @@
     "Copied the %@ screenshots into %@, ready to replace one by one." : {
       "comment" : "kind:toast"
     },
+    "Copied the %@ to %lld languages. In Review & Push." : {
+      "comment" : "kind:toast · Next up, Copy English to All"
+    },
+    "Copied the %@ to 1 language. In Review & Push." : {
+      "comment" : "kind:toast · Next up, Copy English to All"
+    },
     "Copied the ICP Filing Number." : {
       "comment" : "kind:done-state"
     },
@@ -13669,6 +13846,9 @@
     },
     "Copy" : {
       "comment" : "kind:button"
+    },
+    "Copy %@ to All" : {
+      "comment" : "kind:button · Next up, copies the primary language’s Support URL"
     },
     "Copy Again" : {
       "comment" : "kind:button"
@@ -13963,6 +14143,9 @@
     },
     "Couldn’t read the reviews" : {
       "comment" : "kind:banner"
+    },
+    "Couldn’t read today’s numbers." : {
+      "comment" : "kind:error · Results"
     },
     "Couldn’t read where %@ is sold: %@" : {
       "comment" : "kind:error"
@@ -14444,6 +14627,9 @@
     "Day %lld of %lld · final on %@" : {
       "comment" : "kind:progress-step · After Changes"
     },
+    "Day %lld of %lld · first reading %@" : {
+      "comment" : "kind:hint · Results row, too early"
+    },
     "Day %lld, %lld%%" : {
       "comment" : "kind:accessibility-label"
     },
@@ -14814,6 +15000,9 @@
     },
     "Diagnostics are off: sendDefaultPii = false" : {
       "comment" : "kind:sheet-body"
+    },
+    "Did it work? Each change is read for 28 days after it goes live." : {
+      "comment" : "kind:section-summary · Results"
     },
     "Did you mean %@?" : {
       "comment" : "kind:error"
@@ -15430,6 +15619,9 @@
     "Eligible after" : {
       "comment" : "kind:section-title"
     },
+    "Elsewhere" : {
+      "comment" : "kind:label · Results detail"
+    },
     "Elsewhere, Apple’s automatic prices apply. A paid price needs an active Paid Applications agreement (App Store Connect → Business)." : {
       "comment" : "kind:description"
     },
@@ -15958,6 +16150,9 @@
     "Every subscriber sees it, so say what they keep by staying. Factual losses from canceling are fine. Set offers as retention offers, not in the text." : {
       "comment" : "kind:description"
     },
+    "Every suggestion is decided. Results keep reading what you changed." : {
+      "comment" : "kind:empty-text · Next up"
+    },
     "Every template covers all of %@’s languages and devices. Switching keeps captions and captures; undo it in History." : {
       "comment" : "kind:history-entry"
     },
@@ -15969,6 +16164,9 @@
     },
     "Everyone on the first day" : {
       "comment" : "kind:section-title"
+    },
+    "Everyone who opens %@ on the App Store in %@" : {
+      "comment" : "kind:description · Results, Restore"
     },
     "Everyone with automatic updates gets %@ on the first day." : {
       "comment" : "kind:progress-step"
@@ -16452,6 +16650,9 @@
     "First name" : {
       "comment" : "kind:section-title"
     },
+    "First reading: %@" : {
+      "comment" : "kind:notification-title · Results, day 8"
+    },
     "First sale" : {
       "comment" : "kind:label · Analytics empty state fact"
     },
@@ -16823,6 +17024,9 @@
     "From Analytics" : {
       "comment" : "kind:section-title"
     },
+    "From Analytics · %@" : {
+      "comment" : "kind:description · menu bar, Next up line"
+    },
     "From Analytics:" : {
       "comment" : "kind:banner · From Analytics bar"
     },
@@ -17060,6 +17264,9 @@
     },
     "Go to Captions" : {
       "comment" : "kind:button"
+    },
+    "Goes live after %@’s review" : {
+      "comment" : "kind:hint · Results row, waiting to go live"
     },
     "Goes live after %@’s review." : {
       "comment" : "kind:status · Review & Push, under a push of a version's texts"
@@ -17875,6 +18082,12 @@
     "In Review & Push" : {
       "comment" : "kind:section-title"
     },
+    "In Review & Push since %@; nothing goes live until you push." : {
+      "comment" : "kind:description · Next up, changes not pushed"
+    },
+    "In Review & Push · %@" : {
+      "comment" : "kind:description · menu bar, Next up line"
+    },
     "In Review & Push. Goes to App Review when you push." : {
       "comment" : "kind:description"
     },
@@ -18627,6 +18840,9 @@
     "KEPT ON THIS MAC · %@" : {
       "comment" : "kind:progress-step"
     },
+    "Keep" : {
+      "comment" : "kind:button · Results, a worse change"
+    },
     "Keep %@" : {
       "comment" : "kind:button"
     },
@@ -19181,6 +19397,12 @@
     "Live" : {
       "comment" : "kind:status · Screenshots' language strip, on the App Store as it is"
     },
+    "Live %@ · day %lld of %lld · final reading %@" : {
+      "comment" : "kind:hint · Results row, a reading under way"
+    },
+    "Live %@ · final reading, day %lld of %lld" : {
+      "comment" : "kind:hint · Results row, a final reading"
+    },
     "Live Event" : {
       "comment" : "kind:other"
     },
@@ -19234,6 +19456,12 @@
     },
     "Live since" : {
       "comment" : "kind:label · Analytics empty state fact"
+    },
+    "Live since %@; Atlas needs at least 7 days of downloads." : {
+      "comment" : "kind:description · Results row, too early"
+    },
+    "Live since %@; Atlas needs at least 7 days." : {
+      "comment" : "kind:description · Results row, too early"
     },
     "Live until this push" : {
       "comment" : "kind:caption"
@@ -20625,8 +20853,26 @@
     "Next time, Accept All won’t ask first." : {
       "comment" : "kind:description"
     },
+    "Next up" : {
+      "comment" : "kind:card-title · Overview"
+    },
+    "Next up for %@, %lld things" : {
+      "comment" : "kind:accessibility-label · Next up card"
+    },
+    "Next up for %@, 1 thing" : {
+      "comment" : "kind:accessibility-label · Next up card"
+    },
     "Next up puts what blocks App Review first. Accept here, then send it all with Review & Push." : {
       "comment" : "kind:tour-tip"
+    },
+    "Next up shows the list from %@; try again in a minute." : {
+      "comment" : "kind:error · Next up"
+    },
+    "Next up · %lld things" : {
+      "comment" : "kind:section-title · menu bar"
+    },
+    "Next up · 1 thing" : {
+      "comment" : "kind:section-title · menu bar"
     },
     "Next, Atlas checks your choice in %@. About %lld min." : {
       "comment" : "kind:sheet-body"
@@ -21257,6 +21503,9 @@
     "No results for “%@”" : {
       "comment" : "kind:empty"
     },
+    "No results yet" : {
+      "comment" : "kind:empty-title · Results"
+    },
     "No retention message is live." : {
       "comment" : "kind:description"
     },
@@ -21572,6 +21821,9 @@
     },
     "None in %@. App Review needs at least one set." : {
       "comment" : "kind:description · a Submit sheet check"
+    },
+    "None in these days" : {
+      "comment" : "kind:description · Results detail"
     },
     "None of it was saved with the set." : {
       "comment" : "kind:description"
@@ -21953,6 +22205,9 @@
     },
     "Nothing changes until you accept it here. Then renders wait in Review & Push." : {
       "comment" : "kind:sheet-body"
+    },
+    "Nothing changes until you accept them." : {
+      "comment" : "kind:description · Next up, suggestions to accept"
     },
     "Nothing changes until you push" : {
       "comment" : "kind:tour-tip"
@@ -22440,6 +22695,9 @@
     },
     "On Apple Vision Pro, search shows the first screenshot large." : {
       "comment" : "kind:hint"
+    },
+    "On Free, Next up follows %@. Pro follows all %lld apps." : {
+      "comment" : "kind:hint · Next up footer on Free"
     },
     "On a Date…" : {
       "comment" : "kind:menu-item"
@@ -23200,6 +23458,9 @@
     "Order" : {
       "comment" : "kind:menu-item"
     },
+    "Ordered by impact: App Review, revenue, reach, polish." : {
+      "comment" : "kind:hint · Next up footer"
+    },
     "Orientation" : {
       "comment" : "kind:section-title"
     },
@@ -23250,6 +23511,9 @@
     },
     "Other User Content stays not collected." : {
       "comment" : "kind:other"
+    },
+    "Other changes" : {
+      "comment" : "kind:label · Results detail"
     },
     "Other countries and regions get Apple’s automatic price unless you set one here." : {
       "comment" : "kind:description"
@@ -23416,6 +23680,9 @@
     "Page Screenshots" : {
       "comment" : "kind:button · the Autopilot bar's button for Make Screenshots for a Page…"
     },
+    "Page opens" : {
+      "comment" : "kind:other · Results title, the number that moved"
+    },
     "Page text" : {
       "comment" : "kind:section-title"
     },
@@ -23491,6 +23758,9 @@
     },
     "Paid per trial" : {
       "comment" : "kind:progress-step"
+    },
+    "Paid plans" : {
+      "comment" : "kind:other · Results title, the number that moved"
     },
     "Paid starts" : {
       "comment" : "kind:progress-step"
@@ -24308,6 +24578,9 @@
     "Prices for local purchasing power in every country and region." : {
       "comment" : "kind:hint"
     },
+    "Prices in %lld countries waiting %@" : {
+      "comment" : "kind:title · Next up, price changes not pushed"
+    },
     "Prices in screenshots break Guideline 2.3.7, unless it’s the app’s own content." : {
       "comment" : "kind:suggestion-why · an App Review risk"
     },
@@ -24398,6 +24671,9 @@
     },
     "Pricing · review screenshots" : {
       "comment" : "kind:other"
+    },
+    "Pricing → Results reads it country by country." : {
+      "comment" : "kind:description · Results row, a price"
     },
     "Pricing → Results: starts and proceeds per territory, 28 days before and after." : {
       "comment" : "kind:description"
@@ -24794,6 +25070,9 @@
     "Push Selected" : {
       "comment" : "kind:button"
     },
+    "Push a change and Atlas reads how it does for 28 days after it goes live." : {
+      "comment" : "kind:empty-text · Results"
+    },
     "Push a price change, or try one first with Test a Price…: one region pays it for 28 days." : {
       "comment" : "kind:empty"
     },
@@ -24848,8 +25127,23 @@
     "Pushed %@" : {
       "comment" : "kind:label · Analytics Overview: Last push"
     },
+    "Pushed %@ with %lld other changes; reading starts when they go live." : {
+      "comment" : "kind:description · Results row, waiting to go live"
+    },
     "Pushed %@ · %@ · measured on: %@" : {
       "comment" : "kind:description · After Changes"
+    },
+    "Pushed %@; reading starts when it goes live." : {
+      "comment" : "kind:description · Results row, waiting to go live"
+    },
+    "Pushed %lld changes. %lld go live after %@’s review." : {
+      "comment" : "kind:toast · after a push, board 98"
+    },
+    "Pushed %lld changes. 1 goes live after %@’s review." : {
+      "comment" : "kind:toast · after a push, board 98"
+    },
+    "Pushed 1 change. It goes live after %@’s review." : {
+      "comment" : "kind:toast · after a push, board 98"
     },
     "Pushed from Atlas" : {
       "comment" : "kind:label · After Changes chart legend"
@@ -25079,6 +25373,9 @@
     "Raw, as %@ recorded it: no captions or music yet · click to play or pause" : {
       "comment" : "kind:description"
     },
+    "Reach" : {
+      "comment" : "kind:group-title · Next up"
+    },
     "Read" : {
       "comment" : "kind:section-title"
     },
@@ -25145,6 +25442,9 @@
     "Read: %@" : {
       "comment" : "kind:section-title"
     },
+    "Reading %@ from Apple…" : {
+      "comment" : "kind:loading · Next up"
+    },
     "Reading %@’s App Store rating…" : {
       "comment" : "kind:loading"
     },
@@ -25165,6 +25465,9 @@
     },
     "Reading Apple’s price points" : {
       "comment" : "kind:loading"
+    },
+    "Reading Apple’s reports…" : {
+      "comment" : "kind:loading · Results"
     },
     "Reading Apple’s sizes and asset library…" : {
       "comment" : "kind:progress-step"
@@ -25658,6 +25961,9 @@
     "Remove and Quit" : {
       "comment" : "kind:confirmation"
     },
+    "Remove it from Review & Push before you push." : {
+      "comment" : "kind:description · Results, Restore"
+    },
     "Remove the API key?" : {
       "comment" : "kind:confirmation"
     },
@@ -25862,6 +26168,12 @@
     },
     "Replies are suggested in each language" : {
       "comment" : "kind:description"
+    },
+    "Replies are suggested in each language; nothing is sent until you send it." : {
+      "comment" : "kind:description · Next up"
+    },
+    "Replies are suggested · %@" : {
+      "comment" : "kind:description · menu bar, Next up line"
     },
     "Replies follow Guideline 5.6.1: respectful and about the review. No personal information, spam, marketing (prices, discounts, promo codes) or placeholder text. Replies that break a rule are skipped with the reason." : {
       "comment" : "kind:description"
@@ -26070,6 +26382,9 @@
     "Restore" : {
       "comment" : "kind:button · What to Try"
     },
+    "Restore %@" : {
+      "comment" : "kind:button · Results, Restore"
+    },
     "Restore %lld Dismissed" : {
       "comment" : "kind:button"
     },
@@ -26100,6 +26415,9 @@
     "Restore from %@" : {
       "comment" : "kind:pill"
     },
+    "Restore the %@ from before %@?" : {
+      "comment" : "kind:sheet-title · Results, Restore"
+    },
     "Restore the old price in %@" : {
       "comment" : "kind:accessibility-label"
     },
@@ -26115,8 +26433,14 @@
     "Restored · not rendered" : {
       "comment" : "kind:section-title"
     },
+    "Restore…" : {
+      "comment" : "kind:button · Results, a worse change"
+    },
     "Restoring makes a new version; nothing is lost." : {
       "comment" : "kind:history-entry"
+    },
+    "Restoring puts the earlier %@ in Review & Push. Nothing is sent yet." : {
+      "comment" : "kind:hint · Results detail"
     },
     "Restoring stops re-rendering %@ until you choose Use Template Again, so the next push keeps these." : {
       "comment" : "kind:progress-step"
@@ -26141,6 +26465,12 @@
     },
     "Results need sales data" : {
       "comment" : "kind:empty"
+    },
+    "Results show %@; Atlas tries again in an hour." : {
+      "comment" : "kind:error · Results"
+    },
+    "Results starts again on the day the old one goes live." : {
+      "comment" : "kind:hint · Results, Restore"
     },
     "Resume" : {
       "comment" : "kind:section-title"
@@ -26222,6 +26552,9 @@
     },
     "Reuses the last captures" : {
       "comment" : "kind:section-title"
+    },
+    "Revenue" : {
+      "comment" : "kind:group-title · Next up"
     },
     "Review" : {
       "comment" : "kind:button"
@@ -27159,6 +27492,9 @@
     },
     "Search shows this artwork where Apple supports it; elsewhere, the first screenshots." : {
       "comment" : "kind:description"
+    },
+    "Search taps" : {
+      "comment" : "kind:other · Results title, the number that moved"
     },
     "Search the project’s files" : {
       "comment" : "kind:section-title"
@@ -29365,6 +29701,9 @@
     },
     "Suggested · %@" : {
       "comment" : "kind:section-title"
+    },
+    "Suggested · Accept All %lld" : {
+      "comment" : "kind:description · menu bar, Next up line"
     },
     "Suggested · accept it below" : {
       "comment" : "kind:section-title"
@@ -31984,6 +32323,9 @@
     "Too few people in the 28 days to tell what the price did." : {
       "comment" : "kind:status"
     },
+    "Too few people saw the page in these days to tell." : {
+      "comment" : "kind:description · Results row, too few"
+    },
     "Too few people to tell: %@ had %@ page views in 28 days, and a test needs %lld." : {
       "comment" : "kind:inline-warning",
       "localizations" : {
@@ -32005,6 +32347,9 @@
           }
         }
       }
+    },
+    "Too few people yet to tell." : {
+      "comment" : "kind:notification-body · Results, day 8"
     },
     "Too few reviews to compare with before %@ (%@)." : {
       "comment" : "kind:description"
@@ -33414,6 +33759,9 @@
     "Welcome to Atlas" : {
       "comment" : "kind:section-title"
     },
+    "Went live" : {
+      "comment" : "kind:label · Results chart legend"
+    },
     "Went on without recording %@ again; the earlier recording plays" : {
       "comment" : "kind:history-entry"
     },
@@ -33721,11 +34069,17 @@
     "When this product’s price changes take effect" : {
       "comment" : "kind:tooltip"
     },
+    "When you push it from Review & Push" : {
+      "comment" : "kind:description · Results, Restore"
+    },
     "When:" : {
       "comment" : "kind:field-label"
     },
     "Where" : {
       "comment" : "kind:field-label"
+    },
+    "Where %@ didn’t change: %@ → %@" : {
+      "comment" : "kind:hint · Results row, the places without the change"
     },
     "Where %@ is listed and ranked" : {
       "comment" : "kind:caption · where the primary category shows"
@@ -33759,6 +34113,9 @@
     },
     "Where is it?" : {
       "comment" : "kind:banner"
+    },
+    "Where it didn’t change" : {
+      "comment" : "kind:label · Results chart legend"
     },
     "Where it shows" : {
       "comment" : "kind:section-title"
@@ -33968,6 +34325,9 @@
     },
     "With price changes" : {
       "comment" : "kind:section-title"
+    },
+    "With the change" : {
+      "comment" : "kind:label · Results chart legend"
     },
     "With the new caption" : {
       "comment" : "kind:accessibility-label"
@@ -36418,6 +36778,21 @@
     "new page" : {
       "comment" : "kind:sheet-body"
     },
+    "new page text" : {
+      "comment" : "kind:other · Results notification, after “First reading:”"
+    },
+    "new paywall text" : {
+      "comment" : "kind:other · Results notification, after “First reading:”"
+    },
+    "new prices" : {
+      "comment" : "kind:other · Results notification, after “First reading:”"
+    },
+    "new screenshots" : {
+      "comment" : "kind:other · Results notification, after “First reading:”"
+    },
+    "new search text" : {
+      "comment" : "kind:other · Results notification, after “First reading:”"
+    },
     "next check %@" : {
       "comment" : "kind:description"
     },
@@ -36660,6 +37035,9 @@
     "page" : {
       "comment" : "kind:other"
     },
+    "page text" : {
+      "comment" : "kind:other · Results, “Where … didn’t change”"
+    },
     "pages" : {
       "comment" : "kind:other"
     },
@@ -36668,6 +37046,9 @@
     },
     "pay up front" : {
       "comment" : "kind:other"
+    },
+    "paywall text" : {
+      "comment" : "kind:other · Results, “Where … didn’t change”"
     },
     "per 1,000 sessions" : {
       "comment" : "kind:label · Analytics Overview: crash rate"
@@ -36716,6 +37097,9 @@
     },
     "price = nearest price point, %@ endings" : {
       "comment" : "kind:description"
+    },
+    "prices" : {
+      "comment" : "kind:other · Results, “Where … didn’t change”"
     },
     "prices, “free” and currency symbols aren’t allowed here" : {
       "comment" : "kind:description"
@@ -36844,6 +37228,9 @@
     },
     "search results image" : {
       "comment" : "kind:other"
+    },
+    "search text" : {
+      "comment" : "kind:other · Results, “Where … didn’t change”"
     },
     "selected" : {
       "comment" : "kind:other"
@@ -37118,8 +37505,14 @@
     "the fileIds of files no page shows, from get_asset_library" : {
       "comment" : "kind:other"
     },
+    "the first blocks App Review" : {
+      "comment" : "kind:accessibility-label · Next up card"
+    },
     "the first day as yyyy-MM-dd" : {
       "comment" : "kind:other"
+    },
+    "the first one blocks App Review" : {
+      "comment" : "kind:section-summary · Next up, after “8 things for Alba · ”"
     },
     "the first question" : {
       "comment" : "kind:sheet-body"
@@ -37141,6 +37534,21 @@
     },
     "the name" : {
       "comment" : "kind:other"
+    },
+    "the new page text" : {
+      "comment" : "kind:other · Results, after “since”"
+    },
+    "the new paywall text" : {
+      "comment" : "kind:other · Results, after “since”"
+    },
+    "the new prices" : {
+      "comment" : "kind:other · Results, after “since”"
+    },
+    "the new screenshots" : {
+      "comment" : "kind:other · Results, after “since”"
+    },
+    "the new search text" : {
+      "comment" : "kind:other · Results, after “since”"
     },
     "the next version" : {
       "comment" : "kind:hint"

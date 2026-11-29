@@ -32,8 +32,12 @@ extension ReleaseStore {
     /// "Version 1.4 · Not submitted yet": the status once read, else what
     /// was seen last, else what the Store Page's summary knows.
     func summary(for appID: StoreApp.ID, model: ReleaseViewModel?, storePage: StorePageSummary?) -> VersionStatusSummary? {
-        model?.summary
+        let summary = model?.summary
             ?? snapshot(for: appID).map { VersionStatusSummary(versionString: $0.versionString, phase: $0.phase) }
             ?? VersionStatusSummary(storePage: storePage)
+        // Board 97: answers that stop the submission lead the card.
+        guard let summary, let model, model.phase == .prepare else { return summary }
+        let answers = BlockerNextUpSource.answerCount(model.submissionBlockers)
+        return answers > 0 ? summary.waiting(onAnswers: answers) : summary
     }
 }
