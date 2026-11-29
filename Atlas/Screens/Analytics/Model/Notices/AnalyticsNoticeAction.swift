@@ -11,6 +11,8 @@ enum AnalyticsNoticeAction: String, Hashable, Sendable {
     case addVendorNumber
     case fixSalesRole
     case showReports
+    /// After a failed check with earlier numbers showing (board 95).
+    case tryAgain
 
     var title: String {
         switch self {
@@ -18,6 +20,7 @@ enum AnalyticsNoticeAction: String, Hashable, Sendable {
         case .addVendorNumber: String(localized: "Add Vendor Number…", comment: "kind:button · Analytics notice")
         case .fixSalesRole: String(localized: "See How to Fix…", comment: "kind:button · Analytics notice")
         case .showReports: String(localized: "Reports from Apple…", comment: "kind:button · Analytics notice")
+        case .tryAgain: String(localized: "Try Again", comment: "kind:button")
         }
     }
 
@@ -28,6 +31,7 @@ enum AnalyticsNoticeAction: String, Hashable, Sendable {
         case .addVendorNumber: "analytics.notice.addVendorNumber"
         case .fixSalesRole: "analytics.notice.fixSalesRole"
         case .showReports: "analytics.notice.showReports"
+        case .tryAgain: "analytics.notice.tryAgain"
         }
     }
 }

@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// Analytics → Overview (board 92), top to bottom: four numbers the funnel
+/// Analytics → Overview (board 92), opened by the two paths to a download
+/// and "Is this you?" (boards 95–96), then: four numbers the funnel
 /// doesn't show, the funnel from impression to paid, the biggest loss, the
 /// daily chart with the pushes on it, What to try next and the last push.
 struct AnalyticsOverviewView: View {
@@ -21,6 +22,8 @@ struct AnalyticsOverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.large) {
+                // Boards 95–96: the two paths to a download open the page.
+                OverviewTwoPathSection(viewModel: viewModel)
                 AnalyticsKPIRow(numbers: viewModel.kpis(rating: rating, isRatingLoading: isRatingLoading)) { kind in
                     if !viewModel.open(kind), kind == .rating { onOpenReviews() }
                 }

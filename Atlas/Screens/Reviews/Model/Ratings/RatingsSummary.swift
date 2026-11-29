@@ -21,6 +21,9 @@ struct RatingsSummary: Hashable, Sendable {
     var histogram = StarHistogram()
     var days = RatingsSummary.days
     var comparison: VersionRatingComparison?
+    /// Each storefront's count and average, for Analytics' "Is this you?"
+    /// (board 96).
+    var territories = TerritoryRatings()
 
     /// How far back the bars count written reviews.
     static let days = 90
@@ -67,6 +70,7 @@ struct RatingsSummary: Hashable, Sendable {
             summary.storefrontCount += 1
         }
         summary.average = summary.ratingCount > 0 ? weighted / Double(summary.ratingCount) : nil
+        summary.territories = TerritoryRatings.make(ratings, countries: countries)
         let start = now.addingTimeInterval(-Double(days) * 24 * 60 * 60)
         summary.histogram = StarHistogram(reviews.filter { $0.date >= start })
         summary.comparison = VersionRatingComparison.make(reviews: reviews, version: version)

@@ -21,6 +21,11 @@ struct BreakdownView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             controls
+            if viewModel.dataset.hasLeftOut {
+                QuietFilterLine(text: OwnTrafficSuspect.leftOutOfTotals(viewModel.leftOutNames)) {
+                    viewModel.includeAllAgain()
+                }
+            }
             if let explanation = viewModel.proceedsBannerText {
                 BreakdownProceedsBanner(explanation: explanation) {
                     viewModel.closeProceedsBanner()

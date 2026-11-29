@@ -43,7 +43,7 @@ enum DesignSceneAliases {
 
     /// The id Atlas knows the scene by.
     static func resolve(_ id: String) -> String {
-        aliases[id] ?? id
+        aliases[id] ?? AnalyticsLoopDebugScenes.aliases[id] ?? id
     }
 }
 #endif

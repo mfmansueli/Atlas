@@ -86,6 +86,7 @@ struct AnalyticsMCPContext {
             notes.append("Impressions, page views and downloads are missing: Apple's analytics reports haven't arrived.")
         }
         if !dataset.sellsSubscriptions { notes.append("The app has no subscription: the funnel ends at downloads.") }
+        if let leftOut = AnalyticsMCPJSON.leftOutNote(dataset) { notes.append(leftOut) }
         return notes.map(JSONValue.string)
     }
 

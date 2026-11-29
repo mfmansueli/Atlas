@@ -27,6 +27,14 @@ struct AnalyticsDataset: Hashable, Sendable {
     /// Whether the app sells a subscription; without one the funnel ends
     /// at downloads.
     var sellsSubscriptions = true
+    /// Territories the person left out as their own or test traffic
+    /// (board 96), ISO alpha-2, sorted: not in `engagement`, the sales
+    /// facts or the newer reports, so every total Atlas makes leaves them
+    /// out. Apple's reports keep them.
+    var leftOut: [String] = []
+    /// The left-out territories' store-page facts, for Break It Down's
+    /// greyed rows only.
+    var leftOutEngagement: [EngagementFact] = []
 
     /// Apple says a day's numbers are complete within three days: the
     /// newest three can still rise.

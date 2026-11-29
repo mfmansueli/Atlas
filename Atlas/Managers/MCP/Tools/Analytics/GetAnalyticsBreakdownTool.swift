@@ -74,6 +74,7 @@ struct GetAnalyticsBreakdownTool: MCPTool {
             "all": .object(AnalyticsMCPJSON.totals(table.totals)),
             "rows": .array(rows),
             "rowsLeftOut": .int(max(0, table.rows.count - limit)),
+            "leftOutTerritories": AnalyticsMCPJSON.leftOut(analytics.dataset),
             "notes": .array(analytics.notes + [.string(table.footer)]),
         ]
         return .read(result, target: "\(analytics.app.name) · Breakdown by \(dimension.title)")

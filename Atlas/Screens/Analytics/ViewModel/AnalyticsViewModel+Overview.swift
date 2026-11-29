@@ -109,14 +109,15 @@ extension AnalyticsViewModel {
             preparingReports: preparingReports.count,
             reportsAsked: reports.firstChecked,
             newest: dataset.through?.date,
-            lastChecked: lastChecked
+            lastChecked: lastChecked,
+            failureDetails: store.refreshFailure(for: app.id)?.details
         ))
     }
 
     /// The notice's button.
     func handle(_ action: AnalyticsNoticeAction) async {
         switch action {
-        case .checkAgain: await refresh(force: true)
+        case .checkAgain, .tryAgain: await refresh(force: true)
         case .addVendorNumber: openSettings(focus: .vendorNumber)
         case .fixSalesRole: openSettings(focus: .salesRole)
         case .showReports: isReportsPresented = true

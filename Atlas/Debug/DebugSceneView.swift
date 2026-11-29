@@ -109,6 +109,7 @@ struct DebugSceneView: View {
             ChatRoomDebugScenes.view(for:),
             AnalyticsDebugScenes.view(for:),
             AnalyticsEmptyDebugScenes.view(for:),
+            AnalyticsLoopDebugScenes.view(for:),
             ReviewsDebugScenes.view(for:),
             EmptyStatesDebugScenes.view(for:),
             AutoReplyDebugScenes.view(for:),

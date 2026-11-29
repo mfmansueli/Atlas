@@ -35,6 +35,8 @@ struct AnalyticsDebugLaunch {
     /// Break It Down as the Overview's Proceeds number opens it: by
     /// territory, sorted by proceeds, with the proceeds banner.
     var showsProceeds = false
+    /// Boards 95–96: region, ratings, details and the answer given.
+    var loop: AnalyticsLoopDebugSetup?
 
     @MainActor
     func apply(to model: AnalyticsViewModel) {
@@ -54,6 +56,7 @@ struct AnalyticsDebugLaunch {
         if showsProceeds { model.showProceedsByCountry() }
         if opensSettings { model.openSettings(focus: settingsFocus) }
         if opensReports { model.isReportsPresented = true }
+        loop?.apply(to: model)
     }
 }
 #endif
