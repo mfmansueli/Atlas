@@ -10,7 +10,7 @@ import SwiftUI
 /// Design system): the design system drawn by its own components, the
 /// first place to look when building or refining a screen. Every colour in
 /// light, dark and high contrast; the type scale; the seven buttons;
-/// badges, pills and cards; the loading skeletons; the SF Symbols of §13; and the five AI effects
+/// badges, pills and cards; the Loop's parts (§18); the loading skeletons; the SF Symbols of §13; and the five AI effects
 /// playing. The bar on top
 /// switches the whole catalog to light or dark, Increase Contrast and Reduce
 /// Motion, so each effect shows its Reduce Motion version too.
@@ -26,6 +26,7 @@ struct DesignSystemCatalogView: View {
                 CatalogSentSection()
                 CatalogButtonsSection()
                 CatalogBadgesSection()
+                CatalogLoopSection()
                 CatalogLoadingSection()
                 CatalogEmptyStatesSection()
                 CatalogSymbolsSection()

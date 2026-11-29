@@ -27,6 +27,11 @@ final class AppListViewModel {
     var sortOrder: AppSortOrder = .name
     var selectedAppID: StoreApp.ID?
 
+    /// The app a load selects when none is: the first by default; the
+    /// main window asks Free's gate (`FreeAppChoice.initialSelection`),
+    /// which keeps none while “Which app is yours?” is to answer.
+    @ObservationIgnored var initialSelection: @MainActor ([StoreApp]) -> StoreApp.ID? = { $0.first?.id }
+
     private let services: any AppListServices
     /// The icons found so far, so a reload keeps showing them.
     private var iconURLs: [StoreApp.ID: URL] = [:]
@@ -49,7 +54,7 @@ final class AppListViewModel {
     }
 
     /// First load and "Refresh" (⌘R). Keeps the selection when the app is
-    /// still there, otherwise selects the first one.
+    /// still there, otherwise selects `initialSelection`'s (the first).
     func load() async {
         guard !isLoading else { return }
         isLoading = true
@@ -66,7 +71,7 @@ final class AppListViewModel {
                 return app
             }
             lastSyncedAt = .now
-            if selectedApp == nil { selectedAppID = apps.first?.id }
+            if selectedApp == nil { selectedAppID = initialSelection(apps) }
         } catch {
             lastError = error
             errorMessage = AppleErrorCopy(String(localized: "Apps didn’t load.", comment: "kind:error"), error: error).text

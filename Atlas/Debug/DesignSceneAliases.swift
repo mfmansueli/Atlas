@@ -23,6 +23,14 @@ enum DesignSceneAliases {
         "mb-closed": "mb-note",
         "mb-working-closed": "mb-running",
         "mb-settings": "set-general",
+        // Board 102: first run to a worthwhile first change.
+        "h": "connect-found",
+        "h-use": "connect-found-used",
+        "h-check": "connect-found-check",
+        "h-err": "connect-found-403",
+        "h-none": "connect-none",
+        "h-app": "free-app",
+        "h-tour": "tour-6",
         // Board 74's empty states, drawn under their sections' ids.
         "es-ev": "ev-empty",
         "es-rv": "rv-empty",

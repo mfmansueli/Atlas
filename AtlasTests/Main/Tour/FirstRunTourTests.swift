@@ -29,7 +29,7 @@ struct FirstRunTourTests {
         #expect(defaults.bool(forKey: FirstRunTour.shownKey))
     }
 
-    @Test func nextWalksTheFiveTipsAndDoneEnds() {
+    @Test func nextWalksTheSixTipsAndDoneEnds() {
         let tour = FirstRunTour()
         tour.start()
         var seen: [TourStep] = []
@@ -37,18 +37,18 @@ struct FirstRunTourTests {
             seen.append(step)
             tour.next()
         }
-        #expect(seen == [.apps, .sections, .autopilot, .reviewPush, .settings])
+        #expect(seen == [.apps, .sections, .autopilot, .reviewPush, .settings, .startHere])
         #expect(!tour.isShowing)
     }
 
     @Test(arguments: [TourStep.apps, .sections, .autopilot, .reviewPush])
-    func skipTheTourEndsItOnAnyTipButTheLast(step: TourStep) {
+    func skipTheTourEndsItOnAnyTipButSettings(step: TourStep) {
         let tour = FirstRunTour(step: step)
         #expect(tour.alternative() == .ended)
         #expect(tour.step == nil)
     }
 
-    @Test func theLastTipsSecondButtonConnectsAnAssistant() {
+    @Test func theSettingsTipsSecondButtonConnectsAnAssistant() {
         let tour = FirstRunTour(step: .settings)
         #expect(tour.alternative() == .connectsAssistant)
         #expect(tour.step == nil)

@@ -3342,6 +3342,9 @@
     "%@ · In-App Texts" : {
       "comment" : "kind:other"
     },
+    "%@ · Key ID %@" : {
+      "comment" : "kind:title"
+    },
     "%@ · Message" : {
       "comment" : "kind:section-title"
     },
@@ -3790,6 +3793,9 @@
       }
     },
     "%@, %@. Open its result" : {
+      "comment" : "kind:accessibility-label"
+    },
+    "%@, %lld lines added, %lld removed" : {
       "comment" : "kind:accessibility-label"
     },
     "%@, %lld new" : {
@@ -5771,6 +5777,9 @@
     "%lld things left before you submit." : {
       "comment" : "kind:description"
     },
+    "%lld things need you" : {
+      "comment" : "kind:status"
+    },
     "%lld times" : {
       "comment" : "kind:pill"
     },
@@ -6625,6 +6634,9 @@
     "1 thing App Review may reject" : {
       "comment" : "kind:summary · App Review risks"
     },
+    "1 thing needs you" : {
+      "comment" : "kind:status"
+    },
     "1 to 2 days" : {
       "comment" : "kind:progress-step"
     },
@@ -7462,6 +7474,9 @@
       "comment" : "kind:button"
     },
     "Accept All %lld…" : {
+      "comment" : "kind:button"
+    },
+    "Accept All 14" : {
       "comment" : "kind:button"
     },
     "Accept All Languages" : {
@@ -8862,6 +8877,9 @@
     "Answered here. Apple’s API can’t take them, so App Store Connect needs them." : {
       "comment" : "kind:description · version card"
     },
+    "Answer…" : {
+      "comment" : "kind:button"
+    },
     "Anthropic API" : {
       "comment" : "kind:section-title"
     },
@@ -9278,6 +9296,9 @@
     },
     "App Store Connect also takes their authorization or usage agreement. It names the model and its filing number, you as the authorized party, and the owner as in the Cyberspace Administration of China’s registry." : {
       "comment" : "kind:description"
+    },
+    "App Store Connect answered 403 (FORBIDDEN_ERROR)." : {
+      "comment" : "kind:error"
     },
     "App Store Connect asks every app. %@ isn’t sold in China mainland, so answer No there, then mark it as declared." : {
       "comment" : "kind:description"
@@ -10619,9 +10640,6 @@
     "Asks before anything is sent" : {
       "comment" : "kind:tooltip"
     },
-    "Asks your assistant for this section’s texts, screenshots, prices or replies. Or do it by hand." : {
-      "comment" : "kind:tour-tip"
-    },
     "Asset Library…" : {
       "comment" : "kind:button"
     },
@@ -11099,6 +11117,9 @@
     "Atlas opens iPhone Duo in Device Hub and restarts it when stuck. Or leave it out to finish without it." : {
       "comment" : "kind:error"
     },
+    "Atlas reads all %lld apps; Free changes only the one you pick." : {
+      "comment" : "kind:footnote"
+    },
     "Atlas reads the store page, products, links and age rating for what App Review rejects." : {
       "comment" : "kind:summary · before the first App Review check"
     },
@@ -11139,6 +11160,9 @@
       "comment" : "kind:sheet-body"
     },
     "Atlas uses an App Store Connect API key to read your apps and push prices and store text." : {
+      "comment" : "kind:description"
+    },
+    "Atlas uses an App Store Connect key to read your apps and push what you approve." : {
       "comment" : "kind:description"
     },
     "Atlas uses an App Store Connect key to read your apps and push what you approve. You do this once." : {
@@ -11293,6 +11317,9 @@
     },
     "Autopilot" : {
       "comment" : "kind:accessibility · the bar at the bottom of every section\nkind:title · the open Autopilot bar"
+    },
+    "Autopilot can do a section for you" : {
+      "comment" : "kind:tour-tip"
     },
     "Autopilot captures %@ in %@, and uses those captures under every language’s captions." : {
       "comment" : "kind:description"
@@ -12635,6 +12662,9 @@
     "Checking the key" : {
       "comment" : "kind:label"
     },
+    "Checking the key with Apple…" : {
+      "comment" : "kind:loading"
+    },
     "Checking the new key…" : {
       "comment" : "kind:loading"
     },
@@ -12709,6 +12739,9 @@
     },
     "Choose Another Folder…" : {
       "comment" : "kind:section-title"
+    },
+    "Choose Another…" : {
+      "comment" : "kind:button"
     },
     "Choose App Previews…" : {
       "comment" : "kind:button"
@@ -13446,6 +13479,9 @@
     "Connect an assistant" : {
       "comment" : "kind:section-title"
     },
+    "Connect an assistant in Settings and it fills this section for you. Or do it by hand." : {
+      "comment" : "kind:tour-tip"
+    },
     "Connect an assistant or an AI provider to draft its text." : {
       "comment" : "kind:description"
     },
@@ -13574,6 +13610,9 @@
     },
     "Copied iPhone’s answers to %@." : {
       "comment" : "kind:done-state"
+    },
+    "Copied into Atlas’s keychain. You can delete the download." : {
+      "comment" : "kind:hint"
     },
     "Copied into the field. Your edit goes to Review & Push." : {
       "comment" : "kind:toast"
@@ -16649,6 +16688,9 @@
     "Forward 5 seconds" : {
       "comment" : "kind:tooltip"
     },
+    "Found %@ in Downloads" : {
+      "comment" : "kind:title"
+    },
     "Found %@ in the art." : {
       "comment" : "kind:description"
     },
@@ -16703,6 +16745,9 @@
     "Free and private. Translates the caption as written." : {
       "comment" : "kind:hint"
     },
+    "Free app" : {
+      "comment" : "kind:label"
+    },
     "Free does it one at a time. Pro does it all at once." : {
       "comment" : "kind:description"
     },
@@ -16711,6 +16756,9 @@
     },
     "Free everywhere it runs" : {
       "comment" : "kind:section-title"
+    },
+    "Free follows one app fully. Pro follows all of them." : {
+      "comment" : "kind:body"
     },
     "Free for %@" : {
       "comment" : "kind:description"
@@ -16798,6 +16846,9 @@
     },
     "From Atlas’s starters, in the app icon’s colors%@." : {
       "comment" : "kind:description"
+    },
+    "From Downloads" : {
+      "comment" : "kind:hint"
     },
     "From What’s New and your events" : {
       "comment" : "kind:description · an Autopilot action"
@@ -17033,6 +17084,9 @@
     },
     "Got It" : {
       "comment" : "kind:button"
+    },
+    "Got it from search results" : {
+      "comment" : "kind:label"
     },
     "Grace period" : {
       "comment" : "kind:field-label"
@@ -18012,6 +18066,9 @@
     "Include %@ in the index again" : {
       "comment" : "kind:accessibility-label"
     },
+    "Include Again" : {
+      "comment" : "kind:button"
+    },
     "Include every %@" : {
       "comment" : "kind:accessibility-label"
     },
@@ -18762,6 +18819,12 @@
     "Key ID" : {
       "comment" : "kind:section-title"
     },
+    "Key ID %@" : {
+      "comment" : "kind:hint"
+    },
+    "Key ID %@ · %@" : {
+      "comment" : "kind:hint"
+    },
     "Key numbers" : {
       "comment" : "kind:accessibility-label · Analytics Overview's four numbers"
     },
@@ -19006,9 +19069,6 @@
     },
     "Let me pick the captures myself · otherwise %@ picks the best of 3 tries" : {
       "comment" : "kind:description"
-    },
-    "Let your assistant do the work" : {
-      "comment" : "kind:tour-tip"
     },
     "Lets assistants on this Mac talk to Atlas." : {
       "comment" : "kind:progress-step"
@@ -19580,6 +19640,9 @@
     "Make a New One…" : {
       "comment" : "kind:menu"
     },
+    "Make a Team Key with Admin or App Manager access." : {
+      "comment" : "kind:error"
+    },
     "Make a key in App Store Connect. About two minutes." : {
       "comment" : "kind:description"
     },
@@ -19603,6 +19666,9 @@
     },
     "Make its pages with the pages prompt and send them with propose_artwork_concept, concept {\"id\": \"%@\"} and artworkDesign: %@ still to come." : {
       "comment" : "kind:other"
+    },
+    "Make one in Users and Access → Integrations, then come back." : {
+      "comment" : "kind:hint"
     },
     "Make smaller (⌘J)" : {
       "comment" : "kind:tooltip · closes the open Autopilot bar"
@@ -19684,6 +19750,9 @@
     },
     "Manage" : {
       "comment" : "kind:section-title"
+    },
+    "Manage %@" : {
+      "comment" : "kind:button"
     },
     "Manage Keys in Settings…" : {
       "comment" : "kind:button"
@@ -19976,6 +20045,9 @@
     },
     "Most Price Suggestions" : {
       "comment" : "kind:section-title"
+    },
+    "Most active" : {
+      "comment" : "kind:pill"
     },
     "Most affected device" : {
       "comment" : "kind:section-title"
@@ -20553,6 +20625,9 @@
     "Next time, Accept All won’t ask first." : {
       "comment" : "kind:description"
     },
+    "Next up puts what blocks App Review first. Accept here, then send it all with Review & Push." : {
+      "comment" : "kind:tour-tip"
+    },
     "Next, Atlas checks your choice in %@. About %lld min." : {
       "comment" : "kind:sheet-body"
     },
@@ -20968,6 +21043,9 @@
     },
     "No key" : {
       "comment" : "kind:section-title"
+    },
+    "No key file in Downloads" : {
+      "comment" : "kind:title"
     },
     "No key in %@’s Release build settings or Info.plist. .xcconfig files aren’t read." : {
       "comment" : "kind:description"
@@ -21962,6 +22040,9 @@
     },
     "Nothing needed where it sells" : {
       "comment" : "kind:description · a Submit sheet check"
+    },
+    "Nothing needs you" : {
+      "comment" : "kind:status"
     },
     "Nothing needs you · Apple doesn’t report back" : {
       "comment" : "kind:description"
@@ -22998,6 +23079,9 @@
     },
     "Opened iPhone Duo in Device Hub" : {
       "comment" : "kind:description"
+    },
+    "Opened the page" : {
+      "comment" : "kind:label"
     },
     "Opened the product page" : {
       "comment" : "kind:progress-step"
@@ -25154,6 +25238,9 @@
     "Reading where it’s sold…" : {
       "comment" : "kind:loading"
     },
+    "Reading which apps it can see" : {
+      "comment" : "kind:loading"
+    },
     "Reading your apps…" : {
       "comment" : "kind:loading"
     },
@@ -26533,6 +26620,9 @@
     },
     "Sales: this key’s role can’t read Sales and Trends" : {
       "comment" : "kind:description"
+    },
+    "Same" : {
+      "comment" : "kind:pill"
     },
     "Same 28 days at its usual price. It takes seasons and featuring out of the result." : {
       "comment" : "kind:sheet-body"
@@ -28577,6 +28667,9 @@
     "Step 1 of 2" : {
       "comment" : "kind:label"
     },
+    "Step 2 of 2" : {
+      "comment" : "kind:label"
+    },
     "Steps" : {
       "comment" : "kind:accessibility-label"
     },
@@ -28597,6 +28690,9 @@
     },
     "Still and name stay as approved. Then Atlas makes it, %@." : {
       "comment" : "kind:progress-step"
+    },
+    "Still arriving" : {
+      "comment" : "kind:label"
     },
     "Still image" : {
       "comment" : "kind:other"
@@ -29421,6 +29517,9 @@
       "comment" : "kind:button"
     },
     "Switch Account or Key…" : {
+      "comment" : "kind:button"
+    },
+    "Switch App…" : {
       "comment" : "kind:button"
     },
     "Switch anytime in the Pricing toolbar. Set the default for new apps in Settings → Pricing." : {
@@ -31664,6 +31763,9 @@
     "This key can’t read Sales and Trends or App Analytics, so suggestions are Not very sure." : {
       "comment" : "kind:banner"
     },
+    "This key can’t read apps." : {
+      "comment" : "kind:error"
+    },
     "This key can’t read or create nominations: the person needs an Admin or App Manager key." : {
       "comment" : "kind:error"
     },
@@ -31858,6 +31960,9 @@
     },
     "Tone" : {
       "comment" : "kind:field-label"
+    },
+    "Too early" : {
+      "comment" : "kind:pill"
     },
     "Too early to tell" : {
       "comment" : "kind:section-title"
@@ -32185,6 +32290,9 @@
     },
     "Try Again" : {
       "comment" : "kind:button\nkind:button · Refresh's error sheet"
+    },
+    "Try Pro Free for a Week" : {
+      "comment" : "kind:button"
     },
     "Try a bigger region." : {
       "comment" : "kind:inline-warning"
@@ -32623,6 +32731,9 @@
       "comment" : "kind:button"
     },
     "Use Built-in" : {
+      "comment" : "kind:button"
+    },
+    "Use It" : {
       "comment" : "kind:button"
     },
     "Use Live Screenshots" : {
@@ -33216,6 +33327,9 @@
     "Waiting in Review & Push: %@." : {
       "comment" : "kind:description"
     },
+    "Waiting to go live" : {
+      "comment" : "kind:pill"
+    },
     "Waiting · %lld ahead" : {
       "comment" : "kind:progress-step"
     },
@@ -33684,6 +33798,9 @@
     },
     "Whether you sell as a trader. A trader’s name, address, phone and email show on %@’s page in the EU." : {
       "comment" : "kind:description"
+    },
+    "Which app is yours to manage on Free?" : {
+      "comment" : "kind:title"
     },
     "Which apps Atlas asks Apple to make reports for." : {
       "comment" : "kind:description"
@@ -34214,6 +34331,15 @@
     },
     "You can push them with the submission" : {
       "comment" : "kind:description"
+    },
+    "You can switch again on %@." : {
+      "comment" : "kind:hint"
+    },
+    "You can switch apps once a month in Settings." : {
+      "comment" : "kind:hint"
+    },
+    "You can switch apps once a month." : {
+      "comment" : "kind:hint"
     },
     "You can undo right after. Turn this back on next to the button or in Settings → Suggestions." : {
       "comment" : "kind:sheet-body"
@@ -35580,6 +35706,15 @@
     },
     "download rate %@" : {
       "comment" : "kind:other"
+    },
+    "downloaded %@ at %@" : {
+      "comment" : "kind:hint"
+    },
+    "downloaded today at %@" : {
+      "comment" : "kind:hint"
+    },
+    "downloaded yesterday at %@" : {
+      "comment" : "kind:hint"
     },
     "duplicate" : {
       "comment" : "kind:other"
@@ -37165,6 +37300,9 @@
     },
     "too long even at its smallest size" : {
       "comment" : "kind:description"
+    },
+    "top of the Integrations page" : {
+      "comment" : "kind:hint"
     },
     "top of the page" : {
       "comment" : "kind:hint"

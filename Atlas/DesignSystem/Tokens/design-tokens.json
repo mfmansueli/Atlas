@@ -312,6 +312,24 @@
       "dark": "#2A1203",
       "highContrastLight": "#FFFFFF",
       "highContrastDark": "#2A1203"
+    },
+    "analyticsPage": {
+      "light": "#6866E0",
+      "dark": "#9E9CFF",
+      "highContrastLight": "#3A38A8",
+      "highContrastDark": "#BDBBFF"
+    },
+    "analyticsSearch": {
+      "light": "#0A84C6",
+      "dark": "#4CB8F0",
+      "highContrastLight": "#005A8C",
+      "highContrastDark": "#7FD0FF"
+    },
+    "warnMarkLabel": {
+      "light": "#3A2A00",
+      "dark": "#3A2A00",
+      "highContrastLight": "#3A2A00",
+      "highContrastDark": "#3A2A00"
     }
   },
   "type": {
@@ -765,6 +783,26 @@
       "width": 400,
       "maxHeight": 760,
       "windowMargin": 48
+    }
+  },
+  "loop": {
+    "$description": "README-DS §18 (boards 95–102, proposed 29 November). color.analyticsPage and color.analyticsSearch are chart series only (Opened the page · Got it from search results), never actions; color.warnMarkLabel is the text on a blocker badge (Badge.blocker: warn-mark fill, the same capsule as §5). chartPending is the 45° hatch in label3 for the days still arriving (the newest 3). A NextUpItem's lead is 22 with a 13 symbol; a list shows at most 6 items before Show N More; a row is at least 52 tall and a dismissed one dims to 0.6; the tour's ringed item has a 3 pt focus ring. A MetricTile is at least 170 wide. FoundFileCard's key sits on a 34 tile with a 17 symbol. The Free app list's icons are 30.",
+    "leadSize": 22,
+    "leadSymbol": 13,
+    "nextUpLimit": 6,
+    "rowMinHeight": 52,
+    "dimmedOpacity": 0.6,
+    "focusRing": 3,
+    "metricTileMinWidth": 170,
+    "foundFileTile": 34,
+    "foundFileSymbol": 17,
+    "freeAppIcon": 30,
+    "chartPending": {
+      "angle": 45,
+      "color": "label3",
+      "lineWidth": 1,
+      "spacing": 4,
+      "newestDays": 3
     }
   }
 }

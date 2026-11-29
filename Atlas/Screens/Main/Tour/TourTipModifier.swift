@@ -8,7 +8,7 @@ import TipKit
 
 /// Anchors one of the tour's tips to a view with TipKit's `.popoverTip`:
 /// while the tour shows `step`, its tip points at the view. Nil, or a
-/// window without a tour, never shows one. The last tip's Connect an
+/// window without a tour, never shows one. The Settings tip's Connect an
 /// Assistant… opens Settings on AI Assistants. A tip whose popover closes
 /// by itself (a click elsewhere, Escape) ends the tour.
 struct TourTipModifier: ViewModifier {

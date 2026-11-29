@@ -5,9 +5,10 @@
 
 import XCTest
 
-/// The first-run tour and the sidebar's new rows (board 63): five tips one
-/// at a time, Skip the Tour, the last tip's Connect an Assistant…, the
-/// Settings row and Show the Tour.
+/// The first-run tour and the sidebar's new rows (board 63): six tips one
+/// at a time, ending on “Start here” (board 102), Skip the Tour, the
+/// Settings tip's Connect an Assistant…, the Settings row and Show the
+/// Tour.
 @MainActor
 final class TourUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -21,30 +22,31 @@ final class TourUITests: XCTestCase {
         app.terminate()
     }
 
-    /// A first run starts the tour by itself; Next four times walks it,
-    /// Done ends it.
-    func testTheFirstRunWalksTheFiveTipsToDone() {
+    /// A first run starts the tour by itself; Next five times walks it to
+    /// “Start here”, whose only button, Done, ends it.
+    func testTheFirstRunWalksTheSixTipsToDone() {
         app.launch(debugScene: "tour")
         XCTAssertTrue(tip(1).waitForExistence(timeout: 15), "The tour started by itself")
         XCTAssertTrue(waitForText("Your apps are here", in: element("tour.title")))
-        XCTAssertEqual(text(of: element("tour.count")), "1 of 5")
+        XCTAssertEqual(text(of: element("tour.count")), "1 of 6")
         attach("tour")
         let titles = [
-            "Each section is a part of your App Store page", "Let your assistant do the work", "Nothing changes until you push",
-            "Settings are always here",
+            "Each section is a part of your App Store page", "Autopilot can do a section for you", "Nothing changes until you push",
+            "Settings are always here", "Start here",
         ]
         for (index, title) in titles.enumerated() {
             let number = index + 2
             nextButton.click()
             XCTAssertTrue(tip(number).waitForExistence(timeout: 5), "Tip \(number)")
             XCTAssertTrue(waitForText(title, in: element("tour.title")))
-            XCTAssertEqual(text(of: element("tour.count")), "\(number) of 5")
+            XCTAssertEqual(text(of: element("tour.count")), "\(number) of 6")
             attach("tour-\(number)")
         }
         XCTAssertEqual(nextButton.label, "Done")
-        XCTAssertEqual(alternativeButton.label, "Connect an Assistant…")
+        XCTAssertFalse(alternativeButton.exists, "“Start here” has only Done")
+        XCTAssertTrue(element("workspace.overview").exists, "“Start here” points at Overview")
         nextButton.click()
-        XCTAssertTrue(tip(5).waitForNonExistence(timeout: 5))
+        XCTAssertTrue(tip(6).waitForNonExistence(timeout: 5))
         XCTAssertFalse(element("tour.title").exists)
     }
 
@@ -60,20 +62,30 @@ final class TourUITests: XCTestCase {
     func testTheCloseButtonEndsTheTour() {
         app.launch(debugScene: "tour-3")
         XCTAssertTrue(tip(3).waitForExistence(timeout: 15))
-        XCTAssertTrue(waitForText("Let your assistant do the work", in: element("tour.title")))
+        XCTAssertTrue(waitForText("Autopilot can do a section for you", in: element("tour.title")))
         app.buttons["tour.close"].firstMatch.click()
         XCTAssertTrue(tip(3).waitForNonExistence(timeout: 5))
         XCTAssertFalse(tip(4).exists)
     }
 
-    /// The last tip's Connect an Assistant… ends the tour on Settings → AI
-    /// Assistants.
-    func testTheLastTipConnectsAnAssistant() {
+    /// The Settings tip's Connect an Assistant… ends the tour on Settings →
+    /// AI Assistants.
+    func testTheSettingsTipConnectsAnAssistant() {
         app.launch(debugScene: "tour-5")
         XCTAssertTrue(tip(5).waitForExistence(timeout: 15))
         alternativeButton.click()
         XCTAssertTrue(waitForText("AI Assistants", in: element("settings.pane.title"), timeout: 10))
         XCTAssertFalse(tip(5).exists)
+    }
+
+    /// Board 102's `h-tour`: “Start here”, 6 of 6, over Overview.
+    func testTheLastTipStartsHereOnOverview() {
+        app.launch(debugScene: "h-tour")
+        XCTAssertTrue(tip(6).waitForExistence(timeout: 15))
+        XCTAssertTrue(waitForText("Start here", in: element("tour.title")))
+        XCTAssertEqual(text(of: element("tour.count")), "6 of 6")
+        XCTAssertTrue(element("workspace.overview").exists)
+        attach("h-tour")
     }
 
     func testTheSettingsRowOpensSettings() {

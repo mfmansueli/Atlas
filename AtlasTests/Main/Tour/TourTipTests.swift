@@ -36,6 +36,11 @@ struct TourTipTests {
         #expect(tip(.settings).actions.count == 2)
     }
 
+    /// Board 102: “Start here” has only Done.
+    @Test func theLastTipHasOnlyDone() {
+        #expect(tip(.startHere).actions.map(\.id) == ["next"])
+    }
+
     @Test func theActionsRunTheTourButtons() {
         let pressed = Presses()
         let tip = TourTip(step: .apps, run: "r1") {

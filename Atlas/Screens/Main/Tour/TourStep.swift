@@ -6,14 +6,16 @@
 import Foundation
 
 /// The first-run tour's tips (board 63), one at a time, in order: the app
-/// switcher, the sections, the Autopilot bar, Review & Push and the
-/// sidebar's Settings row.
+/// switcher, the sections, the Autopilot bar, Review & Push, the
+/// sidebar's Settings row and, last (board 102), Overview's Next up:
+/// “Start here”.
 enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
     case apps
     case sections
     case autopilot
     case reviewPush
     case settings
+    case startHere
 
     var id: Int { rawValue }
 
@@ -21,9 +23,10 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .apps: String(localized: "Your apps are here")
         case .sections: String(localized: "Each section is a part of your App Store page")
-        case .autopilot: String(localized: "Let your assistant do the work")
+        case .autopilot: String(localized: "Autopilot can do a section for you", comment: "kind:tour-tip")
         case .reviewPush: String(localized: "Nothing changes until you push")
         case .settings: String(localized: "Settings are always here")
+        case .startHere: String(localized: "Start here", comment: "kind:tour-tip")
         }
     }
 
@@ -33,14 +36,22 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
             String(localized: "Click to switch apps. The last line shows when another app has suggestions.")
         case .sections:
             String(localized: "A purple number counts the suggestions waiting there. Overview shows them all.")
+        // Before any assistant is connected (board 102): what it needs,
+        // not an assistant the person doesn't have.
         case .autopilot:
             String(
-                localized: "Asks your assistant for this section’s texts, screenshots, prices or replies. Or do it by hand."
+                localized: "Connect an assistant in Settings and it fills this section for you. Or do it by hand.",
+                comment: "kind:tour-tip"
             )
         case .reviewPush:
             String(localized: "Everything you accept or edit waits here until you push it.")
         case .settings:
             String(localized: "Connect your assistant, add accounts and choose notifications. ⌘, opens it too.")
+        case .startHere:
+            String(
+                localized: "Next up puts what blocks App Review first. Accept here, then send it all with Review & Push.",
+                comment: "kind:tour-tip"
+            )
         }
     }
 
@@ -53,6 +64,7 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         case .autopilot: "sparkles"
         case .reviewPush: "arrow.up.circle"
         case .settings: "gearshape"
+        case .startHere: "checkmark.circle"
         }
     }
 
@@ -74,9 +86,17 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         isLast ? String(localized: "Done") : String(localized: "Next")
     }
 
-    /// "Skip the Tour", or on the last tip "Connect an Assistant…", which
-    /// ends the tour on Settings → AI Assistants.
-    var alternativeTitle: String {
-        isLast ? String(localized: "Connect an Assistant…") : String(localized: "Skip the Tour")
+    /// "Skip the Tour"; on the Settings tip "Connect an Assistant…", which
+    /// ends the tour on Settings → AI Assistants; none on the last tip,
+    /// which only has Done.
+    var alternativeTitle: String? {
+        switch self {
+        case .settings: String(localized: "Connect an Assistant…")
+        case .startHere: nil
+        default: String(localized: "Skip the Tour")
+        }
     }
+
+    /// The tip's second button opens Settings on AI Assistants.
+    var alternativeConnectsAssistant: Bool { self == .settings }
 }

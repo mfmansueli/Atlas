@@ -64,6 +64,8 @@ struct OverviewSectionView: View {
                     }
                 }
             }
+            // The tour's “Start here” (board 102) points at the top.
+            .overlay(alignment: .top) { OverviewNextUpAnchor() }
             // The prototype's Overview: 12 pt under the toolbar, 20 at the
             // sides, at most 1080 wide and centred.
             .padding(EdgeInsets(top: Spacing.medium, leading: Spacing.xLarge, bottom: Spacing.xxLarge, trailing: Spacing.xLarge))
