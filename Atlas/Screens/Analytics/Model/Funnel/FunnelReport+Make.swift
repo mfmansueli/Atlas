@@ -22,6 +22,10 @@ extension FunnelReport {
             days: days, period: period, previous: previous, isNew: isNew, steps: steps, totals: totals, previousTotals: previousTotals,
             callout: FunnelCallout(kind: .steady, title: "", text: "")
         )
+        if dataset.hasEngagement {
+            report.impressionRate = AnalyticsStatistics.rate(count: totals.downloads, total: totals.impressions)
+            report.impressionComparison = previous.map { impressionComparison(dataset, period: period, previous: $0) }
+        }
         report.callout = callout(for: report, dataset: dataset, changes: changes)
         (report.note, report.noteIsWarning) = note(for: dataset)
         return report
@@ -45,16 +49,44 @@ extension FunnelReport {
         let previousGap = stage.previous.flatMap { self.gap(for: $0, in: dataset) }
         let count = gap == nil ? totals.count(stage) : nil
         var step = FunnelStep(stage: stage, count: count, gap: gap, rate: .missing)
-        step.change = gap == nil ? AnalyticsText.change(count, from: previousTotals?.count(stage)) : nil
-        guard let before = stage.previous, gap == nil, previousGap == nil else { return step }
+        if gap == nil, let count, let before = previousTotals?.count(stage) {
+            // Counts, impressions too: "+200%" for 3 against 1 is chance.
+            let counts = AnalyticsStatistics.compareCounts(count, previous: before)
+            step.countComparison = counts
+            step.change = counts.changeText
+        }
+        guard stage.previous != nil, gap == nil, previousGap == nil else { return step }
         step.rate = totals.rate(stage)
         if let previousTotals {
-            step.comparison = AnalyticsStatistics.compare(
-                count: totals.count(stage), total: totals.count(before),
-                previousCount: previousTotals.count(stage), previousTotal: previousTotals.count(before)
+            step.comparison = AnalyticsStatistics.compareAllowingFew(
+                count: totals.rateCount(stage), total: totals.rateTotal(stage),
+                previousCount: previousTotals.rateCount(stage), previousTotal: previousTotals.rateTotal(stage)
             )
         }
         return step
+    }
+
+    /// Downloads per impression against the previous period, each source
+    /// at its own earlier rate.
+    static func impressionComparison(_ dataset: AnalyticsDataset, period: AnalyticsPeriod, previous: AnalyticsPeriod) -> PeriodComparison {
+        var now: [String: (downloads: Int, impressions: Int)] = [:]
+        var before: [String: (downloads: Int, impressions: Int)] = [:]
+        for fact in dataset.engagement {
+            if period.contains(fact.day) {
+                now[fact.source, default: (0, 0)].downloads += fact.downloads
+                now[fact.source, default: (0, 0)].impressions += fact.impressions
+            } else if previous.contains(fact.day) {
+                before[fact.source, default: (0, 0)].downloads += fact.downloads
+                before[fact.source, default: (0, 0)].impressions += fact.impressions
+            }
+        }
+        let strata = now.map { source, counts in
+            MixStratum(
+                count: counts.downloads, total: counts.impressions,
+                referenceCount: before[source]?.downloads ?? 0, referenceTotal: before[source]?.impressions ?? 0
+            )
+        }
+        return AnalyticsStatistics.compareMix(strata, minimumTotal: AnalyticsStatistics.minimumComparedTotal).comparison
     }
 
     private static func callout(for report: FunnelReport, dataset: AnalyticsDataset, changes: [MeasuredChange]) -> FunnelCallout {
@@ -94,11 +126,14 @@ extension FunnelReport {
             )
         }
         if !dataset.sellsSubscriptions {
-            let rate = report.totals.rate(.downloads).text
+            let rate = report.impressionRate.text
             return FunnelCallout(
                 kind: .noSubscription,
                 title: String(localized: "\(name) has no subscription: funnel ends at downloads"),
-                text: String(localized: "\(AnalyticsText.count(downloads)) first-time downloads. Downloads per page view: \(rate).")
+                text: String(
+                    localized: "\(AnalyticsText.count(downloads)) first-time downloads. Downloads per impression: \(rate).",
+                    comment: "kind:description · the Analytics funnel of an app without a subscription"
+                )
             )
         }
         guard report.previous != nil else {
@@ -130,8 +165,9 @@ extension FunnelReport {
             }
             let text = String(
                 localized: """
-                Includes converted trials and direct subscriptions. Trials under 7 days old can’t have converted.
-                """
+                Paid starts include direct purchases; paid per trial counts only trials that ended, as Subscriptions does.
+                """,
+                comment: "kind:description · the note under the Analytics funnel"
             )
             return (text, false)
         }

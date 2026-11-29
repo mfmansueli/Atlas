@@ -18,11 +18,22 @@ struct AfterDownloadNumbers: Hashable, Sendable {
     /// Download Date only then).
     var recentDeletions = 0
     var sessions = 0
-    /// Active devices, added up per day.
+    /// Device-days: each day's active devices, added up, so one device
+    /// active all 28 days counts 28 times. Not a count of devices.
     var deviceDays = 0
     var sessionSeconds = 0
     var widgetDevices = 0
     var days = 0
+
+    /// How much wider a test per device-day is than a plain Poisson one:
+    /// the same devices come back every day, so the days aren't independent.
+    static let deviceDayDispersion = 2.0
+
+    /// Deletions per 1,000 device-days (not per 1,000 devices); nil without
+    /// active devices.
+    var deletionsPerThousandDeviceDays: Double? {
+        deviceDays > 0 ? Double(deletions) * 1000 / Double(deviceDays) : nil
+    }
 
     /// Deleted within 30 days of the download, per install.
     var deletedWithin30: AnalyticsRate {

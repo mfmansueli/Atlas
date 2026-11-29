@@ -41,7 +41,7 @@ struct AddFindingTool: MCPTool {
                 ],
                 "page": MCPToolDefinition.string("A custom product page's name, for productPages."),
                 "howSure": MCPToolDefinition.string("The counts and the range behind it."),
-                "sureness": MCPToolDefinition.string("sure, fairlySure or rough. Leave it out for fairlySure."),
+                "sureness": MCPToolDefinition.string("How sure the claim is: sure, fairlySure or notVerySure. Leave it out for fairlySure."),
                 "numbers": ["type": "array", "description": "Up to three {label, value, note} objects.", "items": ["type": "object"]],
                 "locale": MCPToolDefinition.string("A store page locale code such as de-DE, for storePage and screenshots."),
                 "territory": MCPToolDefinition.string("A territory's alpha-2 code such as BR, for pricing."),
@@ -121,12 +121,13 @@ struct AddFindingTool: MCPTool {
         }
     }
 
-    private static func sureness(_ arguments: MCPToolArguments) throws -> String {
+    /// The design system's scale; "rough" is the old word for Not very sure.
+    private static func sureness(_ arguments: MCPToolArguments) throws -> HowSure {
         switch try arguments.optionalString("sureness") ?? "fairlySure" {
-        case "sure": String(localized: "Sure")
-        case "fairlySure": String(localized: "Fairly sure")
-        case "rough": String(localized: "Rough")
-        default: throw MCPToolError.invalidArgument(name: "sureness", expected: "sure, fairlySure or rough")
+        case "sure": .sure
+        case "fairlySure": .fairlySure
+        case "notVerySure", "rough": .notVerySure
+        default: throw MCPToolError.invalidArgument(name: "sureness", expected: "sure, fairlySure or notVerySure")
         }
     }
 

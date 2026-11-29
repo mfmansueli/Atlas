@@ -69,7 +69,7 @@ extension AnalyticsViewModel {
     /// The five step cards of "From impression to paid".
     var funnelSteps: [FunnelStepSummary] {
         guard let funnel else { return [] }
-        return funnel.steps.map { FunnelStepSummary.make($0, isNew: funnel.isNew) }
+        return FunnelStepSummary.make(funnel)
     }
 
     /// The line under the steps once both halves of the data are in; what
@@ -77,7 +77,7 @@ extension AnalyticsViewModel {
     var funnelNote: String? {
         guard funnel != nil, sellsSubscriptions, dataset.salesState == .ready, dataset.engagementState == .ready else { return nil }
         return String(
-            localized: "Paid starts: converted trials plus direct subscriptions. Trials from the last 7 days can’t have converted yet.",
+            localized: "Paid starts: converted trials plus direct subscriptions. Paid per trial counts only trials that ended.",
             comment: "kind:footnote · Analytics Overview, under the funnel"
         )
     }

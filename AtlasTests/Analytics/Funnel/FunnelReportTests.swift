@@ -15,7 +15,11 @@ struct FunnelReportTests {
         let report = try #require(FunnelReport.make(Data.lumen, days: 28))
         #expect(report.steps.map(\.stage) == FunnelStage.allCases)
         #expect(report.steps.map(\.count) == [184_200, 9870, 3120, 412, 168])
-        #expect(report.steps.map(\.change) == ["+7%", "−5%", "−2%", "+4%", "−5%"])
+        // A count's change shows only when it isn't chance (Poisson): 3,120
+        // against 3,180 downloads could be.
+        #expect(report.steps.map(\.change) == ["+7%", "−5%", nil, nil, nil])
+        #expect(report.step(.downloads)?.countComparison?.outcome == .same)
+        #expect(report.step(.impressions)?.countComparison?.outcome == .higher(.sure))
         #expect(report.period.last == Data.through)
         #expect(report.previous?.length == 28)
         #expect(!report.isNew)

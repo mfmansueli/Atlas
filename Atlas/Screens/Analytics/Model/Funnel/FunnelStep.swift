@@ -10,7 +10,8 @@ import Foundation
 struct FunnelStep: Hashable, Sendable, Identifiable {
     var stage: FunnelStage
     var count: Int?
-    /// "+7%" against the previous period; nil without one.
+    /// "+7%" against the previous period, only when the count changed for
+    /// real (`countComparison`); nil when it could be chance or without one.
     var change: String?
     var gap: FunnelGap?
     /// From the step before; `.missing` on the first step.
@@ -18,6 +19,9 @@ struct FunnelStep: Hashable, Sendable, Identifiable {
     /// The rate against the previous period; nil on the first step or
     /// without an earlier period.
     var comparison: PeriodComparison?
+    /// The count against the previous period's (Poisson); nil without an
+    /// earlier period.
+    var countComparison: CountComparison?
 
     var id: FunnelStage { stage }
 

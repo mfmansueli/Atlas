@@ -5,9 +5,10 @@
 
 import SwiftUI
 
-/// How sure a rate is, as three rising bars: three filled when its range
-/// is tight, one when it's rough. Decorative: the rate's tooltip and
-/// VoiceOver value say the same in words.
+/// How sure what a rate says is, as three rising bars (`HowSure`'s steps):
+/// its standing against the average when it has one, else how tight its
+/// range is. Decorative: the rate's tooltip and VoiceOver value say the
+/// same in words.
 struct ConfidenceMeter: View {
     /// 0…3 filled bars.
     let bars: Int

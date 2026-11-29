@@ -64,7 +64,7 @@ struct SuggestionLayersTests {
 
     @Test func aFindingSavedBeforeDetailsStillReads() throws {
         let finding = AnalyticsFinding(
-            id: "f", source: .assistant("Claude Code"), title: "Japan opens less", why: "4% open it.", sureness: "Sure",
+            id: "f", source: .assistant("Claude Code"), title: "Japan opens less", why: "4% open it.", sureness: .sure,
             surenessDetail: "120 of 3,000", action: .retention
         )
         var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(finding)) as? [String: Any])

@@ -73,7 +73,8 @@ extension GetProductPagesTool {
     }
 
     /// The last 28 days, and the download rate against the default page's.
-    /// Under 200 page views the rate isn't given: it's too few to compare.
+    /// Under `ProductPageNumbers.fewestViewsToCompare` page views the rate
+    /// isn't given: it's too few to compare.
     static func numbersJSON(_ numbers: ProductPageNumbers, reference: ProductPageNumbers?) -> JSONValue {
         var object: [String: JSONValue] = [
             "impressions": .int(numbers.impressions),

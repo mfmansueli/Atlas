@@ -6,14 +6,23 @@
 import Foundation
 
 /// How the analytics tools write numbers: counts, and each rate with its
-/// 90% range and whether it means anything.
+/// 90% range and whether it means anything. `sureness` is always how sure
+/// the claim is (sure, fairlySure, notVerySure): a rate's standing against
+/// its average, a comparison's verdict; `precision` is how tight a range is.
 enum AnalyticsMCPJSON {
     static func rate(_ rate: AnalyticsRate) -> JSONValue {
         switch rate {
         case .missing:
             return ["status": "missing"]
         case let .tooFew(count, total):
-            return ["status": "tooFewToTell", "count": .int(count), "of": .int(total)]
+            var object: [String: JSONValue] = ["status": "tooFewToTell", "count": .int(count), "of": .int(total)]
+            if let bound = rate.upperBound {
+                object["below90"] = .double(rounded(bound))
+                object["sureness"] = sureness(.notVerySure)
+            }
+            return .object(object)
+        case let .moreThanTotal(count, total):
+            return ["status": "moreThanTotal", "count": .int(count), "of": .int(total)]
         case let .measured(measured):
             var object: [String: JSONValue] = [
                 "status": "measured",
@@ -22,16 +31,38 @@ enum AnalyticsMCPJSON {
                 "of": .int(measured.total),
                 "low90": .double(rounded(measured.low)),
                 "high90": .double(rounded(measured.high)),
-                "sureness": .string(measured.bars == 3 ? "sure" : measured.bars == 2 ? "fairlySure" : "rough"),
+                "sureness": sureness(measured.howSure),
+                "precision": sureness(measured.precision),
             ]
             if let standing = measured.standing { object["againstAverage"] = .string(standing.rawValue) }
+            if let reference = measured.reference { object["comparedWith"] = .double(rounded(reference)) }
             return .object(object)
         }
     }
 
     static func comparison(_ comparison: PeriodComparison?) -> JSONValue {
         guard let comparison else { return .null }
-        let outcome = switch comparison.outcome {
+        var object: [String: JSONValue] = ["outcome": outcome(comparison.outcome)]
+        if let points = comparison.points { object["points"] = .double((points * 100).rounded() / 100) }
+        if let howSure = comparison.outcome.howSure {
+            object["sureness"] = sureness(howSure)
+            object["z"] = .double((comparison.zScore * 100).rounded() / 100)
+        }
+        return .object(object)
+    }
+
+    /// A count against the previous period's (Poisson): `change` only when
+    /// it's real.
+    static func countComparison(_ comparison: CountComparison?) -> JSONValue {
+        guard let comparison else { return .null }
+        var object: [String: JSONValue] = ["outcome": outcome(comparison.outcome)]
+        if let change = comparison.change, comparison.isReal { object["change"] = .double(rounded(change)) }
+        if let howSure = comparison.howSure { object["sureness"] = sureness(howSure) }
+        return .object(object)
+    }
+
+    static func outcome(_ outcome: ComparisonOutcome) -> JSONValue {
+        switch outcome {
         case .tooFew: "tooFewToTell"
         case .same: "aboutTheSame"
         case .higher(.sure): "higherSure"
@@ -39,9 +70,15 @@ enum AnalyticsMCPJSON {
         case .lower(.sure): "lowerSure"
         case .lower(.fairlySure): "lowerFairlySure"
         }
-        var object: [String: JSONValue] = ["outcome": .string(outcome)]
-        if let points = comparison.points { object["points"] = .double((points * 100).rounded() / 100) }
-        return .object(object)
+    }
+
+    /// "sure", "fairlySure" or "notVerySure".
+    static func sureness(_ howSure: HowSure) -> JSONValue {
+        switch howSure {
+        case .sure: "sure"
+        case .fairlySure: "fairlySure"
+        case .notVerySure: "notVerySure"
+        }
     }
 
     static func count(_ value: Int?) -> JSONValue {
@@ -63,6 +100,9 @@ enum AnalyticsMCPJSON {
             "downloads": count(totals.downloads),
             "trialStarts": count(totals.trials),
             "paidStarts": count(totals.paid),
+            "paidFromTrial": count(totals.paidFromTrial),
+            "trialsEnded": count(totals.trialsEnded),
+            "directPurchases": count(totals.directPurchases),
             "subscriptionStarts": count(totals.starts),
             "proceedsUSD": dollars(totals.proceeds),
         ]
@@ -76,6 +116,7 @@ enum AnalyticsMCPJSON {
             "title": .string(finding.title),
             "why": .string(finding.why),
             "howSure": .string(finding.surenessDetail),
+            "sureness": sureness(finding.sureness),
             "isNew": .bool(state.isNew(finding)),
         ]
         if let details = finding.details { json["details"] = .string(details) }

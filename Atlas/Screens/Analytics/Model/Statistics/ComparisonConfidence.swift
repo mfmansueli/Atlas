@@ -18,4 +18,12 @@ enum ComparisonConfidence: String, Hashable, Sendable, Codable {
         case .fairlySure: String(localized: "fairly sure")
         }
     }
+
+    /// The design system's fixed words for it (README-DS §9).
+    var howSure: HowSure {
+        switch self {
+        case .sure: .sure
+        case .fairlySure: .fairlySure
+        }
+    }
 }

@@ -18,17 +18,18 @@ enum FindingRules {
 
     static func findings(_ dataset: AnalyticsDataset, context: AnalyticsContext, now: Date = .now) -> [AnalyticsFinding] {
         let fromReports = reportFindings(dataset, context: context, now: now)
-        guard let period = dataset.period(length: 28), dataset.dayCount >= 28 else { return fromReports }
-        let totals = dataset.totals(in: period)
+        let impressions = impressionFindings(dataset, now: now)
+        guard let period = dataset.period(length: 28), dataset.dayCount >= 28 else { return impressions + fromReports }
         var findings: [AnalyticsFinding] = []
         findings += steps(dataset, now: now)
-        findings += territories(dataset, period: period, totals: totals, context: context, now: now)
+        findings += impressions
+        findings += territories(dataset, period: period, context: context, now: now)
         findings += trialPrices(dataset, period: period, context: context, now: now)
         if let early = earlyCancellations(dataset, period: period, context: context, now: now) { findings.append(early) }
         return findings + fromReports
     }
 
-    /// A step that fell against the previous 28 days.
+    /// The step that lost the most people against the previous 28 days.
     private static func steps(_ dataset: AnalyticsDataset, now: Date) -> [AnalyticsFinding] {
         guard let report = FunnelReport.make(dataset, days: 28), let worst = report.worstStep, let comparison = worst.comparison,
               let before = report.previousTotals?.rate(worst.stage)
@@ -53,7 +54,7 @@ enum FindingRules {
                 FindingNumber(label: String(localized: "28 days before"), value: before.text),
                 FindingNumber(label: String(localized: "Difference"), value: comparison.pointsText),
             ],
-            sureness: comparison.outcome == .lower(.sure) ? String(localized: "Sure") : String(localized: "Fairly sure"),
+            sureness: comparison.outcome.howSure ?? .notVerySure,
             surenessDetail: worst.rate.detail(),
             action: action, date: now, signal: worst.rate.fraction
         )]
@@ -72,63 +73,17 @@ enum FindingRules {
         }
     }
 
-    /// Territories that download (or open the page) surely less than the
-    /// app's average, with what their page looks like.
-    private static func territories(
-        _ dataset: AnalyticsDataset, period: AnalyticsPeriod, totals: FunnelTotals, context: AnalyticsContext, now: Date
-    ) -> [AnalyticsFinding] {
-        guard let average = totals.fraction(.downloads), dataset.hasEngagement else { return [] }
-        let table = BreakdownTable.make(dataset, dimension: .territory, period: period, context: context)
-        let name = dataset.appName
-        let worse = table.rows.compactMap { row -> (BreakdownRow, MeasuredRate, Double)? in
-            guard let rate = row.downloadRate.measured, rate.standing == .worse, rate.bars >= 2, let views = row.totals.pageViews else { return nil }
-            // Downloads lost against the average: what fixing it is worth.
-            return (row, rate, (average - rate.value) * Double(views))
-        }
-        return worse.sorted { $0.2 > $1.2 }.prefix(territoryLimit).map { row, rate, _ in
-            let locale = context.locale(for: row.id)
-            var causes: [String] = []
-            switch context.textState(for: row.id) {
-            case .machineTranslated: causes.append(String(localized: "The \(locale?.name ?? "") page is machine-translated."))
-            case .noPage: causes.append(String(localized: "No page in its language; it shows \(locale?.name ?? "")."))
-            case .written, nil: break
-            }
-            var second: FindingAction?
-            if context.hasOwnScreenshots(for: row.id) == false {
-                causes.append(String(localized: "It uses another language’s screenshots."))
-                second = .screenshots(locale: locale?.code)
-            }
-            let why = causes.isEmpty
-                ? String(localized: """
-                Its page is in its own language. Check the first lines and first three screenshots.
-                """)
-                : causes.joined(separator: " ")
-            return AnalyticsFinding(
-                id: "territory.downloads.\(row.id)", source: .builtIn,
-                title: String(localized: "\(row.name) downloads less often than \(name)’s average."),
-                why: why,
-                numbers: [
-                    FindingNumber(label: String(localized: "Downloads per page view"), value: row.downloadRate.text, note: String(localized: "\(name) \(AnalyticsText.percent(average))")),
-                    FindingNumber(label: String(localized: "Page views per impression"), value: row.viewRate.text),
-                    FindingNumber(label: String(localized: "Page views, 28 days"), value: AnalyticsText.count(row.totals.pageViews ?? 0)),
-                ],
-                sureness: rate.sureness,
-                surenessDetail: row.downloadRate.detail(averageName: name, average: average),
-                action: .storePage(locale: locale?.code), secondAction: second, date: now, signal: rate.value
-            )
-        }
-    }
-
-    /// Territories whose trials convert surely less than average while the
-    /// price is well above purchasing power.
+    /// Territories whose trials convert surely less than the rest of the
+    /// app's (tested together, the territory left out of the rest) while
+    /// the price is well above purchasing power.
     private static func trialPrices(_ dataset: AnalyticsDataset, period: AnalyticsPeriod, context: AnalyticsContext, now: Date) -> [AnalyticsFinding] {
         guard let report = SubscriptionsReport.make(dataset, period: period), let average = report.trialAverage else { return [] }
         let name = dataset.appName
         return report.territories.compactMap { row -> AnalyticsFinding? in
-            guard let price = context.prices[row.code], price.ratio >= priceRatio else { return nil }
-            // Trials are few: the range, not the minimum, decides.
-            let interval = AnalyticsStatistics.wilson(count: row.paid, total: row.ended)
-            guard row.ended >= 20, interval.high < average else { return nil }
+            guard let price = context.prices[row.code], price.ratio >= priceRatio,
+                  let rate = row.trialToPaid.measured, rate.standing == .worse
+            else { return nil }
+            let rest = rate.reference ?? average
             let ratio = price.ratio.formatted(.number.precision(.fractionLength(1)))
             return AnalyticsFinding(
                 id: "territory.paid.\(row.code)", source: .builtIn,
@@ -137,18 +92,19 @@ enum FindingRules {
                 numbers: [
                     FindingNumber(
                         label: String(localized: "Trial → paid"), value: String(localized: "\(row.paid) of \(row.ended)"),
-                        note: String(localized: "\(name) \(AnalyticsText.wholePercent(average))")
+                        note: String(localized: "\(name) \(AnalyticsText.wholePercent(rest))")
                     ),
                     FindingNumber(
                         label: String(localized: "\(price.productName) price"), value: price.priceText,
                         note: String(localized: "purchasing power \(price.suggestedText)")
                     ),
                 ],
-                sureness: String(localized: "Fairly sure"),
+                sureness: rate.howSure,
                 surenessDetail: String(
-                    localized: "\(row.paid) of \(row.ended) trials became paid. Few trials, but the 90% range \(AnalyticsText.wholePercent(interval.low))–\(AnalyticsText.wholePercent(interval.high)) stays below \(name)’s \(AnalyticsText.wholePercent(average))."
+                    localized: "\(row.paid) of \(row.ended) trials became paid. The 90% range \(AnalyticsText.wholePercent(rate.low))–\(AnalyticsText.wholePercent(rate.high)) stays below the rest of \(name)’s \(AnalyticsText.wholePercent(rest)).",
+                    comment: "kind:tooltip · a territory's trial → paid against the rest of the app"
                 ),
-                action: .pricing(territory: row.code), date: now, signal: interval.value
+                action: .pricing(territory: row.code), date: now, signal: rate.value
             )
         }
     }
@@ -161,6 +117,8 @@ enum FindingRules {
         guard context.liveRetentionMessages == 0, let report = SubscriptionsReport.make(dataset, period: period),
               let share = report.earlyShare.measured, share.low >= earlyCancellationShare
         else { return nil }
+        // The claim is "at least 40%": how sure is its test, not the range's width.
+        let score = AnalyticsStatistics.zScore(count: share.count, total: share.total, against: earlyCancellationShare)
         return AnalyticsFinding(
             id: "retention.early", source: .builtIn,
             title: String(localized: "\(AnalyticsText.wholePercent(share.value)) cancel before first renewal; no retention message"),
@@ -178,7 +136,7 @@ enum FindingRules {
                 ),
                 FindingNumber(label: String(localized: "Retention messages live"), value: "0"),
             ],
-            sureness: share.sureness,
+            sureness: AnalyticsStatistics.howSure(score: score),
             surenessDetail: String(
                 localized: "\(report.earlyCancellations) of \(report.cancellations) cancellations, 90% range \(AnalyticsText.wholePercent(share.low))–\(AnalyticsText.wholePercent(share.high))."
             ),

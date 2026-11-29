@@ -355,6 +355,39 @@
     "%@ against %@" : {
       "comment" : "kind:description · After Changes"
     },
+    "%@ against %@ a week. Check what was pushed around then." : {
+      "comment" : "kind:description · why impressions from a source fell",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ against %2$@ a week. Check what was pushed around then."
+          }
+        }
+      }
+    },
+    "%@ against %@ a week. Search ranks the name, subtitle and keywords." : {
+      "comment" : "kind:description · why search impressions fell",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ against %2$@ a week. Search ranks the name, subtitle and keywords."
+          }
+        }
+      }
+    },
+    "%@ against %@ before" : {
+      "comment" : "kind:label · a count against the previous period's, when the change could be chance",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ against %2$@ before"
+          }
+        }
+      }
+    },
     "%@ already adapts %@: make one concept per template%@." : {
       "comment" : "kind:description"
     },
@@ -484,6 +517,9 @@
     },
     "%@ bars" : {
       "comment" : "kind:other"
+    },
+    "%@ before" : {
+      "comment" : "kind:label · Analytics Overview: proceeds of the previous period"
     },
     "%@ before, %@ after" : {
       "comment" : "kind:accessibility-label"
@@ -647,6 +683,17 @@
     "%@ deleted" : {
       "comment" : "kind:label"
     },
+    "%@ deletions in %@ device-days against %@ in %@, the same days. A sample; the same devices count every day, so the test is wider." : {
+      "comment" : "kind:tooltip · how sure deletions rose",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ deletions in %2$@ device-days against %3$@ in %4$@, the same days. A sample; the same devices count every day, so the test is wider."
+          }
+        }
+      }
+    },
     "%@ designs 3 directions%@. You choose one." : {
       "comment" : "kind:hint"
     },
@@ -689,6 +736,17 @@
     "%@ doesn’t run on %@. Its devices are %@." : {
       "comment" : "kind:other"
     },
+    "%@ downloads from %@ impressions; %@ at the rest of %@’s rate for each source." : {
+      "comment" : "kind:tooltip · how sure a territory downloads less, source by source",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ downloads from %2$@ impressions; %3$@ at the rest of %4$@’s rate for each source."
+          }
+        }
+      }
+    },
     "%@ downloads from the event" : {
       "comment" : "kind:description"
     },
@@ -697,6 +755,17 @@
     },
     "%@ downloads less often than %@’s average." : {
       "comment" : "kind:suggestion-title"
+    },
+    "%@ downloads, more than the %@ page views" : {
+      "comment" : "kind:label · funnel step over 100%",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ downloads, more than the %2$@ page views"
+          }
+        }
+      }
     },
     "%@ drafted %lld fields. They’re in its tab." : {
       "comment" : "kind:description"
@@ -715,6 +784,17 @@
     },
     "%@ draws %@. Every other script needs a fallback." : {
       "comment" : "kind:description"
+    },
+    "%@ elsewhere %@" : {
+      "comment" : "kind:label · the rest of the app's rate for the same sources",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ elsewhere %2$@"
+          }
+        }
+      }
     },
     "%@ equalized × %@ = %@ → %@ → %@" : {
       "comment" : "kind:description"
@@ -774,6 +854,17 @@
     },
     "%@ finished. Its event texts are marked in purple." : {
       "comment" : "kind:toast"
+    },
+    "%@ first-time downloads. Downloads per impression: %@." : {
+      "comment" : "kind:description · the Analytics funnel of an app without a subscription",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ first-time downloads. Downloads per impression: %2$@."
+          }
+        }
+      }
     },
     "%@ first-time downloads. Downloads per page view: %@." : {
       "comment" : "kind:description"
@@ -1136,6 +1227,28 @@
     },
     "%@ imported for 1 locale." : {
       "comment" : "kind:description"
+    },
+    "%@ impressions fell %@ after %@" : {
+      "comment" : "kind:suggestion-title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ impressions fell %2$@ after %3$@"
+          }
+        }
+      }
+    },
+    "%@ impressions in the last 7 days against %@ in the 28 before, the same weekdays. Tested against how much the days vary." : {
+      "comment" : "kind:tooltip · how sure impressions fell",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ impressions in the last 7 days against %2$@ in the 28 before, the same weekdays. Tested against how much the days vary."
+          }
+        }
+      }
     },
     "%@ impressions, %@ page views, %@ downloads" : {
       "comment" : "kind:description"
@@ -1822,6 +1935,28 @@
         }
       }
     },
+    "%@ of %@ ended trials paid" : {
+      "comment" : "kind:label · funnel step, too few for a rate",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ ended trials paid"
+          }
+        }
+      }
+    },
+    "%@ of %@ impressions became downloads" : {
+      "comment" : "kind:label · funnel step, too few for a rate",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ impressions became downloads"
+          }
+        }
+      }
+    },
     "%@ of %@ impressions opened the page" : {
       "comment" : "kind:label · funnel step, too few for a rate",
       "localizations" : {
@@ -1893,6 +2028,12 @@
       "comment" : "kind:hint"
     },
     "%@ of downloads started a trial" : {
+      "comment" : "kind:label · Analytics funnel step"
+    },
+    "%@ of ended trials paid" : {
+      "comment" : "kind:label · Analytics funnel step: trials that converted of trials that ended"
+    },
+    "%@ of impressions became downloads" : {
       "comment" : "kind:label · Analytics funnel step"
     },
     "%@ of impressions opened the page" : {
@@ -2005,11 +2146,44 @@
         }
       }
     },
+    "%@ page views, more than the %@ impressions" : {
+      "comment" : "kind:label · funnel step over 100%",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ page views, more than the %2$@ impressions"
+          }
+        }
+      }
+    },
     "%@ paid" : {
       "comment" : "kind:other"
     },
     "%@ paid again" : {
       "comment" : "kind:hint"
+    },
+    "%@ paid, more than the %@ ended trials" : {
+      "comment" : "kind:label · funnel step over 100%",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ paid, more than the %2$@ ended trials"
+          }
+        }
+      }
+    },
+    "%@ per 1,000 device-days on %@, %@ on %@. Something new may put people off; check its reviews." : {
+      "comment" : "kind:description · deletions per 1,000 device-days, newest version against the one before",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ per 1,000 device-days on %2$@, %3$@ on %4$@. Something new may put people off; check its reviews."
+          }
+        }
+      }
     },
     "%@ per 1,000 devices on %@, %@ on %@. Something new may put people off; check its reviews." : {
       "comment" : "kind:suggestion-why"
@@ -2630,6 +2804,17 @@
     },
     "%@ trials" : {
       "comment" : "kind:other"
+    },
+    "%@ trials, more than the %@ downloads" : {
+      "comment" : "kind:label · funnel step over 100%",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ trials, more than the %2$@ downloads"
+          }
+        }
+      }
     },
     "%@ tried twice, and a check failed both times. Nothing was sent." : {
       "comment" : "kind:description"
@@ -4978,6 +5163,17 @@
     "%lld of %lld trials became paid. Few trials, but the 90%% range %@–%@ stays below %@’s %@." : {
       "comment" : "kind:suggestion-why"
     },
+    "%lld of %lld trials became paid. The 90%% range %@–%@ stays below the rest of %@’s %@." : {
+      "comment" : "kind:tooltip · a territory's trial → paid against the rest of the app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld trials became paid. The 90%% range %3$@–%4$@ stays below the rest of %5$@’s %6$@."
+          }
+        }
+      }
+    },
     "%lld of %lld · %@" : {
       "comment" : "kind:done-state"
     },
@@ -6830,6 +7026,9 @@
     },
     "A trader needs a name: send traderDetails.name." : {
       "comment" : "kind:other"
+    },
+    "A week, 4 weeks before" : {
+      "comment" : "kind:label · a finding's number"
     },
     "A whole page, in a new language" : {
       "comment" : "kind:description · an Autopilot action"
@@ -9023,6 +9222,9 @@
     },
     "App information · all versions" : {
       "comment" : "kind:section-title"
+    },
+    "App link" : {
+      "comment" : "kind:label · an App Store source in a finding's title"
     },
     "App price" : {
       "comment" : "kind:section-title"
@@ -11302,6 +11504,9 @@
     },
     "Bring back people who stopped using %@" : {
       "comment" : "kind:section-title"
+    },
+    "Browse" : {
+      "comment" : "kind:label · an App Store source in a finding's title"
     },
     "Browse the %lld templates and pick up to 3" : {
       "comment" : "kind:description"
@@ -13984,6 +14189,9 @@
     "Deletions per 1,000 active devices · %@" : {
       "comment" : "kind:description"
     },
+    "Deletions per 1,000 device-days · %@" : {
+      "comment" : "kind:label · a device-day is one device active on one day"
+    },
     "Deletions rose with %@; crashes didn’t" : {
       "comment" : "kind:suggestion-title"
     },
@@ -14153,7 +14361,7 @@
       "comment" : "kind:section-title"
     },
     "Difference" : {
-      "comment" : "kind:section-title · After Changes"
+      "comment" : "kind:label · a finding's number\nkind:section-title · After Changes"
     },
     "Differentiate Without Color Alone" : {
       "comment" : "kind:section-title"
@@ -14457,6 +14665,9 @@
     },
     "Downloads it with xcodebuild -downloadPlatform %@ (several GB), then makes the simulator." : {
       "comment" : "kind:tooltip"
+    },
+    "Downloads per impression" : {
+      "comment" : "kind:label · a finding's number"
     },
     "Downloads per page view" : {
       "comment" : "kind:section-title"
@@ -15512,6 +15723,9 @@
     },
     "Fewer stops, or more control" : {
       "comment" : "kind:section-title"
+    },
+    "Fewer than 1 in %@" : {
+      "comment" : "kind:label · an upper bound of a small rate, e.g. 0 of 24, on its own"
     },
     "Fewer than 5 people who share analytics with developers had %@ crash, so Apple reports none. That usually means very few crashes, or none." : {
       "comment" : "kind:description · Analytics → Stability, no crashes reported"
@@ -16720,7 +16934,7 @@
       "comment" : "kind:section-title"
     },
     "How sure: %@" : {
-      "comment" : "kind:tooltip · Analytics funnel step"
+      "comment" : "kind:tooltip · Analytics funnel step\nkind:tooltip · Analytics rate against an average"
     },
     "How the app uses encryption" : {
       "comment" : "kind:section-title"
@@ -16949,6 +17163,9 @@
     },
     "Impressions → views → downloads" : {
       "comment" : "kind:section-title"
+    },
+    "Impressions, 28 days" : {
+      "comment" : "kind:label · a finding's number"
     },
     "Impressions, page views and downloads" : {
       "comment" : "kind:history-entry"
@@ -18119,6 +18336,9 @@
         }
       }
     },
+    "Last 7 days" : {
+      "comment" : "kind:label · a finding's number"
+    },
     "Last checked %@" : {
       "comment" : "kind:section-title"
     },
@@ -19176,6 +19396,17 @@
     },
     "More than one app is part of Pro" : {
       "comment" : "kind:section-title"
+    },
+    "More than one each: %@ against %@. Many skip the step before." : {
+      "comment" : "kind:tooltip · an Analytics rate over 100%, e.g. downloads from search results without a page view",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "More than one each: %1$@ against %2$@. Many skip the step before."
+          }
+        }
+      }
     },
     "More: Delete" : {
       "comment" : "kind:accessibility-label"
@@ -21985,7 +22216,7 @@
       "comment" : "kind:button"
     },
     "Open Pricing" : {
-      "comment" : "kind:button · Analytics empty state"
+      "comment" : "kind:button · After Changes"
     },
     "Open Pricing Results" : {
       "comment" : "kind:button"
@@ -22527,6 +22758,12 @@
     },
     "Paid starts" : {
       "comment" : "kind:progress-step"
+    },
+    "Paid starts include direct purchases; paid per trial counts only trials that ended, as Subscriptions does." : {
+      "comment" : "kind:description · the note under the Analytics funnel"
+    },
+    "Paid starts: converted trials plus direct subscriptions. Paid per trial counts only trials that ended." : {
+      "comment" : "kind:footnote · Analytics Overview, under the funnel"
     },
     "Paid starts: converted trials plus direct subscriptions. Trials from the last 7 days can’t have converted yet." : {
       "comment" : "kind:footnote · Analytics Overview, under the funnel"
@@ -23493,7 +23730,7 @@
       "comment" : "kind:description"
     },
     "Proceeds" : {
-      "comment" : "kind:column\nkind:label · Analytics Overview number"
+      "comment" : "kind:label · Analytics Overview number"
     },
     "Proceeds %@" : {
       "comment" : "kind:accessibility-label"
@@ -26048,7 +26285,7 @@
       "comment" : "kind:description"
     },
     "Search" : {
-      "comment" : "kind:placeholder"
+      "comment" : "kind:label · an App Store source in a finding's title"
     },
     "Search %@" : {
       "comment" : "kind:description"
@@ -27952,7 +28189,7 @@
       "comment" : "kind:label · a product that goes with the version"
     },
     "Subscriptions" : {
-      "comment" : "kind:button · back to Analytics → Subscriptions"
+      "comment" : "kind:button · Analytics Overview: opens Subscriptions"
     },
     "Subscriptions and in-app purchases show here, priced in every country. Use Add Subscription… or ask your assistant." : {
       "comment" : "kind:empty-state"
@@ -30009,6 +30246,17 @@
     "The request wasn’t accepted." : {
       "comment" : "kind:error"
     },
+    "The rest of %@: %@." : {
+      "comment" : "kind:tooltip · a row's rate against the rest of the table",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rest of %1$@: %2$@."
+          }
+        }
+      }
+    },
     "The rest of Atlas works as usual." : {
       "comment" : "kind:done-state"
     },
@@ -30816,6 +31064,17 @@
     },
     "Too few" : {
       "comment" : "kind:pill"
+    },
+    "Too few for a rate: %@ of %@. 90%% likely %@." : {
+      "comment" : "kind:tooltip · an Analytics rate under 3, with its upper bound",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Too few for a rate: %1$@ of %2$@. 90%% likely %3$@."
+          }
+        }
+      }
     },
     "Too few people in the 28 days to tell what the price did." : {
       "comment" : "kind:status"
@@ -32201,6 +32460,9 @@
     },
     "Weather" : {
       "comment" : "kind:section-title"
+    },
+    "Web link" : {
+      "comment" : "kind:label · an App Store source in a finding's title"
     },
     "Week" : {
       "comment" : "kind:section-title"
@@ -34575,6 +34837,9 @@
     },
     "feels like %@ · %@ the %@" : {
       "comment" : "kind:sheet-body"
+    },
+    "fewer than 1 in %@" : {
+      "comment" : "kind:label · an upper bound of a small rate, e.g. 0 of 24"
     },
     "filing number" : {
       "comment" : "kind:label · part of a CAC filing"

@@ -168,7 +168,7 @@ enum AnalyticsDebugScenes {
             let store = Data.store()
             let finding = AnalyticsFinding(
                 id: "territory.views.KR", source: .builtIn, title: "South Korea views the page less often than average (4.4% vs 5.4%).", why: "",
-                sureness: "Rough", surenessDetail: "", action: .storePage(locale: "ko")
+                sureness: .notVerySure, surenessDetail: "", action: .storePage(locale: "ko")
             )
             store.updateFindings({ $0.dismissed = [DismissedFinding(finding: finding, date: Data.date(month: 11, day: 2))] }, for: AppIDs.lumen)
             return scene(store: store, launch: AnalyticsDebugLaunch(tab: .whatToTry, findingsFilter: .dismissed))

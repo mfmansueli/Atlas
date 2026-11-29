@@ -32,11 +32,11 @@ extension ChangeResult {
         let openBefore = dataset.totals(in: before, filter: open)
         let openAfter = dataset.totals(in: after, filter: open)
         func side(_ stage: FunnelStage, title: String, _ lhs: FunnelTotals, _ rhs: FunnelTotals) -> Side? {
-            guard let previous = stage.previous, FunnelReport.gap(for: stage, in: dataset) == nil else { return nil }
+            guard stage.previous != nil, FunnelReport.gap(for: stage, in: dataset) == nil else { return nil }
             return Side(
                 title: title, before: lhs.rate(stage), after: rhs.rate(stage),
                 comparison: AnalyticsStatistics.compare(
-                    count: rhs.count(stage), total: rhs.count(previous), previousCount: lhs.count(stage), previousTotal: lhs.count(previous)
+                    count: rhs.rateCount(stage), total: rhs.rateTotal(stage), previousCount: lhs.rateCount(stage), previousTotal: lhs.rateTotal(stage)
                 )
             )
         }

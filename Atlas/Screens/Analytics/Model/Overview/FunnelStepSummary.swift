@@ -21,33 +21,53 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
     /// "−0.4 pt" beside the verdict.
     var points: String?
     /// The words when there's no verdict: "Too few to tell", "No earlier
-    /// period yet".
+    /// period yet", "Fewer than 1 in 10".
     var plainWord: String?
     var howSure: HowSure?
 
     var id: FunnelStage { stage }
     var title: String { stage.title }
 
-    static func make(_ step: FunnelStep, isNew: Bool) -> FunnelStepSummary {
+    /// Every step of `report`. Downloads say their share of impressions,
+    /// source by source against before: many downloads skip the page, so
+    /// per page view would mislead.
+    static func make(_ report: FunnelReport) -> [FunnelStepSummary] {
+        report.steps.map { step in
+            guard step.stage == .downloads, step.gap == nil, report.impressionRate != .missing else { return make(step, isNew: report.isNew) }
+            var headline = step
+            headline.rate = report.impressionRate
+            headline.comparison = report.impressionComparison
+            return make(headline, isNew: report.isNew, base: .impressions)
+        }
+    }
+
+    /// `base`: what the step's rate divides by, when it isn't the step
+    /// before (downloads per impression).
+    static func make(_ step: FunnelStep, isNew: Bool, base: FunnelStage? = nil) -> FunnelStepSummary {
         var summary = FunnelStepSummary(stage: step.stage, count: step.countText)
         if let gap = step.gap {
             summary.sentence = gap.text
             summary.isGap = true
             return summary
         }
-        guard step.stage.previous != nil else {
-            summary.sentence = step.change.map { String(localized: "\($0) vs before", comment: "kind:label · a count against the previous period") }
-            return summary
-        }
+        guard step.stage.previous != nil else { return first(step, summary: summary) }
         switch step.rate {
         case .missing:
             return summary
         case let .tooFew(count, total):
-            summary.sentence = sentence(step.stage, count: count, total: total)
-            summary.plainWord = ComparisonOutcome.tooFew.title
+            summary.sentence = sentence(step.stage, count: count, total: total, base: base)
+            if let bound = step.rate.upperBound {
+                summary.plainWord = AnalyticsText.fewerThan(bound, startsSentence: true)
+                summary.howSure = .notVerySure
+            } else {
+                summary.plainWord = ComparisonOutcome.tooFew.title
+            }
+            return summary
+        case let .moreThanTotal(count, total):
+            summary.sentence = more(step.stage, count: count, total: total)
             return summary
         case let .measured(rate):
-            summary.sentence = sentence(step.stage, share: AnalyticsText.percent(rate.value))
+            summary.sentence = sentence(step.stage, share: AnalyticsText.percent(rate.value), base: base)
         }
         guard let comparison = step.comparison else {
             if isNew { summary.plainWord = String(localized: "No earlier period yet", comment: "kind:label · a new app's funnel step") }
@@ -60,38 +80,69 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
         return summary
     }
 
+    /// The first step's count against before: its change when real, both
+    /// counts when it could be chance.
+    private static func first(_ step: FunnelStep, summary: FunnelStepSummary) -> FunnelStepSummary {
+        var summary = summary
+        if let change = step.change {
+            summary.sentence = String(localized: "\(change) vs before", comment: "kind:label · a count against the previous period")
+        } else if let counts = step.countComparison {
+            summary.sentence = AnalyticsText.against(AnalyticsText.count(counts.count), before: AnalyticsText.count(counts.previous))
+        }
+        if let counts = step.countComparison, let verdict = FunnelVerdict(counts.outcome) {
+            summary.verdict = verdict
+            summary.howSure = counts.howSure
+        }
+        return summary
+    }
+
     /// "5.4% of impressions opened the page".
-    static func sentence(_ stage: FunnelStage, share: String) -> String? {
-        switch stage {
+    static func sentence(_ stage: FunnelStage, share: String, base: FunnelStage? = nil) -> String? {
+        if stage == .downloads, base == .impressions {
+            return String(localized: "\(share) of impressions became downloads", comment: "kind:label · Analytics funnel step")
+        }
+        return switch stage {
         case .impressions: nil
         case .pageViews: String(localized: "\(share) of impressions opened the page", comment: "kind:label · Analytics funnel step")
         case .downloads: String(localized: "\(share) of page views downloaded", comment: "kind:label · Analytics funnel step")
         case .trials: String(localized: "\(share) of downloads started a trial", comment: "kind:label · Analytics funnel step")
-        case .paid: String(localized: "\(share) of trials paid", comment: "kind:label · Analytics funnel step")
+        case .paid: String(localized: "\(share) of ended trials paid", comment: "kind:label · Analytics funnel step: trials that converted of trials that ended")
         }
     }
 
     /// Too few for a rate: the counts, "12 of 40 impressions opened the
     /// page".
-    static func sentence(_ stage: FunnelStage, count: Int, total: Int) -> String? {
+    static func sentence(_ stage: FunnelStage, count: Int, total: Int, base: FunnelStage? = nil) -> String? {
         let (count, total) = (AnalyticsText.count(count), AnalyticsText.count(total))
+        if stage == .downloads, base == .impressions {
+            return String(localized: "\(count) of \(total) impressions became downloads", comment: "kind:label · funnel step, too few for a rate")
+        }
         return switch stage {
         case .impressions: nil
         case .pageViews: String(localized: "\(count) of \(total) impressions opened the page", comment: "kind:label · funnel step, too few for a rate")
         case .downloads: String(localized: "\(count) of \(total) page views downloaded", comment: "kind:label · funnel step, too few for a rate")
         case .trials: String(localized: "\(count) of \(total) downloads started a trial", comment: "kind:label · funnel step, too few for a rate")
-        case .paid: String(localized: "\(count) of \(total) trials paid", comment: "kind:label · funnel step, too few for a rate")
+        case .paid: String(localized: "\(count) of \(total) ended trials paid", comment: "kind:label · funnel step, too few for a rate")
+        }
+    }
+
+    /// More in the step than the one before: "3,400 downloads, more than
+    /// the 3,100 page views".
+    static func more(_ stage: FunnelStage, count: Int, total: Int) -> String? {
+        let (count, total) = (AnalyticsText.count(count), AnalyticsText.count(total))
+        return switch stage {
+        case .impressions: nil
+        case .pageViews: String(localized: "\(count) page views, more than the \(total) impressions", comment: "kind:label · funnel step over 100%")
+        case .downloads: String(localized: "\(count) downloads, more than the \(total) page views", comment: "kind:label · funnel step over 100%")
+        case .trials: String(localized: "\(count) trials, more than the \(total) downloads", comment: "kind:label · funnel step over 100%")
+        case .paid: String(localized: "\(count) paid, more than the \(total) ended trials", comment: "kind:label · funnel step over 100%")
         }
     }
 
     /// The fixed words (README-DS §9): a difference that could be chance
     /// is Not very sure.
     static func howSure(_ outcome: ComparisonOutcome) -> HowSure? {
-        switch outcome {
-        case .tooFew: nil
-        case .same: .notVerySure
-        case let .higher(confidence), let .lower(confidence): confidence == .sure ? .sure : .fairlySure
-        }
+        outcome.howSure
     }
 
     /// The tooltip: what the count means, then how sure.
@@ -108,7 +159,7 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
         if let verdict {
             parts.append([verdict.title, points, howSure?.word].compactMap(\.self).joined(separator: ", "))
         } else if let plainWord {
-            parts.append(plainWord)
+            parts.append([plainWord, howSure?.word].compactMap(\.self).joined(separator: ", "))
         }
         return parts.joined(separator: ". ")
     }
