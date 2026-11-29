@@ -49,6 +49,9 @@ enum WorkspaceIntent: Hashable, Sendable {
     /// Store Page: one language's page in the editor, from an Analytics
     /// finding (a locale code such as `de-DE`).
     case showLanguage(String)
+    /// Store Page: In-App Texts (the paywall's and purchases' texts), from
+    /// an Analytics finding's Open In-App Texts.
+    case showInAppTexts
     /// Pricing: the price matrix with one territory selected (alpha-2),
     /// from an Analytics finding.
     case showTerritoryPrice(String)

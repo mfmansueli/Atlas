@@ -322,7 +322,7 @@ final class StorePageViewModel {
     /// The intents this section takes; the rest belong to other sections.
     static func handles(_ intent: WorkspaceIntent) -> Bool {
         switch intent {
-        case .translateMissing, .findAndReplace, .importTranslations, .newVersion, .search, .showLanguage: true
+        case .translateMissing, .findAndReplace, .importTranslations, .newVersion, .search, .showLanguage, .showInAppTexts: true
         case let .reviewFieldSuggestions(area), let .askForSuggestions(area): area == .storePage
         case .reviewSuggestions, .applyRecommendedPrices, .showResults, .editPriceSchedule, .showPrices, .openAppInformationPage,
              .reviewPageSuggestions, .showScreenshots, .showScreenshotsLanguage, .showTerritoryPrice, .showRetention, .newRetentionMessage, .replyToAllReviews,
@@ -351,6 +351,7 @@ final class StorePageViewModel {
             requestsAsk = true
         case let .showLanguage(code):
             if let locale = listing?.locales.first(where: { $0.code == code }) { openEditor(locale) }
+        case .showInAppTexts: mode = .inAppTexts
         case .reviewSuggestions, .applyRecommendedPrices, .showResults, .editPriceSchedule, .showPrices, .openAppInformationPage,
              .reviewPageSuggestions, .showScreenshots, .showScreenshotsLanguage, .showTerritoryPrice, .showRetention, .newRetentionMessage, .replyToAllReviews,
              .showInAppEvents, .showInAppEventDates, .showProductPage, .makePageScreenshots, .pageAction, .autopilot: break

@@ -85,8 +85,10 @@ final class PriceTestStore {
         var result: [String: PriceTestEvidence] = [:]
         let finished = tests.compactMap { PriceTestEvidence($0) }.sorted { $0.endedOn < $1.endedOn }
         for evidence in finished {
+            // Every country of the region, the ones the test left out as
+            // inferred: likely the same there, not measured.
             for territory in catalog.territories(in: evidence.region) {
-                result[territory.id] = evidence
+                result[territory.id] = evidence.read(for: territory.id)
             }
         }
         return result

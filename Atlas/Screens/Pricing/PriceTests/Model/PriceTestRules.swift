@@ -82,9 +82,10 @@ enum PriceTestRules {
     }
 
     /// The smallest change in conversion the test can tell, in points:
-    /// 2.5 × √(2p(1−p)/n) for n page views at conversion p. Nil without views.
+    /// 2.5 × √(2p(1−p)/n) for n visitors (downloads where known, else page
+    /// views) at conversion p. Nil without views.
     static func detectablePoints(_ sample: SalesSignal) -> Double? {
-        guard sample.pageViews > 0, let rate = sample.conversion else { return nil }
-        return 2.5 * (2 * rate * (1 - rate) / Double(sample.pageViews)).squareRoot() * 100
+        guard sample.pageViews > 0, sample.visitors > 0, let rate = sample.conversion else { return nil }
+        return 2.5 * (2 * rate * (1 - rate) / Double(sample.visitors)).squareRoot() * 100
     }
 }

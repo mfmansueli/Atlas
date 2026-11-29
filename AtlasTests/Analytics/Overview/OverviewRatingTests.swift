@@ -42,4 +42,37 @@ struct OverviewRatingTests {
         #expect(rating.version == nil)
         #expect(rating.versionsText == nil)
     }
+
+    /// "5.0 ★ · 2 ratings": an average of two isn't read as a big one.
+    @Test func theTileSaysHowManyRatingsTheAverageIsFrom() {
+        let two = OverviewRating.make(average: 5, ratingCount: 2, reviews: [], currentVersion: "1.4")
+        #expect(two.countText == "2 ratings")
+        #expect(two.detailText == "2 ratings")
+        let number = AnalyticsKPI.rating(two, isLoading: false)
+        #expect(number.value == RatingsSummary.starsText(5))
+        #expect(number.detail == "2 ratings")
+        #expect(number.accessibilityText.hasPrefix("Rating \(ReviewText.rating(5)) stars from 2 ratings"))
+        #expect(OverviewRating(average: 4, ratingCount: 1).countText == "1 rating")
+        #expect(OverviewRating(average: 4).detailText == nil)
+    }
+
+    @Test func theCountComesBeforeTheVersions() {
+        let all = reviews("1.3", Array(repeating: 5, count: 12)) + reviews("1.4", Array(repeating: 2, count: 12))
+        let rating = OverviewRating.make(average: 4.6, ratingCount: 1240, reviews: all, currentVersion: "1.4")
+        let versions = rating.versionsText ?? ""
+        #expect(rating.detailText == "\(ReviewText.count(1240)) ratings · \(versions)")
+    }
+
+    /// Reviews without a version may be this version's: not "earlier".
+    @Test func untaggedReviewsArentEarlier() {
+        let untagged = reviews("x", Array(repeating: 1, count: 12)).map { review in
+            var review = review
+            review.version = nil
+            return review
+        }
+        let all = reviews("1.4", Array(repeating: 4, count: 12)) + untagged
+        let rating = OverviewRating.make(average: 4, reviews: all, currentVersion: "1.4")
+        #expect(rating.previousVersion == nil)
+        #expect(!rating.isLower)
+    }
 }

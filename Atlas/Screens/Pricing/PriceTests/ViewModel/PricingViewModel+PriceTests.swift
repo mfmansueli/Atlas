@@ -219,18 +219,22 @@ extension PricingViewModel {
 
     // MARK: - Private
 
-    /// The country's last 28 days; without them, its 90 days scaled to 28.
+    /// The country's last 28 days; without them, its 90 days scaled to 28,
+    /// by the days each really covers (a new app's are the same 22).
     private func recentSignal(_ territoryID: String, sales: PricingSalesData) -> SalesSignal? {
         #if DEBUG
         if let debug = priceTests.debugSignals { return debug[territoryID] }
         #endif
         if let recent = sales.recentSignals[territoryID] { return recent }
         guard let signal = sales.signals[territoryID] else { return nil }
-        let share = { (value: Int) in value * PricingSalesData.recentWindowDays / PricingSalesData.windowDays }
+        let recentDays = max(1, sales.recentSignalDays)
+        let days = max(recentDays, sales.signalDays)
+        let share = { (value: Int) in value * recentDays / days }
         return SalesSignal(
             pageViews: share(signal.pageViews),
             starts: share(signal.starts),
-            proceeds: signal.proceeds * Decimal(PricingSalesData.recentWindowDays) / Decimal(PricingSalesData.windowDays)
+            downloads: share(signal.downloads),
+            proceeds: signal.proceeds * Decimal(recentDays) / Decimal(days)
         )
     }
 }

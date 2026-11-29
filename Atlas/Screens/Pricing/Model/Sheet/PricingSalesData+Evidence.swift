@@ -21,7 +21,7 @@ extension PricingSalesData {
         guard canRead else {
             return SalesEvidence(canReadSales: false, availability: availability, hasRealGrid: hasRealGrid)
         }
-        return SalesEvidence(
+        var evidence = SalesEvidence(
             canReadSales: true,
             signal: signals[territoryID],
             baseSignal: signals[baseTerritoryID],
@@ -35,5 +35,8 @@ extension PricingSalesData {
             readThrough: readThrough,
             priceTest: priceTests[territoryID]
         )
+        evidence.signalDays = signalDays
+        evidence.recentSignalDays = recentSignalDays
+        return evidence
     }
 }

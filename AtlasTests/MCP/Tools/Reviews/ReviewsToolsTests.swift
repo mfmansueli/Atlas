@@ -158,7 +158,7 @@ struct ReviewsToolsTests {
             "appId": "Lumen Journal",
             "themes": [
                 [
-                    "title": "The price feels high", "note": "They think there’s only a yearly plan.", "reviewIds": ["jp1", "nobody"],
+                    "title": "The price feels high", "note": "They think there’s only a yearly plan.", "reviewIds": ["jp1", "jp1"],
                     "action": "open_pricing", "territory": "jp",
                 ],
                 [
@@ -174,7 +174,60 @@ struct ReviewsToolsTests {
         #expect(themes[0].replies.map(\.languageCode) == ["de", "en"])
         #expect(themes[0].source == "Claude Code")
         #expect(themes[1].action == .openPricing(territory: "JP"))
-        #expect(themes[1].reviewIDs == ["jp1"])
+        #expect(themes[1].reviewIDs == ["jp1"], "an id sent twice counts once")
+    }
+
+    /// An id Atlas doesn't have would leave a group counting fewer reviews
+    /// than the assistant meant: the group is refused, naming the ids.
+    @Test func aGroupWithAnUnknownReviewIsRefusedNamingIt() async throws {
+        let outcome = try await call(ProposeReviewThemesTool(store: store), [
+            "appId": "Lumen Journal",
+            "themes": [["title": "The price feels high", "note": "", "reviewIds": ["jp1", "nobody"], "action": "show_reviews"]],
+        ])
+        #expect(outcome.result["status"] == "refused")
+        let reason = try #require(outcome.result["reason"]?.stringValue)
+        #expect(reason.contains("nobody"))
+        #expect(reason.contains("1 of its 2 reviewIds"))
+        #expect(store.archive(for: Data.app.id).themes.isEmpty)
+    }
+
+    /// The group's texts are checked like every assistant text: the
+    /// title's limits, "!" and the words Atlas never writes, and a
+    /// message's App Review rules.
+    @Test func aGroupsTextsAreChecked() async throws {
+        let long = try await call(ProposeReviewThemesTool(store: store), [
+            "appId": "Lumen Journal",
+            "themes": [[
+                "title": "People say that sync is broken on every one of their devices", "note": "", "reviewIds": ["de1"],
+                "action": "show_reviews",
+            ]],
+        ])
+        #expect(long.result["status"] == "refused")
+        let exclaims = try await call(ProposeReviewThemesTool(store: store), [
+            "appId": "Lumen Journal",
+            "themes": [["title": "Sync works!", "note": "", "reviewIds": ["de1"], "action": "show_reviews"]],
+        ])
+        #expect(exclaims.result["status"] == "refused")
+        let banned = try await call(ProposeReviewThemesTool(store: store), [
+            "appId": "Lumen Journal",
+            "themes": [["title": "Sync", "note": "Just update to 1.4.", "reviewIds": ["de1"], "action": "show_reviews"]],
+        ])
+        #expect(banned.result["status"] == "refused")
+        let marketing = try await call(ProposeReviewThemesTool(store: store), [
+            "appId": "Lumen Journal",
+            "themes": [[
+                "title": "Sync", "note": "", "reviewIds": ["de1"], "action": "reply_to_all",
+                "replies": [["language": "de", "text": "Danke. Mit dem Gutscheincode LUMEN50 gibt es 50% off."]],
+            ]],
+        ])
+        #expect(marketing.result["status"] == "refused")
+        #expect(store.archive(for: Data.app.id).themes.isEmpty)
+    }
+
+    @Test func idsAreReadOnceInOrder() {
+        #expect(ReviewThemeCheck.reviewIDs(["b", " a ", "b", ""]) == ["b", "a"])
+        #expect(ReviewThemeCheck.idProblem([], known: []) != nil)
+        #expect(ReviewThemeCheck.idProblem(["a"], known: ["a"]) == nil)
     }
 
     @Test func aGroupThatCantBeShownIsRefusedWithTheReason() async throws {

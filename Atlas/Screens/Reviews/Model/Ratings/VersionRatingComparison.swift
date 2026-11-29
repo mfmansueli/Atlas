@@ -21,10 +21,12 @@ struct VersionRatingComparison: Hashable, Sendable {
     static let minimumCount = 10
 
     /// Nil when no review is listed under `version`, or none before it.
+    /// Reviews without a version (past the newest ones Apple lists under
+    /// each version) count on neither side: they may be this version's.
     static func make(reviews: [AppReview], version: String?) -> VersionRatingComparison? {
         guard let version else { return nil }
         let current = reviews.filter { $0.version == version }
-        let earlier = reviews.filter { $0.version != version }
+        let earlier = reviews.filter { $0.version != nil && $0.version != version }
         guard let since = current.map(\.date).min(), let average = StarHistogram(current).average,
               let earlierAverage = StarHistogram(earlier).average else { return nil }
         return VersionRatingComparison(
@@ -34,8 +36,10 @@ struct VersionRatingComparison: Hashable, Sendable {
         )
     }
 
-    /// Two samples of star ratings compared by their means (Welch's test,
-    /// read as a normal): "sure" beyond 99%, "fairly sure" beyond 90%.
+    /// Two samples of star ratings compared by their means with Welch's
+    /// t-test, read on Student's t at Welch–Satterthwaite's degrees of
+    /// freedom, so 10 reviews a side need a wider gap than the normal
+    /// curve would ask: "sure" beyond 99%, "fairly sure" beyond 90%.
     static func outcome(_ sample: [Int], against earlier: [Int]) -> ComparisonOutcome {
         guard sample.count >= minimumCount, earlier.count >= minimumCount else { return .tooFew }
         let (mean, variance) = moments(sample)
@@ -43,11 +47,16 @@ struct VersionRatingComparison: Hashable, Sendable {
         let spread = (variance / Double(sample.count) + earlierVariance / Double(earlier.count)).squareRoot()
         guard spread > 0 else { return mean == earlierMean ? .same : (mean > earlierMean ? .higher(.sure) : .lower(.sure)) }
         let score = (mean - earlierMean) / spread
+        let freedom = StudentTQuantile.welchFreedom(
+            variance: variance, count: sample.count, otherVariance: earlierVariance, otherCount: earlier.count
+        )
         let confidence: ComparisonConfidence
-        switch abs(score) {
-        case 2.576...: confidence = .sure
-        case 1.645...: confidence = .fairlySure
-        default: return .same
+        if abs(score) >= StudentTQuantile.value(matching: 2.576, freedom: freedom) {
+            confidence = .sure
+        } else if abs(score) >= StudentTQuantile.value(matching: 1.645, freedom: freedom) {
+            confidence = .fairlySure
+        } else {
+            return .same
         }
         return score > 0 ? .higher(confidence) : .lower(confidence)
     }

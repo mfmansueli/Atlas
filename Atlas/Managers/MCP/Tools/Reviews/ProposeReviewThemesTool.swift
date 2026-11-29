@@ -17,9 +17,11 @@ struct ProposeReviewThemesTool: MCPTool {
         title: "Group reviews by subject",
         description: """
         Sets "What people write about" in Atlas's Reviews: up to 8 groups of reviews on one subject, most mentioned \
-        first. `themes` is a list of {title (≤60 characters, e.g. "iCloud sync since 1.3"), note (≤240: what's going on and \
-        what to do about it), details? (the rest, ≤400, shown on demand), confidence? (how sure you are of the group, 1–3), \
-        reviewIds (from get_reviews), action, territory?, replies?}. `action` is one of reply_to_all (it's fixed or \
+        first. `themes` is a list of {title (≤8 words and 60 characters, e.g. "iCloud sync since 1.3"), note (≤240: what's \
+        going on and what to do about it), details? (the rest, ≤400, shown on demand), confidence? (how sure you are of the \
+        group, 1–3), reviewIds (from get_reviews: an id Atlas doesn't have refuses the group, since the count shown is the \
+        reviews named), action, territory?, replies?}. Titles and notes never use "!" or the words Atlas never writes; \
+        replies follow App Review's rules for replies, as in propose_review_replies. `action` is one of reply_to_all (it's fixed or \
         answered: give `replies`, one {language, text, gloss?} per language of the group's reviews, each a message that \
         fits every review of the group in that language, with gloss what it means in English, ≤110), open_pricing (a price or plan complaint; `territory` \
         alpha-2 opens that country), suggest_store_page (the store page should say it) or show_reviews (just list them). \
@@ -98,31 +100,25 @@ struct ProposeReviewThemesTool: MCPTool {
         var reason: String
     }
 
+    /// The group as sent, checked: its texts (`ReviewThemeCheck`), every
+    /// review id one Atlas has (an unknown one refuses the group rather
+    /// than leaving a smaller count), its action and its messages.
     private static func theme(_ value: JSONValue, index: Int, archive: ReviewsArchive, source: String) -> Result<ReviewTheme, Refusal> {
         let title = (value["title"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let note = (value["note"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.count <= titleLimit else {
-            return .failure(Refusal(reason: "title has \(title.count) characters; it needs 1 to \(titleLimit)."))
-        }
+        if let problem = ReviewThemeCheck.problems(title: title, note: note).first { return .failure(Refusal(reason: problem)) }
         guard note.count <= noteLimit else { return .failure(Refusal(reason: "note has \(note.count) characters; it holds \(noteLimit).")) }
-        let known = Set(archive.reviews.map(\.id))
-        let reviewIDs = (value["reviewIds"]?.arrayValue ?? []).compactMap(\.stringValue).filter(known.contains)
-        guard !reviewIDs.isEmpty else {
-            return .failure(Refusal(reason: "none of its reviewIds is a review from get_reviews."))
+        let reviewIDs = ReviewThemeCheck.reviewIDs(value["reviewIds"])
+        if let problem = ReviewThemeCheck.idProblem(reviewIDs, known: Set(archive.reviews.map(\.id))) {
+            return .failure(Refusal(reason: problem))
         }
         guard let action = ReviewThemeAction(code: value["action"]?.stringValue ?? "", territory: value["territory"]?.stringValue) else {
             return .failure(Refusal(reason: "action must be \(ReviewThemeAction.codes.formatted(.list(type: .or)))."))
         }
-        var replies: [ReviewThemeReply] = []
-        for reply in value["replies"]?.arrayValue ?? [] {
-            let language = (reply["language"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            let text = (reply["text"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !language.isEmpty, !text.isEmpty else { return .failure(Refusal(reason: "each reply needs language and text.")) }
-            guard text.count <= ReviewText.replyLimit else {
-                return .failure(Refusal(reason: "the \(language) reply has \(text.count) characters; a reply holds \(ReviewText.replyLimit)."))
-            }
-            let gloss = reply["gloss"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-            replies.append(ReviewThemeReply(languageCode: language, text: text, gloss: gloss?.isEmpty == false ? gloss : nil))
+        let replies: [ReviewThemeReply]
+        switch Self.replies(value["replies"]) {
+        case let .success(sent): replies = sent
+        case let .failure(refusal): return .failure(refusal)
         }
         if action == .replyToAll, replies.isEmpty {
             return .failure(Refusal(reason: "reply_to_all needs replies: one {language, text} per language of its reviews."))
@@ -137,6 +133,24 @@ struct ProposeReviewThemesTool: MCPTool {
         return .success(ReviewTheme(
             id: id, title: title, note: note, reviewIDs: reviewIDs, action: action, replies: replies, source: source, layers: layers
         ))
+    }
+
+    /// The group's messages, each with its language and text, within a
+    /// reply's length and App Review's rules for replies.
+    private static func replies(_ value: JSONValue?) -> Result<[ReviewThemeReply], Refusal> {
+        var replies: [ReviewThemeReply] = []
+        for reply in value?.arrayValue ?? [] {
+            let language = (reply["language"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = (reply["text"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !language.isEmpty, !text.isEmpty else { return .failure(Refusal(reason: "each reply needs language and text.")) }
+            guard text.count <= ReviewText.replyLimit else {
+                return .failure(Refusal(reason: "the \(language) reply has \(text.count) characters; a reply holds \(ReviewText.replyLimit)."))
+            }
+            let gloss = reply["gloss"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+            replies.append(ReviewThemeReply(languageCode: language, text: text, gloss: gloss?.isEmpty == false ? gloss : nil))
+        }
+        if let problem = ReviewThemeCheck.problems(replies: replies).first { return .failure(Refusal(reason: problem)) }
+        return .success(replies)
     }
 
     /// "icloud-sync-since-1-3".

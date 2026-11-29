@@ -51,7 +51,7 @@ extension AnalyticsKPI {
         }
         return AnalyticsKPI(
             kind: .rating, title: title, value: RatingsSummary.starsText(average),
-            detail: rating.versionsText ?? String(localized: "All versions", comment: "kind:label · Analytics Overview: the rating of every version"),
+            detail: rating.detailText ?? String(localized: "All versions", comment: "kind:label · Analytics Overview: the rating of every version"),
             tone: rating.isLower ? .warning : .neutral, link: link,
             accessibilityText: opening(rating.accessibilityText, link)
         )

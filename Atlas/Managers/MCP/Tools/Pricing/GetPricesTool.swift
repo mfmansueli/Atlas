@@ -23,8 +23,11 @@ struct GetPricesTool: MCPTool {
     `howSure` is how sure Atlas is of a price there ({level, word, confidence 1–3, reason}): Not very sure on \
     purchasing power alone (no sales, an approximate or old index, Apple's points not read yet), Fairly sure with \
     300 page views and 10 trials in 90 days in the country or its region, Sure after an earlier change there with \
-    a clear result; propose_prices refuses a higher confidence. `evidence` has the sales Atlas reads: days90 and \
-    days28 (pageViews, downloads, starts, trialStarts, paidStarts, proceedsUSD), `borrowedFrom` the region a thin \
+    a clear result or a price test that included it (a test elsewhere in its region is only Fairly sure); \
+    propose_prices refuses a higher confidence. `evidence` has the sales Atlas reads: days90 and days28 (pageViews, \
+    downloads, starts, trialStarts, paidStarts, proceedsUSD; `days` is how many days Apple's reports really cover, \
+    fewer for a new app, so quote that number, not 90 or 28; `conversion` is starts per download, or per page view \
+    when `conversionOf` says pageViews), `borrowedFrom` the region a thin \
     country borrows from, `earlierChange` the 28 days either side of the last change. With include: `index` \
     (basis, source, label, edition, dataYear, method exact or fallback, trust exact, fallback, approximate, stale \
     or missing, factor), `exchangeRate` (perDollar, on exchangeRates' date) and `grid` (real: Apple's own points, \

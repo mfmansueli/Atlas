@@ -124,7 +124,9 @@ enum MCPEndpoint {
     delete with propose_screenshot_removal or a new order with propose_screenshot_order: each waits on its language \
     page for the person. To find what to improve, read \
     the get_analytics_ tools (the funnel from impression to paid subscriber, where it's weak, subscriptions), \
-    propose the fix, and say why with add_finding; never quote a rate marked tooFewToTell. After release, read \
+    propose the fix, and say why with add_finding; never quote a rate marked tooFewToTell, skip what \
+    get_analytics_changes still measures, order fixes by impact (blocks App Review, then revenue, reach, polish) and \
+    give a bound when a count is 0. After release, read \
     the reviews with get_reviews, suggest a reply to each in the reviewer's own language with \
     propose_review_replies and group what people write about with propose_review_themes: the person sends every \
     reply, you never do. In-App Event texts, retention messages and review replies have their own rules (no prices \

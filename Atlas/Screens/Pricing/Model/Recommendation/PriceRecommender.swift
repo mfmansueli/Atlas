@@ -106,7 +106,7 @@ struct PriceRecommender: Sendable {
         if input.territory.id == baseTerritoryID {
             return baseRecommendation(input, current: current, feels: feels, factor: resolved.factor)
         }
-        let facts = Facts(evidence: evidence, ratio: ratio)
+        let facts = Facts(evidence: evidence, ratio: ratio, current: current)
         strategy.intensity = facts.isSoftStep ? facts.softIntensity : 1
         var currentInput = input
         currentInput.currentPrice = current
@@ -169,7 +169,8 @@ struct PriceRecommender: Sendable {
             priorChange: evidence.priorChange,
             usesTrials: evidence.usesTrials,
             asOf: evidence.readThrough ?? asOf,
-            priceTest: evidence.priceTest
+            priceTest: evidence.priceTest,
+            signalDays: evidence.signalDays
         ))
     }
 
@@ -205,7 +206,8 @@ struct PriceRecommender: Sendable {
             recent: evidence.recentSignal,
             borrowedFrom: confidence.borrowedFrom,
             regionPageViews: evidence.pooled?.regionTotal.pageViews ?? 0,
-            usesTrials: evidence.usesTrials
+            usesTrials: evidence.usesTrials,
+            recentDays: evidence.recentSignalDays
         )
         return summary.isEmpty ? nil : summary
     }
@@ -229,10 +231,16 @@ struct PriceRecommender: Sendable {
         /// in steps of 5%, so it moves from the purchasing-power target
         /// only as far as its own evidence goes.
         var softIntensity: Decimal
+        /// An earlier cut didn't lift starts per download: hold.
         var isHolding: Bool
+        /// An earlier cut lifted them.
+        var cutLifted: Bool
+        /// How many days `signal` covers (90, or fewer for a new app).
+        var signalDays: Int
 
-        init(evidence: SalesEvidence, ratio: Decimal) {
+        init(evidence: SalesEvidence, ratio: Decimal, current: Decimal) {
             canReadSales = evidence.canReadSales
+            signalDays = evidence.signalDays
             availability = PriceRecommender.salesState(evidence)
             baseConversion = canReadSales ? evidence.baseSignal?.conversion : nil
             signal = canReadSales ? evidence.signal : nil
@@ -250,8 +258,13 @@ struct PriceRecommender: Sendable {
             } else {
                 isSoftStep = false
             }
-            isHolding = prior.map { !$0.liftedStarts } ?? false
+            // Only a cut is judged on whether starts rose; a raise isn't.
+            isHolding = prior?.cutDidntLift(current: current) ?? false
+            cutLifted = prior.map { $0.wasCut(current: current) && $0.liftedStarts } ?? false
         }
+
+        /// Conversion counts starts per download, not per page view.
+        var countsDownloads: Bool { signal?.countsDownloads ?? false }
 
         var hasFewStarts: Bool {
             guard hasEnoughSales, let conversion, let reference else { return false }
@@ -284,14 +297,20 @@ struct PriceRecommender: Sendable {
                 ? String(localized: "Already below the local price level", comment: "kind:description")
                 : String(localized: "Already matches local purchasing power", comment: "kind:section-title")
         }
-        guard ratio >= Self.holdsBackRatio else { return feels }
         var parts = [feels]
-        if facts.hasFewStarts {
-            parts.append(String(localized: "many page views, few starts", comment: "kind:description"))
-        } else if facts.isSoftStep {
-            parts.append(String(localized: "converts well, smaller step", comment: "kind:other"))
+        if ratio >= Self.holdsBackRatio {
+            if facts.hasFewStarts {
+                parts.append(
+                    facts.countsDownloads
+                        ? String(localized: "many downloads, few starts", comment: "kind:description · why a price looks high")
+                        : String(localized: "many page views, few starts", comment: "kind:description")
+                )
+            } else if facts.isSoftStep {
+                parts.append(String(localized: "converts well, smaller step", comment: "kind:other"))
+            }
+            if facts.cutLifted { parts.append(String(localized: "last cut lifted starts", comment: "kind:other")) }
         }
-        if facts.prior != nil { parts.append(String(localized: "last cut lifted starts", comment: "kind:other")) }
+        // The floor applies whatever the price feels like, so it's always said.
         if calculation.raisedToFloor { parts.append(String(localized: "held at the floor", comment: "kind:other")) }
         return parts.joined(separator: " · ")
     }
@@ -312,9 +331,7 @@ struct PriceRecommender: Sendable {
         if let line = PricingSalesLine.basis(facts.availability) {
             lines.append(line)
         } else if let signal = facts.signal {
-            let pageViews = PricingText.grouped(signal.pageViews)
-            let conversion = PricingText.percent(signal.conversion ?? 0)
-            var sales = String(localized: "Your sales, last 90 days: \(pageViews) page views · \(signal.starts) starts · \(conversion)", comment: "kind:other")
+            var sales = Self.salesLine(signal, days: facts.signalDays)
             if let reference = facts.baseConversion {
                 sales = String(localized: "\(sales) (\(baseReference) \(PricingText.percent(reference)))", comment: "kind:other")
             }
@@ -333,6 +350,22 @@ struct PriceRecommender: Sendable {
             ))
         }
         return lines
+    }
+
+    /// "Your sales, last 22 days: 840 page views · 96 downloads · 12 starts
+    /// · 12.5% of downloads" (the days the reports cover, up to 90), or
+    /// per page view for numbers kept without downloads.
+    static func salesLine(_ signal: SalesSignal, days: Int) -> String {
+        let pageViews = PricingText.grouped(signal.pageViews)
+        let conversion = PricingText.percent(signal.conversion ?? 0)
+        guard signal.countsDownloads else {
+            return String(localized: "Your sales, last \(days) days: \(pageViews) page views · \(signal.starts) starts · \(conversion)", comment: "kind:other")
+        }
+        let downloads = PricingText.grouped(signal.downloads)
+        return String(
+            localized: "Your sales, last \(days) days: \(pageViews) page views · \(downloads) downloads · \(signal.starts) starts · \(conversion) of downloads",
+            comment: "kind:other · a price's basis line: starts per download"
+        )
     }
 
     private func baseRecommendation(_ input: PriceCalculationInput, current: Decimal, feels: Decimal, factor _: Decimal) -> Recommendation {

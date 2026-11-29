@@ -21,6 +21,9 @@ struct PriceEvidenceSummary: Hashable, Sendable {
     var regionPageViews = 0
     /// The product counts trial starts (else every start).
     var usesTrials = true
+    /// How many days `recent` covers: 28, or fewer while Apple's reports
+    /// don't reach that far back.
+    var recentDays = PricingSalesData.recentWindowDays
 
     /// Nothing to say: no recent page views and no region's sales used.
     var isEmpty: Bool { recentLine == nil && borrowedLine == nil }
@@ -41,10 +44,10 @@ struct PriceEvidenceSummary: Hashable, Sendable {
         let views = PriceConfidenceText.pageViews(recent.pageViews)
         let starts = PriceConfidenceText.starts(usesTrials ? recent.trialStarts : recent.starts, trials: usesTrials)
         guard usesTrials else {
-            return String(localized: "28 days: \(views), \(starts)", comment: "kind:other")
+            return String(localized: "\(recentDays) days: \(views), \(starts)", comment: "kind:other · a price's recent sales, e.g. 28 days")
         }
         let paid = PricingText.grouped(recent.paidStarts)
-        return String(localized: "28 days: \(views), \(starts), \(paid) paid", comment: "kind:other")
+        return String(localized: "\(recentDays) days: \(views), \(starts), \(paid) paid", comment: "kind:other · a price's recent sales")
     }
 
     /// "Uses Europe’s sales".

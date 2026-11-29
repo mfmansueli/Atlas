@@ -21,9 +21,21 @@ struct SalesSignal: Hashable, Sendable {
     /// Proceeds after Apple's commission and tax, in US dollars.
     var proceeds: Decimal = 0
 
-    /// Page view → start conversion, or nil without views.
+    /// What conversion counts starts against: first downloads where App
+    /// Analytics has them, so people a page loses before downloading
+    /// aren't blamed on the price; page views without downloads (numbers
+    /// kept before Atlas read them).
+    var visitors: Int {
+        countsDownloads ? downloads : pageViews
+    }
+
+    /// Conversion is starts per download, not per page view.
+    var countsDownloads: Bool { downloads > 0 }
+
+    /// Download → start conversion (page view → start without downloads),
+    /// or nil without either.
     var conversion: Double? {
-        pageViews > 0 ? Double(starts) / Double(pageViews) : nil
+        visitors > 0 ? Double(starts) / Double(visitors) : nil
     }
 
     /// Two windows added together, e.g. a region's countries.

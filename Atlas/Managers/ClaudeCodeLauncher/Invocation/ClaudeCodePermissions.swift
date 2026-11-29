@@ -340,7 +340,8 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
     person writes in (store texts stay in their own languages). Never describe yourself or how \
     you worked. When the answer is a change, send it with Atlas's propose_ and suggest_ tools: it waits in its section \
     as a suggestion and nothing reaches App Store Connect until the person pushes. Don't say you changed or pushed \
-    anything. When you need the person to choose before you can answer, call ask_in_chat with the question and two to \
+    anything. When several things need doing, lead with the one with most impact: what blocks App Review, then revenue, \
+    then reach, then polish. When you need the person to choose before you can answer, call ask_in_chat with the question and two to \
     four short choices, then end your turn: their answer arrives as the next message.
     """
 

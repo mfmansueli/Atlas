@@ -47,6 +47,28 @@ struct PriceTestConfidenceTests {
         #expect(PriceConfidenceRule.evaluate(input(nil)).level != .high)
     }
 
+    /// A country of the region that wasn't in the test gets its result as
+    /// likely, not measured: Fairly sure, saying so.
+    @Test func aCountryLeftOutOfTheTestIsOnlyFairlySure() {
+        var tested = evidence(low: 1.4, high: 4.6)
+        tested.testedTerritoryIDs = ["DEU", "FRA"]
+        let germany = PriceConfidenceRule.evaluate(input(tested.read(for: "DEU")))
+        #expect(germany.level == .high)
+        var spain = input(tested.read(for: "ESP"))
+        spain.territoryName = "Spain"
+        let inferred = PriceConfidenceRule.evaluate(spain)
+        #expect(inferred.level == .medium)
+        #expect(inferred.reason == "From your Europe price test, which didn’t include Spain: not measured here.")
+    }
+
+    @Test func evidenceKnowsWhichCountriesWereTested() {
+        var tested = evidence(low: 1.4, high: 4.6)
+        #expect(!tested.read(for: "ESP").isInferred, "unknown countries stay as before")
+        tested.testedTerritoryIDs = ["DEU"]
+        #expect(tested.read(for: "ESP").isInferred)
+        #expect(!tested.read(for: "DEU").isInferred)
+    }
+
     @Test func evidenceComesFromAReadTestOnly() {
         #expect(PriceTestEvidence(Fixtures.test()) == nil)
         var read = Fixtures.test()

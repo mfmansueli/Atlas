@@ -25,6 +25,18 @@ struct VersionReviewsSummaryTests {
         #expect(ReviewCrashMentions.mentionsCrash(review("1", 1, version: "1.4", body: text)))
     }
 
+    /// Whole words only: "travail" (French work) isn't "trava", "crashed"
+    /// and "Absturz" stems still are.
+    @Test(arguments: ["Un vrai travail de qualité", "Mes plantes et mon jardin, tout est noté", "Gostei do aplicativo, sem travessuras"])
+    func wordsInsideOtherWordsArentCrashes(_ text: String) {
+        #expect(!ReviewCrashMentions.mentionsCrash(in: text), "\(text)")
+    }
+
+    @Test(arguments: ["It crashed twice", "O app travou no início", "Ständige Abstürze", "CRASHES on launch", "アプリがクラッシュする"])
+    func crashWordsAndTheirFormsAreFound(_ text: String) {
+        #expect(ReviewCrashMentions.mentionsCrash(in: text), "\(text)")
+    }
+
     @Test func anOrdinaryReviewDoesntMentionACrash() {
         #expect(!ReviewCrashMentions.mentionsCrash(review("1", 5, version: "1.4", body: "Lovely journal, I use it every day")))
     }

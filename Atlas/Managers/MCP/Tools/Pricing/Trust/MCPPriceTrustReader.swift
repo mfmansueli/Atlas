@@ -52,13 +52,15 @@ struct MCPPriceTrustReader {
         let sales = sheet.sheet.sales
         guard sales.canRead else { return nil }
         var object: [String: JSONValue] = [:]
-        if let signal = sales.signals[territory.id] { object["days90"] = MCPPriceTrustJSON.signal(signal) }
-        if let signal = sales.recentSignals[territory.id] { object["days28"] = MCPPriceTrustJSON.signal(signal) }
+        // days90 and days28 keep their names; `days` in each says how many
+        // days Apple's reports really cover (a new app's 90 can be 22).
+        if let signal = sales.signals[territory.id] { object["days90"] = MCPPriceTrustJSON.signal(signal, days: sales.signalDays) }
+        if let signal = sales.recentSignals[territory.id] { object["days28"] = MCPPriceTrustJSON.signal(signal, days: sales.recentSignalDays) }
         if let borrowedFrom, let pooled = pooling.estimate(for: territory.id) {
             object["borrowedFrom"] = [
                 "region": .string(borrowedFrom.rawValue),
                 "name": .string(borrowedFrom.title),
-                "days90": MCPPriceTrustJSON.signal(pooled.regionTotal),
+                "days90": MCPPriceTrustJSON.signal(pooled.regionTotal, days: sales.signalDays),
             ]
         }
         if let prior = sales.priorChanges[territory.id] {

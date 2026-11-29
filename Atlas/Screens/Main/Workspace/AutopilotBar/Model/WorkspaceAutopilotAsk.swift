@@ -137,8 +137,10 @@ struct WorkspaceAutopilotAsk: Equatable {
             prompt: String(localized: """
             Suggest prices for \(app)'s subscriptions in Atlas. Read get_subscriptions, get_prices and get_price_points, and \
             get_analytics_subscriptions and get_analytics_breakdown by territory for where people convert and where they \
-            don't. Suggest each territory's price with propose_prices, from Apple's price points only, with the evidence for \
-            each: what people there pay for apps like this, and the numbers. Never quote a rate marked tooFewToTell.
+            don't, counting starts per download (not per page view) so a page that loses people isn't blamed on the price. \
+            Suggest each territory's price with propose_prices, from Apple's price points only, with the evidence for \
+            each: what people there pay for apps like this, and the numbers. Never quote a rate marked tooFewToTell. \
+            \(AnalyticsAskRules.text)
             """),
             subject: String(localized: "Pricing · prices"),
             done: String(localized: "Done. Price suggestions are in Pricing.")
@@ -165,7 +167,7 @@ struct WorkspaceAutopilotAsk: Equatable {
             Find what to try next for \(app) in Atlas. Read get_analytics_funnel (impression to paid subscriber), \
             get_analytics_breakdown by source, language and territory, and get_analytics_subscriptions. Find the two or three \
             weakest steps, propose the fix for each with Atlas's propose_ and suggest_ tools, and say why with add_finding, \
-            with the numbers. Never quote a rate marked tooFewToTell.
+            with the numbers. Never quote a rate marked tooFewToTell. \(AnalyticsAskRules.text)
             """),
             subject: String(localized: "Analytics · what to try"),
             done: String(localized: "Done. The findings are in Analytics.")
@@ -194,8 +196,9 @@ struct WorkspaceAutopilotAsk: Equatable {
             prompt: String(localized: """
             Explain the latest change in \(app)'s numbers in Atlas. Read get_analytics_funnel and get_analytics_breakdown for \
             the last 30 days against the 30 before, get_app_versions for what was released when, and get_reviews. Say what \
-            moved, where (source, language, territory) and the likeliest reason, with add_finding. Never quote a rate marked \
-            tooFewToTell.
+            moved, where (source, language, territory) and the likeliest reason, with add_finding. When several changes \
+            went out in those days, say so and don't credit one of them. Never quote a rate marked tooFewToTell. \
+            \(AnalyticsAskRules.text)
             """),
             subject: String(localized: "Analytics · a change"),
             done: String(localized: "Done. The finding is in Analytics.")
