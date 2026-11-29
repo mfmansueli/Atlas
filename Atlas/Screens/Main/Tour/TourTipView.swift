@@ -54,8 +54,10 @@ struct TourTipView: View {
             Button(step.nextTitle, action: onNext)
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("tour.next")
-            Button(step.alternativeTitle, action: onAlternative)
-                .accessibilityIdentifier("tour.alternative")
+            if let alternativeTitle = step.alternativeTitle {
+                Button(alternativeTitle, action: onAlternative)
+                    .accessibilityIdentifier("tour.alternative")
+            }
             Spacer(minLength: 0)
             Text(step.countText)
                 .font(.subheadline)
@@ -97,6 +99,7 @@ struct TourTipView: View {
     VStack(spacing: 20) {
         TourTipView(step: .apps, onNext: {}, onAlternative: {}, onClose: {})
         TourTipView(step: .settings, onNext: {}, onAlternative: {}, onClose: {})
+        TourTipView(step: .startHere, onNext: {}, onAlternative: {}, onClose: {})
     }
     .padding()
 }

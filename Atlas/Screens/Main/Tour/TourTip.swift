@@ -6,9 +6,9 @@
 import SwiftUI
 import TipKit
 
-/// One of the tour's five tips as a TipKit `Tip` (README 01, board 63),
+/// One of the tour's six tips as a TipKit `Tip` (README 01, board 63),
 /// shown with `.popoverTip` on the control it explains and drawn by
-/// `TourTipViewStyle` ("2 of 5" isn't part of TipKit's standard view).
+/// `TourTipViewStyle` ("2 of 6" isn't part of TipKit's standard view).
 ///
 /// Every start of the tour has its own tips (`run` is in the id): TipKit
 /// remembers a tip it invalidated for good, and `Tips.resetDatastore()`
@@ -37,7 +37,9 @@ struct TourTip: Tip {
 
     var actions: [Action] {
         Action(id: "next", title: step.nextTitle, perform: onNext)
-        Action(id: "alternative", title: step.alternativeTitle, perform: onAlternative)
+        if let alternativeTitle = step.alternativeTitle {
+            Action(id: "alternative", title: alternativeTitle, perform: onAlternative)
+        }
     }
 
     /// "tour.<run>.<number>".

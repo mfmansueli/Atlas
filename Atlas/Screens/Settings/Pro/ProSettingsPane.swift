@@ -6,8 +6,9 @@
 import StoreKit
 import SwiftUI
 
-/// Settings → Atlas Pro (board 48): the plan, what Pro includes next to
-/// what Free does, and Restore Purchases / Redeem a Code….
+/// Settings → Atlas Pro (board 48): the plan, in Free the app Free
+/// manages (board 102), what Pro includes next to what Free does, and
+/// Restore Purchases / Redeem a Code….
 struct ProSettingsPane: View {
     @Environment(ProGate.self) private var pro
     @State private var isRedeeming = false
@@ -19,6 +20,9 @@ struct ProSettingsPane: View {
             Section {
                 ProPlanRow(status: pro.entitlements.status, isPro: pro.entitlements.isPro, offers: pro.entitlements.offers) {
                     pro.showPlansInSettings()
+                }
+                if pro.isFree, pro.freeAppID != nil {
+                    ProFreeAppRow(pro: pro)
                 }
             }
             Section(pro.entitlements.isPro ? "Included" : "What Pro adds") {

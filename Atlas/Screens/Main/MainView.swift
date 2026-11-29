@@ -24,6 +24,9 @@ struct MainView: View {
     /// The first sync read every app: "Your 6 apps are ready" waits for
     /// Open Atlas.
     @State private var isSyncRead = false
+    /// Open Atlas was clicked but Free's app is still to pick (board 102):
+    /// the first sync finishes with that choice, and Back undoes the key.
+    @State private var finishesSyncOnFreeAppChoice = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     private let services: WorkspaceServices
     private let accounts: [TeamAccount]
@@ -242,6 +245,8 @@ struct MainView: View {
                 onCancel: onCancelFirstSync,
                 onOpen: openAction
             )
+        } else if let pro, choosesFreeApp(pro) {
+            FreeAppChoiceScreen(pro: pro, library: viewModel, onBack: freeAppChoiceBack, onChosen: freeAppChosen)
         } else {
             library
         }
@@ -468,6 +473,12 @@ extension MainView {
     /// runs as soon as the list is in, with what went wrong.
     private func loadLibrary(onAppsRead: (RefreshProblem?) -> Void = { _ in }) async {
         let viewModel = viewModel
+        viewModel.initialSelection = { [pro] apps in
+            FreeAppChoice.initialSelection(
+                apps: apps.map(\.id), isFree: pro.isFree, freeAppID: pro?.freeAppID,
+                needsChoice: pro?.needsFreeAppChoice(appCount: apps.count) ?? false
+            )
+        }
         await viewModel.load()
         onAppsRead(viewModel.lastError.flatMap(RefreshProblem.make(for:)))
         async let icons: Void = viewModel.loadIcons()
@@ -517,10 +528,36 @@ extension MainView {
         return { openAfterFirstSync() }
     }
 
-    /// Open Atlas on "Your 6 apps are ready": the library, and the tour.
+    /// Open Atlas on "Your 6 apps are ready": the library, and the tour;
+    /// in Free with more than one app, first which app is Free's.
     private func openAfterFirstSync() {
         isSyncing = false
         isSyncRead = false
+        if let pro, choosesFreeApp(pro) {
+            finishesSyncOnFreeAppChoice = true
+        } else {
+            onFirstSyncFinished()
+        }
+    }
+
+    /// “Which app is yours to manage on Free?” instead of the library:
+    /// once the apps are in, with none open yet, or when Settings asked.
+    private func choosesFreeApp(_ pro: ProGate) -> Bool {
+        guard viewModel.hasLoaded, pro.needsFreeAppChoice(appCount: viewModel.apps.count) else { return false }
+        return viewModel.selectedAppID == nil || pro.isChoosingFreeApp
+    }
+
+    /// Back on “Which app is yours?”: after the first sync, to Connect
+    /// without the key; from Settings, to the app; otherwise none.
+    private var freeAppChoiceBack: (() -> Void)? {
+        if finishesSyncOnFreeAppChoice, let onCancelFirstSync { return onCancelFirstSync }
+        guard pro?.isChoosingFreeApp == true, pro?.freeAppID != nil else { return nil }
+        return { pro?.isChoosingFreeApp = false }
+    }
+
+    private func freeAppChosen() {
+        guard finishesSyncOnFreeAppChoice else { return }
+        finishesSyncOnFreeAppChoice = false
         onFirstSyncFinished()
     }
 }

@@ -17,6 +17,8 @@ struct CatalogBadgesSection: View {
                     SuggestionBadge(count: 32)
                     SuggestionBadge(count: 120)
                     SuggestionBadge(count: 3, isSmall: true)
+                    SuggestionBadge(count: 4, tone: .blocker)
+                    SuggestionBadge(count: 2, tone: .neutral)
                 }
                 FlowLayout(spacing: Spacing.small) {
                     Pill(text: "Live", style: .neutral)
