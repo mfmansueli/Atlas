@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// One place round the globe at `time`: the chip that's showing there,
-/// rising in or lifting away. Still, it's the place's first chip.
+/// rising in or lifting away. Still, it's the place's first language.
 struct WelcomeChipSlotView: View {
     let slot: WelcomeChipSlot
     let time: TimeInterval
@@ -22,7 +22,7 @@ struct WelcomeChipSlotView: View {
     }
 
     private func appearance(of chip: WelcomeChip, index: Int) -> WelcomeChip.Appearance {
-        guard !isStill else { return WelcomeChip.Appearance(opacity: index == 0 ? 1 : 0, offset: 0, scale: 1) }
+        guard !isStill else { return WelcomeChip.Appearance(opacity: index == slot.stillChipIndex ? 1 : 0, offset: 0, scale: 1) }
         return chip.appearance(at: time, pace: pace)
     }
 

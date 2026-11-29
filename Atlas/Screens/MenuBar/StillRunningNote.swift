@@ -14,20 +14,10 @@ struct StillRunningNote: View {
 
     static let width: CGFloat = 330
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                    .fill(LinearGradient(colors: AtlasIconGradient.colors(for: colorScheme), startPoint: .top, endPoint: .bottom))
-                    .frame(width: 34, height: 34)
-                    .overlay {
-                        Image(nsImage: MenuBarGlyph.image(for: .idle, size: 22))
-                            .renderingMode(.template)
-                            .foregroundStyle(.white)
-                    }
-                    .accessibilityHidden(true)
+                AtlasMarkTile()
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Atlas is still running")
                         .font(.body.weight(.semibold))

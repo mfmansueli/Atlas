@@ -64,7 +64,7 @@
           "image-name": "3-meridiano.png",
           "name": "3-meridiano",
           "glass": true,
-          "opacity": 0.5
+          "opacity": 1.0
         },
         {
           "image-name": "2-esfera-vidro.png",
@@ -87,10 +87,16 @@
       "name": "Tras",
       "layers": [
         {
-          "image-name": "1-orbitas-tras.png",
-          "name": "1-orbitas-tras",
+          "image-name": "1-faixa-tras.png",
+          "name": "1-faixa-tras",
           "glass": true,
-          "opacity": 0.45
+          "opacity": 1.0
+        },
+        {
+          "image-name": "0-orbita-fina-tras.png",
+          "name": "0-orbita-fina-tras",
+          "glass": true,
+          "opacity": 1.0
         }
       ],
       "shadow": {
