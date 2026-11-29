@@ -19,8 +19,11 @@ struct GetAnalyticsFunnelTool: MCPTool {
         `againstPrevious` says whether the rate moved for sure (higherSure, lowerFairlySure, aboutTheSame…) and \
         `countAgainstPrevious` whether the count did: quote a count's change only when it has `change`. `sureness` is how sure \
         the claim is (sure, fairlySure, notVerySure). Paid per trial counts trials that ended, as Subscriptions does. \
-        `downloadsPerImpression` is the headline conversion: many downloads skip the page. Also returns the open findings and \
-        `notes` on what's missing: tell the \
+        `downloadsPerImpression` is the headline conversion: many downloads skip the page. `stillArriving` names the newest \
+        three days: Apple completes a day within three days, so their counts can still rise and a fall that rests on them \
+        isn't real yet. `inputs` splits Get taps into straightFromResults (without opening the page) and fromThePage, with \
+        downloadsWithoutPage, mediaViews and Apple's unique counts: inputs, not the funnel's steps. Also returns the open \
+        findings and `notes` on what's missing: tell the \
         person those. Read-only; it answers from this Mac and never asks Apple. Follow with get_analytics_breakdown to find \
         where a step is weak, then propose the fix with the propose_ and suggest_ tools, and add_finding to say why.
         """,
@@ -56,7 +59,9 @@ struct GetAnalyticsFunnelTool: MCPTool {
             "app": .string(analytics.app.name),
             "period": AnalyticsMCPJSON.period(report.period),
             "previousPeriod": report.previous.map(AnalyticsMCPJSON.period) ?? .null,
+            "stillArriving": AnalyticsMCPJSON.arriving(analytics.dataset),
             "steps": .array(steps),
+            "inputs": report.totals.inputs.map(AnalyticsMCPJSON.inputs) ?? .null,
             "proceedsUSD": AnalyticsMCPJSON.dollars(report.totals.proceeds),
             // The headline conversion: many downloads skip the page.
             "downloadsPerImpression": AnalyticsMCPJSON.rate(report.impressionRate),

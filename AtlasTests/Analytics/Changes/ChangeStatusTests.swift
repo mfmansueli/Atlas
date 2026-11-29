@@ -23,9 +23,11 @@ struct ChangeStatusTests {
             appID: Data.appID,
             appName: "Lumen Journal",
             engagement: [
-                Data.fact(back: 0, impressions: 106_100, views: 2440, downloads: 800),
-                Data.fact(back: 30, impressions: 103_200, views: 1960, downloads: 640),
-                Data.fact(back: 0, source: "App Referrer", impressions: 9000, views: 4000, downloads: 100),
+                // The newest days are still arriving: they stay out.
+                Data.fact(back: 0, impressions: 1000, views: 1000),
+                Data.fact(back: 3, impressions: 106_100, views: 2440, downloads: 800),
+                Data.fact(back: 33, impressions: 103_200, views: 1960, downloads: 640),
+                Data.fact(back: 3, source: "App Referrer", impressions: 9000, views: 4000, downloads: 100),
                 Data.fact(back: 80, impressions: 1),
             ]
         )
@@ -36,7 +38,7 @@ struct ChangeStatusTests {
     }
 
     @Test func aFinishedChangeThatHelpedIsBetter() throws {
-        let change = subtitle(back: 27)
+        let change = subtitle(back: 30)
         let result = try #require(ChangeResult.make(change, dataset: dataset, context: .empty))
         let status = ChangeStatus.make(change, result: result)
         #expect(status == .better)
@@ -49,17 +51,18 @@ struct ChangeStatusTests {
         let change = subtitle(back: 19)
         let result = try #require(ChangeResult.make(change, dataset: dataset, context: .empty))
         let status = ChangeStatus.make(change, result: result)
-        #expect(status == .waiting(day: 20))
-        #expect(status.title == "Day 20 of 28")
+        #expect(status == .waiting(day: 17))
+        #expect(status.title == "Day 17 of 28")
         #expect(status.pillStyle == .outline)
     }
 
     @Test func tooLittleTrafficIsTooFewToTell() {
         var dataset = dataset
         dataset.engagement = [
-            Data.fact(back: 0, impressions: 90, views: 4), Data.fact(back: 30, impressions: 80, views: 3), Data.fact(back: 80, impressions: 1),
+            Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 90, views: 4), Data.fact(back: 33, impressions: 80, views: 3),
+            Data.fact(back: 80, impressions: 1),
         ]
-        let change = subtitle(back: 27)
+        let change = subtitle(back: 30)
         let status = ChangeStatus.make(change, result: ChangeResult.make(change, dataset: dataset, context: .empty))
         #expect(status == .tooFew)
         #expect(status.title == "Too few to tell")
@@ -76,7 +79,7 @@ struct ChangeStatusTests {
     }
 
     @Test func withoutDataOrABeforeItSaysSo() {
-        #expect(ChangeStatus.make(subtitle(back: 27), result: nil) == .noData)
+        #expect(ChangeStatus.make(subtitle(back: 30), result: nil) == .noData)
         var dataset = dataset
         dataset.engagement = [Data.fact(back: 0, impressions: 5000, views: 200), Data.fact(back: 10, impressions: 5000, views: 200)]
         let change = subtitle(back: 60)
@@ -91,7 +94,7 @@ struct ChangeStatusTests {
     // MARK: - The chart and the layout
 
     @Test func theChartDrawsTheMeasuredStepDayByDay() throws {
-        let change = subtitle(back: 27)
+        let change = subtitle(back: 30)
         let result = try #require(ChangeResult.make(change, dataset: dataset, context: .empty))
         let chart = try #require(ChangeChart.make(result, dataset: dataset, context: .empty))
         #expect(chart.stage == .pageViews)

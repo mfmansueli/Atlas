@@ -62,7 +62,9 @@ struct ProductPagesTable: View {
     }
 
     private var footer: String {
-        let rate = String(localized: "Download rate is downloads out of page views.")
+        var rate = String(localized: "Download rate is downloads out of page views.")
+        // A small app's pages: Apple leaves most rows out.
+        if let coverage = viewModel.pageCoverage?.text { rate += " " + coverage }
         guard let through = viewModel.numbersThrough else {
             return String(localized: "Numbers come from Analytics once its reports arrive. \(rate)")
         }

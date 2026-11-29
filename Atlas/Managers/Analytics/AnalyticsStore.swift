@@ -65,7 +65,10 @@ final class AnalyticsStore {
 
     func archive(for appID: StoreApp.ID) -> EngagementArchive {
         if let archive = archives[appID] { return archive }
-        let archive = directory.flatMap { Self.read(EngagementArchive.self, at: $0.appending(path: "engagement-\(appID).json")) } ?? EngagementArchive()
+        var archive = directory.flatMap { Self.read(EngagementArchive.self, at: $0.appending(path: "engagement-\(appID).json")) } ?? EngagementArchive()
+        // Saved by an Atlas that read less of each file (no Get taps): the
+        // next refresh reads Apple's files again.
+        _ = archive.rereadForNewerReader()
         archives[appID] = archive
         return archive
     }
@@ -100,6 +103,7 @@ final class AnalyticsStore {
             appName: app.name,
             engagement: archive.facts,
             pages: archive.pageFacts,
+            daysWithoutInputs: archive.daysWithoutInputs,
             events: sales.events.filter { $0.appID == app.id },
             subscribers: sales.subscribers.filter { $0.appID == app.id },
             active: sales.active.filter { $0.appID == app.id },

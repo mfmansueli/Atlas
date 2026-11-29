@@ -48,6 +48,9 @@ final class ProductPagesViewModel {
     /// The last 28 days by page name, from Analytics.
     var numbers: [String: ProductPageNumbers] = [:]
     var numbersThrough: Date?
+    /// How much of the impressions Apple shows by page; nil before the
+    /// reports.
+    var pageCoverage: ProductPageCoverage?
     /// Screenshot sets by localization ID.
     var screenshotSets: [String: LoadState<[LiveScreenshotSet]>] = [:]
     var isSubmitting = false
@@ -134,8 +137,10 @@ final class ProductPagesViewModel {
         }
     }
 
-    /// The numbers Analytics has for the last 28 days.
-    func setNumbers(from facts: [EngagementFact], reports: ReportsArchive = ReportsArchive()) {
+    /// The numbers Analytics has for the last 28 days. `standardFacts`, the
+    /// Standard report's, tell how much Apple left out of the pages'.
+    func setNumbers(from facts: [EngagementFact], standardFacts: [EngagementFact] = [], reports: ReportsArchive = ReportsArchive()) {
+        pageCoverage = ProductPageCoverage.make(pageFacts: facts, facts: standardFacts)
         guard let made = ProductPageNumbers.make(from: facts) else {
             numbers = [:]
             numbersThrough = nil
@@ -145,6 +150,12 @@ final class ProductPagesViewModel {
         ProductPageNumbers.addSubscribers(reports, to: &byPage, through: made.through)
         numbers = byPage
         numbersThrough = made.through.date
+    }
+
+    /// The line instead of a page's numbers, saying when Apple's minimum
+    /// hides them.
+    func noNumbersText(for page: ProductPage) -> String {
+        ProductPageNumbersText.noNumbers(for: page, isThresholded: pageCoverage?.isThresholded ?? false)
     }
 
     /// Apple's subscription rows name the pages: the list shows subscribers.

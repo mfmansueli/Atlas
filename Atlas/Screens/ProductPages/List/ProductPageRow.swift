@@ -52,7 +52,7 @@ struct ProductPageRow: View {
         HStack(spacing: Spacing.medium) {
             name.frame(minWidth: Self.nameMinimum, maxWidth: .infinity, alignment: .leading)
             status.frame(width: Self.statusWidth, alignment: .leading)
-            ProductPageFunnelText(numbers: viewModel.numbers(of: page), emptyText: ProductPageNumbersText.noNumbers(for: page))
+            ProductPageFunnelText(numbers: viewModel.numbers(of: page), emptyText: viewModel.noNumbersText(for: page))
                 .frame(width: Self.funnelWidth, alignment: .leading)
             rate.frame(width: Self.rateWidth, alignment: .leading)
             if viewModel.hasSubscriberNumbers {
@@ -73,7 +73,7 @@ struct ProductPageRow: View {
                 status
             }
             HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
-                ProductPageFunnelText(numbers: viewModel.numbers(of: page), emptyText: ProductPageNumbersText.noNumbers(for: page))
+                ProductPageFunnelText(numbers: viewModel.numbers(of: page), emptyText: viewModel.noNumbersText(for: page))
                 rate
                 Spacer(minLength: 0)
             }
@@ -194,7 +194,7 @@ struct ProductPageRow: View {
             }
             if let comparison = viewModel.comparison(of: page) { parts.append(comparison.spoken) }
         } else {
-            parts.append(ProductPageNumbersText.noNumbers(for: page))
+            parts.append(viewModel.noNumbersText(for: page))
         }
         return parts.joined(separator: ", ")
     }

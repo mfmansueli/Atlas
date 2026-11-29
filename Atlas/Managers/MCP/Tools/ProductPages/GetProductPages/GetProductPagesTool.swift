@@ -90,6 +90,17 @@ struct GetProductPagesTool: MCPTool {
             Apple's Detailed reports have no product pages yet.
             """))
         }
+        if let coverage = state.pageCoverage, coverage.isThresholded {
+            let percent = Int((coverage.share * 100).rounded())
+            result["pageCoverage"] = [
+                "share": .double((coverage.share * 100).rounded() / 100),
+                "note": .string("""
+                Apple's Detailed reports, the only ones by page, show \(percent)% of the Standard report's impressions: they leave \
+                out rows under 5 people and add noise of about ±2. A page without numbers may still have had a few visitors; \
+                don't call it unseen.
+                """),
+            ]
+        }
         if !withTexts {
             result["textsLeftOut"] = .string(String(localized: "Pages' texts are left out past \(Self.pagesWithTexts) pages: pass pageId to read one."))
         }

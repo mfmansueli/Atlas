@@ -12,6 +12,9 @@ struct AnalyticsDataset: Hashable, Sendable {
     var appName: String
     var engagement: [EngagementFact] = []
     var pages: [EngagementFact] = []
+    /// Days of `engagement` read by an older Atlas, without Get taps, media
+    /// views or downloads without a page: those zeros mean "not read".
+    var daysWithoutInputs: Set<AnalyticsDay> = []
     var events: [SubscriptionEventFact] = []
     var subscribers: [SubscriberFact] = []
     var active: [ActiveSubscriptionsFact] = []
@@ -25,9 +28,29 @@ struct AnalyticsDataset: Hashable, Sendable {
     /// at downloads.
     var sellsSubscriptions = true
 
-    /// The newest day of store-page data, else of sales.
+    /// Apple says a day's numbers are complete within three days: the
+    /// newest three can still rise.
+    static let arrivingDays = 3
+
+    /// The newest day of store-page data, else of sales. It and the two
+    /// before it are still arriving (`arriving`).
     var through: AnalyticsDay? {
         engagement.map(\.day).max() ?? events.map(\.day).max()
+    }
+
+    /// The newest days, whose numbers Apple may still add to; nil without
+    /// data.
+    var arriving: AnalyticsPeriod? {
+        through.map { AnalyticsPeriod(ending: $0, length: Self.arrivingDays) }
+    }
+
+    /// The newest day Apple has finished: three days before `through`.
+    var settledThrough: AnalyticsDay? {
+        through?.adding(-Self.arrivingDays)
+    }
+
+    func isArriving(_ day: AnalyticsDay) -> Bool {
+        arriving?.contains(day) ?? false
     }
 
     var firstDay: AnalyticsDay? {

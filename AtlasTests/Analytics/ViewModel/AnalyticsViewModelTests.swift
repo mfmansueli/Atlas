@@ -114,7 +114,7 @@ struct AnalyticsViewModelTests {
         let kinds = model.changes.map(\.kind)
         #expect(kinds == [.inAppTexts, .prices, .screenshots, .searchText, .searchText])
         let screenshots = try #require(model.changes.first { $0.kind == .screenshots })
-        #expect(model.results[screenshots.id]?.state == .measuring(day: 20, ends: DebugAnalyticsData.date(month: 11, day: 17, hour: 0)))
+        #expect(model.results[screenshots.id]?.state == .measuring(day: 17, ends: DebugAnalyticsData.date(month: 11, day: 20, hour: 0)))
         let prices = try #require(model.changes.first { $0.kind == .prices })
         #expect(model.results[prices.id] == nil)
         model.show(screenshots.id)

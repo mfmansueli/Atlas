@@ -8,6 +8,8 @@ import Foundation
 struct AddFindingTool: MCPTool {
     var store = AnalyticsStore.shared
 
+    static let areas = "storePage, screenshots, pricing, retention, inAppTexts, productPages, stability, billing or app"
+
     let definition = MCPToolDefinition(
         name: "add_finding",
         title: "Add an Analytics finding",
@@ -17,14 +19,17 @@ struct AddFindingTool: MCPTool {
         \(AssistantTextLimits.titleCharacters) characters, e.g. “Trial → paid fell to 21% in Germany”), `why` (the strongest \
         evidence, one sentence, one number, at most \(AssistantTextLimits.why) characters), optional `details` (the cause \
         and the rest of the numbers, shown on demand, at most \(AssistantTextLimits.details)), \
-        `area` (storePage, screenshots, pricing, retention, inAppTexts, productPages, stability or billing: the section \
-        where the fix is made), `howSure` (the counts and range behind it, from the get_analytics_ tools; say when a number \
-        is small), `read` (what you read for it: the tools, reports or files, shown under the finding) and up to three \
-        `numbers` ({label, value, note}). Optional `locale` or `territory` (alpha-2) opens that section on the right \
-        language or country, and `page` a custom product page by name. Only say what the numbers support, and don't repeat \
-        a finding get_analytics_funnel already lists. `id` \
-        replaces a finding you added before. A finding changes nothing on the App Store: send the fix itself with the \
-        propose_ and suggest_ tools.
+        `area` (\(AddFindingTool.areas): the section where the fix is made; app is a change in the app's own code, made in its \
+        project, e.g. onboarding that never shows Premium, never inAppTexts for that), `evidence` (up to \
+        \(FindingEvidence.limit) {metric, count, total, territory, source, device, page, days, through}: the counts it rests \
+        on, as get_analytics_funnel and get_analytics_breakdown gave them), `howSure` (the counts and range behind it; say \
+        when a number is small), `read` (what you read for it: the tools, reports or files, shown under the finding) and up \
+        to three `numbers` ({label, value, note}). Atlas counts each evidence slice again from what it has: a count off by \
+        more than 5% (or 2) is refused with the reason, and how sure is set from the stored counts. Without evidence, \
+        sureness is notVerySure unless you say otherwise. Optional `locale` or `territory` (alpha-2) opens that section on \
+        the right language or country, and `page` a custom product page by name. Only say what the numbers support, and \
+        don't repeat a finding get_analytics_funnel already lists. `id` replaces a finding you added before. A finding \
+        changes nothing on the App Store: send the fix itself with the propose_ and suggest_ tools.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -34,20 +39,31 @@ struct AddFindingTool: MCPTool {
                 ),
                 "why": MCPToolDefinition.why("The strongest evidence, with one number."),
                 "details": MCPToolDefinition.detailsProperty,
-                "area": MCPToolDefinition.string("storePage, screenshots, pricing, retention, inAppTexts, productPages, stability or billing."),
+                "area": MCPToolDefinition.string("\(AddFindingTool.areas). app: a change in the app's own code."),
+                "evidence": [
+                    "type": "array",
+                    "description": .string("""
+                    Up to \(FindingEvidence.limit) counts the finding rests on. metric: \(FindingEvidenceMetric.names). count, and \
+                    total for a rate (count of total). Optional territory (alpha-2), source (App Store Search, App Store Browse, \
+                    App Referrer, Web Referrer), device, page (a product page by Apple's name), days (7, 28 or 90; 28 when left \
+                    out) and through (the last day, YYYY-MM-DD; Atlas's newest when left out). Atlas refuses counts that don't \
+                    match its own.
+                    """),
+                    "items": ["type": "object"],
+                ],
                 "read": [
                     "type": "array", "description": "What you read for it, e.g. get_analytics_retention, Retention Messaging, PaywallView.swift.",
                     "items": ["type": "string"],
                 ],
                 "page": MCPToolDefinition.string("A custom product page's name, for productPages."),
-                "howSure": MCPToolDefinition.string("The counts and the range behind it."),
-                "sureness": MCPToolDefinition.string("How sure the claim is: sure, fairlySure or notVerySure. Leave it out for fairlySure."),
+                "howSure": MCPToolDefinition.string("The counts and the range behind it. Optional with evidence."),
+                "sureness": MCPToolDefinition.string("sure, fairlySure or notVerySure. Leave it out for notVerySure, or for what the evidence earns."),
                 "numbers": ["type": "array", "description": "Up to three {label, value, note} objects.", "items": ["type": "object"]],
                 "locale": MCPToolDefinition.string("A store page locale code such as de-DE, for storePage and screenshots."),
                 "territory": MCPToolDefinition.string("A territory's alpha-2 code such as BR, for pricing."),
                 "id": MCPToolDefinition.string("The id of a finding you added before, to replace it."),
             ],
-            required: ["appId", "title", "why", "area", "howSure"]
+            required: ["appId", "title", "why", "area"]
         )
     )
 
@@ -56,30 +72,35 @@ struct AddFindingTool: MCPTool {
         let target = "\(app.name) · Finding"
         let title = try arguments.string("title").trimmingCharacters(in: .whitespacesAndNewlines)
         let why = try arguments.string("why").trimmingCharacters(in: .whitespacesAndNewlines)
-        let howSure = try arguments.string("howSure").trimmingCharacters(in: .whitespacesAndNewlines)
+        let howSure = try arguments.optionalString("howSure") ?? ""
         let details = try arguments.optionalString("details")
         let locale = try arguments.optionalString("locale")
         let territory = try arguments.optionalString("territory").map { $0.uppercased() }
+        let evidence = try FindingEvidence.parse(arguments)
         let refused = Self.textRefusal(title: title, why: why, details: details)
-            ?? refusal(howSure: howSure, locale: locale, territory: territory, app: app)
+            ?? refusal(howSure: howSure, hasEvidence: !evidence.isEmpty, locale: locale, territory: territory, app: app)
         if let refused { return .refused(refused, target: target) }
+        let recounts = evidence.map { FindingRecount.make($0, in: store.dataset(for: app, sellsSubscriptions: true)) }
+        let problems = recounts.flatMap(\.problems)
+        if !problems.isEmpty { return Self.refused(problems, recounts: recounts, target: target) }
         let id = try arguments.optionalString("id") ?? "assistant.\(UUID().uuidString.prefix(8).lowercased())"
         var action = try Self.action(area: arguments.string("area"), locale: locale, territory: territory)
         if case .productPage = action, let page = try arguments.optionalString("page") { action = .productPage(name: page) }
         let read = try arguments.optionalStrings("read")
+        let sureness = try Self.sureness(given: Self.givenSureness(arguments), recounts: recounts)
         try store.add(
             AnalyticsFinding(
                 id: id, source: .assistant(context.clientName), title: title, why: why, numbers: Self.numbers(arguments),
-                sureness: Self.sureness(arguments), surenessDetail: howSure,
+                sureness: sureness, surenessDetail: Self.surenessDetail(howSure, recounts: recounts),
                 action: action, date: store.now(), read: read.map { Array($0.prefix(8)) }, details: details
             ),
             for: app.id
         )
-        return MCPToolOutcome(
-            result: ["status": "added", "id": .string(id), "showsIn": "Analytics → What to Try"],
-            isError: false,
-            logLines: [MCPToolOutcome.LogLine(target: target, outcome: .proposed)]
-        )
+        var result: [String: JSONValue] = [
+            "status": "added", "id": .string(id), "showsIn": "Analytics → What to Try", "sureness": .string(Self.surenessName(sureness)),
+        ]
+        if !recounts.isEmpty { result["checked"] = .array(recounts.map(Self.json)) }
+        return MCPToolOutcome(result: .object(result), isError: false, logLines: [MCPToolOutcome.LogLine(target: target, outcome: .proposed)])
     }
 
     /// Why the finding can't be kept, in words the assistant can act on.
@@ -92,8 +113,8 @@ struct AddFindingTool: MCPTool {
         return nil
     }
 
-    private func refusal(howSure: String, locale: String?, territory: String?, app: StoreApp) -> String? {
-        if howSure.isEmpty { return "howSure is empty: give the counts behind the finding." }
+    private func refusal(howSure: String, hasEvidence: Bool, locale: String?, territory: String?, app: StoreApp) -> String? {
+        if howSure.isEmpty, !hasEvidence { return "howSure is empty: give the counts behind the finding, or evidence Atlas can check." }
         if store.setup(for: app.id) != .ready {
             return "Analytics has no numbers for \(app.name) yet, so there is nothing a finding could rest on."
         }
@@ -104,7 +125,7 @@ struct AddFindingTool: MCPTool {
         return nil
     }
 
-    private static func action(area: String, locale: String?, territory: String?) throws -> FindingAction {
+    static func action(area: String, locale: String?, territory: String?) throws -> FindingAction {
         switch area {
         case "storePage": .storePage(locale: locale)
         case "screenshots": .screenshots(locale: locale)
@@ -114,20 +135,8 @@ struct AddFindingTool: MCPTool {
         case "productPages": .productPage(name: nil)
         case "stability": .stability
         case "billing": .billing
-        default:
-            throw MCPToolError.invalidArgument(
-                name: "area", expected: "storePage, screenshots, pricing, retention, inAppTexts, productPages, stability or billing"
-            )
-        }
-    }
-
-    /// The design system's scale; "rough" is the old word for Not very sure.
-    private static func sureness(_ arguments: MCPToolArguments) throws -> HowSure {
-        switch try arguments.optionalString("sureness") ?? "fairlySure" {
-        case "sure": .sure
-        case "fairlySure": .fairlySure
-        case "notVerySure", "rough": .notVerySure
-        default: throw MCPToolError.invalidArgument(name: "sureness", expected: "sure, fairlySure or notVerySure")
+        case "app": .appCode
+        default: throw MCPToolError.invalidArgument(name: "area", expected: areas)
         }
     }
 

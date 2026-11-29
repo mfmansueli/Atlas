@@ -41,9 +41,14 @@ enum ProductPageNumbersText {
     }
 
     /// The line instead of numbers, for a page nobody sees yet.
-    static func noNumbers(for page: ProductPage) -> String {
+    /// `isThresholded`: Apple's by-page report leaves rows under five
+    /// people out, so a visible page without numbers may have had a few.
+    static func noNumbers(for page: ProductPage, isThresholded: Bool = false) -> String {
         if page.state.isApproved {
-            return page.isVisible ? String(localized: "No visits yet") : String(localized: "Hidden, so nobody sees it")
+            guard page.isVisible else { return String(localized: "Hidden, so nobody sees it") }
+            return isThresholded
+                ? String(localized: "Under Apple’s 5-person minimum", comment: "kind:status · Custom Product Pages, a page without numbers")
+                : String(localized: "No visits yet")
         }
         return String(localized: "Numbers start once it’s approved and visible")
     }

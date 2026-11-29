@@ -154,6 +154,9 @@ final class WorkspaceNavigator {
             openAnalytics(tab, pane: action == .billing ? .billing : nil, appID: origin.appID)
             return
         }
+        // A fix in the app's own code has no screen in Atlas: nothing opens
+        // (the finding's button copies it instead).
+        if action == .appCode { return }
         var origin = origin
         origin.section = action.section
         analyticsOrigin = origin
@@ -170,7 +173,7 @@ final class WorkspaceNavigator {
         case .inAppTexts: open(.storePage, appID: origin.appID)
         case let .productPage(name): open(.productPages, intent: .showProductPage(name: name), appID: origin.appID)
         case let .pageScreenshots(name): open(.productPages, intent: .makePageScreenshots(name: name), appID: origin.appID)
-        case .stability, .billing, .changes: break
+        case .stability, .billing, .changes, .appCode: break
         }
     }
 

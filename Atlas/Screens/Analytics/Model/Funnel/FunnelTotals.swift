@@ -28,6 +28,9 @@ struct FunnelTotals: Hashable, Sendable {
     /// Charges behind `proceeds`: the count a change in proceeds is
     /// tested with.
     var charges: Int?
+    /// Get taps, downloads without a page, media views and unique counts,
+    /// for the assistant; nil without store-page data.
+    var inputs: EngagementInputs?
 
     func count(_ stage: FunnelStage) -> Int? {
         switch stage {
