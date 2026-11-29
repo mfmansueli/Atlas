@@ -116,7 +116,8 @@ struct AssistantTextCheckTests {
             SuggestFieldsTool(), AddFindingTool(), ProposeCaptionsTool(), ProposeTemplateTool(), ProposeEventTextsTool(),
             ProposeProductPageTextsTool(), ProposeProductPageTool(), ProposePageTestTool(), ProposePageScreenshotsTool(),
             ProposeReleaseActionTool(), ProposeExportComplianceTool(), ProposeAppPriceTool(), ProposeAvailabilityTool(),
-            ProposeAppVersionTool(), ProposeIntroductoryOfferTool(), ProposePromotionalOfferTool(), ProposeWinBackOfferTool(),
+            ProposeAppVersionTool(), ProposeIntroductoryOfferTool(), ProposeEndIntroductoryOfferTool(), ProposePromotionalOfferTool(),
+            ProposeWinBackOfferTool(),
             ProposeOfferCodeTool(), ProposeInAppPurchaseOfferCodeTool(), ProposeInAppEventTool(), ProposeEventDetailsTool(),
             ProposeInAppReviewNoteTool(),
         ]

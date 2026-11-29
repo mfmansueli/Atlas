@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// Pricing's Create In-App Purchase, Add Introductory Offer… and Review
-/// Screenshot… sheets, shown from the view model's `setup`, and the
+/// Pricing's Create In-App Purchase, Add Introductory Offer… (Change… and
+/// End… on one the subscription has) and Review Screenshot… sheets, shown from the view model's `setup`, and the
 /// promotional offer, win-back offer and offer code sheets
 /// (`SubscriptionOfferSheets`).
 struct PurchaseSetupSheets: ViewModifier {
@@ -28,9 +28,20 @@ struct PurchaseSetupSheets: ViewModifier {
             .sheet(item: $setup.introductoryOfferTarget) { target in
                 IntroductoryOfferSheet(
                     target: target,
+                    replacing: viewModel.replacedIntroductoryOffer(for: target),
+                    initial: viewModel.currentIntroductoryOffer(for: target),
                     problems: { viewModel.problems(for: $0, target: target) },
                     onCancel: { setup.introductoryOfferTarget = nil },
                     onAdd: { viewModel.queueIntroductoryOffer($0, for: target) }
+                )
+            }
+            .sheet(item: $setup.introductoryOfferEndTarget) { product in
+                IntroductoryOfferEndSheet(
+                    subscriptionName: product.name,
+                    summary: viewModel.introductorySummary(of: product) ?? "",
+                    problems: viewModel.endProblems(on:),
+                    onCancel: { setup.introductoryOfferEndTarget = nil },
+                    onAdd: { viewModel.queueIntroductoryOfferEnd(on: $0, for: product) }
                 )
             }
             .sheet(item: $setup.reviewScreenshotTarget) { target in

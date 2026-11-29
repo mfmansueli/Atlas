@@ -22,6 +22,10 @@ enum IntroductoryOfferProblem: Hashable, Sendable {
     /// The subscription has one already; App Store Connect takes one
     /// introductory offer per territory at a time.
     case alreadyHasOne(String)
+    /// Ending an offer on a day before today.
+    case endsBeforeToday
+    /// Ending or deleting an offer the subscription doesn't have.
+    case hasNone
 
     var message: String {
         switch self {
@@ -47,7 +51,14 @@ enum IntroductoryOfferProblem: Hashable, Sendable {
         case .startsInThePast:
             return String(localized: "The offer can’t start before today.")
         case let .alreadyHasOne(summary):
-            return String(localized: "It already has an introductory offer (\(summary)). End or delete it in App Store Connect first.")
+            return String(
+                localized: "It already has an introductory offer (\(summary)). Replace it, or end or delete it first.",
+                comment: "kind:error"
+            )
+        case .endsBeforeToday:
+            return String(localized: "Choose today or a later day.", comment: "kind:error · an introductory offer's end date")
+        case .hasNone:
+            return String(localized: "It has no introductory offer to end or delete.", comment: "kind:error")
         }
     }
 }

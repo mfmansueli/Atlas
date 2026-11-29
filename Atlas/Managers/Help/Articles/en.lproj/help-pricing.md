@@ -16,7 +16,7 @@ Raising a price that people already pay asks them to agree. Atlas says how many 
 
 A subscription’s **Offers** tab lists its offers, live and in Review & Push. Types: free period, pay as you go (lower price each period), pay up front (one lower price). You set the U.S. price; other countries get Apple’s automatic price unless you set theirs.
 
-- **Add Introductory Offer…**: a free trial or a lower price for new subscribers.
+- **Add Introductory Offer…**: a free trial or a lower price for new subscribers. On one the subscription has, **Change…** replaces it (Apple can’t edit an offer’s terms, so the push deletes the old one first), **End…** sets the last day new subscribers get it, and **Delete…** removes it. People already in the offer keep it.
 - **New Offer** > **Promotional Offer…**: for current and past subscribers, offered in your app through StoreKit by its identifier. **Change Prices…** reprices it; separately priced countries keep theirs. **Delete…** removes it.
 - **New Offer** > **Win-Back Offer…**: for past subscribers, by how long they paid and when they left. Apple can promote it on the App Store; you can limit it to one plan. **Edit…** changes who, when and priority.
 - **New Offer** > **Offer Code…**: people redeem it with a code. A **custom code** is one word they type, such as PODCAST30. **One-time codes** are unique codes Apple makes. Once Apple has made them, **Save Codes…** saves them as a CSV file. **Deactivate…** turns off a code for good.

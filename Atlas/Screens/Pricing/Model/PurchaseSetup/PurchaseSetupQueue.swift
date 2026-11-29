@@ -21,6 +21,7 @@ struct PurchaseSetupQueue {
     func queueIntroductoryOffer(
         _ offer: NewIntroductoryOffer,
         for target: PurchaseSetupTarget,
+        replacing existing: String? = nil,
         problems: [IntroductoryOfferProblem] = [],
         source: ChangeSource,
         evidence: [String] = [],
@@ -29,7 +30,7 @@ struct PurchaseSetupQueue {
         switch target.place {
         case let .existing(product):
             let change = IntroductoryOfferChangeBuilder(app: app).change(
-                for: offer, subscription: product, problems: problems, source: source, evidence: evidence, at: date
+                for: offer, subscription: product, replacing: existing, problems: problems, source: source, evidence: evidence, at: date
             )
             queue.upsert(change)
             return change.id

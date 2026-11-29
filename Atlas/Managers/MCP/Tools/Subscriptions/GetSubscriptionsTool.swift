@@ -24,7 +24,8 @@ struct GetSubscriptionsTool: MCPTool {
         and the new subscriptions (queued, each with the queuedOffers that wait for it) and in-app purchases \
         (queuedInAppPurchases) already waiting in Review & Push. reviewScreenshot.state MISSING keeps a product in \
         Missing Metadata. Use it before propose_subscription, propose_in_app_purchase, propose_introductory_offer, \
-        propose_promotional_offer, propose_win_back_offer, propose_offer_code, propose_in_app_purchase_offer_code and \
+        propose_end_introductory_offer, propose_promotional_offer, propose_win_back_offer, propose_offer_code, \
+        propose_in_app_purchase_offer_code and \
         propose_purchase_review_screenshot; reviewScreenshotUploadURL is where review screenshots go first, \
         offerDurations lists the durations each offer mode takes and offerRules the offers' limits.
         """,

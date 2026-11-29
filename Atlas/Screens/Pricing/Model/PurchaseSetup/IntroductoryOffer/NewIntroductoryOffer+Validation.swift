@@ -28,6 +28,12 @@ extension NewIntroductoryOffer {
         return problems
     }
 
+    /// What App Store Connect would refuse when ending an offer on `day`.
+    static func endProblems(on day: Date, today: Date = .now) -> [IntroductoryOfferProblem] {
+        let calendar = Calendar.current
+        return calendar.startOfDay(for: day) < calendar.startOfDay(for: today) ? [.endsBeforeToday] : []
+    }
+
     private func priceProblems(subscriptionPrice: Decimal?) -> [IntroductoryOfferProblem] {
         guard mode != .freeTrial else { return [] }
         guard let price else { return [.missingPrice] }

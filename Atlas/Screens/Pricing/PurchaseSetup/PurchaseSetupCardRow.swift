@@ -7,7 +7,7 @@ import SwiftUI
 
 /// What a product card shows under its prices besides them: its App
 /// Review screenshot (`ReviewShotsCardPanel`), then its introductory offer
-/// with Add Introductory Offer….
+/// with Change… (Add Introductory Offer… without one).
 struct PurchaseSetupCardRow: View {
     @Bindable var viewModel: PricingViewModel
     let product: PricingProduct
@@ -18,6 +18,7 @@ struct PurchaseSetupCardRow: View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ReviewShotsCardPanel(viewModel: viewModel, product: product)
             let addsOffer = viewModel.canAddIntroductoryOffer(to: product)
+            let changesOffer = viewModel.introductorySummary(of: product) != nil && !viewModel.hasQueuedIntroductoryOfferChange(for: product)
             if extras?.introductorySummary != nil || addsOffer || state == .unknown {
                 HStack(spacing: Spacing.small) {
                     if let offer = extras?.introductorySummary {
@@ -28,6 +29,13 @@ struct PurchaseSetupCardRow: View {
                             .accessibilityIdentifier("pricing.card.introductoryOffer")
                     }
                     Spacer(minLength: Spacing.small)
+                    if changesOffer {
+                        Button(String(localized: "Change…", comment: "kind:button · a subscription's introductory offer")) {
+                            viewModel.openIntroductoryOffer(for: product)
+                        }
+                        .buttonStyle(.link)
+                        .accessibilityIdentifier("pricing.card.changeIntroductoryOffer")
+                    }
                     if addsOffer {
                         Button("Add Introductory Offer…") { viewModel.openIntroductoryOffer(for: product) }
                             .buttonStyle(.link)

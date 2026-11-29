@@ -14,8 +14,10 @@ import Observation
 @Observable
 final class PricingPurchaseSetup {
     var isNewInAppPurchaseSheetPresented = false
-    /// The product Add Introductory Offer… is open for.
+    /// The product Add Introductory Offer… (or Change… on its offer) is open for.
     var introductoryOfferTarget: PurchaseSetupTarget?
+    /// The subscription End… on its introductory offer is open for.
+    var introductoryOfferEndTarget: PricingProduct?
     /// The product Review Screenshot… is open for.
     var reviewScreenshotTarget: PurchaseSetupTarget?
     /// The promotional offer, win-back offer or offer code sheet that's open.

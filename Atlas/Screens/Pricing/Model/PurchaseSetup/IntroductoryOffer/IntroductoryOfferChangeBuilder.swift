@@ -11,6 +11,12 @@ import Foundation
 /// subscription's change, after its availability and starting price
 /// (`{createdID:subscriptions}`). Either way the push creates the offer in
 /// every territory it runs in (`IntroductoryOfferEverywhere`).
+///
+/// A subscription that has an offer can have it replaced (the push deletes
+/// the old one everywhere, then creates the new one, since App Store
+/// Connect can't change an offer's terms), ended on a day, or deleted
+/// (`IntroductoryOfferRemoval`). All of these are the same change, so the
+/// latest one wins.
 struct IntroductoryOfferChangeBuilder {
     let app: StoreApp
 
@@ -33,10 +39,18 @@ struct IntroductoryOfferChangeBuilder {
         change.requests.lazy.compactMap(IntroductoryOfferEverywhere.init).first?.offer
     }
 
-    /// An offer for `subscription`, which App Store Connect has.
+    /// The deletion or end a change sends first, if it does.
+    static func removal(in change: PendingChange) -> IntroductoryOfferRemoval? {
+        change.requests.lazy.compactMap(IntroductoryOfferRemoval.init).first
+    }
+
+    /// An offer for `subscription`, which App Store Connect has. With
+    /// `replacing`, the summary of the offer it has, the push deletes that
+    /// one first.
     func change(
         for offer: NewIntroductoryOffer,
         subscription: PricingProduct,
+        replacing existing: String? = nil,
         problems: [IntroductoryOfferProblem] = [],
         source: ChangeSource = .you,
         evidence: [String] = [],
@@ -49,20 +63,84 @@ struct IntroductoryOfferChangeBuilder {
             section: .subscriptionPricing,
             group: String(localized: "Subscription Pricing · \(subscription.name)"),
             title: String(localized: "Introductory offer"),
-            oldValue: String(localized: "None"),
+            oldValue: existing ?? String(localized: "None"),
             newValue: offer.summary,
             source: source,
             blockedReason: problems.first?.message,
-            requests: [IntroductoryOfferEverywhere(subscriptionID: subscription.id, offer: offer).request],
+            requests: (existing == nil ? [] : [IntroductoryOfferRemoval(subscriptionID: subscription.id, action: .delete).request])
+                + [IntroductoryOfferEverywhere(subscriptionID: subscription.id, offer: offer).request],
             createdAt: date
         )
+        let detail = if let existing {
+            String(
+                localized: "The push deletes \(existing), then new subscribers of \(subscription.name) get this one in \(offer.territories.title).",
+                comment: "kind:sheet-body · an introductory offer that replaces the one a subscription has"
+            )
+        } else {
+            String(localized: "New subscribers of \(subscription.name) get it in \(offer.territories.title).")
+        }
         change.creation = PendingCreation(
             id: id,
-            title: String(localized: "Add an introductory offer to \(subscription.name)"),
-            detail: String(localized: "New subscribers of \(subscription.name) get it in \(offer.territories.title)."),
+            title: existing == nil
+                ? String(localized: "Add an introductory offer to \(subscription.name)")
+                : String(localized: "Replace \(subscription.name)’s introductory offer", comment: "kind:title"),
+            detail: detail,
             source: source,
             fields: Self.fields(of: offer, source: source, evidence: evidence)
         )
+        return change
+    }
+
+    /// Ending the offer `subscription` has (`existing`, its summary) on
+    /// `day`: new subscribers get it until then. People already in it keep it.
+    func ending(
+        _ existing: String,
+        on day: Date,
+        subscription: PricingProduct,
+        source: ChangeSource = .you,
+        evidence: [String] = [],
+        at date: Date = .now
+    ) -> PendingChange {
+        removal(.end(day), existing: existing, subscription: subscription, source: source, evidence: evidence, at: date)
+    }
+
+    /// Deleting the offer `subscription` has (`existing`, its summary) in
+    /// every country or region. People already in it keep it.
+    func deletion(
+        _ existing: String,
+        subscription: PricingProduct,
+        source: ChangeSource = .you,
+        evidence: [String] = [],
+        at date: Date = .now
+    ) -> PendingChange {
+        removal(.delete, existing: existing, subscription: subscription, source: source, evidence: evidence, at: date)
+    }
+
+    private func removal(
+        _ action: IntroductoryOfferRemoval.Action,
+        existing: String,
+        subscription: PricingProduct,
+        source: ChangeSource,
+        evidence: [String],
+        at date: Date
+    ) -> PendingChange {
+        let newValue = switch action {
+        case .delete: String(localized: "Deleted")
+        case let .end(day): String(localized: "Ends \(NewIntroductoryOffer.dayString(day))", comment: "kind:label · an introductory offer's last day")
+        }
+        var change = PendingChange(
+            id: Self.changeID(appID: app.id, productID: subscription.productID),
+            appID: app.id,
+            section: .subscriptionPricing,
+            group: String(localized: "Subscription Pricing · \(subscription.name)"),
+            title: String(localized: "Introductory offer"),
+            oldValue: existing,
+            newValue: newValue,
+            source: source,
+            requests: [IntroductoryOfferRemoval(subscriptionID: subscription.id, action: action).request],
+            createdAt: date
+        )
+        if !evidence.isEmpty { change.groupNote = evidence.joined(separator: " · ") }
         return change
     }
 

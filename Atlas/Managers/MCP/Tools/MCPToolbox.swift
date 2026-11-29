@@ -37,6 +37,7 @@ struct MCPToolbox {
             ProposeAvailabilityTool(),
             ProposeInAppPurchaseTool(),
             ProposeIntroductoryOfferTool(),
+            ProposeEndIntroductoryOfferTool(),
             ProposePromotionalOfferTool(),
             ProposeWinBackOfferTool(),
             ProposeOfferCodeTool(),

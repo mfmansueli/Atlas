@@ -36,6 +36,10 @@ struct ProposeIntroductoryOfferTool: MCPTool {
             "description": "Optional territory codes, e.g. [\"USA\", \"BRA\"]; left out, every territory the subscription is sold in.",
         ],
         "startDate": MCPToolDefinition.string("Optional first day, yyyy-MM-dd."),
+        "replacesExisting": [
+            "type": "boolean",
+            "description": "true to replace the introductory offer the subscription has: the push deletes it in every territory, then creates this one.",
+        ],
         "endDate": MCPToolDefinition.string("Optional last day, yyyy-MM-dd."),
         "reason": MCPToolDefinition.why("Why, in a sentence the person reads in Review & Push."),
         "evidence": [
@@ -51,11 +55,14 @@ struct ProposeIntroductoryOfferTool: MCPTool {
         description: """
         Proposes an introductory offer for new subscribers of one subscription: FREE_TRIAL, PAY_AS_YOU_GO or \
         PAY_UP_FRONT, for a duration (THREE_DAYS…ONE_YEAR; get_subscriptions' offerDurations lists which each mode \
-        takes). It works for a subscription App Store Connect has (one without an introductory offer, see \
-        get_subscriptions' introductoryOffer) and for a new one still queued by propose_subscription, which the \
-        push creates first. A paid offer's price is in US dollars and equalized everywhere else; it must be below \
-        the subscription's price. territories defaults to everywhere the subscription is sold. Anything App Store \
-        Connect would refuse is refused with the reasons (status "refused"); an accepted proposal is queued for \
+        takes). It works for a subscription App Store Connect has and for a new one still queued by \
+        propose_subscription, which the push creates first. A subscription that has an introductory offer \
+        (get_subscriptions' introductoryOffer) is refused unless replacesExisting is true: App Store Connect can't \
+        change an offer's terms, so the push deletes the old offer everywhere, then creates this one. People already \
+        in the old offer keep it. To only end or delete it, use propose_end_introductory_offer. A paid offer's \
+        price is in US dollars and equalized everywhere else; it must be below the subscription's price. \
+        territories defaults to everywhere the subscription is sold. Anything App Store Connect would refuse is \
+        refused with the reasons (status "refused"); an accepted proposal is queued for \
         the person to review (status "queued"), and proposing again replaces it. Paid offers are refused for apps \
         set to Keep my prices (a free trial sets no price). Nothing reaches App Store Connect until they push.
         """,
@@ -79,7 +86,12 @@ struct ProposeIntroductoryOfferTool: MCPTool {
         if case let .existing(product) = target.place {
             existing = try? await PurchaseExtrasReader(transport: context.workspace.services.push).extras(for: product).introductorySummary
         }
-        var reasons = offer.problems(period: target.period ?? .oneMonth, subscriptionPrice: target.usPrice, existing: existing).map(\.message)
+        let replaces = try arguments.optionalBool("replacesExisting") ?? false
+        var reasons = offer.problems(period: target.period ?? .oneMonth, subscriptionPrice: target.usPrice, existing: replaces ? nil : existing)
+            .map(\.message)
+        if existing != nil, !replaces {
+            reasons.append("Send replacesExisting: true to replace it, or use propose_end_introductory_offer to end or delete it.")
+        }
         let setup = PurchaseSetupQueue(app: app, queue: queue)
         let id = IntroductoryOfferChangeBuilder.changeID(appID: app.id, productID: target.productID)
         if !target.isQueued, let queued = queue.change(id: id), queued.source != context.source {
@@ -88,7 +100,8 @@ struct ProposeIntroductoryOfferTool: MCPTool {
         guard reasons.isEmpty else { return Self.refused(reasons, productID: target.productID, target: logTarget) }
         let evidence = try (arguments.optionalStrings("evidence") ?? []) + [arguments.optionalString("reason")].compactMap(\.self)
         let layers = try arguments.layers()
-        guard let changeID = setup.queueIntroductoryOffer(offer, for: target, source: context.source, evidence: evidence) else {
+        let replaced = replaces ? existing : nil
+        guard let changeID = setup.queueIntroductoryOffer(offer, for: target, replacing: replaced, source: context.source, evidence: evidence) else {
             return Self.refused([String(localized: "The new subscription left Review & Push.")], productID: target.productID, target: logTarget)
         }
         // On a queued subscription the offer is a step of its change, which keeps the subscription's own layers.
@@ -100,7 +113,9 @@ struct ProposeIntroductoryOfferTool: MCPTool {
             "offer": .string("\(offer.summary) · \(offer.territories.title)"),
             "note": .string(target.isQueued
                 ? "It's one more step of the new subscription's change: the push creates the subscription, then the offer."
-                : "When the person pushes, App Store Connect gets the offer in each country or region it runs in."),
+                : replaced == nil
+                ? "When the person pushes, App Store Connect gets the offer in each country or region it runs in."
+                : "When the person pushes, the old offer is deleted in every country or region, then this one is created."),
         ]
         return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: logTarget, outcome: .proposed)])
     }

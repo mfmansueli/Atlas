@@ -6,11 +6,11 @@
 import Foundation
 
 // A new in-app purchase's steps, a new subscription's or in-app purchase's
-// availability everywhere, a subscription's introductory offer, a
-// promotional offer, win-back offer or offer code with its prices, an
-// offer code's custom code or one-time codes (never made twice), and a
-// product's App Review screenshot: each is one queued request the push
-// turns into the reads and writes it needs.
+// availability everywhere, a subscription's introductory offer (and its
+// old one deleted or ended), a promotional offer, win-back offer or offer
+// code with its prices, an offer code's custom code or one-time codes
+// (never made twice), and a product's App Review screenshot: each is one
+// queued request the push turns into the reads and writes it needs.
 extension PushController {
     /// Sends `request` when it's one of these steps; false for any other.
     func sendPurchaseSetupStep(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> Bool {
@@ -38,15 +38,7 @@ extension PushController {
             try await price.send(via: transport) { noteRequest($0) }
             return true
         }
-        if let offer = IntroductoryOfferEverywhere(request) {
-            defer { update(index) { $0.progressNote = nil } }
-            try await offer.send(via: transport) { made, total in
-                update(index) { $0.progressNote = String(localized: "Introductory offer · \(made) of \(total)") }
-            } note: { rateLimit in
-                noteRequest(rateLimit)
-            }
-            return true
-        }
+        if try await sendIntroductoryOfferStep(request, at: index, transport: transport) { return true }
         if let write = SubscriptionOfferWrite(request) {
             let id = try await write.send(via: transport) { noteRequest($0) }
             update(index) { item in
@@ -77,6 +69,28 @@ extension PushController {
             note: { noteRequest($0) },
             progress: { note in update(index) { $0.progressNote = note } }
         )
+        return true
+    }
+
+    /// A subscription's introductory offer, or its old one deleted or
+    /// ended; false for any other request.
+    private func sendIntroductoryOfferStep(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> Bool {
+        if let removal = IntroductoryOfferRemoval(request) {
+            defer { update(index) { $0.progressNote = nil } }
+            try await removal.send(via: transport) { done, total in
+                update(index) { $0.progressNote = String(localized: "Old introductory offer · \(done) of \(total)", comment: "kind:progress-step") }
+            } note: { rateLimit in
+                noteRequest(rateLimit)
+            }
+            return true
+        }
+        guard let offer = IntroductoryOfferEverywhere(request) else { return false }
+        defer { update(index) { $0.progressNote = nil } }
+        try await offer.send(via: transport) { made, total in
+            update(index) { $0.progressNote = String(localized: "Introductory offer · \(made) of \(total)") }
+        } note: { rateLimit in
+            noteRequest(rateLimit)
+        }
         return true
     }
 }

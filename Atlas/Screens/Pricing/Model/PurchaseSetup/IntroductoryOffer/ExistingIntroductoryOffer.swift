@@ -88,6 +88,9 @@ struct ExistingIntroductoryOffer: Hashable, Sendable {
         .sorted { $0.territoryIDs.count > $1.territoryIDs.count }
     }
 
+    /// What the Offers tab's ids for introductory offers start with.
+    static let offerIDPrefix = "introductory."
+
     /// The terms as Pricing's Offers tab lists an offer; its prices follow
     /// each territory's subscription price by the US share.
     static func subscriptionOffer(_ terms: Terms, index: Int, subscriptionPrice: Decimal?) -> SubscriptionOffer {
@@ -95,7 +98,7 @@ struct ExistingIntroductoryOffer: Hashable, Sendable {
         let dates = [terms.startDate.map { String(localized: "from \($0)") }, terms.endDate.map { String(localized: "until \($0)") }]
             .compactMap(\.self).joined(separator: " ")
         return SubscriptionOffer(
-            id: "introductory.\(index)",
+            id: "\(offerIDPrefix)\(index)",
             kind: .introductory,
             name: NewIntroductoryOffer(mode: terms.mode, duration: terms.duration, numberOfPeriods: terms.numberOfPeriods, price: terms.usPrice).summary,
             eligibility: String(localized: "New subscribers · \(terms.territoryIDs.count) countries or regions") + (dates.isEmpty ? "" : " · \(dates)"),

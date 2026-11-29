@@ -65,21 +65,69 @@ extension PricingViewModel {
         setup.introductoryOfferTarget = .existing(product)
     }
 
+    /// "Free for 1 week · 175 countries or regions": the offer `product`
+    /// has in App Store Connect, as far as Atlas read.
+    func introductorySummary(of product: PricingProduct) -> String? {
+        product.isInAppPurchase ? nil : setup.extras[product.id]?.introductorySummary
+    }
+
+    /// The offer Change… starts from: the terms most of its countries or
+    /// regions have, everywhere, without dates. Nil for a target with none.
+    func currentIntroductoryOffer(for target: PurchaseSetupTarget) -> NewIntroductoryOffer? {
+        guard case let .existing(product) = target.place, let terms = setup.extras[product.id]?.introductoryTerms.first else { return nil }
+        return NewIntroductoryOffer(mode: terms.mode, duration: terms.duration, numberOfPeriods: terms.numberOfPeriods, price: terms.usPrice)
+    }
+
+    /// End… on the offer `product` has.
+    func openIntroductoryOfferEnd(for product: PricingProduct) {
+        setup.introductoryOfferEndTarget = product
+    }
+
+    /// Whether a change to `product`'s offer already waits in Review & Push.
+    func hasQueuedIntroductoryOfferChange(for product: PricingProduct) -> Bool {
+        queue.change(id: IntroductoryOfferChangeBuilder.changeID(appID: app.id, productID: product.productID)) != nil
+    }
+
+    func endProblems(on day: Date) -> [IntroductoryOfferProblem] {
+        NewIntroductoryOffer.endProblems(on: day, today: today())
+    }
+
+    /// End…'s Add to Review & Push: new subscribers get the offer until `day`.
+    func queueIntroductoryOfferEnd(on day: Date, for product: PricingProduct) {
+        defer { setup.introductoryOfferEndTarget = nil }
+        guard let existing = introductorySummary(of: product), endProblems(on: day).isEmpty else { return }
+        queue.upsert(IntroductoryOfferChangeBuilder(app: app).ending(existing, on: day, subscription: product, at: today()))
+    }
+
+    /// Delete…'s Add Deletion to Review & Push.
+    func deleteIntroductoryOffer(of product: PricingProduct) {
+        guard let existing = introductorySummary(of: product) else { return }
+        queue.upsert(IntroductoryOfferChangeBuilder(app: app).deletion(existing, subscription: product, at: today()))
+    }
+
     /// Add Introductory Offer… on a new subscription waiting in Review & Push.
     func openIntroductoryOffer(forQueued change: PendingChange) {
         setup.introductoryOfferTarget = PurchaseSetupTarget.queued(change)
     }
 
-    /// What App Store Connect would refuse for `target`, counting the offer
-    /// it already has.
+    /// What App Store Connect would refuse for `target`. An offer it has
+    /// already isn't one: the sheet replaces it.
     func problems(for offer: NewIntroductoryOffer, target: PurchaseSetupTarget) -> [IntroductoryOfferProblem] {
-        let existing: String? = if case let .existing(product) = target.place { setup.extras[product.id]?.introductorySummary } else { nil }
-        return offer.problems(period: target.period ?? .oneMonth, subscriptionPrice: target.usPrice, existing: existing, today: today())
+        offer.problems(period: target.period ?? .oneMonth, subscriptionPrice: target.usPrice, today: today())
     }
 
-    /// Add Introductory Offer…'s Add to Review & Push.
+    /// The offer the sheet replaces, when the target has one.
+    func replacedIntroductoryOffer(for target: PurchaseSetupTarget) -> String? {
+        guard case let .existing(product) = target.place else { return nil }
+        return introductorySummary(of: product)
+    }
+
+    /// Add Introductory Offer…'s (or Change…'s) Add to Review & Push.
     func queueIntroductoryOffer(_ offer: NewIntroductoryOffer, for target: PurchaseSetupTarget) {
-        setupQueue.queueIntroductoryOffer(offer, for: target, problems: problems(for: offer, target: target), source: .you, at: today())
+        setupQueue.queueIntroductoryOffer(
+            offer, for: target, replacing: replacedIntroductoryOffer(for: target),
+            problems: problems(for: offer, target: target), source: .you, at: today()
+        )
         setup.introductoryOfferTarget = nil
     }
 

@@ -6,8 +6,8 @@
 #if DEBUG
 import Foundation
 
-/// DEBUG-only: the promotional offer, win-back offer and offer code Lumen
-/// Monthly has in the offer scenes (`offers-all`, `promo-prices`,
+/// DEBUG-only: the introductory offer (a week free), promotional offer,
+/// win-back offer and offer code Lumen Monthly has in the offer scenes (`offers-all`, `promo-prices`,
 /// `winback-edit`, `offer-code-custom`, `offer-code-batch`), and the
 /// one-time codes Save Codes… saves.
 enum SubscriptionOffersSampleData {
@@ -39,8 +39,15 @@ enum SubscriptionOffersSampleData {
         prices: ExistingOfferPrices(territoryIDs: territories)
     )
 
+    /// A week free, one resource per territory as App Store Connect keeps it.
+    static let introductory = territories.enumerated().map { index, territory in
+        ExistingIntroductoryOffer(id: "66000001\(index)0", mode: .freeTrial, duration: .oneWeek, territoryID: territory)
+    }
+
     static var extras: PurchaseExtras {
-        PurchaseExtras(promotionalOffers: [promotional], winBackOffers: [winBack], offerCodes: [offerCode], offersRead: true)
+        PurchaseExtras(
+            introductoryOffers: introductory, promotionalOffers: [promotional], winBackOffers: [winBack], offerCodes: [offerCode], offersRead: true
+        )
     }
 
     /// The batch's codes, as App Store Connect's CSV.

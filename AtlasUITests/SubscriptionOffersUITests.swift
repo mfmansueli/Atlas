@@ -5,8 +5,8 @@
 
 import XCTest
 
-/// Promotional offers, win-back offers and offer codes on Lumen Monthly's
-/// Offers tab, in the DEBUG scenes `offers-all` (its sample offers from App
+/// The introductory offer, promotional offers, win-back offers and offer
+/// codes on Lumen Monthly's Offers tab, in the DEBUG scenes `offers-all` (its sample offers from App
 /// Store Connect) and `promo-offer`, `promo-prices`, `winback-offer`,
 /// `winback-edit`, `offer-code`, `offer-code-custom`, `offer-code-batch`
 /// (each sheet open). Nothing leaves the Mac.
@@ -75,6 +75,41 @@ final class SubscriptionOffersUITests: XCTestCase {
         element("pricing.offer.promotional.6600000001").click()
         XCTAssertTrue(app.buttons["pricing.offerActions.prices"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["pricing.offerActions.delete"].exists)
+    }
+
+    func testTheIntroductoryOfferCanBeChangedEndedOrDeleted() {
+        app.launch(debugScene: "offers-all")
+        XCTAssertTrue(element("pricing.offers.list").waitForExistence(timeout: 10))
+        // Lumen Monthly has a week free; Add Introductory Offer… waits for it to go.
+        let introductory = element("pricing.offer.introductory.0")
+        XCTAssertTrue(introductory.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["pricing.offers.new"].isEnabled)
+        introductory.click()
+        XCTAssertTrue(app.buttons["pricing.offerActions.changeIntroductory"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pricing.offerActions.endIntroductory"].exists)
+        XCTAssertTrue(app.buttons["pricing.offerActions.delete"].exists)
+
+        // Change… opens the offer sheet on its terms, to replace it.
+        app.buttons["pricing.offerActions.changeIntroductory"].click()
+        XCTAssertTrue(element("pricing.introductoryOffer").waitForExistence(timeout: 5))
+        app.buttons["pricing.introductoryOffer.cancel"].click()
+        XCTAssertTrue(element("pricing.introductoryOffer").waitForNonExistence(timeout: 5))
+
+        // End… queues its last day (tomorrow by default).
+        let before = reviewCount()
+        app.buttons["pricing.offerActions.endIntroductory"].click()
+        XCTAssertTrue(element("pricing.introductoryOfferEnd").waitForExistence(timeout: 5))
+        app.buttons["pricing.introductoryOfferEnd.add"].click()
+        XCTAssertTrue(element("pricing.introductoryOfferEnd").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("pricing.offerActions.waiting").waitForExistence(timeout: 5))
+        XCTAssertEqual(reviewCount(), before + 1)
+
+        // Delete… replaces that change rather than adding one.
+        app.buttons["pricing.offerActions.delete"].click()
+        let confirm = app.buttons["pricing.offerActions.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.click()
+        XCTAssertEqual(reviewCount(), before + 1)
     }
 
     func testEverySheetOpensOnLumenMonthly() {

@@ -10,14 +10,38 @@ import SwiftUI
 /// front with its US price (equalized everywhere else), where it runs, and
 /// when. Add to Review & Push queues it; the push creates it in every
 /// country or region it runs in.
+///
+/// Change… on an offer the subscription has opens it with `replacing`, the
+/// old offer's summary, and `initial`, its terms: App Store Connect can't
+/// change an offer's terms, so the push deletes the old one first.
 struct IntroductoryOfferSheet: View {
     let target: PurchaseSetupTarget
+    var replacing: String?
     let problems: (NewIntroductoryOffer) -> [IntroductoryOfferProblem]
     let onCancel: () -> Void
     let onAdd: (NewIntroductoryOffer) -> Void
 
-    @State private var offer = NewIntroductoryOffer(mode: .freeTrial, duration: .oneWeek)
-    @State private var priceText = ""
+    @State private var offer: NewIntroductoryOffer
+    @State private var priceText: String
+
+    init(
+        target: PurchaseSetupTarget,
+        replacing: String? = nil,
+        initial: NewIntroductoryOffer? = nil,
+        problems: @escaping (NewIntroductoryOffer) -> [IntroductoryOfferProblem],
+        onCancel: @escaping () -> Void,
+        onAdd: @escaping (NewIntroductoryOffer) -> Void
+    ) {
+        self.target = target
+        self.replacing = replacing
+        self.problems = problems
+        self.onCancel = onCancel
+        self.onAdd = onAdd
+        let start = initial ?? NewIntroductoryOffer(mode: .freeTrial, duration: .oneWeek)
+        _offer = State(initialValue: start)
+        _priceText = State(initialValue: start.mode == .freeTrial ? "" : start.price.map { NSDecimalNumber(decimal: $0).stringValue } ?? "")
+    }
+
     @State private var choosesTerritories = false
     @State private var chosen: Set<String> = [NewSubscription.baseTerritoryID]
     @State private var hasStart = false
@@ -67,15 +91,27 @@ struct IntroductoryOfferSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xxSmall) {
-            Text("Introductory offer")
+            Text(replacing == nil
+                ? String(localized: "Introductory offer")
+                : String(localized: "Change introductory offer", comment: "kind:sheet-title"))
                 .font(.title2.weight(.semibold))
-            Text("For new \(target.name) subscribers. Nothing changes until you push.")
+            Text(detail)
                 .font(.callout)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Spacing.xLarge)
         .padding(.top, Spacing.xLarge)
+    }
+
+    private var detail: String {
+        if let replacing {
+            return String(
+                localized: "Replaces \(replacing). People already in it keep it. Nothing changes until you push.",
+                comment: "kind:sheet-body"
+            )
+        }
+        return String(localized: "For new \(target.name) subscribers. Nothing changes until you push.")
     }
 
     private var termsSection: some View {
