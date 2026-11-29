@@ -8281,9 +8281,6 @@
     "After approval" : {
       "comment" : "kind:sheet-title"
     },
-    "After download comes the paywall: its text and trial carry this step." : {
-      "comment" : "kind:progress-step"
-    },
     "After its last screenshot." : {
       "comment" : "kind:sheet-body"
     },
@@ -32164,6 +32161,9 @@
     },
     "Trials per download" : {
       "comment" : "kind:progress-step"
+    },
+    "Trials start on the paywall. Next: check onboarding still reaches it and it names the free trial." : {
+      "comment" : "kind:why · a funnel finding on trials: what decides the step and what to check"
     },
     "Trials that converted, and direct purchases" : {
       "comment" : "kind:progress-step"

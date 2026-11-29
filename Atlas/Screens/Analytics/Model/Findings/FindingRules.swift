@@ -68,7 +68,10 @@ enum FindingRules {
         case .downloads:
             String(localized: "On the page: first lines, screenshots, ratings.")
         case .trials:
-            String(localized: "After download comes the paywall: its text and trial carry this step.")
+            String(
+                localized: "Trials start on the paywall. Next: check onboarding still reaches it and it names the free trial.",
+                comment: "kind:why · a funnel finding on trials: what decides the step and what to check"
+            )
         case .paid:
             String(localized: "At the end of a trial the price decides. Check it against each country’s purchasing power.")
         }
