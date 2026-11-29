@@ -11,4 +11,7 @@ struct ReportsDownload: Hashable, Sendable {
     var batches: [ReportBatch] = []
     /// Reports Apple lists, with their instance count (old ones included).
     var listed: [AppleReportKind: Int] = [:]
+    /// For a listed report with no daily instance: the weekly and monthly
+    /// ones Apple made instead, when there are any.
+    var weeklyOrMonthly: [AppleReportKind: Int] = [:]
 }

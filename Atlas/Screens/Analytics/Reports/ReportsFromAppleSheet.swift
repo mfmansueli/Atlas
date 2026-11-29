@@ -32,6 +32,7 @@ struct ReportsFromAppleSheet: View {
                             .foregroundStyle(row.isReady ? Palette.label : Palette.label2)
                             .frame(width: 240, alignment: .trailing)
                             .lineLimit(2)
+                            .help(row.detail ?? "")
                     }
                     .padding(.horizontal, Spacing.medium)
                     .padding(.vertical, Spacing.xSmall)
@@ -67,6 +68,8 @@ struct ReportsFromAppleSheet: View {
         var title: String
         var adds: String
         var status: String
+        /// Apple's rule behind the status, on hover.
+        var detail: String?
         var isReady: Bool
     }
 
@@ -79,24 +82,11 @@ struct ReportsFromAppleSheet: View {
                 status: through.map { String(localized: "Ready · through \(AnalyticsText.day($0.date))") } ?? String(localized: "Asked"), isReady: through != nil
             ),
         ]
-        let asked = viewModel.reports.firstChecked ?? viewModel.askedOn
         for kind in AppleReportKind.allCases {
-            let progress = viewModel.reports.progress(kind)
-            let status: String
-            let ready: Bool
-            switch progress.state {
-            case let .ready(last):
-                status = String(localized: "Ready · through \(AnalyticsText.day(last.date))") + (kind.isSample ? String(localized: " · a sample") : "")
-                ready = true
-            case .noRows:
-                status = String(localized: "Apple sent this report empty")
-                ready = false
-            case .asked:
-                status = asked.map { String(localized: "Asked \(AnalyticsText.day($0)) — expected by \(AnalyticsText.day($0.addingTimeInterval(2 * 86400)))") }
-                    ?? String(localized: "Not asked yet")
-                ready = false
-            }
-            rows.append(Row(id: kind.rawValue, title: kind.title, adds: kind.adds, status: status, isReady: ready))
+            let status = viewModel.reportStatus(kind)
+            rows.append(Row(
+                id: kind.rawValue, title: kind.title, adds: kind.adds, status: status.text(for: kind), detail: status.detail, isReady: status.isReady
+            ))
         }
         return rows
     }

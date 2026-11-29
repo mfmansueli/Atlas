@@ -112,11 +112,22 @@ final class AnalyticsViewModel {
         return last.map { AnalyticsPeriod(ending: $0, length: days) }
     }
 
-    /// Apple is still making some of the newer reports for an app that has
-    /// the funnel: the first-read banner.
+    /// When Apple was asked for the app's reports. One request makes every
+    /// report, the newer ones too, so it's the request's day (Atlas's
+    /// first check of them only when that day isn't known).
+    var reportsAsked: Date? { askedOn ?? dataset.reports.firstChecked }
+
+    /// Where one of the newer reports stands, for Reports from Apple.
+    func reportStatus(_ kind: AppleReportKind) -> ReportStatus {
+        dataset.reports.status(kind, asked: reportsAsked, sellsSubscriptions: sellsSubscriptions, now: store.now())
+    }
+
+    /// Apple may still be making some of the newer reports for an app that
+    /// has the funnel: the first-read banner. A report still empty after
+    /// it was due isn't on its way, so it doesn't count.
     var preparingReports: [AppleReportKind] {
         guard setup == .ready, dataset.reports.firstChecked != nil else { return [] }
-        return dataset.reports.pending
+        return dataset.reports.pending(asked: reportsAsked, sellsSubscriptions: sellsSubscriptions, now: store.now())
     }
 
     var gracePeriod: GracePeriodSetting? { dataset.gracePeriod }

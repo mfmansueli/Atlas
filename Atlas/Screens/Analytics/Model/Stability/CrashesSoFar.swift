@@ -17,7 +17,9 @@ import Foundation
 ///   had a crash: "No crashes reported", or "Not enough people yet" for an
 ///   app with less than a full period of data.
 struct CrashesSoFar: Hashable, Sendable {
-    /// Apple has sent App Crashes, with rows or empty.
+    /// Apple has sent App Crashes, with rows or empty, or a check made
+    /// after the first reports were due found none: Apple makes no
+    /// instance for a day under 5 people.
     var isReported = false
     /// Any version has a crash row.
     var hasCrashRows = false
@@ -61,7 +63,7 @@ struct CrashesSoFar: Hashable, Sendable {
         let previous = versions.dropLast().last
         let newestSessions = recent(sessions.filter { $0[.appVersion] == newest }, days: StabilityReport.comparedDays)
         return CrashesSoFar(
-            isReported: reports.progress(.crashes).state != .asked || !crashes.isEmpty,
+            isReported: reports.progress(.crashes).state != .asked || !crashes.isEmpty || reports.isPastFirstReports,
             hasCrashRows: crashes.contains { $0.count(.crashes) > 0 },
             newest: newest,
             newestCrashes: crashes.filter { $0[.appVersion] == newest }.total(.crashes),

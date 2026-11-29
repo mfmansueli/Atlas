@@ -15,6 +15,11 @@ struct ReportProgress: Hashable, Sendable, Codable {
     var rows = 0
     /// The newest day with a row.
     var lastDay: AnalyticsDay?
+    /// Weekly and monthly instances, counted only while there's no daily
+    /// one (Apple makes a report only for a period with enough data, so a
+    /// small app may get the week but not the day). Nil in files written
+    /// before Atlas counted them.
+    var weeklyOrMonthly: Int?
 
     /// The report's row in Reports from Apple.
     enum State: Hashable, Sendable {

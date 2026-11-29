@@ -20,9 +20,11 @@ struct ReportsArchive: Hashable, Sendable, Codable {
     var instanceIDs: Set<String> = []
     /// By `AppleReportKind.rawValue`.
     var progress: [String: ReportProgress] = [:]
-    /// When Atlas first looked for these reports for this app: for an app
-    /// asked before, the day "asked" means for them.
+    /// When Atlas first looked for these reports for this app.
     var firstChecked: Date?
+    /// When a check last read what Apple lists. Nil in files written
+    /// before Atlas kept it.
+    var lastChecked: Date?
 
     var isEmpty: Bool { facts.values.allSatisfy(\.isEmpty) }
 
@@ -43,19 +45,40 @@ struct ReportsArchive: Hashable, Sendable, Codable {
         facts[kind.rawValue]?.last?.day
     }
 
-    /// Reports with nothing read yet: Apple is still making them.
-    var pending: [AppleReportKind] {
-        AppleReportKind.allCases.filter { progress($0).state == .asked }
+    /// Where `kind` stands. `asked` is when Apple was asked for the app's
+    /// reports (the request makes every report at once).
+    func status(_ kind: AppleReportKind, asked: Date?, sellsSubscriptions: Bool, now: Date) -> ReportStatus {
+        ReportStatus.make(
+            kind, progress: progress(kind), asked: asked ?? firstChecked, firstChecked: firstChecked, lastChecked: lastChecked,
+            sellsSubscriptions: sellsSubscriptions, now: now
+        )
+    }
+
+    /// A check was made after the first reports were due, counting from
+    /// Atlas's first check (never before the request): a report still
+    /// without an instance then has had nothing to report.
+    var isPastFirstReports: Bool {
+        guard let firstChecked, let lastChecked else { return false }
+        let due = firstChecked.addingTimeInterval(Double(ReportStatus.firstReportDays) * 86400)
+        return AnalyticsDay(lastChecked) > AnalyticsDay(due)
+    }
+
+    /// Reports Apple may still be making: asked, and not due yet. A report
+    /// still empty after that has had nothing to report, and isn't pending.
+    func pending(asked: Date?, sellsSubscriptions: Bool, now: Date) -> [AppleReportKind] {
+        AppleReportKind.allCases.filter { status($0, asked: asked, sellsSubscriptions: sellsSubscriptions, now: now).isWaiting }
     }
 
     /// Takes in a check: what Apple lists, then the instances, oldest
     /// processing first.
     mutating func apply(_ download: ReportsDownload, now: Date) {
         if firstChecked == nil { firstChecked = now }
+        lastChecked = now
         for (kind, count) in download.listed {
             var entry = progress(kind)
             entry.isListed = true
             entry.instances = max(entry.instances, count)
+            entry.weeklyOrMonthly = download.weeklyOrMonthly[kind]
             progress[kind.rawValue] = entry
         }
         for batch in download.batches.sorted(by: { $0.processing < $1.processing }) {

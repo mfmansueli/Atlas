@@ -9192,6 +9192,9 @@
     "Apple doesn’t know vendor number %@. Copy it again from Payments and Financial Reports." : {
       "comment" : "kind:error"
     },
+    "Apple doesn’t list this report for the app’s request." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
     "Apple doesn’t report back on nominations, so nothing changes here after you submit." : {
       "comment" : "kind:description"
     },
@@ -9239,6 +9242,9 @@
     },
     "Apple has no price of %@ for this subscription; the nearest are %@." : {
       "comment" : "kind:error"
+    },
+    "Apple hasn’t made this one for this app" : {
+      "comment" : "kind:status · Reports from Apple"
     },
     "Apple hasn’t sent the codes yet. Try again later." : {
       "comment" : "kind:error"
@@ -9324,11 +9330,35 @@
     "Apple leaves out rows with fewer than 5 people, so renewal and cancel rates show once there are more. The counts below are complete." : {
       "comment" : "kind:description · Analytics → Subscriptions, too few"
     },
+    "Apple leaves out widget rows with fewer than 5 devices." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
+    "Apple made weekly or monthly totals for this report, no daily ones." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
     "Apple makes single-use codes. Then Save Codes… in Pricing saves them as a CSV file." : {
       "comment" : "kind:description"
     },
+    "Apple makes the first reports 1 to 2 days after the request. Atlas checks daily." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
     "Apple makes the link on the first push." : {
       "comment" : "kind:description"
+    },
+    "Apple makes this report only for days at least 5 people who share analytics had a crash." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
+    "Apple makes this report only for days at least 5 people who share analytics used the app." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
+    "Apple makes this report only for days people open the app’s page on apps.apple.com." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
+    "Apple makes this report only for days someone sees a retention message while canceling." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
+    "Apple makes this report only for days with subscriptions to count." : {
+      "comment" : "kind:tooltip · Reports from Apple"
     },
     "Apple names no size. Developers report 640 × 920 px works, so Atlas can push a copy at that size with the whole image." : {
       "comment" : "kind:description"
@@ -20001,6 +20031,9 @@
     "No crashes reported" : {
       "comment" : "kind:card-summary · Analytics strip, Stability"
     },
+    "No crashes reported: under 5 users a day" : {
+      "comment" : "kind:status · Reports from Apple"
+    },
     "No custom page has numbers yet: look for audiences in get_analytics_breakdown by source (search, or links from other apps and websites), by language and by territory (large markets whose rates are worse than average)." : {
       "comment" : "kind:error"
     },
@@ -20012,6 +20045,24 @@
     },
     "No data before it" : {
       "comment" : "kind:pill · After Changes"
+    },
+    "No data yet: no active subscriptions" : {
+      "comment" : "kind:status · Reports from Apple"
+    },
+    "No data yet: no apps.apple.com visits counted" : {
+      "comment" : "kind:status · Reports from Apple"
+    },
+    "No data yet: no retention messages seen" : {
+      "comment" : "kind:status · Reports from Apple"
+    },
+    "No data yet: no trials, starts or renewals" : {
+      "comment" : "kind:status · Reports from Apple"
+    },
+    "No data yet: under 5 devices added a widget" : {
+      "comment" : "kind:status · Reports from Apple"
+    },
+    "No data yet: under 5 users a day" : {
+      "comment" : "kind:status · Reports from Apple"
     },
     "No dates yet" : {
       "comment" : "kind:section-title"
@@ -20808,6 +20859,9 @@
     },
     "Not made. Make Again retries it." : {
       "comment" : "kind:error"
+    },
+    "Not made: the app sells no subscriptions" : {
+      "comment" : "kind:status · Reports from Apple"
     },
     "Not marked yet" : {
       "comment" : "kind:section-title"
@@ -30592,6 +30646,9 @@
     "This period" : {
       "comment" : "kind:section-title"
     },
+    "This report counts subscriptions, and the app sells none." : {
+      "comment" : "kind:tooltip · Reports from Apple"
+    },
     "This run has no header concepts: revise the direction with revise_direction." : {
       "comment" : "kind:other"
     },
@@ -32150,6 +32207,9 @@
     },
     "Weekly" : {
       "comment" : "kind:section-title"
+    },
+    "Weekly or monthly only — Atlas reads daily" : {
+      "comment" : "kind:status · Reports from Apple"
     },
     "Welcome to Atlas" : {
       "comment" : "kind:section-title"

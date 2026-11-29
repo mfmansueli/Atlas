@@ -57,6 +57,15 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
         }
     }
 
+    /// Whether it counts only subscriptions: an app that sells none never
+    /// gets a row.
+    var needsSubscriptions: Bool {
+        switch self {
+        case .retention, .subscriptionEvents, .subscriptionStates: true
+        case .crashes, .installs, .sessions, .webPreview, .widgets: false
+        }
+    }
+
     /// Days Apple takes to complete a day; the newest ones are left out
     /// where they'd change a rate (Retention Messaging).
     var completeAfterDays: Int {
