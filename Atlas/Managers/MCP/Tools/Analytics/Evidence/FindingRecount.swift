@@ -99,7 +99,7 @@ struct FindingRecount: Hashable, Sendable {
         switch rate {
         case nil: nil
         case let .measured(measured): measured.bars
-        case .tooFew, .missing: 1
+        case .tooFew, .moreThanTotal, .missing: 1
         }
     }
 
