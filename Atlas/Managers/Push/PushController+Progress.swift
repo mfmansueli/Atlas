@@ -19,6 +19,12 @@ extension PushController {
         items.contains { $0.status == .done && $0.change.isPriceChange }
     }
 
+    /// Whether "View Results" applies: prices, or an introductory or other
+    /// subscription offer whose trials Results reads (board 101).
+    var hasResults: Bool {
+        items.contains { $0.status == .done && $0.change.hasResults }
+    }
+
     var title: String {
         switch phase {
         case .idle, .running:

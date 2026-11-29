@@ -161,6 +161,8 @@ struct PricingSectionView: View {
         viewModel?.matrix?.queueDidChange()
         viewModel?.productsQueueDidChange()
         viewModel?.refreshReviewShots()
+        // Results' Waiting rows follow Review & Push.
+        viewModel?.offerResults = nil
         retentionModel?.refresh()
     }
 

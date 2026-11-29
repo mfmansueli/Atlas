@@ -188,7 +188,8 @@ enum MCPEndpoint {
     propose_price_schedule sets when a subscription's queued prices start. Before proposing a price, read get_prices' \
     howSure and evidence for those countries: never send a confidence above its howSure (Atlas refuses it), and \
     with no sales yet a price stands on purchasing power alone, so it's Not very sure; get_price_history has earlier \
-    changes and their results. propose_price_test suggests a 28-day price test in one region as a card the person \
+    changes and their results, get_offer_results what each trial or offer did (small counts come as a bound with \
+    tooFew, never 0%). propose_price_test suggests a 28-day price test in one region as a card the person \
     starts, and get_price_tests reads running and finished ones; you never start, change or end a test. \
     get_queued_changes lists what waits in \
     Review & Push, and withdraw_changes takes back your own. \

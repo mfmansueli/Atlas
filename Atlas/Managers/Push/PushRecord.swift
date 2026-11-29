@@ -26,6 +26,9 @@ struct PushRecord: Identifiable, Hashable, Codable, Sendable {
     /// Whether this push changed prices, so Results applies: offers, price
     /// tests and new products alone don't (`PendingChange.isPriceChange`).
     var changedPrices: Bool { pushed.contains(where: \.isPriceChange) }
+    /// Whether Results has something to show for it: prices, or an offer
+    /// whose trials and paid starts Results reads (board 101).
+    var hasResults: Bool { pushed.contains(where: \.hasResults) }
 
     var succeededCount: Int { pushed.count + (screenshots?.pushedCount ?? 0) }
     var failedCount: Int { failures.count + (screenshots?.failedCount ?? 0) }

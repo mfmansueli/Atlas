@@ -50,7 +50,7 @@ struct PushProgressSheet: View {
             )
             Divider()
             PushProgressFooter(
-                summary: summary, doneNote: doneNote(summary), cancelHelp: cancelHelp, changedPrices: push.changedPrices,
+                summary: summary, doneNote: doneNote(summary), cancelHelp: cancelHelp, changedPrices: push.hasResults,
                 onCancelRemaining: cancelRemaining, onMinimize: onMinimize, onRetryFailed: retryFailed, onViewResults: onViewResults,
                 onShowInActivity: onShowInActivity, onDone: onDone, onSubmit: viewModel.offersSubmit ? onSubmit : nil
             )

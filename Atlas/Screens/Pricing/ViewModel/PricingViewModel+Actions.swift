@@ -24,7 +24,14 @@ extension PricingViewModel {
             await applyRecommendedPrices()
             return true
         case .showResults:
-            openIntentProduct(tab: .results)
+            // An offer-only push reads on Pricing's Results (board 101);
+            // prices on the product's own Results tab.
+            if showsOfferResultsForLatestPush {
+                page = .results
+                closeProduct()
+            } else {
+                openIntentProduct(tab: .results)
+            }
             return true
         case let .showPrices(shown):
             openIntentProduct(tab: .pricesByCountry)

@@ -76,5 +76,8 @@ struct PricingDebugLaunch {
     var countries: PricesByCountryDebugLaunch?
     /// Lumen Plus Annual's price tests (board 76, `pt-*`).
     var priceTests: PriceTestDebugLaunch?
+    /// Opens on Retention or Results instead of the prices (board 101,
+    /// `pr-trials*`).
+    var pricingPage: PricingPage?
 }
 #endif

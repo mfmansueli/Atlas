@@ -31,6 +31,12 @@ enum DesignSceneAliases {
         "h-none": "connect-none",
         "h-app": "free-app",
         "h-tour": "tour-6",
+        // Board 101: Pricing → Results, trials and offers.
+        "g": "pr-trials",
+        "g-big": "pr-trials-big",
+        "g-empty": "pr-trials-empty",
+        "g-load": "pr-trials-load",
+        "g-err": "pr-trials-err",
         // Board 74's empty states, drawn under their sections' ids.
         "es-ev": "ev-empty",
         "es-rv": "rv-empty",

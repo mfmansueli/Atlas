@@ -26,6 +26,9 @@ struct PricingScreen: View {
                 NoSubscriptionsView(viewModel: viewModel)
             } else if let message = viewModel.catalogState.errorMessage {
                 failure(message)
+            } else if viewModel.page == .results {
+                // Trials and offers before and after (board 101).
+                PricingResultsPage(viewModel: viewModel)
             } else if let product = viewModel.pageProduct {
                 // A product's page (board 73) in place of the cards.
                 PricingProductPage(viewModel: viewModel, product: product)

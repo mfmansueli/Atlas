@@ -149,6 +149,7 @@ struct MCPToolbox {
             GetPricingStrategyTool(),
             ProposePricingStrategyTool(),
             GetPriceHistoryTool(),
+            GetOfferResultsTool(),
             GetPriceTestsTool(),
             ProposePriceTestTool(),
             GetPushHistoryTool(),

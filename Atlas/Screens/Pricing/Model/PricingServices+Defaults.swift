@@ -54,4 +54,9 @@ extension PricingServices {
     func priceHistory(for _: PricingProduct) -> [PriceChangeRecord] {
         []
     }
+
+    /// No trials or offers to read without Analytics' downloads.
+    func salesInput(for _: StoreApp) async throws -> PricingSalesInput? {
+        nil
+    }
 }

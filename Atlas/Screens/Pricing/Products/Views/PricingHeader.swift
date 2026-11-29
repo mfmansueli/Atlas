@@ -22,6 +22,7 @@ struct PricingHeader: View {
                 options: [
                     (value: PricingPage.prices, title: PricingPage.prices.title, count: viewModel.openPriceSuggestionCount),
                     (value: PricingPage.retention, title: PricingPage.retention.title, count: 0),
+                    (value: PricingPage.results, title: PricingPage.results.title, count: 0),
                 ],
                 selection: $viewModel.page
             )
