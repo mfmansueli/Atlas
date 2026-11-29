@@ -31,12 +31,31 @@ enum WatchDetectors {
             + [whatsNew(inputs), crashes(inputs), reviews(inputs)].compactMap(\.self)
     }
 
+    /// The kinds this check could look for: a finding of another kind
+    /// that's gone was only not read this time, so it isn't fixed.
+    static func checkedKinds(in inputs: WatchInputs) -> Set<WatchSignalKind> {
+        var kinds: Set<WatchSignalKind> = [.reviewsAfterRelease]
+        if let version = inputs.version {
+            kinds.insert(.versionRejected)
+            // A version that moved on from Prepare took its blockers along.
+            let isPrepareKnown = version.phase != .prepare || inputs.hasReadPreparedVersion
+            if isPrepareKnown { kinds.insert(.submissionBlocked) }
+            // Still missing, but the project's commits couldn't be read.
+            let lacksCommits = inputs.whatsNew?.missing.isEmpty == false && inputs.commits == nil
+            if isPrepareKnown, !lacksCommits { kinds.insert(.whatsNewMissing) }
+        }
+        if inputs.hasReviewRiskReport { kinds.insert(.appReviewRisk) }
+        if inputs.hasReadEvents { kinds.insert(.eventDeadline) }
+        if inputs.stability != nil { kinds.insert(.crashesWorse) }
+        return kinds
+    }
+
     // MARK: - Local only
 
     /// The version being prepared still lacks answers only the person gives.
     static func blocked(_ inputs: WatchInputs) -> WatchSignal? {
         guard let version = inputs.version, version.phase == .prepare, !inputs.blockers.isEmpty else { return nil }
-        let blockers = inputs.blockers.map(\.summary).joined(separator: ", ")
+        let blockers = inputs.blockers.map(\.promptSummary).joined(separator: ", ")
         return WatchSignal(
             kind: .submissionBlocked, appID: inputs.appID, subject: version.id, value: Double(inputs.blockers.count),
             numbers: ["blockers": Double(inputs.blockers.count)],

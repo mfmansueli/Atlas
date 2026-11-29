@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// "65 suggestions to review": one row per section with where its
-/// suggestions are, the purple count or Reviewed, and Review (or Open).
+/// suggestions are, the purple count or Reviewed (nothing when nothing was
+/// ever suggested there), and Review (or Open).
 struct OverviewWaitingCard: View {
     let rows: [OverviewWaitingSection]
     let onOpen: (AppWorkspaceSection) -> Void
@@ -19,9 +20,10 @@ struct OverviewWaitingCard: View {
                 OverviewListRow(section: row.section, title: row.title, detail: row.detail) {
                     if row.count > 0 {
                         SuggestionBadge(count: row.count)
-                    } else {
+                    } else if row.wasSuggested {
                         Pill(text: String(localized: "Reviewed"), systemImage: "checkmark", style: .outline)
                             .fixedSize()
+                            .accessibilityIdentifier("overview.waiting.reviewed.\(row.section.rawValue)")
                     }
                     Button(row.buttonTitle) { onOpen(row.section) }
                         .secondaryButton()

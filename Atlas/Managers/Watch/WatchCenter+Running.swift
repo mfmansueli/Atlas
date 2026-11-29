@@ -24,7 +24,11 @@ extension WatchCenter {
         var context = context
         context.usageLimitHitAt = [context.usageLimitHitAt, usageLimitHitAt(launcher: launcher)].compactMap(\.self).max()
         let plan = plan(inputs, context: context, dedupe: dedupe)
-        settle(Dictionary(uniqueKeysWithValues: plan.apps.map { ($0.appID, $0.signals) }), suggestions: suggestions)
+        settle(
+            Dictionary(uniqueKeysWithValues: plan.apps.map { ($0.appID, $0.signals) }),
+            checked: Dictionary(uniqueKeysWithValues: plan.apps.map { ($0.appID, $0.checkedKinds) }), suggestions: suggestions
+        )
+        notifyLocalOnly(plan, inputs: inputs)
         if let launcher { await start(plan, launcher: launcher) }
         setLastPlan(plan)
         return plan
@@ -44,6 +48,9 @@ extension WatchCenter {
             update(app.appID) { WatchLedger.observe(signals, in: &$0, now: date) }
             let decisions = WatchLedger.decide(signals, in: archive(for: app.appID), dedupe: dedupe[app.appID] ?? WatchDedupe(), now: date)
             var item = WatchPlan.App(appID: app.appID, appName: app.appName, decisions: decisions)
+            item.checkedKinds = WatchDetectors.checkedKinds(in: app)
+            item.versionString = app.version?.versionString
+            item.blockers = app.blockers
             if !item.toSend.isEmpty {
                 if let refusal = budget.refusal(for: app.appID, context: context, runStarts: runStarts, now: date) {
                     item.refusal = refusal

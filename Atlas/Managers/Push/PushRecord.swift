@@ -23,8 +23,9 @@ struct PushRecord: Identifiable, Hashable, Codable, Sendable {
     var failedChanges: [PendingChange] = []
     /// A screenshot push: the images, and the sets it replaced and kept.
     var screenshots: ScreenshotPushSummary?
-    /// Whether this push changed prices, so Results applies.
-    var changedPrices: Bool { pushed.contains { $0.section == .subscriptionPricing } }
+    /// Whether this push changed prices, so Results applies: offers, price
+    /// tests and new products alone don't (`PendingChange.isPriceChange`).
+    var changedPrices: Bool { pushed.contains(where: \.isPriceChange) }
 
     var succeededCount: Int { pushed.count + (screenshots?.pushedCount ?? 0) }
     var failedCount: Int { failures.count + (screenshots?.failedCount ?? 0) }

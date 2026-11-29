@@ -70,6 +70,8 @@ struct OverviewPageAndWaiting<Lead: View, VersionNotice: View>: View {
                         navigator.open(.appInformation, intent: .openAppInformationPage(.appReview))
                     } onSeeReviews: {
                         navigator.open(.reviews)
+                    } onOpen: { destination in
+                        navigator.open(destination)
                     } notice: {
                         versionNotice()
                     }
@@ -103,6 +105,10 @@ struct OverviewPageAndWaiting<Lead: View, VersionNotice: View>: View {
         let captions = services.screenshots.documentCenter?.openProposedCaptions(appID: app.id) ?? []
         var informationPages = pages
         if complianceAnswers > 0 { informationPages.insert(.appCompliance) }
+        var neverSuggested: Set<AppWorkspaceSection> = []
+        if suggestions.all(for: app.id, area: .storePage).isEmpty { neverSuggested.insert(.storePage) }
+        if services.screenshots.documentCenter?.hasProposedCaptions(appID: app.id) == false { neverSuggested.insert(.screenshots) }
+        if suggestions.all(for: app.id, area: .appInformation).isEmpty, complianceAnswers == 0 { neverSuggested.insert(.appInformation) }
         return OverviewWaitingSection.Facts(
             counts: badgeCounts,
             storePageLanguages: storeLanguages.count,
@@ -112,7 +118,8 @@ struct OverviewPageAndWaiting<Lead: View, VersionNotice: View>: View {
             reviewShots: SectionBadgeCounts.reviewShotCount(appID: app.id, changes: changes),
             retentionSuggestions: retention.suggestionCount(for: app.id),
             complianceAnswers: complianceAnswers,
-            informationPages: AppInformationPage.allCases.filter(informationPages.contains).map(\.title)
+            informationPages: AppInformationPage.allCases.filter(informationPages.contains).map(\.title),
+            neverSuggested: neverSuggested
         )
     }
 

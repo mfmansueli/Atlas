@@ -81,12 +81,9 @@ extension ReleaseViewModel {
         var checks = [buildCheck]
         if let whatsNew = whatsNewCheck { checks.append(whatsNew) }
         checks.append(changesCheck)
-        if status?.isReviewInformationComplete == false {
-            checks.append(ReleaseCheck(
-                kind: .reviewInformation, isOK: false, title: String(localized: "App Review information is incomplete"),
-                detail: String(localized: "App Review needs a contact, and the demo account when sign-in is required"), buttonTitle: String(localized: "Open")
-            ))
-        }
+        // Export Compliance, App Review information, App Compliance and Age
+        // Rating, as the Submit sheet and get_release name them.
+        checks += submissionBlockers.compactMap { $0.check(version: versionString) }
         checks += eventsGoingWithVersion.map { event in
             ReleaseCheck(
                 kind: .event, isOK: true, title: String(localized: "In-App Event “\(Self.displayName(of: event))”"),
@@ -148,7 +145,9 @@ extension ReleaseViewModel {
         return ReleaseCheck(
             kind: .changes, isOK: false,
             title: pending == 1 ? String(localized: "1 change not pushed yet") : String(localized: "\(pending) changes not pushed yet"),
-            detail: String(localized: "You can push them with the submission")
+            detail: String(localized: "You can push them with the submission"),
+            buttonTitle: String(localized: "Review & Push…"),
+            destination: .reviewPush
         )
     }
 

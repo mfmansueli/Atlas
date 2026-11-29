@@ -58,9 +58,9 @@ extension InAppEventChangeBuilder {
             id: id,
             title: title,
             detail: String(localized: """
-            A new In-App Event, created as a draft. Add its event card and details page images in App Store Connect, then \
-            submit it for review.
-            """),
+            A new In-App Event, created as a draft. Then its page in In-App Events adds the event card and details page \
+            images (Choose Files… or Make the Artwork…), and submits it for review.
+            """, comment: "kind:description · Review & Push, a new In-App Event"),
             source: source,
             fields: Self.fields(of: event, source: source, reason: reason, evidence: evidence)
         )

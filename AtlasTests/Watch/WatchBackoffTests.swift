@@ -91,11 +91,11 @@ struct WatchBackoffTests {
 
     private func outcome(
         _ signal: WatchSignal = Data.signal(), state: WatchSignalState = .sent(runID: UUID(), date: Data.now), found: Bool = true,
-        suggestions: WatchOutcomes.Suggestions = WatchOutcomes.Suggestions(), days: Double = 1
+        checked: Bool = true, suggestions: WatchOutcomes.Suggestions = WatchOutcomes.Suggestions(), days: Double = 1
     ) -> WatchSignalOutcome? {
         let record = WatchRecord(signal: signal, state: state, firstSeen: Data.now, lastSeen: Data.now)
         return WatchOutcomes.outcome(
-            of: signal, record: record, isStillFound: found, suggestions: suggestions, sentAt: Data.now,
+            of: signal, record: record, isStillFound: found, wasChecked: checked, suggestions: suggestions, sentAt: Data.now,
             now: Data.now.addingTimeInterval(days * Data.day)
         )
     }
@@ -117,6 +117,13 @@ struct WatchBackoffTests {
         let event = Data.signal(.eventDeadline, subject: "e1", deadline: Data.now.addingTimeInterval(-Data.day))
         #expect(outcome(event, found: false) == nil)
         #expect(outcome(event, found: false, days: 8) == .ignored)
+    }
+
+    /// Gone only because this check couldn't read what finds it (no
+    /// project folder, Release not read yet) isn't fixed.
+    @Test func aFindingThatWasntLookedForIsntFixed() {
+        #expect(outcome(found: false, checked: false) == nil)
+        #expect(outcome(found: false, checked: false, days: 7) == .ignored)
     }
 
     @Test func nothingForAWeekIsIgnored() {

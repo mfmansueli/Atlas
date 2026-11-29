@@ -58,6 +58,19 @@ final class ReleaseViewModel {
     /// The Store Page's model, loaded, to accept a What's New suggestion
     /// exactly as the Store Page does. Set by the window.
     @ObservationIgnored var storePageModel: (@MainActor () async -> StorePageViewModel?)?
+    /// App Information's kept model once it has read, for App Compliance
+    /// and the age rating in the shared blockers (`SubmissionFacts`).
+    /// Set by the window; nil until something read App Information.
+    @ObservationIgnored var appInformationModel: @MainActor () -> AppInformationViewModel? = { nil }
+    /// Reads App Information when nothing has yet, for the Submit sheet.
+    /// Set by the window.
+    @ObservationIgnored var readAppInformation: (@MainActor () async -> Void)?
+    /// Bumped once `readAppInformation` finished, so what depends on the
+    /// kept model (not observed itself) is worked out again.
+    var appInformationReads = 0
+    /// Screenshots' kept model, for the Submit sheet's Screenshots line.
+    /// Set by the window; nil until Screenshots was read.
+    @ObservationIgnored var screenshotsModel: @MainActor () -> ScreenshotsViewModel? = { nil }
     /// Says something in the window's toast.
     @ObservationIgnored var onMessage: @MainActor (String) -> Void = { _ in }
     /// The version's state changed in App Store Connect: reload what

@@ -7,7 +7,7 @@ keywords: push, review and push, send, upload, publish, changes, pending, stoppe
 showMe: reviewPush
 related: submit, fix
 ---
-1. Click **Review & Push** at the top right. The number is how many changes are waiting.
+1. Click **Review & Push** at the bottom of the window. The number is how many changes are waiting.
 2. Read the changes, grouped by section and language. Untick anything that should wait.
 3. Click **Push**. Atlas sends the changes and shows each one as it lands.
 

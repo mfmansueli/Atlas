@@ -17,6 +17,9 @@ import SwiftUI
 ///   Italian What's New accepted and encryption answered, ready to submit.
 /// - `rel-wait`, `rel-review`, `rel-pending` (approved, waiting for you),
 ///   `rel-phased` (day 3 of 7), `rel-paused`, `rel-rejected`, `rel-live`.
+/// - `rel-sheet-blocked`: the Submit sheet with Lumen's App Information as
+///   its sample has it: Age Rating questions unanswered and App Compliance
+///   missing the trader status.
 /// - `rel-refused`: App Store Connect refuses every write.
 /// - `rel-proposed-*`: an assistant's proposal waiting on the card
 ///   (`ReleaseProposalDebugScenes`).
@@ -25,7 +28,7 @@ enum ReleaseDebugScenes {
     typealias Data = DebugReleaseData
 
     static let ids = [
-        "rel-prep", "rel-sheet", "rel-sheet-push", "rel-sheet-ok", "rel-wait", "rel-review", "rel-pending", "rel-phased", "rel-paused",
+        "rel-prep", "rel-sheet", "rel-sheet-push", "rel-sheet-ok", "rel-sheet-blocked", "rel-wait", "rel-review", "rel-pending", "rel-phased", "rel-paused",
         "rel-rejected", "rel-live", "rel-refused",
     ]
 
@@ -46,6 +49,9 @@ enum ReleaseDebugScenes {
         case "rel-sheet-ok":
             let launch = ReleaseDebugLaunch(opensSubmit: true, encryption: .exempt)
             return scene(.prepare, launch: launch, pendingChanges: [acceptedWhatsNew], isWhatsNewAccepted: true)
+        case "rel-sheet-blocked":
+            let launch = ReleaseDebugLaunch(opensSubmit: true, encryption: .exempt)
+            return scene(.prepare, launch: launch, pendingChanges: [acceptedWhatsNew], isWhatsNewAccepted: true, isAppInformationComplete: false)
         default:
             return ReleaseProposalDebugScenes.view(for: id)
         }
@@ -85,11 +91,13 @@ enum ReleaseDebugScenes {
         launch: ReleaseDebugLaunch = ReleaseDebugLaunch(),
         pendingChanges: [PendingChange] = [],
         isWhatsNewAccepted: Bool = false,
-        refusesWrites: Bool = false
+        refusesWrites: Bool = false,
+        isAppInformationComplete: Bool = true
     ) -> AnyView {
         ReleaseDebugLaunch.pending = launch
+        let services = services(phase, encryption: launch.encryption, refusesWrites: refusesWrites, isAppInformationComplete: isAppInformationComplete)
         return AnyView(DebugMainScene(
-            services: services(phase, encryption: launch.encryption, refusesWrites: refusesWrites), selectedAppID: AppIDs.lumen, section: .overview,
+            services: services, selectedAppID: AppIDs.lumen, section: .overview,
             pendingChanges: pendingChanges,
             suggestions: isWhatsNewAccepted ? FieldSuggestionStore() : Data.suggestions(), release: Data.store(phase)
         ))
@@ -97,10 +105,22 @@ enum ReleaseDebugScenes {
 
     /// Lumen 1.4 in `phase`, with What's New written everywhere but in
     /// Italian, and the encryption question open unless `encryption`
-    /// answers it (the sample's Export Compliance has an answer).
+    /// answers it (the sample's Export Compliance has an answer). Every
+    /// Age Rating question is answered unless `isAppInformationComplete`
+    /// is false, which keeps the App Information sample as it is.
     @MainActor
-    static func services(_ phase: DebugReleasePhase, encryption: EncryptionAnswer? = nil, refusesWrites: Bool = false) -> WorkspaceServices {
+    static func services(
+        _ phase: DebugReleasePhase, encryption: EncryptionAnswer? = nil, refusesWrites: Bool = false, isAppInformationComplete: Bool = true
+    ) -> WorkspaceServices {
         var services = WorkspaceServices.debug
+        if isAppInformationComplete, var information = services.appInformation as? DebugAppInformationServices {
+            var content = DebugAppInformationContent.lumen(versionID: nil)
+            for question in AgeRatingQuestion.allCases {
+                content.ageRating.apiValues[question.apiKey] = question.defaultAnswer.apiValue
+            }
+            information.lumenContent = content
+            services.appInformation = information
+        }
         let notes = services.appInformation.notes
         var kept = notes.notes(for: AppIDs.lumen)
         kept.exportAnswers = encryption?.answers

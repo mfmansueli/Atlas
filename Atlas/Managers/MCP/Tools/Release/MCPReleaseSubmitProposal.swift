@@ -29,6 +29,7 @@ struct MCPReleaseSubmitProposal {
         let eventIDs = try proposal.events(from: arguments, readiness: readiness)
         let productIDs = try proposal.products(from: arguments, status: status)
         proposal.checkWhatsNew(readiness)
+        proposal.checkAppInformation(readiness)
         if !status.isReviewInformationComplete {
             proposal.refusals.append(String(localized: """
             App Review’s information for \(version) is incomplete (a contact, and the demo account when sign-in is needed): \
@@ -221,6 +222,26 @@ struct MCPReleaseSubmitProposal {
         if !suggested.isEmpty {
             let codes = suggested.map(\.locale.code).formatted(.list(type: .and))
             notes.append(String(localized: "What’s New in \(codes) waits as a suggestion: the person accepts it in the Submit sheet."))
+        }
+    }
+
+    // MARK: - App Information
+
+    /// Unanswered Age Rating questions stop Submit, as in the sheet; App
+    /// Compliance's missing answers don't, and the person hears of them.
+    private mutating func checkAppInformation(_ readiness: MCPReleaseReadiness) {
+        if let unanswered = readiness.unansweredAgeRating, !unanswered.isEmpty {
+            let ids = unanswered.map(\.rawValue).formatted(.list(type: .and))
+            refusals.append(String(localized: """
+            Age Rating has \(unanswered.count) questions without an answer (\(ids)): propose them with propose_age_rating, \
+            then propose submit again.
+            """, comment: "kind:other · MCP, propose_release_action's refusal"))
+        }
+        if let compliance = readiness.compliance, compliance.toAnswer + compliance.toEnter > 0 {
+            notes.append(String(
+                localized: "App Compliance still needs the person (get_compliance says what): it doesn’t stop Submit, but sales stop where it’s missing.",
+                comment: "kind:other · MCP, propose_release_action's note"
+            ))
         }
     }
 }

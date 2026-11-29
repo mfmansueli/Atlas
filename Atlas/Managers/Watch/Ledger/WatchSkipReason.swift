@@ -26,6 +26,15 @@ enum WatchSkipReason: Hashable, Sendable {
     /// The person turned down what Atlas already showed for it.
     case dismissedElsewhere
 
+    /// The person answered it (silenced, dismissed, snoozed, accepted, or
+    /// turned down elsewhere), rather than Atlas holding it back.
+    var isTurnedDown: Bool {
+        switch self {
+        case .silenced, .accepted, .dismissed, .snoozed, .dismissedElsewhere: true
+        case .paused, .alreadySent, .notDue, .alreadySuggested: false
+        }
+    }
+
     /// "silenced", "notDue"…, for the debug scene.
     var key: String {
         switch self {
