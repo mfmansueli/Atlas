@@ -225,7 +225,8 @@ struct ProductPagesSectionView: View {
 
     /// The last 28 days by page, from what Analytics has on this Mac.
     private func setNumbers(_ model: ProductPagesViewModel) {
-        model.setNumbers(from: analytics.archive(for: app.id).pageFacts, reports: analytics.reports(for: app.id))
+        let archive = analytics.archive(for: app.id)
+        model.setNumbers(from: archive.pageFacts, standardFacts: archive.facts, reports: analytics.reports(for: app.id))
     }
 
     /// Analytics' Open Page, or the Overview's card; the toolbar's Suggest

@@ -21,20 +21,27 @@ struct MCPProductPages {
     /// Each page's numbers by the name Apple's reports give it, and the
     /// newest day; nil when Analytics has none.
     let numbers: (byPage: [String: ProductPageNumbers], through: AnalyticsDay)?
+    /// How much of the impressions Apple's by-page report shows; nil
+    /// without Analytics.
+    var pageCoverage: ProductPageCoverage?
 
     static func load(app: StoreApp, workspace: MCPWorkspace, store: ProductPagesStore, analytics: AnalyticsStore) async throws -> MCPProductPages {
         let snapshot = try await workspace.productPages(for: app)
+        let engagement = analytics.archive(for: app.id)
         return MCPProductPages(
             app: app, snapshot: snapshot, archive: store.archive(for: app.id),
             changes: workspace.changes.changes(for: app.id, section: .productPages),
-            numbers: ProductPageNumbers.make(from: analytics.archive(for: app.id).pageFacts)
+            numbers: ProductPageNumbers.make(from: engagement.pageFacts),
+            pageCoverage: ProductPageCoverage.make(pageFacts: engagement.pageFacts, facts: engagement.facts)
         )
     }
 
     /// The same pages with the store's suggestions and drafts as they are
     /// now, after a proposal was kept.
     func reading(_ store: ProductPagesStore) -> MCPProductPages {
-        MCPProductPages(app: app, snapshot: snapshot, archive: store.archive(for: app.id), changes: changes, numbers: numbers)
+        MCPProductPages(
+            app: app, snapshot: snapshot, archive: store.archive(for: app.id), changes: changes, numbers: numbers, pageCoverage: pageCoverage
+        )
     }
 
     var builder: ProductPageChangeBuilder { ProductPageChangeBuilder(appID: app.id) }

@@ -23,7 +23,7 @@ extension GetProductPagesTool {
         if let numbers = state.numbers(of: page) {
             object["numbers"] = numbersJSON(numbers, reference: state.defaultNumbers)
         } else if state.numbers != nil, !page.isDraft {
-            object["numbers"] = .string(ProductPageNumbersText.noNumbers(for: page))
+            object["numbers"] = .string(ProductPageNumbersText.noNumbers(for: page, isThresholded: state.pageCoverage?.isThresholded ?? false))
         }
         if let blocker = state.textBlocker(page) {
             object["takesTexts"] = false

@@ -110,6 +110,19 @@ struct AnalyticsView: View {
         }
     }
 
+    /// A finding's button: marks it acted on, then follows it. A fix in the
+    /// app's own code has no screen in Atlas: it's copied for the app's
+    /// project instead.
+    private func act(_ finding: AnalyticsFinding, _ action: FindingAction) {
+        viewModel.markActed(finding)
+        if action == .appCode {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(FindingProjectText.text(finding), forType: .string)
+            return
+        }
+        onAct(action, finding.title)
+    }
+
     @ViewBuilder
     private var content: some View {
         if viewModel.availability.isBlocking {
@@ -120,15 +133,13 @@ struct AnalyticsView: View {
                 AnalyticsOverviewView(
                     viewModel: viewModel, report: funnel, rating: rating, isRatingLoading: isRatingLoading, onOpenReviews: onOpenReviews
                 ) { finding, action in
-                    viewModel.markActed(finding)
-                    onAct(action, finding.title)
+                    act(finding, action)
                 }
             case .breakDown:
                 AnalyticsBreakDownView(viewModel: viewModel, onAct: onAct)
             case .whatToTry:
                 AnalyticsWhatToTryView(viewModel: viewModel, waitingCount: waitingCount) { finding, action in
-                    viewModel.markActed(finding)
-                    onAct(action, finding.title)
+                    act(finding, action)
                 }
             case .afterChanges:
                 AnalyticsAfterChangesView(viewModel: viewModel) {

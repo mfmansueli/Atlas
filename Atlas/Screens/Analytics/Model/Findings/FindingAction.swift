@@ -36,11 +36,14 @@ enum FindingAction: Hashable, Sendable, Codable {
     /// Analytics → Subscriptions → Billing and Plans, where Billing Grace
     /// Period is turned on.
     case billing
+    /// A change in the app's own code: nothing in Atlas to open, so the
+    /// button copies the finding for the app's project.
+    case appCode
 
     /// Whether it stays inside Analytics.
     var isInsideAnalytics: Bool {
         switch self {
-        case .stability, .billing, .changes: true
+        case .stability, .billing, .changes, .appCode: true
         default: false
         }
     }
@@ -56,6 +59,7 @@ enum FindingAction: Hashable, Sendable, Codable {
         // What changed with a version: its crashes, or what was pushed.
         case .stability, .changes: .stability
         case .billing: .billing
+        case .appCode: .app
         }
     }
 
@@ -97,6 +101,7 @@ enum FindingAction: Hashable, Sendable, Codable {
         case .changes: return String(localized: "See After Changes", comment: "kind:button")
         case .stability: return String(localized: "Open Stability")
         case .billing: return String(localized: "Turn On Billing Grace Period…")
+        case .appCode: return String(localized: "Copy for the App’s Project", comment: "kind:button · a finding whose fix is in the app's code")
         }
     }
 }

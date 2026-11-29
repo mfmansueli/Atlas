@@ -93,7 +93,8 @@ extension BreakdownTable {
         FunnelTotals(
             impressions: facts.reduce(0) { $0 + $1.impressions },
             pageViews: facts.reduce(0) { $0 + $1.pageViews },
-            downloads: facts.reduce(0) { $0 + $1.downloads }
+            downloads: facts.reduce(0) { $0 + $1.downloads },
+            inputs: EngagementInputs.sum(facts)
         )
     }
 
@@ -114,9 +115,14 @@ extension BreakdownTable {
     /// link them; `hasSample`: deletions and sessions show, which count
     /// only people who share analytics.
     static func footer(_ dimension: BreakdownDimension, hasSales _: Bool, linksSubscribers: Bool = false, hasSample: Bool = false) -> String {
-        var privacy = String(
-            localized: "Apple hides rows under five people and adds noise, so rows may total less."
-        )
+        // Only the Detailed reports (pages, referrers, campaigns) leave rows
+        // out; the Standard ones count everyone.
+        var privacy = switch dimension {
+        case .productPage, .referrer, .campaign:
+            String(localized: "Apple hides rows under five people and adds noise of about ±2, so rows may total less.", comment: "kind:description")
+        case .territory, .language, .source, .device:
+            String(localized: "The newest 3 days are still arriving: Apple completes a day within 3 days.", comment: "kind:description")
+        }
         if hasSample {
             privacy = String(localized: "Deletions and sessions are a sample: only people who share analytics.", comment: "kind:description")
                 + " " + privacy

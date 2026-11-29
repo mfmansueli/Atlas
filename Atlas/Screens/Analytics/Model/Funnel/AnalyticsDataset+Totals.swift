@@ -11,14 +11,18 @@ extension AnalyticsDataset {
         var totals = FunnelTotals()
         if engagementState == .ready {
             var impressions = 0, pageViews = 0, downloads = 0
+            var inputs = EngagementInputs()
             for fact in engagement where period.contains(fact.day) && filter.matches(fact) {
                 impressions += fact.impressions
                 pageViews += fact.pageViews
                 downloads += fact.downloads
+                inputs.add(fact)
             }
             totals.impressions = impressions
             totals.pageViews = pageViews
             totals.downloads = downloads
+            inputs.isComplete = !daysWithoutInputs.contains { period.contains($0) }
+            totals.inputs = inputs
         }
         guard hasSales, filter.allowsSales else { return totals }
         var trials = 0, paid = 0, direct = 0

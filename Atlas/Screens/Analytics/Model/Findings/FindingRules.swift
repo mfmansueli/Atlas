@@ -43,6 +43,7 @@ enum FindingRules {
         case .productPages: .productPage(name: nil)
         case .stability: .stability
         case .billing: .billing
+        case .app: .appCode
         }
         return [AnalyticsFinding(
             id: "step.\(worst.stage.rawValue)", source: .builtIn,

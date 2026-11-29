@@ -52,6 +52,18 @@ struct BreakdownFooterTests {
         #expect(footer.contains("Subscriptions aren’t linked to a page"))
     }
 
+    @Test func onlyTheDetailedSplitsSayApplesMinimum() {
+        // The Standard reports count everyone: no "hides rows" there.
+        for dimension in [BreakdownDimension.territory, .language, .source, .device] {
+            let footer = BreakdownTable.footer(dimension, hasSales: true)
+            #expect(!footer.contains("hides rows"))
+            #expect(footer.contains("newest 3 days are still arriving"))
+        }
+        for dimension in [BreakdownDimension.productPage, .referrer, .campaign] {
+            #expect(BreakdownTable.footer(dimension, hasSales: true).contains("hides rows under five people and adds noise of about ±2"))
+        }
+    }
+
     @Test func otherDimensionsKeepTheirOwnLine() {
         let footer = table(.source, reports: subscribers).footer
         #expect(footer.contains("doesn’t split starts and proceeds by source"))

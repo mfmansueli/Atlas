@@ -16,7 +16,10 @@ struct GetAnalyticsFunnelTool: MCPTool {
         first-time downloads → trial starts → paid starts, for the last 7, 28 (default) or 90 days and the same number of days \
         before. Each step has its count and its rate from the step before with a 90% range; `status: tooFewToTell` means the \
         numbers are too small for a rate, so don't quote one. `againstPrevious` says whether the rate moved for sure \
-        (higherSure, lowerFairlySure, aboutTheSame…). Also returns the open findings and `notes` on what's missing: tell the \
+        (higherSure, lowerFairlySure, aboutTheSame…). `stillArriving` names the newest three days: Apple completes a day \
+        within three days, so their counts can still rise and a fall that rests on them isn't real yet. `inputs` splits Get \
+        taps into straightFromResults (without opening the page) and fromThePage, with downloadsWithoutPage, mediaViews and \
+        Apple's unique counts: inputs, not the funnel's steps. Also returns the open findings and `notes` on what's missing: tell the \
         person those. Read-only; it answers from this Mac and never asks Apple. Follow with get_analytics_breakdown to find \
         where a step is weak, then propose the fix with the propose_ and suggest_ tools, and add_finding to say why.
         """,
@@ -51,7 +54,9 @@ struct GetAnalyticsFunnelTool: MCPTool {
             "app": .string(analytics.app.name),
             "period": AnalyticsMCPJSON.period(report.period),
             "previousPeriod": report.previous.map(AnalyticsMCPJSON.period) ?? .null,
+            "stillArriving": AnalyticsMCPJSON.arriving(analytics.dataset),
             "steps": .array(steps),
+            "inputs": report.totals.inputs.map(AnalyticsMCPJSON.inputs) ?? .null,
             "proceedsUSD": AnalyticsMCPJSON.dollars(report.totals.proceeds),
             "summary": .string("\(report.callout.title). \(report.callout.text)"),
             "findings": .array(findings.open.map { AnalyticsMCPJSON.finding($0, state: findings) }),

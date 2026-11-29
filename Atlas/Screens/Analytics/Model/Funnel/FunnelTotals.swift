@@ -17,6 +17,9 @@ struct FunnelTotals: Hashable, Sendable {
     var starts: Int?
     /// After Apple's commission and taxes, in US dollars.
     var proceeds: Decimal?
+    /// Get taps, downloads without a page, media views and unique counts,
+    /// for the assistant; nil without store-page data.
+    var inputs: EngagementInputs?
 
     func count(_ stage: FunnelStage) -> Int? {
         switch stage {

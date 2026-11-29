@@ -22,8 +22,10 @@ struct GetAnalyticsChangesTool: MCPTool {
         text, and its result: the \(ResultsEvaluator.windowDays) days before against the \(ResultsEvaluator.windowDays) \
         after on the step it works on (main) and the steps after (others), each rate before and after with the \
         comparison (higherSure, higherFairlySure, aboutTheSame, lowerFairlySure, lowerSure or tooFewToTell). state is final, measuring (day N of \
-        \(ResultsEvaluator.windowDays), final on ends) or noBefore (Apple's data doesn't reach back). Never claim a \
-        change worked while it's measuring or tooFewToTell. Prices also have Pricing → Results. limit is \
+        \(ResultsEvaluator.windowDays), final on ends) or noBefore (Apple's data doesn't reach back). The after side \
+        leaves out the newest three days, which Apple is still completing. beforeDays is how many days the before side \
+        covers: partialBefore true means Apple's data starts inside the \(ResultsEvaluator.windowDays) days, so the before \
+        rate rests on fewer days; say so. Never claim a change worked while it's measuring or tooFewToTell. Prices also have Pricing → Results. limit is \
         \(defaultLimit) changes unless given. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -72,6 +74,8 @@ struct GetAnalyticsChangesTool: MCPTool {
             "main": side(result.main),
             "others": .array(result.others.map(side)),
             "status": .string(result.statusText),
+            "beforeDays": .int(result.beforeDays),
+            "partialBefore": .bool(result.partialBeforeText != nil),
         ]
         switch result.state {
         case .final: measured["state"] = "final"

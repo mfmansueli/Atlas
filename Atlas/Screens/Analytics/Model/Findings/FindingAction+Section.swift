@@ -14,7 +14,7 @@ extension FindingAction {
         case .screenshots, .screenshotsOnDevice: .screenshots
         case .pricing, .pricingResults, .retention, .offerMessage, .retentionLanguages: .subscriptionPricing
         case .productPage, .pageScreenshots: .productPages
-        case .changes, .stability, .billing: nil
+        case .changes, .stability, .billing, .appCode: nil
         }
     }
 }

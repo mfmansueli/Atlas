@@ -222,4 +222,20 @@ struct AnalyticsStoreTests {
         #expect(second.sales.events.count == 1)
         #expect(second.record(for: app.id).announcedArrival)
     }
+
+    @Test func anArchiveFromAnOlderReaderIsReadAgain() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "analytics-store-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Saved before Atlas read Get taps: no reader, no tap keys.
+        let saved = #"{"facts":[{"d":20767,"t":"US","s":"App Store Search","v":"iPhone","p":"","i":100,"w":8,"n":3,"r":0}],"#
+            + #""pageFacts":[],"processed":{},"instanceIDs":["e1","d1"]}"#
+        try Foundation.Data(saved.utf8).write(to: directory.appending(path: "engagement-\(app.id).json"))
+        let store = store(directory: directory)
+        let archive = store.archive(for: app.id)
+        // The next refresh downloads every instance again; the numbers stay.
+        #expect(archive.instanceIDs.isEmpty)
+        #expect(archive.facts.first?.impressions == 100)
+        #expect(store.dataset(for: app, sellsSubscriptions: true).daysWithoutInputs == [AnalyticsDay(number: 20767)])
+    }
 }

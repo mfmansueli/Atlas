@@ -77,9 +77,11 @@ struct ChangeLogTests {
             appName: "Lumen Journal",
             engagement: [
                 // After: 2,440 of 106,100 from search; before: 1,960 of 103,200.
-                Data.fact(back: 0, impressions: 106_100, views: 2440, downloads: 800),
-                Data.fact(back: 30, impressions: 103_200, views: 1960, downloads: 640),
-                Data.fact(back: 0, source: "App Referrer", impressions: 9000, views: 4000, downloads: 100),
+                // The newest days are still arriving: their views stay out.
+                Data.fact(back: 0, impressions: 1000, views: 1000),
+                Data.fact(back: 3, impressions: 106_100, views: 2440, downloads: 800),
+                Data.fact(back: 33, impressions: 103_200, views: 1960, downloads: 640),
+                Data.fact(back: 3, source: "App Referrer", impressions: 9000, views: 4000, downloads: 100),
                 Data.fact(back: 80, impressions: 1),
             ]
         )
@@ -90,7 +92,7 @@ struct ChangeLogTests {
     }
 
     @Test func aFinishedResultComparesTwentyEightDaysEitherSide() throws {
-        let result = try #require(ChangeResult.make(subtitle(back: 27), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
         #expect(result.state == .final)
         #expect(result.before.length == 28)
         #expect(result.after.length == 28)
@@ -105,21 +107,24 @@ struct ChangeLogTests {
 
     @Test func anEarlyReadSaysWhichDayItIs() throws {
         let result = try #require(ChangeResult.make(subtitle(back: 19), dataset: dataset, context: .empty))
-        #expect(result.state == .measuring(day: 20, ends: Data.through.adding(8).date))
-        #expect(result.statusText == "Day 20 of 28")
+        // Seventeen days Apple has finished; final three days after the 28th.
+        #expect(result.state == .measuring(day: 17, ends: Data.through.adding(11).date))
+        #expect(result.statusText == "Day 17 of 28")
     }
 
     @Test func tooLittleTrafficIsTooFewToTell() throws {
         var dataset = dataset
         dataset.engagement = [
-            Data.fact(back: 0, impressions: 1110, views: 52), Data.fact(back: 30, impressions: 1020, views: 41), Data.fact(back: 80, impressions: 1),
+            Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 1110, views: 52), Data.fact(back: 33, impressions: 1020, views: 41),
+            Data.fact(back: 80, impressions: 1),
         ]
-        let result = try #require(ChangeResult.make(subtitle(back: 27), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
         #expect(result.main.comparison.outcome == .same)
         dataset.engagement = [
-            Data.fact(back: 0, impressions: 90, views: 4), Data.fact(back: 30, impressions: 80, views: 3), Data.fact(back: 80, impressions: 1),
+            Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 90, views: 4), Data.fact(back: 33, impressions: 80, views: 3),
+            Data.fact(back: 80, impressions: 1),
         ]
-        let few = try #require(ChangeResult.make(subtitle(back: 27), dataset: dataset, context: .empty))
+        let few = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
         #expect(few.isTooFew)
         #expect(few.statusText == "Too few to tell")
     }
@@ -139,16 +144,46 @@ struct ChangeLogTests {
     @Test func aChangeInOneLanguageIsMeasuredWhereThatPageShows() throws {
         var dataset = dataset
         dataset.engagement += [
-            Data.fact(back: 0, territory: "DE", impressions: 50000, views: 100),
-            Data.fact(back: 30, territory: "DE", impressions: 50000, views: 4000),
+            Data.fact(back: 3, territory: "DE", impressions: 50000, views: 100),
+            Data.fact(back: 33, territory: "DE", impressions: 50000, views: 4000),
         ]
         let context = AnalyticsContext(
             primaryLocale: StoreLocaleCatalog.locale(code: "en-US"),
             pageLocales: ["en-US", "de-DE"].compactMap(StoreLocaleCatalog.locale(code:))
         )
-        let result = try #require(ChangeResult.make(subtitle(back: 27), dataset: dataset, context: context))
+        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: context))
         // Germany sees the German page, so its numbers stay out.
         #expect(result.main.after.measured?.count == 2440)
         #expect(result.main.after.measured?.total == 106_100)
+    }
+
+    @Test func dataThatStartsLateMeasuresOnlyTheDaysItCovers() throws {
+        var dataset = dataset
+        dataset.engagement = [
+            Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 106_100, views: 2440),
+            Data.fact(back: 39, impressions: 103_200, views: 1960),
+        ]
+        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        // Apple's data starts 9 days before the push, not 28.
+        #expect(result.before.length == 9)
+        #expect(result.before.first == Data.through.adding(-39))
+        #expect(result.beforeDays == 9)
+        #expect(result.beforeCoverage == .partial(days: 9))
+        #expect(result.partialBeforeText?.contains("9 days") == true)
+        #expect(result.state == .final)
+        let json = GetAnalyticsChangesTool.json(subtitle(back: 30), result: result)
+        #expect(json["result"]?["beforeDays"] == .int(9))
+        #expect(json["result"]?["partialBefore"] == .bool(true))
+    }
+
+    @Test func aFullBeforeHasNoPartialLine() throws {
+        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        #expect(result.beforeCoverage == .full)
+        #expect(result.partialBeforeText == nil)
+        var none = dataset
+        none.engagement = [Data.fact(back: 0, impressions: 5000, views: 200), Data.fact(back: 10, impressions: 5000, views: 200)]
+        let noBefore = try #require(ChangeResult.make(subtitle(back: 60), dataset: none, context: .empty))
+        #expect(noBefore.beforeCoverage == .none)
+        #expect(noBefore.before.length == 28)
     }
 }

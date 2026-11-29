@@ -57,7 +57,7 @@ enum AnalyticsMCPJSON {
     }
 
     static func totals(_ totals: FunnelTotals) -> [String: JSONValue] {
-        [
+        var object: [String: JSONValue] = [
             "impressions": count(totals.impressions),
             "pageViews": count(totals.pageViews),
             "downloads": count(totals.downloads),
@@ -66,6 +66,32 @@ enum AnalyticsMCPJSON {
             "subscriptionStarts": count(totals.starts),
             "proceedsUSD": dollars(totals.proceeds),
         ]
+        if let inputs = totals.inputs { object["inputs"] = self.inputs(inputs) }
+        return object
+    }
+
+    /// Where Get was tapped and downloads began: straight from the results
+    /// or from the page. Null counts when some days were read before Atlas
+    /// kept them.
+    static func inputs(_ inputs: EngagementInputs) -> JSONValue {
+        guard inputs.isComplete else {
+            return [
+                "getTaps": .null, "downloadsWithoutPage": .null, "mediaViews": .null, "unique": .null,
+                "note": "Some of these days were read before Atlas kept Get taps; the next refresh reads them again.",
+            ]
+        }
+        return [
+            "getTaps": ["straightFromResults": .int(inputs.getTapsFromResults), "fromThePage": .int(inputs.getTapsOnPage)],
+            "downloadsWithoutPage": .int(inputs.downloadsWithoutPage),
+            "mediaViews": .int(inputs.mediaViews),
+            "unique": ["impressions": .int(inputs.uniqueImpressions), "pageViews": .int(inputs.uniquePageViews)],
+        ]
+    }
+
+    /// The newest days, still arriving: their counts can still rise.
+    static func arriving(_ dataset: AnalyticsDataset) -> JSONValue {
+        guard let arriving = dataset.arriving else { return .null }
+        return period(arriving)
     }
 
     static func finding(_ finding: AnalyticsFinding, state: AnalyticsFindingsState) -> JSONValue {

@@ -119,6 +119,9 @@
         }
       }
     },
+    "%@ %@ (%@, %@)" : {
+      "comment" : "kind:other · a finding's how sure, from its checked evidence"
+    },
     "%@ %@ WEO" : {
       "comment" : "kind:description",
       "localizations" : {
@@ -4462,6 +4465,9 @@
     },
     "%lld days ago" : {
       "comment" : "kind:description"
+    },
+    "%lld days before" : {
+      "comment" : "kind:label · After Changes chart legend"
     },
     "%lld days behind (usually 1 to 2)." : {
       "comment" : "kind:banner · Analytics"
@@ -9249,8 +9255,8 @@
     "Apple hasn’t sent the codes yet. Try again later." : {
       "comment" : "kind:error"
     },
-    "Apple hides rows under five people and adds noise, so rows may total less." : {
-      "comment" : "kind:hint"
+    "Apple hides rows under five people and adds noise of about ±2, so rows may total less." : {
+      "comment" : "kind:description"
     },
     "Apple indexes each word once." : {
       "comment" : "kind:hint"
@@ -9447,6 +9453,9 @@
     "Apple sets %@’s age rating from these answers." : {
       "comment" : "kind:description"
     },
+    "Apple shows %@ of impressions by page: it leaves out rows under five people." : {
+      "comment" : "kind:hint · Custom Product Pages"
+    },
     "Apple shows crashes for %@ once at least 5 people who share analytics with developers have used it, usually within a day or two." : {
       "comment" : "kind:description · Analytics → Stability, a version too new"
     },
@@ -9527,6 +9536,9 @@
     },
     "Apple’s count of ratings minus the written reviews in App Store Connect." : {
       "comment" : "kind:help"
+    },
+    "Apple’s data starts %lld days before the push, not %lld: a rougher before." : {
+      "comment" : "kind:hint · After Changes"
     },
     "Apple’s editorial team, from %@." : {
       "comment" : "kind:description"
@@ -9743,6 +9755,9 @@
     },
     "Apps with user content must publish a way to contact you (1.2); the Support URL is empty." : {
       "comment" : "kind:why · an App Review risk"
+    },
+    "App’s Code" : {
+      "comment" : "kind:pill · a finding whose fix is in the app's project"
     },
     "April 2026 WEO" : {
       "comment" : "kind:description"
@@ -13053,6 +13068,9 @@
     },
     "Copy URLs to Every Locale" : {
       "comment" : "kind:button"
+    },
+    "Copy for the App’s Project" : {
+      "comment" : "kind:button · a finding whose fix is in the app's code"
     },
     "Copy from %@ × %@" : {
       "comment" : "kind:button"
@@ -16721,6 +16739,9 @@
     },
     "How sure: %@" : {
       "comment" : "kind:tooltip · Analytics funnel step"
+    },
+    "How sure: %@, %@" : {
+      "comment" : "kind:other · copied finding"
     },
     "How the app uses encryption" : {
       "comment" : "kind:section-title"
@@ -24968,7 +24989,7 @@
     "Reports start" : {
       "comment" : "kind:label · Analytics empty state fact"
     },
-    "Reports stay and are analyzed on this Mac. Apple’s numbers are 1 to 2 days behind." : {
+    "Reports stay and are analyzed on this Mac. Apple’s numbers can be up to 3 days behind." : {
       "comment" : "kind:sheet-body"
     },
     "Reports weren’t stopped." : {
@@ -29632,6 +29653,9 @@
     "The new subscription left Review & Push." : {
       "comment" : "kind:other"
     },
+    "The newest 3 days are still arriving: Apple completes a day within 3 days." : {
+      "comment" : "kind:description"
+    },
     "The newest build is still waiting for its encryption answer, so the key isn’t in it." : {
       "comment" : "kind:description"
     },
@@ -31252,6 +31276,9 @@
     },
     "Unchanged" : {
       "comment" : "kind:section-title"
+    },
+    "Under Apple’s 5-person minimum" : {
+      "comment" : "kind:status · Custom Product Pages, a page without numbers"
     },
     "Under the description, as App Support" : {
       "comment" : "kind:description"
