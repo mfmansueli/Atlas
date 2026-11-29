@@ -43,6 +43,10 @@ struct BreakdownTableView: View {
                         }
                         Divider()
                     }
+                    ForEach(table.leftOut) { row in
+                        BreakdownLeftOutRowView(row: row, layout: layout) { viewModel.includeAgain(row.id) }
+                        Divider()
+                    }
                 }
             }
             Divider()
@@ -127,7 +131,7 @@ struct BreakdownTableView: View {
 
     private var totals: some View {
         HStack(spacing: 0) {
-            Text(table.dimension.totalsTitle)
+            Text(totalsTitle)
                 .atlasTextStyle(.callout)
                 .fontWeight(.semibold)
                 .lineLimit(1)
@@ -147,6 +151,13 @@ struct BreakdownTableView: View {
         .frame(height: Metrics.tableHeaderHeight)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("analytics.breakdown.totals")
+    }
+
+    /// "Total without Italy" once a territory is left out (board 96).
+    private var totalsTitle: String {
+        guard !table.leftOut.isEmpty else { return table.dimension.totalsTitle }
+        let names = table.leftOut.map(\.name).formatted(.list(type: .and))
+        return String(localized: "Total without \(names)", comment: "kind:label · Analytics Break It Down totals")
     }
 
     /// A cell's text, the funnel's or the newer reports'.

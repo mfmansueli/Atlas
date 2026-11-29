@@ -732,7 +732,15 @@
   "analyticsOverview": {
     "$description": "Board 92 / README-DS §16: Analytics → Overview. The four number cards are at least 128 wide (as many in a row as fit); a funnel step card at least 112, with a 12 chevron column between steps; under that the funnel scrolls sideways.",
     "kpiMinWidth": 128,
-    "funnelCardMinWidth": 112
+    "funnelCardMinWidth": 112,
+    "twoPath": {
+      "$description": "README-DS §18.1 (board 95): a path's box has a 3 pt rule on the left in analytics.page or analytics.search; the split bar under Downloads is 6 tall; a box is at least 150 wide (under four side by side they stack); By source hides Impressions and Page views under 700 pt; Downloads per day is 150 tall.",
+      "rule": 3,
+      "splitBar": 6,
+      "boxMinWidth": 150,
+      "sourceTableCompactWidth": 700,
+      "chartHeight": 150
+    }
   },
   "refresh": {
     "$description": "Board 90 / README-DS §15: Refresh is an icon-only toolbar button (arrow.clockwise) in the sidebar's top row, left of Hide Sidebar, in the toolbar's own style: the same 36 pt glass circle as Hide Sidebar, no size of its own. A 6 pt dot on its icon's corner says the last refresh failed (amber) or found no network (grey). The status line explains it.",

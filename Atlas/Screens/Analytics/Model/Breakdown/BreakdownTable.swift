@@ -19,6 +19,9 @@ struct BreakdownTable: Hashable, Sendable {
     /// What's said once under the table: Apple's privacy threshold, how
     /// languages are derived, what isn't split this way.
     var footer: String
+    /// By territory, the territories the person left out (board 96): their
+    /// own numbers, greyed under the table, in no total.
+    var leftOut: [BreakdownRow] = []
 
     func row(_ id: BreakdownRow.ID?) -> BreakdownRow? {
         rows.first { $0.id == id }

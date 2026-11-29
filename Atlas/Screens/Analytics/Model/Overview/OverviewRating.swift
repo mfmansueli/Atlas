@@ -20,6 +20,8 @@ struct OverviewRating: Hashable, Sendable {
     /// How many ratings the average is from, across the storefronts read;
     /// 0 when unknown.
     var ratingCount = 0
+    /// Ratings per storefront read, for "Is this you?" (board 96).
+    var territories = TerritoryRatings()
 
     static func make(average: Double?, ratingCount: Int = 0, reviews: [AppReview], currentVersion: String?) -> OverviewRating {
         var rating = OverviewRating(average: average, ratingCount: ratingCount)

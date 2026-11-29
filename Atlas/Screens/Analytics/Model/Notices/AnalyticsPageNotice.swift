@@ -12,6 +12,9 @@ import Foundation
 enum AnalyticsPageNotice: Hashable, Sendable {
     /// The last check failed (Apple's error, already in Atlas's words).
     case failed(String)
+    /// The last check failed but earlier numbers show (board 95): they're
+    /// from `newest`; Apple's own words are in `details`.
+    case refreshFailed(newest: Date, details: String?)
     case missingVendorNumber
     case noSalesAccess
     /// One half of the data is still arriving.
@@ -30,13 +33,18 @@ enum AnalyticsPageNotice: Hashable, Sendable {
         /// The newest day of data, for the stale notice.
         var newest: Date?
         var lastChecked: Date?
+        /// Apple's words for the failed check, for Show Details.
+        var failureDetails: String?
     }
 
     /// The notice to show, or nil. A failed check comes first, then what
     /// `availability` says, then the newer reports still being made.
     static func choose(_ inputs: Inputs) -> AnalyticsPageNotice? {
         guard !inputs.availability.isBlocking else { return nil }
-        if case let .failed(message) = inputs.activity { return .failed(message) }
+        if case let .failed(message) = inputs.activity {
+            guard let newest = inputs.newest else { return .failed(message) }
+            return .refreshFailed(newest: newest, details: inputs.failureDetails)
+        }
         switch inputs.availability {
         case .missingVendorNumber: return .missingVendorNumber
         case .noSalesAccess: return .noSalesAccess
@@ -49,7 +57,7 @@ enum AnalyticsPageNotice: Hashable, Sendable {
 
     var bannerKind: BannerKind {
         switch self {
-        case .failed, .missingVendorNumber, .noSalesAccess, .stale: .warning
+        case .failed, .refreshFailed, .missingVendorNumber, .noSalesAccess, .stale: .warning
         case .partial, .preparingReports: .info
         }
     }
@@ -59,6 +67,8 @@ enum AnalyticsPageNotice: Hashable, Sendable {
         switch self {
         case let .failed(message):
             message
+        case .refreshFailed:
+            String(localized: "Couldn’t read the new reports.", comment: "kind:error · Analytics")
         case .missingVendorNumber:
             String(localized: "Trials, paid starts and proceeds need a vendor number.", comment: "kind:banner · Analytics")
         case .noSalesAccess:
@@ -83,6 +93,8 @@ enum AnalyticsPageNotice: Hashable, Sendable {
         switch self {
         case .failed:
             nil
+        case let .refreshFailed(newest, _):
+            String(localized: "These numbers are from \(AnalyticsText.day(newest)). Try again in a few minutes.", comment: "kind:error · Analytics")
         case .missingVendorNumber:
             String(localized: "Impressions, page views and downloads show without it.", comment: "kind:banner · Analytics")
         case .noSalesAccess:
@@ -107,6 +119,7 @@ enum AnalyticsPageNotice: Hashable, Sendable {
 
     var action: AnalyticsNoticeAction? {
         switch self {
+        case .refreshFailed: .tryAgain
         case .failed, .partial, .stale: .checkAgain
         case .missingVendorNumber: .addVendorNumber
         case .noSalesAccess: .fixSalesRole
@@ -117,12 +130,19 @@ enum AnalyticsPageNotice: Hashable, Sendable {
     var identifier: String {
         switch self {
         case .failed: "analytics.notice.failed"
+        case .refreshFailed: "analytics.notice.refreshFailed"
         case .missingVendorNumber: "analytics.notice.vendorNumber"
         case .noSalesAccess: "analytics.notice.salesRole"
         case let .partial(part): "analytics.notice.partial.\(part.rawValue)"
         case .stale: "analytics.stale"
         case .preparingReports: "analytics.preparingReports"
         }
+    }
+
+    /// Apple's own words and code, for Show Details; never the message.
+    var details: String? {
+        if case let .refreshFailed(_, details) = self { return details }
+        return nil
     }
 
     /// "Newest data: Nov 9. Last checked today at 08:00."

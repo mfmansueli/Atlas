@@ -21,7 +21,11 @@ struct GetAnalyticsFunnelTool: MCPTool {
         the claim is (sure, fairlySure, notVerySure). Paid per trial counts trials that ended, as Subscriptions does. \
         `downloadsPerImpression` is the headline conversion: many downloads skip the page. `stillArriving` names the newest \
         three days: Apple completes a day within three days, so their counts can still rise and a fall that rests on them \
-        isn't real yet. `inputs` splits Get taps into straightFromResults (without opening the page) and fromThePage, with \
+        isn't real yet. `twoPaths` splits downloads into straightFromResults (Get in search results, the page never \
+        opened) and fromThePage, with each source's downloads per impression (App Referrer and Web Referrer have no \
+        impressions). `leftOutTerritories` lists territories the person left out of Atlas's totals as their own or test \
+        traffic: every number excludes them; respect that in plans. `inputs` splits Get taps into straightFromResults \
+        (without opening the page) and fromThePage, with \
         downloadsWithoutPage, mediaViews and Apple's unique counts: inputs, not the funnel's steps. Also returns the open \
         findings and `notes` on what's missing: tell the \
         person those. Read-only; it answers from this Mac and never asks Apple. Follow with get_analytics_breakdown to find \
@@ -66,6 +70,8 @@ struct GetAnalyticsFunnelTool: MCPTool {
             // The headline conversion: many downloads skip the page.
             "downloadsPerImpression": AnalyticsMCPJSON.rate(report.impressionRate),
             "downloadsPerImpressionAgainstPrevious": AnalyticsMCPJSON.comparison(report.impressionComparison),
+            "twoPaths": AnalyticsMCPJSON.twoPaths(TwoPathReport.make(analytics.dataset, period: report.period)),
+            "leftOutTerritories": AnalyticsMCPJSON.leftOut(analytics.dataset),
             "summary": .string("\(report.callout.title). \(report.callout.text)"),
             "findings": .array(findings.open.map { AnalyticsMCPJSON.finding($0, state: findings) }),
             "notes": .array(analytics.notes),

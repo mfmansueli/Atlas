@@ -69,6 +69,23 @@ final class AnalyticsViewModel {
     private(set) var stability: StabilityReport?
     private(set) var afterDownload: AfterDownloadNumbers?
     private(set) var webPreview: WebPreviewReport?
+    /// The two paths to a download (board 95).
+    private(set) var twoPath: TwoPathReport?
+    /// "Is this you?" (board 96); nil when no territory looks like the
+    /// developer's own traffic. Worked out by the model only.
+    var ownTraffic: OwnTrafficSuspect?
+    /// Ratings per storefront, one of "Is this you?"'s signs; empty until
+    /// Ratings & Reviews answered.
+    var territoryRatings = TerritoryRatings() { didSet { if territoryRatings != oldValue { ownTraffic = ownTrafficSuspect() } } }
+    /// This Mac's region, another of its signs.
+    var macRegion = Locale.current.region?.identifier { didSet { if macRegion != oldValue { ownTraffic = ownTrafficSuspect() } } }
+    /// The toast at the bottom (level 1: leaving a territory out, keeping
+    /// it in), with Undo.
+    var toast: ToastMessage?
+    @ObservationIgnored var toastUndo: (() -> Void)?
+    var recalculation = LeftOutRecalculation.idle
+    /// "How these two numbers are made" and "Why?" open (DEBUG scenes).
+    var opensLoopDetails = false
 
     init(app: StoreApp, store: AnalyticsStore, services: any AnalyticsServices) {
         self.app = app
@@ -262,6 +279,8 @@ final class AnalyticsViewModel {
     func recompute() {
         dataset = store.dataset(for: app, sellsSubscriptions: sellsSubscriptions)
         funnel = FunnelReport.make(dataset, days: days, changes: changes)
+        twoPath = funnel.flatMap { TwoPathReport.make(dataset, period: $0.period, previous: $0.previous) }
+        ownTraffic = ownTrafficSuspect()
         if let funnel, funnel.step(stage) == nil || stage == .impressions, !isQuiet { stage = .pageViews }
         recomputeChart()
         recomputeTable()

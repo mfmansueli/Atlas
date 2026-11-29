@@ -48,6 +48,12 @@ struct AnalyticsView: View {
         .padding(.top, Spacing.small)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Palette.content)
+        .overlay(alignment: .bottom) {
+            if let toast = viewModel.toast {
+                ActionToast(message: toast, onUndo: viewModel.undoToast, onDismiss: viewModel.dismissToast)
+                    .padding(.bottom, Spacing.large)
+            }
+        }
         .sheet(isPresented: $viewModel.isReportsPresented) {
             ReportsFromAppleSheet(viewModel: viewModel)
         }
@@ -58,6 +64,8 @@ struct AnalyticsView: View {
             }
             rating = await loadRating()
             isRatingLoading = false
+            // "Is this you?" reads where the ratings come from.
+            if let territories = rating?.territories, !territories.counts.isEmpty { viewModel.territoryRatings = territories }
         }
     }
 
@@ -84,6 +92,15 @@ struct AnalyticsView: View {
                     .buttonStyle(.plain)
                     .help(Text("Shows each Apple report and its status.", comment: "kind:tooltip"))
                     .accessibilityIdentifier("analytics.dataThrough")
+                    if let status = viewModel.periodStatusText {
+                        Text(verbatim: "· \(status)")
+                            .atlasTextStyle(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.label2)
+                            .lineLimit(1)
+                            .accessibilityLabel(Text(status))
+                            .accessibilityIdentifier("analytics.periodStatus")
+                    }
                 }
             }
         } trailing: {

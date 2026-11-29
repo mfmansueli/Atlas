@@ -14,4 +14,7 @@ struct AnalyticsSettings: Hashable, Sendable, Codable {
     var keyCannotReadSales = false
     var records: [String: AnalyticsAppRecord] = [:]
     var findings: [String: AnalyticsFindingsState] = [:]
+    /// "Is this you?" answers per app (board 96). Optional so a file saved
+    /// before it reads.
+    var traffic: [String: TrafficChoices]?
 }

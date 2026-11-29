@@ -79,7 +79,7 @@ extension AnalyticsStore {
             setActivity(.idle, for: appID)
         } catch {
             let copy = AppleErrorCopy(String(localized: "Analytics didn’t load.", comment: "kind:error"), error: error)
-            setActivity(.failed(copy.text), for: appID)
+            setFailure(copy, for: appID)
         }
     }
 

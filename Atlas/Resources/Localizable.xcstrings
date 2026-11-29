@@ -504,6 +504,9 @@
     "%@ are on App Store Connect." : {
       "comment" : "kind:progress-step"
     },
+    "%@ are still arriving; Apple adds late downloads for up to 3 days." : {
+      "comment" : "kind:footnote · Analytics By source"
+    },
     "%@ aren’t available there, so they were left out." : {
       "comment" : "kind:description"
     },
@@ -573,6 +576,9 @@
     },
     "%@ can add a StoreKit configuration to %@’s Xcode project" : {
       "comment" : "kind:banner"
+    },
+    "%@ can still grow by a few downloads" : {
+      "comment" : "kind:detail · Analytics two paths details"
     },
     "%@ cancel before first renewal; no retention message" : {
       "comment" : "kind:suggestion-title"
@@ -802,6 +808,17 @@
     "%@ downloads less often than %@’s average." : {
       "comment" : "kind:suggestion-title"
     },
+    "%@ downloads tapped Get in the results: %@ of %@ search impressions" : {
+      "comment" : "kind:detail · Analytics two paths details",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ downloads tapped Get in the results: %2$@ of %3$@ search impressions"
+          }
+        }
+      }
+    },
     "%@ downloads, more than the %@ page views" : {
       "comment" : "kind:label · funnel step over 100%",
       "localizations" : {
@@ -956,6 +973,17 @@
     "%@ from Screenshots · sent when you push" : {
       "comment" : "kind:description"
     },
+    "%@ from the page · %@ from search" : {
+      "comment" : "kind:hint · Analytics two paths downloads",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ from the page · %2$@ from search"
+          }
+        }
+      }
+    },
     "%@ from the project. Accept All skips them; accept each yourself." : {
       "comment" : "kind:banner"
     },
@@ -986,6 +1014,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ has %2$@ downloads so far."
+          }
+        }
+      }
+    },
+    "%@ has %@ downloads so far; rates show from about %@." : {
+      "comment" : "kind:empty-text · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has %2$@ downloads so far; rates show from about %3$@."
           }
         }
       }
@@ -1024,6 +1063,17 @@
     },
     "%@ has 1 download so far." : {
       "comment" : "kind:description · Analytics → Stability, a new app"
+    },
+    "%@ has 1 download so far; rates show from about %@." : {
+      "comment" : "kind:empty-text · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has 1 download so far; rates show from about %2$@."
+          }
+        }
+      }
     },
     "%@ has 1 subscriber so far." : {
       "comment" : "kind:description · Analytics → Subscriptions, too few"
@@ -1687,6 +1737,9 @@
     "%@ is sold in China mainland and Apple shows nothing missing there." : {
       "comment" : "kind:description"
     },
+    "%@ is still counted; your answer is kept and Atlas tries again on the next refresh." : {
+      "comment" : "kind:error · Analytics own traffic"
+    },
     "%@ is still sending %@ suggestions (%lld of %lld). This run skips those fields." : {
       "comment" : "kind:sheet-body"
     },
@@ -1898,6 +1951,15 @@
     "%@ keeps its prices, so a strategy changes no suggestion. Send mode: showSuggestions with it, or only the mode." : {
       "comment" : "kind:error"
     },
+    "%@ left out" : {
+      "comment" : "kind:quiet-line · Analytics"
+    },
+    "%@ left out of Analytics. Nothing is sent." : {
+      "comment" : "kind:toast · Analytics own traffic"
+    },
+    "%@ left out of every total" : {
+      "comment" : "kind:quiet-line · Analytics Break It Down"
+    },
     "%@ left out of this run" : {
       "comment" : "kind:history-entry"
     },
@@ -1982,6 +2044,17 @@
     "%@ of %@ charges" : {
       "comment" : "kind:other"
     },
+    "%@ of %@ downloads came straight from search results, without opening the page." : {
+      "comment" : "kind:why · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ downloads came straight from search results, without opening the page."
+          }
+        }
+      }
+    },
     "%@ of %@ downloads started a trial" : {
       "comment" : "kind:label · funnel step, too few for a rate",
       "localizations" : {
@@ -2051,6 +2124,17 @@
         }
       }
     },
+    "%@ of %@ page views: %@" : {
+      "comment" : "kind:detail · Analytics two paths details",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ page views: %3$@"
+          }
+        }
+      }
+    },
     "%@ of %@ ratings have no written review." : {
       "comment" : "kind:accessibility",
       "localizations" : {
@@ -2058,6 +2142,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ of %2$@ ratings have no written review."
+          }
+        }
+      }
+    },
+    "%@ of %@ ratings%@ come from %@" : {
+      "comment" : "kind:detail · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ ratings%3$@ come from %4$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ search impressions opened the page in %@; elsewhere 1 in %@." : {
+      "comment" : "kind:why · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ search impressions opened the page in %3$@; elsewhere 1 in %4$@."
           }
         }
       }
@@ -2113,6 +2219,9 @@
     },
     "%@ of page views downloaded" : {
       "comment" : "kind:label · Analytics funnel step"
+    },
+    "%@ of search impressions opened the page" : {
+      "comment" : "kind:detail · Analytics own traffic"
     },
     "%@ of these texts is %@. Push again after App Review, or remove it from review in App Store Connect first. (%@)" : {
       "comment" : "kind:error"
@@ -2663,8 +2772,14 @@
     "%@ stays everywhere else; the change waits in Review & Push. In App Store Connect, still answer No." : {
       "comment" : "kind:description"
     },
+    "%@ stays in. Atlas won’t ask again." : {
+      "comment" : "kind:toast · Analytics own traffic"
+    },
     "%@ still" : {
       "comment" : "kind:other"
+    },
+    "%@ still arriving" : {
+      "comment" : "kind:status · Analytics period line"
     },
     "%@ still starts. Save the helper again over the old one for the simulator check and iPhone Duo." : {
       "comment" : "kind:description"
@@ -2698,6 +2813,17 @@
     },
     "%@ stops suggesting. What it already suggested stays in Atlas." : {
       "comment" : "kind:description"
+    },
+    "%@ straight · %@ from page" : {
+      "comment" : "kind:hint · Analytics By source downloads",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ straight · %2$@ from page"
+          }
+        }
+      }
     },
     "%@ submitted with %lld pushed changes. App Review usually takes a day." : {
       "comment" : "kind:description"
@@ -3265,6 +3391,17 @@
     },
     "%@ · 1 field" : {
       "comment" : "kind:other"
+    },
+    "%@ · 1 in %@" : {
+      "comment" : "kind:label · downloads per impression",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · 1 in %2$@"
+          }
+        }
+      }
     },
     "%@ · About the app" : {
       "comment" : "kind:other"
@@ -3920,6 +4057,9 @@
     "%@, its caption doesn’t fit" : {
       "comment" : "kind:accessibility-label"
     },
+    "%@, left out" : {
+      "comment" : "kind:accessibility-label · Analytics Break It Down"
+    },
     "%@, not published yet" : {
       "comment" : "kind:accessibility-label"
     },
@@ -4036,6 +4176,17 @@
     "%@. %@ %@" : {
       "comment" : "kind:button"
     },
+    "%@. %@ of %@ came straight from search results" : {
+      "comment" : "kind:accessibility-label · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@ of %3$@ came straight from search results"
+          }
+        }
+      }
+    },
     "%@. Accept All never accepts compliance answers: you accept each one." : {
       "comment" : "kind:banner"
     },
@@ -4104,6 +4255,17 @@
         }
       }
     },
+    "%@: %@ is %@ higher" : {
+      "comment" : "kind:detail · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ is %3$@ higher"
+          }
+        }
+      }
+    },
     "%@: %@ is hard to read on what’s behind it (%@; aim for 3:1 or more)." : {
       "comment" : "kind:description"
     },
@@ -4120,6 +4282,17 @@
     },
     "%@: %@ move in the loop; keep the text and icon still so they read at a glance." : {
       "comment" : "kind:description"
+    },
+    "%@: %@ of %@ impressions became a download" : {
+      "comment" : "kind:title · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ of %3$@ impressions became a download"
+          }
+        }
+      }
     },
     "%@: %@ of %@ stayed at full price" : {
       "comment" : "kind:suggestion-title"
@@ -4202,6 +4375,17 @@
     "%@: 1 caption too long, will be shortened" : {
       "comment" : "kind:section-title"
     },
+    "%@: 1 in %@ impressions became a download" : {
+      "comment" : "kind:title · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: 1 in %2$@ impressions became a download"
+          }
+        }
+      }
+    },
     "%@: App Review has started; it can’t be canceled." : {
       "comment" : "kind:description"
     },
@@ -4225,6 +4409,17 @@
     },
     "%@: downloads per page view %@, page views per impression %@." : {
       "comment" : "kind:description"
+    },
+    "%@: impressions %@, page views %@, downloads %@, %@" : {
+      "comment" : "kind:accessibility-label · Analytics By source row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: impressions %2$@, page views %3$@, downloads %4$@, %5$@"
+          }
+        }
+      }
     },
     "%@: in %@ it has no visible edge against the App Store page (%@)." : {
       "comment" : "kind:description"
@@ -4333,6 +4528,17 @@
     "%@: the promotional text has %lld characters; it holds %lld. Shorten it and send it again." : {
       "comment" : "kind:other"
     },
+    "%@: under 1 in %@ impressions became a download" : {
+      "comment" : "kind:title · Analytics two paths",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: under 1 in %2$@ impressions became a download"
+          }
+        }
+      }
+    },
     "%@: ‘%@’ is %@. A header carries one idea: about 3 words, or none." : {
       "comment" : "kind:description"
     },
@@ -4440,6 +4646,9 @@
     },
     "%@’s page in the EU then shows no trader details." : {
       "comment" : "kind:description"
+    },
+    "%@’s page views look like your own" : {
+      "comment" : "kind:title · Analytics own traffic"
     },
     "%@’s phased release is already paused." : {
       "comment" : "kind:progress-step"
@@ -8469,6 +8678,17 @@
     "All %@ pushed" : {
       "comment" : "kind:progress-step"
     },
+    "All %@ ratings%@ come from %@" : {
+      "comment" : "kind:detail · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All %1$@ ratings%2$@ come from %3$@"
+          }
+        }
+      }
+    },
     "All %@ screenshots in %@ will be deleted when you push." : {
       "comment" : "kind:toast"
     },
@@ -8982,6 +9202,9 @@
     "App" : {
       "comment" : "kind:section-title"
     },
+    "App Analytics, first-time downloads, %@" : {
+      "comment" : "kind:detail · Analytics two paths details"
+    },
     "App Asset Library" : {
       "comment" : "kind:sheet-title"
     },
@@ -9174,6 +9397,9 @@
     },
     "App Privacy’s last scan found no advertising SDKs, and no data type is used for ads." : {
       "comment" : "kind:suggestion-why"
+    },
+    "App Referrer" : {
+      "comment" : "kind:label · Analytics By source"
     },
     "App Review" : {
       "comment" : "kind:section-title"
@@ -9796,6 +10022,9 @@
     },
     "Apple couldn’t verify your trader details, so %@ can’t be sold in the EU. Correct them in App Store Connect." : {
       "comment" : "kind:description"
+    },
+    "Apple counts a download as “from the page” when the page was opened first." : {
+      "comment" : "kind:why · Analytics two paths details"
     },
     "Apple counts an event’s page views, opens and downloads in App Store Connect’s App Analytics. Atlas doesn’t read them yet." : {
       "comment" : "kind:description"
@@ -11926,6 +12155,17 @@
     "Both price changes go in one push. Nothing changes on the App Store until you push." : {
       "comment" : "kind:sheet-body"
     },
+    "Both ratings%@ come from %@" : {
+      "comment" : "kind:detail · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Both ratings%1$@ come from %2$@"
+          }
+        }
+      }
+    },
     "Bottom safe area" : {
       "comment" : "kind:section-title"
     },
@@ -12093,6 +12333,9 @@
     },
     "By region" : {
       "comment" : "kind:section-title"
+    },
+    "By source" : {
+      "comment" : "kind:card-title · Analytics"
     },
     "By subscription" : {
       "comment" : "kind:section-title"
@@ -14039,6 +14282,9 @@
     "Couldn’t read the library" : {
       "comment" : "kind:error"
     },
+    "Couldn’t read the new reports." : {
+      "comment" : "kind:error · Analytics"
+    },
     "Couldn’t read the nominations" : {
       "comment" : "kind:banner"
     },
@@ -14053,6 +14299,9 @@
     },
     "Couldn’t read where the app is sold." : {
       "comment" : "kind:error"
+    },
+    "Couldn’t recalculate without %@." : {
+      "comment" : "kind:error · Analytics own traffic"
     },
     "Couldn’t recheck where %@ is sold; showing the last result. %@" : {
       "comment" : "kind:error"
@@ -15214,14 +15463,34 @@
     "Downloads" : {
       "comment" : "kind:label · Analytics empty state fact"
     },
+    "Downloads by source" : {
+      "comment" : "kind:card-title · Analytics"
+    },
     "Downloads from the event" : {
       "comment" : "kind:section-title"
     },
     "Downloads it with xcodebuild -downloadPlatform %@ (several GB), then makes the simulator." : {
       "comment" : "kind:tooltip"
     },
+    "Downloads per day" : {
+      "comment" : "kind:card-title · Analytics"
+    },
+    "Downloads per day, %@: %@ from the page, %@ straight from search results." : {
+      "comment" : "kind:accessibility-label · Analytics chart",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloads per day, %1$@: %2$@ from the page, %3$@ straight from search results."
+          }
+        }
+      }
+    },
     "Downloads per impression" : {
       "comment" : "kind:label · a finding's number"
+    },
+    "Downloads per impression by source" : {
+      "comment" : "kind:accessibility-label · Analytics By source"
     },
     "Downloads per page view" : {
       "comment" : "kind:section-title"
@@ -15339,6 +15608,9 @@
     },
     "Each assistant gets its own token. Revoke it in Settings → AI Assistants." : {
       "comment" : "kind:progress-step"
+    },
+    "Each bar splits the two ways. Hatched days are still arriving." : {
+      "comment" : "kind:description · Analytics chart"
     },
     "Each concept adapts one of the person’s templates: set template to %@." : {
       "comment" : "kind:other"
@@ -16554,6 +16826,9 @@
     "First-time downloads" : {
       "comment" : "kind:progress-step"
     },
+    "First-time downloads. Page views from App Referrer and Web Referrer have no impressions, so they start at “Opened the page”." : {
+      "comment" : "kind:footnote · Analytics two paths"
+    },
     "First: %@, slot %lld · %@. They stay out of Review & Push until they pass." : {
       "comment" : "kind:banner"
     },
@@ -16949,6 +17224,9 @@
     "From build %@’s answer, which can’t tell exempt encryption (such as HTTPS) from none. Change the answers if they’re wrong." : {
       "comment" : "kind:hint"
     },
+    "From impression to download, two ways" : {
+      "comment" : "kind:accessibility-label · Analytics two paths"
+    },
     "From impression to paid" : {
       "comment" : "kind:heading · Analytics Overview"
     },
@@ -17008,6 +17286,9 @@
     },
     "From the next version and your events" : {
       "comment" : "kind:description · an Autopilot action"
+    },
+    "From the page" : {
+      "comment" : "kind:legend · Analytics chart"
     },
     "From version %@’s %@ keywords, the last approved. You can’t add new words here." : {
       "comment" : "kind:description"
@@ -17610,6 +17891,9 @@
     "How the price is set" : {
       "comment" : "kind:label"
     },
+    "How these two numbers are made" : {
+      "comment" : "kind:disclosure · Analytics two paths"
+    },
     "How they stayed" : {
       "comment" : "kind:section-title"
     },
@@ -17717,6 +18001,9 @@
     },
     "If these features are off or geoblocked in China mainland, No is right; if not, pass the assessment and answer Yes." : {
       "comment" : "kind:detail · how to fix an App Review risk"
+    },
+    "If you leave it out" : {
+      "comment" : "kind:label · Analytics own traffic details"
     },
     "Image" : {
       "comment" : "kind:section-title"
@@ -18261,6 +18548,9 @@
     "Installs and deletions by version, source and page" : {
       "comment" : "kind:description"
     },
+    "Institutional, App Clip" : {
+      "comment" : "kind:hint · Analytics By source"
+    },
     "Intensity" : {
       "comment" : "kind:label"
     },
@@ -18323,6 +18613,20 @@
     },
     "Is this version worth nominating?" : {
       "comment" : "kind:button · a chat starter question"
+    },
+    "Is this you?" : {
+      "comment" : "kind:card-title · Analytics own traffic"
+    },
+    "Is this you? %@. %@" : {
+      "comment" : "kind:accessibility-label · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is this you? %1$@. %2$@"
+          }
+        }
+      }
     },
     "Issuer %@" : {
       "comment" : "kind:section-title"
@@ -18665,6 +18969,9 @@
     },
     "It’s Claude Code’s turn again, with %@." : {
       "comment" : "kind:description"
+    },
+    "It’s Real Traffic" : {
+      "comment" : "kind:button · Row action (neutral)"
     },
     "It’s deleted from the Keychain. The suggestions key above keeps its own copy." : {
       "comment" : "kind:confirmation"
@@ -19070,6 +19377,9 @@
     "Last scan" : {
       "comment" : "kind:section-title"
     },
+    "Late data" : {
+      "comment" : "kind:label · Analytics two paths details"
+    },
     "Later" : {
       "comment" : "kind:button"
     },
@@ -19132,6 +19442,9 @@
     },
     "Left at most %lld months ago" : {
       "comment" : "kind:description"
+    },
+    "Left out" : {
+      "comment" : "kind:pill · Analytics Break It Down"
     },
     "Left out to keep this small: %@. Ask for them with include, e.g. include: [\"%@\"] (or [\"all\"]), and eventId for one event." : {
       "comment" : "kind:other"
@@ -19244,6 +19557,9 @@
     "Links from websites" : {
       "comment" : "kind:description"
     },
+    "Links in other apps" : {
+      "comment" : "kind:hint · Analytics By source"
+    },
     "Links only" : {
       "comment" : "kind:description"
     },
@@ -19342,6 +19658,9 @@
     },
     "Loading Prices…" : {
       "comment" : "kind:loading"
+    },
+    "Loading downloads by source" : {
+      "comment" : "kind:accessibility-label · Analytics two paths"
     },
     "Loading screenshots" : {
       "comment" : "kind:section-title"
@@ -21128,6 +21447,12 @@
     "No image yet. Use a PNG, 3840 wide, 160 to 2160 tall, no transparency." : {
       "comment" : "kind:description"
     },
+    "No impressions" : {
+      "comment" : "kind:label · Analytics By source"
+    },
+    "No impressions: every download came from a link" : {
+      "comment" : "kind:title · Analytics two paths"
+    },
     "No increases, so no subscriber has to agree." : {
       "comment" : "kind:sheet-body"
     },
@@ -21731,6 +22056,12 @@
     },
     "Not a full https:// URL." : {
       "comment" : "kind:error"
+    },
+    "Not a rate: %lld sources have no impressions" : {
+      "comment" : "kind:hint · Analytics By source total"
+    },
+    "Not a rate: 1 source has no impressions" : {
+      "comment" : "kind:hint · Analytics By source total"
     },
     "Not a regulated medical device" : {
       "comment" : "kind:suggestion-title"
@@ -22785,6 +23116,9 @@
     "Only Apple sees this" : {
       "comment" : "kind:caption · an App Information field that never shows on the App Store"
     },
+    "Only Atlas changes: Apple’s reports keep %@" : {
+      "comment" : "kind:detail · Analytics own traffic"
+    },
     "Only China’s MIIT issues it, through a local hosting provider. Atlas checks the format." : {
       "comment" : "kind:description"
     },
@@ -23376,6 +23710,9 @@
     },
     "Other sizes" : {
       "comment" : "kind:label · Sizes popover"
+    },
+    "Other sources" : {
+      "comment" : "kind:label · Analytics By source"
     },
     "Other steps, to check it didn’t hurt them" : {
       "comment" : "kind:column · After Changes"
@@ -25265,6 +25602,9 @@
     "Reading Apple’s price points" : {
       "comment" : "kind:loading"
     },
+    "Reading Apple’s reports…" : {
+      "comment" : "kind:loading · Analytics two paths"
+    },
     "Reading Apple’s sizes and asset library…" : {
       "comment" : "kind:progress-step"
     },
@@ -25442,6 +25782,12 @@
     "Rebase onto v%lld" : {
       "comment" : "kind:button"
     },
+    "Recalculating without %@…" : {
+      "comment" : "kind:loading · Analytics own traffic"
+    },
+    "Recalculating…" : {
+      "comment" : "kind:loading · Analytics own traffic"
+    },
     "Recent calls" : {
       "comment" : "kind:sheet-title"
     },
@@ -25612,6 +25958,9 @@
     },
     "Region median of %@" : {
       "comment" : "kind:section-title"
+    },
+    "Region set to %@" : {
+      "comment" : "kind:detail · Analytics own traffic"
     },
     "Region tier" : {
       "comment" : "kind:pill"
@@ -28457,6 +28806,9 @@
     "Some countries ask subscribers to agree to an increase, or the subscription ends at renewal." : {
       "comment" : "kind:sheet-body"
     },
+    "Some days were read before Atlas counted downloads straight from results; the next refresh reads them again." : {
+      "comment" : "kind:footnote · Analytics two paths"
+    },
     "Some reports didn’t load." : {
       "comment" : "kind:error"
     },
@@ -28969,6 +29321,12 @@
     },
     "Stored in the Keychain on this Mac. Sent only to %@, with each request." : {
       "comment" : "kind:description"
+    },
+    "Straight from search" : {
+      "comment" : "kind:label · Analytics two paths details"
+    },
+    "Straight from search results" : {
+      "comment" : "kind:legend · Analytics chart"
     },
     "Strategy" : {
       "comment" : "kind:accessibility-label"
@@ -30389,6 +30747,12 @@
     "The countries and regions %@ is sold in." : {
       "comment" : "kind:hint"
     },
+    "The country report didn’t download." : {
+      "comment" : "kind:detail · Analytics own traffic error"
+    },
+    "The country report for %@ didn’t download." : {
+      "comment" : "kind:detail · Analytics own traffic error"
+    },
     "The cover display shows the iPhone set." : {
       "comment" : "kind:hint"
     },
@@ -30591,6 +30955,9 @@
     },
     "The headline %@ on %@. Write it shorter." : {
       "comment" : "kind:hint"
+    },
+    "The headline compares each source with itself. Totals mix sources with and without impressions." : {
+      "comment" : "kind:description · Analytics By source"
     },
     "The headline is empty." : {
       "comment" : "kind:other"
@@ -30900,6 +31267,17 @@
     },
     "The old screenshot couldn’t be deleted, so the set shows both for now." : {
       "comment" : "kind:description"
+    },
+    "The only rating%@ comes from %@" : {
+      "comment" : "kind:detail · Analytics own traffic",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The only rating%1$@ comes from %2$@"
+          }
+        }
+      }
     },
     "The operations don’t make a valid template." : {
       "comment" : "kind:description"
@@ -31724,6 +32102,9 @@
     "These languages aren’t on the App Store yet. Draft their pages with suggest_fields (one locale each); the person adds them in Store Page." : {
       "comment" : "kind:other"
     },
+    "These numbers are from %@. Try again in a few minutes." : {
+      "comment" : "kind:error · Analytics"
+    },
     "These screenshots can’t go to “%@”" : {
       "comment" : "kind:error"
     },
@@ -32141,6 +32522,17 @@
     "Too few subscribers to show rates" : {
       "comment" : "kind:empty-title"
     },
+    "Too few to say more: %@ of %@" : {
+      "comment" : "kind:hint · Analytics By source, a bound",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Too few to say more: %1$@ of %2$@"
+          }
+        }
+      }
+    },
     "Too few to show rates" : {
       "comment" : "kind:card-summary"
     },
@@ -32164,6 +32556,17 @@
         }
       }
     },
+    "Too few: %@ of %@ page views" : {
+      "comment" : "kind:hint · Analytics By source, no impressions",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Too few: %1$@ of %2$@ page views"
+          }
+        }
+      }
+    },
     "Too long" : {
       "comment" : "kind:section-title"
     },
@@ -32181,6 +32584,9 @@
     },
     "Top" : {
       "comment" : "kind:section-title"
+    },
+    "Total without %@" : {
+      "comment" : "kind:label · Analytics Break It Down totals"
     },
     "Tracking" : {
       "comment" : "kind:label · App Tracking Transparency's permission"
@@ -32573,7 +32979,7 @@
       "comment" : "kind:section-title"
     },
     "Under 1 in %@" : {
-      "comment" : "kind:value · the 90% upper bound of a small rate, e.g. 0 of 24"
+      "comment" : "kind:label · an upper bound of a small rate (bound)"
     },
     "Under Apple’s 5-person minimum" : {
       "comment" : "kind:status · Custom Product Pages, a page without numbers"
@@ -33548,6 +33954,9 @@
     "Weather" : {
       "comment" : "kind:section-title"
     },
+    "Web Referrer" : {
+      "comment" : "kind:label · Analytics By source"
+    },
     "Web link" : {
       "comment" : "kind:label · an App Store source in a finding's title"
     },
@@ -34028,6 +34437,9 @@
     },
     "Why: %@." : {
       "comment" : "kind:other"
+    },
+    "Why?" : {
+      "comment" : "kind:button · Plain"
     },
     "Width" : {
       "comment" : "kind:section-title"
@@ -35882,6 +36294,9 @@
     "downloaded yesterday at %@" : {
       "comment" : "kind:hint"
     },
+    "downloads" : {
+      "comment" : "kind:label · Analytics two paths, after a count"
+    },
     "duplicate" : {
       "comment" : "kind:other"
     },
@@ -36574,6 +36989,9 @@
     },
     "needs %lld lines at %lld u; the template allows %lld" : {
       "comment" : "kind:error"
+    },
+    "never opened the page" : {
+      "comment" : "kind:hint · Analytics two paths"
     },
     "never raise" : {
       "comment" : "kind:other"
@@ -37421,6 +37839,9 @@
     },
     "the watch app’s UI tests" : {
       "comment" : "kind:other"
+    },
+    "then downloaded from the page" : {
+      "comment" : "kind:hint · Analytics two paths"
     },
     "there’s no file for %@" : {
       "comment" : "kind:description"

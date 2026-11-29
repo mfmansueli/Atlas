@@ -57,7 +57,24 @@ extension BreakdownTable {
         rows = judgedRows(rows, all: totals)
         var table = BreakdownTable(dimension: dimension, period: period, totals: totals, rows: rows, footer: footer(dimension, hasSales: dataset.hasSales))
         table.addReports(dataset.reports)
+        if dimension == .territory { table.leftOut = leftOutRows(dataset, period: period, context: context) }
         return table
+    }
+
+    /// The left-out territories' rows, from their own facts only.
+    private static func leftOutRows(_ dataset: AnalyticsDataset, period: AnalyticsPeriod, context: AnalyticsContext) -> [BreakdownRow] {
+        guard dataset.hasLeftOut else { return [] }
+        var own = dataset
+        own.engagement = dataset.leftOutEngagement
+        own.events = []
+        own.subscribers = []
+        return dataset.leftOut.map { code in
+            let totals = own.totals(in: period, filter: FactFilter(territories: [code]))
+            return BreakdownRow(
+                id: code, name: AnalyticsDataset.territoryName(code), regionCode: code, detail: context.locale(for: code)?.name, totals: totals,
+                viewRate: totals.rate(.pageViews), downloadRate: totals.rate(.downloads), startRate: .missing
+            )
+        }
     }
 
     /// The Detailed facts by product page, referrer or campaign, each with
