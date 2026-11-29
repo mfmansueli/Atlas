@@ -35,9 +35,11 @@ enum MCPPriceTrustJSON {
     }
 
     /// One window: page views, downloads, starts, trial and paid starts,
-    /// and proceeds in US dollars.
-    static func signal(_ signal: SalesSignal) -> JSONValue {
-        [
+    /// and proceeds in US dollars; with `days`, how many days it really
+    /// covers and its conversion (starts per download where there are
+    /// downloads, `conversionOf` says which).
+    static func signal(_ signal: SalesSignal, days: Int? = nil) -> JSONValue {
+        var object: [String: JSONValue] = [
             "pageViews": .int(signal.pageViews),
             "downloads": .int(signal.downloads),
             "starts": .int(signal.starts),
@@ -45,6 +47,13 @@ enum MCPPriceTrustJSON {
             "paidStarts": .int(signal.paidStarts),
             "proceedsUSD": MCPPriceValue.json(signal.proceeds.rounded(scale: 2)),
         ]
+        guard let days else { return .object(object) }
+        object["days"] = .int(days)
+        if let conversion = signal.conversion {
+            object["conversion"] = .double((conversion * 10000).rounded() / 10000)
+            object["conversionOf"] = .string(signal.countsDownloads ? "downloads" : "pageViews")
+        }
+        return .object(object)
     }
 
     static func availability(_ availability: PricingSalesData.Availability) -> String {

@@ -32,6 +32,11 @@ struct SalesEvidence: Hashable, Sendable {
     var readThrough: Date?
     /// A finished price test in the territory's region.
     var priceTest: PriceTestEvidence?
+    /// How many days `signal` covers: 90, or fewer while the reports
+    /// don't reach that far back.
+    var signalDays = PricingSalesData.windowDays
+    /// How many days `recentSignal` covers: 28, or fewer.
+    var recentSignalDays = PricingSalesData.recentWindowDays
 
     init(
         canReadSales: Bool,

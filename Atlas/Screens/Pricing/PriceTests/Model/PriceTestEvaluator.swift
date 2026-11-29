@@ -58,8 +58,9 @@ enum PriceTestEvaluator {
     }
 
     private static func variance(_ signal: SalesSignal) -> Double {
-        guard signal.pageViews > 0 else { return 0 }
+        // Counted against what `conversion` divides by: downloads where known.
+        guard signal.visitors > 0 else { return 0 }
         let share = min(max(rate(signal), 0), 1)
-        return share * (1 - share) / Double(signal.pageViews)
+        return share * (1 - share) / Double(signal.visitors)
     }
 }

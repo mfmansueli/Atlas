@@ -34,6 +34,11 @@ struct PricingSalesData: Hashable, Sendable {
     var signals: [String: SalesSignal] = [:]
     /// Each territory's last `recentWindowDays` (28) days.
     var recentSignals: [String: SalesSignal] = [:]
+    /// How many of the 90 days the reports cover: fewer for a new app
+    /// (Alba, Nov 2026: 22), which the texts then say.
+    var signalDays = PricingSalesData.windowDays
+    /// How many of the 28 days the reports cover.
+    var recentSignalDays = PricingSalesData.recentWindowDays
     var priorChanges: [String: PriorPriceChange] = [:]
     /// Finished price tests, for every country of their region.
     var priceTests: [String: PriceTestEvidence] = [:]
@@ -52,11 +57,14 @@ struct PricingSalesData: Hashable, Sendable {
 
     func evidence(for territoryID: String) -> SalesEvidence {
         guard canRead else { return .unavailable }
-        return SalesEvidence(
+        var evidence = SalesEvidence(
             canReadSales: true,
             signal: signals[territoryID],
             baseSignal: signals[baseTerritoryID],
             priorChange: priorChanges[territoryID]
         )
+        evidence.signalDays = signalDays
+        evidence.recentSignalDays = recentSignalDays
+        return evidence
     }
 }

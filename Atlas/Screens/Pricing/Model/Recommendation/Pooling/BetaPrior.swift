@@ -45,18 +45,19 @@ struct BetaPrior: Hashable, Sendable {
     /// maximum. With fewer than two countries, or no starts at all, the
     /// spread can't be measured and M is the minimum. Nil without page views.
     static func methodOfMoments(_ samples: [SalesSignal], minimumStrength: Double, maximumStrength: Double) -> BetaPrior? {
-        let observed = samples.filter { $0.pageViews > 0 }
-        let views = observed.reduce(0) { $0 + $1.pageViews }
+        // Visitors: downloads where they're known (`SalesSignal.visitors`).
+        let observed = samples.filter { $0.visitors > 0 }
+        let views = observed.reduce(0) { $0 + $1.visitors }
         guard views > 0 else { return nil }
-        let starts = observed.reduce(0) { $0 + min(max(0, $1.starts), $1.pageViews) }
+        let starts = observed.reduce(0) { $0 + min(max(0, $1.starts), $1.visitors) }
         let total = Double(views)
         let mean = Double(starts) / total
         guard observed.count >= 2, mean > 0, mean < 1 else {
             return BetaPrior(mean: mean, strength: minimumStrength)
         }
         let variance = observed.reduce(0.0) { sum, signal in
-            let rate = Double(min(max(0, signal.starts), signal.pageViews)) / Double(signal.pageViews)
-            return sum + Double(signal.pageViews) * (rate - mean) * (rate - mean)
+            let rate = Double(min(max(0, signal.starts), signal.visitors)) / Double(signal.visitors)
+            return sum + Double(signal.visitors) * (rate - mean) * (rate - mean)
         } / total
         let noise = mean * (1 - mean) * Double(observed.count) / total
         let spread = variance - noise

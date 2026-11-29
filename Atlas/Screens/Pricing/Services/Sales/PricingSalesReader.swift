@@ -28,10 +28,14 @@ struct PricingSalesReader: Sendable {
         // Turned off: the person asked Pricing not to use it.
         guard data.availability != .turnedOff, let through = readThrough else { return data }
         data.readThrough = through.date
-        data.signals = signals(for: product, in: Self.window(days: PricingSalesData.windowDays, through: through), includesSales: data.canRead)
-        data.recentSignals = signals(
-            for: product, in: Self.window(days: PricingSalesData.recentWindowDays, through: through), includesSales: data.canRead
-        )
+        let window = Self.window(days: PricingSalesData.windowDays, through: through)
+        let recent = Self.window(days: PricingSalesData.recentWindowDays, through: through)
+        data.signals = signals(for: product, in: window, includesSales: data.canRead)
+        data.recentSignals = signals(for: product, in: recent, includesSales: data.canRead)
+        // A new app's reports cover fewer days than the windows: say so
+        // (the full window while nothing is read yet).
+        data.signalDays = Self.days(coveredDays(window), or: PricingSalesData.windowDays)
+        data.recentSignalDays = Self.days(coveredDays(recent), or: PricingSalesData.recentWindowDays)
         return data
     }
 
@@ -61,6 +65,11 @@ struct PricingSalesReader: Sendable {
         let analytics = input.engagement.map(\.day).min()
         let sales = salesRead ? input.salesDays.min().map(AnalyticsDay.init(number:)) : nil
         return [analytics, sales].compactMap(\.self).max()
+    }
+
+    /// The days a window covers, or the whole window when none are.
+    static func days(_ covered: Int, or window: Int) -> Int {
+        covered > 0 ? min(covered, window) : window
     }
 
     /// The `days` days that end on `through`.

@@ -27,4 +27,7 @@ struct PriceConfidenceInput: Hashable, Sendable {
     var asOf: Date
     /// A finished price test in the territory's region: a measured change too.
     var priceTest: PriceTestEvidence?
+    /// How many days `signal` covers, for the reason line: 90, or fewer
+    /// while Apple's reports don't reach that far back.
+    var signalDays = PricingSalesData.windowDays
 }

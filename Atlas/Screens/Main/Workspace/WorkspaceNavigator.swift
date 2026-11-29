@@ -167,7 +167,7 @@ final class WorkspaceNavigator {
         case .pricingResults: open(.subscriptionPricing, intent: .showResults, appID: origin.appID)
         case .retention, .retentionLanguages: open(.subscriptionPricing, intent: .showRetention, appID: origin.appID)
         case .offerMessage: open(.subscriptionPricing, intent: .newRetentionMessage, appID: origin.appID)
-        case .inAppTexts: open(.storePage, appID: origin.appID)
+        case .inAppTexts: open(.storePage, intent: .showInAppTexts, appID: origin.appID)
         case let .productPage(name): open(.productPages, intent: .showProductPage(name: name), appID: origin.appID)
         case let .pageScreenshots(name): open(.productPages, intent: .makePageScreenshots(name: name), appID: origin.appID)
         case .stability, .billing, .changes: break

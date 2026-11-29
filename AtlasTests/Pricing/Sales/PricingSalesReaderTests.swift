@@ -72,6 +72,18 @@ struct PricingSalesReaderTests {
         #expect(PricingSalesReader.matches(subscriptionID: nil, name: "", product: Data.annual) == false)
     }
 
+    /// A new app (Alba: 22 days of reports) says 22 days, not 90.
+    @Test func theWindowsSayTheDaysTheReportsCover() {
+        let input = Data.input(engagement: [Data.views(10), Data.views(10, back: 21)])
+        let sales = Data.reader(input).salesData(for: Data.annual)
+        #expect(sales.signalDays == 22)
+        #expect(sales.recentSignalDays == 22)
+        let old = Data.reader(Data.input(engagement: [Data.views(10), Data.views(10, back: 150)])).salesData(for: Data.annual)
+        #expect(old.signalDays == 90)
+        #expect(old.recentSignalDays == 28)
+        #expect(PricingSalesReader.days(0, or: 90) == 90)
+    }
+
     @Test func readThroughIsTheLastDayBothSourcesCover() {
         let input = Data.input(engagement: [Data.views(10, back: 2), Data.views(10, back: 30)])
         let reader = Data.reader(input)

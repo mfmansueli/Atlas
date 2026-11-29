@@ -9,8 +9,12 @@ import Foundation
 /// region → world with a Beta-Binomial model and empirical-Bayes priors.
 ///
 /// What it assumes:
-/// - Page views are independent trials and each one starts a subscription
-///   or not (binomial), at the country's own rate.
+/// - Visitors are independent trials and each one starts a subscription
+///   or not (binomial), at the country's own rate. Visitors are first
+///   downloads where App Analytics has them (`SalesSignal.visitors`), so a
+///   page that loses people isn't read as a price that does; page views
+///   only for numbers kept without downloads. "Page views" below means
+///   visitors.
 /// - The countries of a region (`TerritoryRegion`: Americas, Europe, Asia
 ///   Pacific, Africa & Middle East) are exchangeable: before seeing their
 ///   numbers, any two are expected to convert alike, so their rates are
@@ -70,7 +74,7 @@ struct ConversionPooling: Hashable, Sendable {
         var priors: [TerritoryRegion: BetaPrior] = [:]
         var totals: [TerritoryRegion: SalesSignal] = [:]
         for region in TerritoryRegion.allCases {
-            let samples = catalog.territories(in: region).compactMap { signals[$0.id] }.filter { $0.pageViews > 0 }
+            let samples = catalog.territories(in: region).compactMap { signals[$0.id] }.filter { $0.visitors > 0 }
             let total = samples.reduce(SalesSignal.zero, +)
             totals[region] = total
             if samples.count >= Self.minimumRegionCountries,
@@ -78,7 +82,8 @@ struct ConversionPooling: Hashable, Sendable {
             {
                 priors[region] = own
             } else if let world {
-                priors[region] = BetaPrior(mean: world.posteriorMean(starts: total.starts, pageViews: total.pageViews), strength: world.strength)
+                let visitors = samples.reduce(0) { $0 + $1.visitors }
+                priors[region] = BetaPrior(mean: world.posteriorMean(starts: total.starts, pageViews: visitors), strength: world.strength)
             }
         }
         regionPriors = priors
@@ -96,8 +101,8 @@ struct ConversionPooling: Hashable, Sendable {
             own: own,
             regionTotal: regionTotals[region] ?? own,
             prior: prior,
-            rate: prior.posteriorMean(starts: own.starts, pageViews: own.pageViews),
-            ownWeight: prior.ownWeight(pageViews: own.pageViews)
+            rate: prior.posteriorMean(starts: own.starts, pageViews: own.visitors),
+            ownWeight: prior.ownWeight(pageViews: own.visitors)
         )
     }
 }

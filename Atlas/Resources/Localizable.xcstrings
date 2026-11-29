@@ -3738,13 +3738,13 @@
     "%@: %@ Code alone can’t prove support; check it with the feature on." : {
       "comment" : "kind:description"
     },
-    "%@: %@ and %@ in 90 days." : {
+    "%@: %@ and %@ in %lld days." : {
       "comment" : "kind:description",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@: %2$@ and %3$@ in 90 days."
+            "value" : "%1$@: %2$@ and %3$@ in %4$lld days."
           }
         }
       }
@@ -4479,6 +4479,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld days · needs %2$lld"
+          }
+        }
+      }
+    },
+    "%lld days: %@, %@" : {
+      "comment" : "kind:other · a price's recent sales, e.g. 28 days",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld days: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%lld days: %@, %@, %@ paid" : {
+      "comment" : "kind:other · a price's recent sales",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld days: %2$@, %3$@, %4$@ paid"
           }
         }
       }
@@ -6320,28 +6342,6 @@
     "28 days · ends about %@" : {
       "comment" : "kind:sheet-body"
     },
-    "28 days: %@, %@" : {
-      "comment" : "kind:other",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "28 days: %1$@, %2$@"
-          }
-        }
-      }
-    },
-    "28 days: %@, %@, %@ paid" : {
-      "comment" : "kind:other",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "28 days: %1$@, %2$@, %3$@ paid"
-          }
-        }
-      }
-    },
     "2nd renewal" : {
       "comment" : "kind:other"
     },
@@ -6614,6 +6614,9 @@
     },
     "A message and an offer when people cancel" : {
       "comment" : "kind:description · an Autopilot action"
+    },
+    "A minus percentage with no price beside it can read as a discount, which App Review rejects (2.3.7)." : {
+      "comment" : "kind:why · an App Review risk"
     },
     "A moment ago" : {
       "comment" : "kind:history-entry · pushed less than a minute ago"
@@ -11045,6 +11048,9 @@
     "Before it starts: %@" : {
       "comment" : "kind:section-title"
     },
+    "Before proposing, read get_overview (what blocks App Review comes first), get_push_history (what was pushed and when) and get_analytics_changes (what each pushed change did), and get_price_history before any price." : {
+      "comment" : "kind:other · assistant prompt: what Analytics asks read first"
+    },
     "Before pushing" : {
       "comment" : "kind:section-title"
     },
@@ -15384,8 +15390,16 @@
     "Explain a Change…" : {
       "comment" : "kind:section-title"
     },
-    "Explain the latest change in %@'s numbers in Atlas. Read get_analytics_funnel and get_analytics_breakdown for the last 30 days against the 30 before, get_app_versions for what was released when, and get_reviews. Say what moved, where (source, language, territory) and the likeliest reason, with add_finding. Never quote a rate marked tooFewToTell." : {
-      "comment" : "kind:other"
+    "Explain the latest change in %@'s numbers in Atlas. Read get_analytics_funnel and get_analytics_breakdown for the last 30 days against the 30 before, get_app_versions for what was released when, and get_reviews. Say what moved, where (source, language, territory) and the likeliest reason, with add_finding. When several changes went out in those days, say so and don't credit one of them. Never quote a rate marked tooFewToTell. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Explain the latest change in %1$@'s numbers in Atlas. Read get_analytics_funnel and get_analytics_breakdown for the last 30 days against the 30 before, get_app_versions for what was released when, and get_reviews. Say what moved, where (source, language, territory) and the likeliest reason, with add_finding. When several changes went out in those days, say so and don't credit one of them. Never quote a rate marked tooFewToTell. %2$@"
+          }
+        }
+      },
+      "comment" : "kind:other · assistant prompt"
     },
     "Export Answers" : {
       "comment" : "kind:sheet-title"
@@ -15633,8 +15647,16 @@
     "Find what App Review may reject, check the project and suggest each fix" : {
 
     },
-    "Find what to try next for %@ in Atlas. Read get_analytics_funnel (impression to paid subscriber), get_analytics_breakdown by source, language and territory, and get_analytics_subscriptions. Find the two or three weakest steps, propose the fix for each with Atlas's propose_ and suggest_ tools, and say why with add_finding, with the numbers. Never quote a rate marked tooFewToTell." : {
-      "comment" : "kind:other"
+    "Find what to try next for %@ in Atlas. Read get_analytics_funnel (impression to paid subscriber), get_analytics_breakdown by source, language and territory, and get_analytics_subscriptions. Find the two or three weakest steps, propose the fix for each with Atlas's propose_ and suggest_ tools, and say why with add_finding, with the numbers. Never quote a rate marked tooFewToTell. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Find what to try next for %1$@ in Atlas. Read get_analytics_funnel (impression to paid subscriber), get_analytics_breakdown by source, language and territory, and get_analytics_subscriptions. Find the two or three weakest steps, propose the fix for each with Atlas's propose_ and suggest_ tools, and say why with add_finding, with the numbers. Never quote a rate marked tooFewToTell. %2$@"
+          }
+        }
+      },
+      "comment" : "kind:other · assistant prompt"
     },
     "Find where the app takes incoming links (onOpenURL, application(_:open:options:), scene(_:openURLContexts:), an NSUserActivity for universal links) and check the URL scheme in the Info.plist's URL types or the domain in the Associated Domains entitlement. The link must work like this:\n%@" : {
       "comment" : "kind:other"
@@ -16175,6 +16197,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "From when you push (about %1$@) to %2$@. Then the old prices come back on their own."
+          }
+        }
+      }
+    },
+    "From your %@ price test, which didn’t include %@: not measured here." : {
+      "comment" : "kind:description · how sure a price is, from a test in other countries of the region",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From your %1$@ price test, which didn’t include %2$@: not measured here."
           }
         }
       }
@@ -16817,6 +16850,9 @@
     },
     "If %@ was already open, restart it so it loads the new server." : {
       "comment" : "kind:progress-step"
+    },
+    "If it’s a discount, take it out; a measured change, like less battery use, can stay." : {
+      "comment" : "kind:fix · an App Review risk: a “−N%” that may be a discount"
     },
     "If it’s off or geoblocked in China mainland, No is right; if not, answer Yes with the model’s CAC filing." : {
       "comment" : "kind:detail · how to fix an App Review risk"
@@ -18985,6 +19021,9 @@
     },
     "May be used to track you across apps and websites owned by other companies." : {
       "comment" : "kind:description"
+    },
+    "Maybe a discount in %@" : {
+      "comment" : "kind:title · an App Review risk; the place is e.g. Description · German"
     },
     "Meaning is never carried by color alone." : {
       "comment" : "kind:description"
@@ -23746,7 +23785,7 @@
     "Purchasing power only: Atlas hasn’t read your sales yet." : {
       "comment" : "kind:description"
     },
-    "Purchasing power only: no page views here in 90 days." : {
+    "Purchasing power only: no page views here in %lld days." : {
       "comment" : "kind:description"
     },
     "Purchasing power only: no sales yet." : {
@@ -27119,6 +27158,9 @@
     "Skip these %lld files" : {
       "comment" : "kind:section-title"
     },
+    "Skip what's still being measured: a change whose result is measuring or tooFewToTell gets no new proposal on the same text, price or step. Order proposals by impact: what blocks App Review, then revenue, then reach, then polish. When a count is 0, give its bound, not 0% (0 trials from 24 downloads: fewer than 1 in 10). Before naming a cause, check for other changes in the same days (get_push_history, get_app_versions), the newest 3 days (Apple's reports still fill them in), downloads straight from search results that skip the page, and outliers or the developer's own traffic (one country with a page-view rate many times the rest, or where the app's only ratings come from): leave those out and say so. Name each rate's source: a rate called search comes from the Search row of get_analytics_breakdown by source, never from the totals." : {
+      "comment" : "kind:other · assistant prompt: how Analytics asks read the numbers"
+    },
     "Skipped capturing: reuses the %@ captures and picks" : {
       "comment" : "kind:description"
     },
@@ -28119,8 +28161,16 @@
     "Suggest only" : {
       "comment" : "kind:suggestion-title"
     },
-    "Suggest prices for %@'s subscriptions in Atlas. Read get_subscriptions, get_prices and get_price_points, and get_analytics_subscriptions and get_analytics_breakdown by territory for where people convert and where they don't. Suggest each territory's price with propose_prices, from Apple's price points only, with the evidence for each: what people there pay for apps like this, and the numbers. Never quote a rate marked tooFewToTell." : {
-      "comment" : "kind:other"
+    "Suggest prices for %@'s subscriptions in Atlas. Read get_subscriptions, get_prices and get_price_points, and get_analytics_subscriptions and get_analytics_breakdown by territory for where people convert and where they don't, counting starts per download (not per page view) so a page that loses people isn't blamed on the price. Suggest each territory's price with propose_prices, from Apple's price points only, with the evidence for each: what people there pay for apps like this, and the numbers. Never quote a rate marked tooFewToTell. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Suggest prices for %1$@'s subscriptions in Atlas. Read get_subscriptions, get_prices and get_price_points, and get_analytics_subscriptions and get_analytics_breakdown by territory for where people convert and where they don't, counting starts per download (not per page view) so a page that loses people isn't blamed on the price. Suggest each territory's price with propose_prices, from Apple's price points only, with the evidence for each: what people there pay for apps like this, and the numbers. Never quote a rate marked tooFewToTell. %2$@"
+          }
+        }
+      },
+      "comment" : "kind:other · assistant prompt"
     },
     "Suggest replies to %@’s App Store reviews in Atlas. Read them with get_reviews. For each review that needs a reply, write one in the reviewer’s own language, short and specific to what they wrote, and send it with propose_review_replies together with what it means in English. Read the project to say what is fixed or planned, and never promise what isn’t there. %@ Then group the reviews by subject with propose_review_themes: what’s broken, what people ask for, what they love, each with one action and, for reply_to_all, one message per language. Nothing reaches the App Store from you: the person sends each reply." : {
       "comment" : "kind:other"
@@ -30872,13 +30922,13 @@
     "Too few to tell: %@ of %@. Rates this small move by chance." : {
       "comment" : "kind:description"
     },
-    "Too few yet: %@ and %@ in 90 days." : {
+    "Too few yet: %@ and %@ in %lld days." : {
       "comment" : "kind:description",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Too few yet: %1$@ and %2$@ in 90 days."
+            "value" : "Too few yet: %1$@ and %2$@ in %3$lld days."
           }
         }
       }
@@ -33365,19 +33415,30 @@
     "Your reply · %@ · %@" : {
       "comment" : "kind:description"
     },
-    "Your sales, last 28 days: %@ page views · %lld starts · %@" : {
-      "comment" : "kind:other"
+    "Your sales, last %lld days: %@ page views · %@ downloads · %lld starts · %@ of downloads" : {
+      "comment" : "kind:other · a price's basis line: starts per download",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your sales, last %1$lld days: %2$@ page views · %3$@ downloads · %4$lld starts · %5$@ of downloads"
+          }
+        }
+      }
     },
-    "Your sales, last 90 days: %@ page views · %lld starts · %@" : {
+    "Your sales, last %lld days: %@ page views · %lld starts · %@" : {
       "comment" : "kind:other",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Your sales, last 90 days: %1$@ page views · %2$lld starts · %3$@"
+            "value" : "Your sales, last %1$lld days: %2$@ page views · %3$lld starts · %4$@"
           }
         }
       }
+    },
+    "Your sales, last 28 days: %@ page views · %lld starts · %@" : {
+      "comment" : "kind:other"
     },
     "Your sales: too few in this territory to count" : {
       "comment" : "kind:description"
@@ -35067,6 +35128,9 @@
     },
     "make it last at least 15 minutes" : {
       "comment" : "kind:hint"
+    },
+    "many downloads, few starts" : {
+      "comment" : "kind:description · why a price looks high"
     },
     "many page views, few starts" : {
       "comment" : "kind:description"
