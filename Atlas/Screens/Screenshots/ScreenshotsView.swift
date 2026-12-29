@@ -159,6 +159,14 @@ struct ScreenshotsView: View {
             // No button: the toolbar's "N not pushed" opens Review & Push.
             Banner(kind: .info, title: title, message: message, isInline: true)
                 .accessibilityIdentifier("screenshots.banner.versionQueued")
+        case let .versionLocked(title, message):
+            Banner(kind: .info, title: title, message: message, isInline: true) {
+                if let navigator {
+                    Button(String(localized: "Open Overview", comment: "kind:button")) { navigator.open(.overview) }
+                        .accessibilityIdentifier("screenshots.banner.openOverview")
+                }
+            }
+            .accessibilityIdentifier("screenshots.banner.versionLocked")
         case let .failedChecks(title, message, first):
             Banner(kind: .partialFailure, title: title, message: message, isInline: true) {
                 Button("Show") { viewModel.openViewer(first) }

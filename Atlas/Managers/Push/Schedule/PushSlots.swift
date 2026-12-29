@@ -45,14 +45,17 @@ final class PushSlots: Sendable {
     /// `width` of `key` in the whole push), calling `finished` in the
     /// caller's isolation as each one comes back, in the order they finish.
     /// After a failure no other item starts: those going finish, then the
-    /// first error is thrown.
+    /// first error is thrown. `starting` hears of each item as it's sent
+    /// off, and `failed` of each one that threw, both like `finished`.
     func forEach<Item: Sendable, Output: Sendable>(
         _ items: [Item],
         key: String,
         width: Int = PushSchedule.concurrentRequests,
         isolation: isolated (any Actor)? = #isolation,
         _ operation: @escaping @Sendable (Item) async throws -> Output,
-        finished: (Item, Output) -> Void
+        finished: (Item, Output) -> Void,
+        starting: (Item) -> Void = { _ in },
+        failed: (Item, any Error) -> Void = { _, _ in }
     ) async throws {
         var failure: (any Error)?
         var pending = items[...]
@@ -61,26 +64,30 @@ final class PushSlots: Sendable {
         // isolated to an `isolated` parameter only when it captures it. Left
         // uncaptured, the body (and `finished`) ran on the generic executor
         // and a push's main-actor rate tracker trapped on its isolation check.
-        await withTaskGroup(of: Result<(Item, Output), any Error>.self, isolation: isolation) { group in
+        await withTaskGroup(of: (Item, Result<Output, any Error>).self, isolation: isolation) { group in
             _ = isolation
             while true {
                 while failure == nil, going < max(1, width), let item = pending.popFirst() {
                     going += 1
+                    starting(item)
                     group.addTask { [self] in
                         await take(key, width: width)
                         defer { leave(key) }
                         do {
-                            return try await .success((item, operation(item)))
+                            return try await (item, .success(operation(item)))
                         } catch {
-                            return .failure(error)
+                            return (item, .failure(error))
                         }
                     }
                 }
-                guard going > 0, let result = await group.next() else { break }
+                guard going > 0, let (item, result) = await group.next() else { break }
                 going -= 1
                 switch result {
-                case let .success((item, output)): finished(item, output)
-                case let .failure(error): failure = failure ?? error
+                case let .success(output):
+                    finished(item, output)
+                case let .failure(error):
+                    failed(item, error)
+                    failure = failure ?? error
                 }
             }
         }

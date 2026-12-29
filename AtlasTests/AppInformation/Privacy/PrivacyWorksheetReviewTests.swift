@@ -81,6 +81,32 @@ struct PrivacyWorksheetReviewTests {
         #expect(worksheet[.deviceId]?.status == .accepted)
     }
 
+    /// A collected type can't sit under "No", whichever way the person says
+    /// it's collected.
+    @Test func aTypeThePersonSaysIsCollectedTurnsTheirNoIntoYes() {
+        var proposed = Support.proposed([(.userId, Support.suggestion(Support.collected(linked: true)))])
+        proposed.setCollects(false)
+
+        var accepted = proposed
+        accepted.accept(.userId)
+        #expect(accepted.collects?.value == true)
+        #expect(accepted.reviewedAnswers.collectedTypes == [.userId])
+
+        var all = proposed
+        all.acceptAllHighConfidence()
+        #expect(all.collects?.value == true)
+
+        var edited = PrivacyWorksheet()
+        edited.setCollects(false)
+        edited.edit(.email, to: Support.collected())
+        #expect(edited.collects?.value == true)
+
+        var rejected = proposed
+        rejected.reject(.userId)
+        #expect(rejected.collects?.value == false)
+        #expect(rejected.status == .done)
+    }
+
     @Test func markCollectedUsesTheAssistantsPurposesAndExplainingSilencesTheCrossCheck() {
         var worksheet = Support.answered([:])
         worksheet.propose(

@@ -62,10 +62,15 @@ extension ScreenshotsViewModel {
         }
     }
 
-    /// Whether the cell waits for its render.
+    /// Whether the cell waits for its render, or for the live image to
+    /// arrive: before, a language's live screenshots were blank tiles until
+    /// each one came.
     func isRendering(_ cell: ScreenshotCell) -> Bool {
-        guard case let .render(job) = cell.image else { return false }
-        return renderQueue.images[job.key] == nil && renderQueue.isRendering
+        switch cell.image {
+        case let .render(job): renderQueue.images[job.key] == nil && renderQueue.isRendering
+        case let .live(shot): renderQueue.loadingLive.contains(shot.id)
+        case .hand, .none: false
+        }
     }
 
     var thumbnailWidth: CGFloat { thumbnailSize.width(for: displayType) }

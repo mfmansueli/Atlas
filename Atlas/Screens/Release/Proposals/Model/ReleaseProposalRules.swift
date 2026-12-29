@@ -6,8 +6,8 @@
 import Foundation
 
 /// What can be done with a version in each state, as the version card
-/// offers it: submit before review (or after a rejection), cancel while it
-/// waits for review, send a rejected submission back, release one approved
+/// offers it: submit before review (or after a rejection), cancel while it's
+/// with App Review, send a rejected submission back, release one approved
 /// and waiting for the person, and pause, resume or complete a phased
 /// release. `propose_release_action` refuses anything else with why, and
 /// the card shows a proposal that no longer fits as out of date.
@@ -23,7 +23,7 @@ enum ReleaseProposalRules {
         guard let why = reason(action, in: status) else { return nil }
         let others = ReleaseProposal.Action.allCases.filter { $0 != action && reason($0, in: status) == nil }
         let next = others.isEmpty
-            ? waitNote(for: status.phase)
+            ? waitNote(for: status)
             : String(localized: "Possible now: \(others.map(\.rawValue).formatted(.list(type: .or))).")
         return "\(why) \(next)"
     }
@@ -75,9 +75,9 @@ enum ReleaseProposalRules {
     private static func submissionReason(_ action: ReleaseProposal.Action, _ status: ReleaseStatus, state: String) -> String? {
         let phase = status.phase
         if action == .cancelSubmission {
-            if phase == .waitingForReview, status.submission?.canCancel == true { return nil }
-            if phase == .inReview { return String(localized: "\(state): App Review has started; it can’t be canceled.") }
-            return String(localized: "\(state): only a submission waiting for review can be canceled.")
+            if status.submission?.isCanceling == true { return String(localized: "\(state): Apple is already taking it out of App Review.") }
+            if phase == .waitingForReview || phase == .inReview, status.submission?.canCancel == true { return nil }
+            return String(localized: "\(state): only a submission waiting for review or in review can be canceled.")
         }
         if phase == .rejected, status.submission?.hasUnresolvedIssues == true { return nil }
         if phase == .rejected {
@@ -87,8 +87,9 @@ enum ReleaseProposalRules {
     }
 
     /// When nothing can be done.
-    private static func waitNote(for phase: ReleasePhase) -> String {
-        switch phase {
+    private static func waitNote(for status: ReleaseStatus) -> String {
+        if status.submission?.isCanceling == true { return String(localized: "Read it again in a few minutes.") }
+        return switch status.phase {
         case .inReview: String(localized: "Nothing can be done until App Review finishes.")
         case .pendingAppleRelease: String(localized: "Nothing to do: Apple releases it.")
         case .live: String(localized: "Nothing to do: everyone gets it.")

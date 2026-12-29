@@ -45,6 +45,20 @@ struct PrivacyWorksheetStatusTests {
         #expect(worksheet.labelPreview.isDataNotCollected)
     }
 
+    /// App Privacy counted answers to review that "No" hid from the page.
+    @Test func underNoTheDataTypesShowWhileOneWaits() {
+        var worksheet = PrivacyWorksheet()
+        #expect(worksheet.showsDataTypes)
+        worksheet.setCollects(false)
+        #expect(!worksheet.showsDataTypes)
+        worksheet.propose(Support.suggestion(Support.collected()), for: .crash, at: Support.date)
+        #expect(worksheet.showsDataTypes)
+        worksheet.reject(.crash)
+        #expect(!worksheet.showsDataTypes)
+        worksheet.setCollects(true)
+        #expect(worksheet.showsDataTypes)
+    }
+
     @Test func blockedReasonListsWhatsLeft() throws {
         var worksheet = Support.proposed([
             (.userId, Support.suggestion(Support.collected(linked: true))),

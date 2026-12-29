@@ -19,6 +19,8 @@ struct BackgroundNeed: Identifiable, Hashable, Sendable {
     /// The line's symbol in the menu's symbol column (board 46 after the SF
     /// Symbols pass); nil keeps the slot empty.
     var systemImage: String?
+    /// What Next up may say too; nil when only this line does.
+    var topic: NextUpTopic?
 
     var needsYou: Bool { !isSuggestion }
 }

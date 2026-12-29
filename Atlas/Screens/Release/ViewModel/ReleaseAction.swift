@@ -25,11 +25,23 @@ enum ReleaseAction: Hashable, Sendable {
         }
     }
 
-    /// What the confirmation says under its question.
-    func consequence(version: String) -> String {
+    /// What the confirmation says under its question. `takesMore`: the
+    /// submission carries more than the version (In-App Events), and Apple
+    /// takes all of it out.
+    func consequence(version: String, takesMore: Bool = false) -> String {
         switch self {
         case .cancelSubmission:
-            String(localized: "\(version) returns to Prepare for Submission. Edits stay; submit again any time.")
+            if takesMore {
+                String(
+                    localized: "\(version) and the events sent with it leave App Review. Submitting again starts the review over.",
+                    comment: "kind:confirmation · Cancel Submission"
+                )
+            } else {
+                String(
+                    localized: "You can edit \(version) again. Submitting it later starts the review over.",
+                    comment: "kind:confirmation · Cancel Submission"
+                )
+            }
         case .releaseNow:
             String(localized: "\(version) is live once Apple processes it. This can’t be undone.")
         case .releaseToEveryone:

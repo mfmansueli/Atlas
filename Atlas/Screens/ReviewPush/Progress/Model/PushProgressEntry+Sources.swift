@@ -13,7 +13,8 @@ extension PushProgressEntry {
     init(item: PushItem, artwork: InAppEventArtworkPush?) {
         let kind: PushProgressKind = if let artwork { artwork.isVideo ? .video : .image } else { .change }
         self.init(
-            id: Self.changeID(item.id), title: "\(item.change.title) · \(item.change.group)", kind: kind, state: PushProgressState(item.status)
+            id: Self.changeID(item.id), title: "\(item.change.title) · \(item.change.group)", kind: kind, state: PushProgressState(item.status),
+            fraction: item.status == .sending ? PushProgressStep.fraction(of: item) : 0
         )
     }
 

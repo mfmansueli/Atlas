@@ -10,10 +10,12 @@ import SwiftUI
 struct MenuBarLiveMenu: View {
     let work: BackgroundWork
     let actions: MenuBarActions
+    /// The room under the icon on its screen.
+    let maxHeight: CGFloat
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            MenuBarMenuView(snapshot: work.snapshot(at: context.date), actions: actions)
+            MenuBarMenuView(snapshot: work.snapshot(at: context.date), actions: actions, maxHeight: maxHeight)
         }
     }
 }

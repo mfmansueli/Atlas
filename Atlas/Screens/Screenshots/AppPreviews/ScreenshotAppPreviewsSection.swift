@@ -96,7 +96,7 @@ struct ScreenshotAppPreviewsSection: View {
     }
 
     private func tiles(_ content: AppPreviewSetPush.Content) -> some View {
-        FlowLayout(spacing: Spacing.small) {
+        FlowLayout(alignment: .top, spacing: Spacing.small) {
             ForEach(Array(content.slots.enumerated()), id: \.offset) { index, slot in
                 ScreenshotAppPreviewTile(
                     slot: slot, position: index, count: content.slots.count, displayType: display,

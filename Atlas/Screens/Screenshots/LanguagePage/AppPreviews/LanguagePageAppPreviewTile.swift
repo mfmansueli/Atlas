@@ -29,6 +29,8 @@ struct LanguagePageAppPreviewTile: View {
         let slot = shownSlot
         VStack(spacing: Spacing.xSmall) {
             AppPreviewPosterTile(slot: slot, width: width, onPlay: onPlay, playsHere: true)
+                // Its own shape rounds to a point more or less than the row.
+                .frame(height: height)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onPlay)
             Pill(text: item.stateTitle, style: item.isPending ? .accent : .outline)

@@ -26,6 +26,13 @@ struct StorePageContent: Hashable, Sendable {
     /// shown, the picker can switch to it.
     var editableVersion: StorePageVersion? { versions.first(where: \.isEditable) }
 
+    /// The next version on this platform when it can't change now: with App
+    /// Review, or approved and not out yet. App Store Connect takes no newer
+    /// one until it's on the App Store.
+    var lockedVersion: StorePageVersion? {
+        versions.first { $0.platform == version.platform && !$0.state.isLive && !$0.isEditable }
+    }
+
     /// The editing model with App Store Connect's values. A field counts as
     /// machine-translated while its text is still the one that was accepted
     /// (`machineTranslated` maps `ListingFieldKey.id` to that text).

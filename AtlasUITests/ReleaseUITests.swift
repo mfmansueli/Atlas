@@ -123,6 +123,19 @@ final class ReleaseUITests: XCTestCase {
         XCTAssertTrue(element("overview.version.submit").waitForExistence(timeout: 10), "Back to Prepare for Submission")
     }
 
+    /// Apple lets a version be taken back once App Review has started too.
+    func testAVersionInReviewCanBeTakenBack() {
+        app.launch(debugScene: "rel-review")
+        let cancel = element("overview.version.cancel")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 15))
+        XCTAssertEqual(text(of: element("overview.version.pill")), "In Review")
+        cancel.click()
+        let confirm = element("overview.version.confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.click()
+        XCTAssertTrue(element("overview.version.submit").waitForExistence(timeout: 10), "Back to Prepare for Submission")
+    }
+
     func testAnApprovedVersionIsReleasedByThePerson() {
         app.launch(debugScene: "rel-pending")
         let release = element("overview.version.release")

@@ -17,8 +17,8 @@ import Foundation
 /// The push reads where the subscription is sold (its availability) unless
 /// territories were chosen, the US price point at the offer's price and
 /// the points Apple equalizes with it, and the offers it has; then it
-/// creates the offer in each territory that doesn't have one yet, so a
-/// retry picks up where it stopped.
+/// creates the offer in each territory that doesn't have one yet, many per
+/// request or a few at once, so a retry picks up where it stopped.
 struct IntroductoryOfferEverywhere: Hashable, Sendable {
     var subscriptionID: String
     var offer: NewIntroductoryOffer
@@ -72,7 +72,7 @@ struct IntroductoryOfferEverywhere: Hashable, Sendable {
         PushPagedRead.request(.post, Self.path, document(territoryID: territoryID, pricePointID: pricePointID))
     }
 
-    private func document(territoryID: String, pricePointID: String?) -> [String: Any] {
+    func document(territoryID: String, pricePointID: String?) -> [String: Any] {
         var attributes: [String: Any] = [
             "duration": offer.duration.rawValue,
             "offerMode": offer.mode.apiValue,
@@ -122,27 +122,50 @@ struct IntroductoryOfferEverywhere: Hashable, Sendable {
 
     // MARK: - Sending
 
+    /// What the per-country `POST`s of every subscription of a push share
+    /// (`PushSlots`).
+    static let slotKey = "subscriptionIntroductoryOffers"
+
     /// Creates the offer in every territory it runs in that doesn't have one
-    /// yet. `progress` gets (created, total) after each and `note` each
-    /// response's rate limit.
+    /// yet: in batched `PATCH`es (`+Batches`) when `batches`, the
+    /// subscription has no offer and there are more countries than go at
+    /// once, else one `POST` per territory, a few at once. A country Apple
+    /// refuses doesn't stop the others (`PushFanOut`). `report` hears of
+    /// each country and `note` of each response's rate limit. Returns the
+    /// batched write's refusal, if there was one.
     @MainActor
+    @discardableResult
     func send(
         via transport: any PushTransport,
-        progress: (Int, Int) -> Void,
+        slots: PushSlots,
+        batches: Bool = true,
+        settle: Duration = Self.settle,
+        report: (PushStepPartsEvent) -> Void,
         note: (AppStoreConnectRateLimit?) -> Void
-    ) async throws {
+    ) async throws -> AppStoreConnectError? {
         let territories = try await territoryIDs(via: transport, note: note)
         let points = try await pricePoints(for: territories, via: transport, note: note)
-        let existing = try await Set(PushPagedRead.resources(at: offersPath, via: transport, note: note).data.compactMap {
+        let existing = try await territoriesWithAnOffer(via: transport, note: note)
+        let offered = territories.filter { offer.mode == .freeTrial || points[$0] != nil }
+        var left = offered.filter { !existing.contains($0) }
+        guard !left.isEmpty || !existing.isEmpty else { throw IntroductoryOfferPushError.noTerritories }
+        report(.listed(offered, done: existing))
+        var refusal: AppStoreConnectError?
+        if batches, existing.isEmpty, left.count > PushSchedule.concurrentRequests {
+            (left, refusal) = try await sendBatches(left, points: points, via: transport, settle: settle, report: report, note: note)
+        }
+        try await PushFanOut.send(left, slots: slots, key: Self.slotKey, othersHaveIt: left.count < offered.count, { [self] territory in
+            try await transport.send(request(territoryID: territory, pricePointID: points[territory]))
+        }, report: report, note: note)
+        return refusal
+    }
+
+    /// Where the subscription has an introductory offer now.
+    @MainActor
+    func territoriesWithAnOffer(via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void) async throws -> Set<String> {
+        try await Set(PushPagedRead.resources(at: offersPath, via: transport, note: note).data.compactMap {
             PushPagedRead.relationshipID("territory", of: $0)
         })
-        let missing = territories.filter { !existing.contains($0) && (offer.mode == .freeTrial || points[$0] != nil) }
-        guard !missing.isEmpty || !existing.isEmpty else { throw IntroductoryOfferPushError.noTerritories }
-        for (index, territory) in missing.enumerated() {
-            let response = try await transport.send(request(territoryID: territory, pricePointID: points[territory]))
-            note(response.rateLimit)
-            progress(index + 1, missing.count)
-        }
     }
 
     /// The chosen territories, or where the subscription is available.

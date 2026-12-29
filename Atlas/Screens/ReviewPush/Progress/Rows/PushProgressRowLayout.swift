@@ -10,7 +10,8 @@ import SwiftUI
 /// video (a click opens it large over the sheet), its title with what it's
 /// doing or why it failed underneath, and its step on the right, with a
 /// bar while it uploads. The thumbnail column is kept in every row when
-/// any has one, so the titles line up.
+/// any has one, so the titles line up; so is the chevron's, for the changes
+/// that open to show their steps.
 struct PushProgressRowLayout<Thumbnail: View>: View {
     let state: PushProgressState
     var isConflict = false
@@ -22,6 +23,10 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
     var fraction: Double?
     /// The width of the thumbnail column; nil when no row has one.
     let thumbnailWidth: CGFloat?
+    /// Keeps the chevron's column: some row of the push opens.
+    var hasChevronColumn = false
+    /// Opens the row's steps; nil without any.
+    var disclosure: PushRowDisclosure?
     let accessibilityText: String
     let identifier: String
     /// Opens the thumbnail large; nil without one.
@@ -29,7 +34,7 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
     @ViewBuilder let thumbnail: () -> Thumbnail
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Metrics.pushRowSpacing) {
             PushStatusIcon(state: state, isConflict: isConflict)
             if let thumbnailWidth {
                 thumbnailButton
@@ -67,6 +72,15 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilityText))
             .accessibilityIdentifier(identifier)
+            if hasChevronColumn {
+                // A ZStack, not a Group: without a chevron the column stays.
+                ZStack {
+                    if let disclosure {
+                        PushDisclosureButton(disclosure: disclosure)
+                    }
+                }
+                .frame(width: Metrics.pushChevron)
+            }
         }
         .font(.callout)
         .padding(.horizontal, Spacing.xLarge)
@@ -93,11 +107,13 @@ extension PushProgressRowLayout where Thumbnail == EmptyView {
     /// A row with nothing to show large: its thumbnail column stays empty.
     init(
         state: PushProgressState, isConflict: Bool = false, title: Text, detail: String?, trailing: String, fraction: Double? = nil,
-        thumbnailWidth: CGFloat?, accessibilityText: String, identifier: String
+        thumbnailWidth: CGFloat?, hasChevronColumn: Bool = false, disclosure: PushRowDisclosure? = nil, accessibilityText: String,
+        identifier: String
     ) {
         self.init(
             state: state, isConflict: isConflict, title: title, detail: detail, trailing: trailing, fraction: fraction,
-            thumbnailWidth: thumbnailWidth, accessibilityText: accessibilityText, identifier: identifier, onOpen: nil
+            thumbnailWidth: thumbnailWidth, hasChevronColumn: hasChevronColumn, disclosure: disclosure,
+            accessibilityText: accessibilityText, identifier: identifier, onOpen: nil
         ) { EmptyView() }
     }
 }

@@ -19,9 +19,14 @@ enum DebugStorePageContent {
 
     /// Lumen Journal's store page for `versionID` (the editable 1.4 by
     /// default), or only the live 1.3 when `hasEditableVersion` is false.
-    static func lumen(versionID: String?, hasEditableVersion: Bool = true) -> StorePageContent {
-        let versions = hasEditableVersion ? [editableVersion, liveVersion] : [liveVersion]
-        let version = versions.first { $0.id == versionID } ?? versions[0]
+    /// With `locked`, 1.4 is in that state (with App Review) and the page
+    /// opens on 1.3.
+    static func lumen(versionID: String?, hasEditableVersion: Bool = true, locked: ListingVersionState? = nil) -> StorePageContent {
+        let next = locked.map {
+            StorePageVersion(id: editableVersionID, listingVersion: ListingVersion(editableVersion.versionString, state: $0), platform: "IOS")
+        }
+        let versions = hasEditableVersion ? [next ?? editableVersion, liveVersion] : [liveVersion]
+        let version = versions.first { $0.id == versionID } ?? StorePageVersion.preferred(in: versions) ?? versions[0]
         let listing = version.isEditable ? StorePageSampleData.fetchedListing : StorePageSampleData.liveListing
         return content(appName: StorePageSampleData.appName, versions: versions, version: version, listing: listing)
     }

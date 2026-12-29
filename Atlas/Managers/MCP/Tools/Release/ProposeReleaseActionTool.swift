@@ -70,8 +70,9 @@ struct ProposeReleaseActionTool: MCPTool {
         Ready to Submit that go with it; all when left out), and pushesChanges: false to submit without \
         pushing what waits in Review & Push), release (an approved version waiting \
         for the person), pause_phased_release, resume_phased_release, complete_phased_release (everyone now), \
-        cancel_submission (while it waits for review) or resubmit (a rejected submission back to App Review once \
-        it's fixed). Nothing is sent: it waits on the version card in Atlas (status "queued") until the person \
+        cancel_submission (while it waits for review or is in review, to change the version: everything sent with it \
+        comes out, and submitting again starts the review over) or resubmit (a rejected submission back to App Review \
+        once it's fixed). Nothing is sent: it waits on the version card in Atlas (status "queued") until the person \
         confirms it; submit opens the Submit sheet with your choices for their Submit. One proposal per app and \
         platform: a new one replaces your own. "refused" says why and what's possible, e.g. a build Apple is still \
         processing, What's New missing in a language (write it with suggest_fields first), or a version already \

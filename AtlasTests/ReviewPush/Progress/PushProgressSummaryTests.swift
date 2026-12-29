@@ -42,6 +42,16 @@ struct PushProgressSummaryTests {
         #expect(summary.progress == 0.6)
     }
 
+    /// One change with 175 countries: the bar moves with them, not at the end.
+    @Test func theBarCountsWhatWentOfAChangeOnItsWay() {
+        var half = Self.entry("a", .sending)
+        half.fraction = 0.5
+        #expect(PushProgressSummary(entries: [half], isRunning: true).progress == 0.5)
+        let two = PushProgressSummary(entries: [half, Self.entry("b", .done)], isRunning: true)
+        #expect(two.progress == 0.75)
+        #expect(two.finishedCount == 1, "Rows are still counted whole")
+    }
+
     @Test func anEmptyPushHasNoProgress() {
         let summary = PushProgressSummary(entries: [], isRunning: false)
         #expect(summary.progress == 0)

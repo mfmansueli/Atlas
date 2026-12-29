@@ -43,7 +43,7 @@ extension AppStoreConnectClient {
     /// it's for (`GET /v1/apps/{id}/reviewSubmissions`).
     func openReviewSubmissions(appID: String, platform: String?) async throws -> [AppInformationResourceDocument<ReviewSubmissionAttributes>.Resource] {
         var query = [
-            URLQueryItem(name: "filter[state]", value: "READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES"),
+            URLQueryItem(name: "filter[state]", value: "READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES,CANCELING"),
             URLQueryItem(name: "include", value: "appStoreVersionForReview"),
             URLQueryItem(name: "fields[reviewSubmissions]", value: "platform,submittedDate,state,appStoreVersionForReview"),
             URLQueryItem(name: "fields[appStoreVersions]", value: "versionString"),
@@ -52,6 +52,15 @@ extension AppStoreConnectClient {
         if let platform { query.append(URLQueryItem(name: "filter[platform]", value: platform)) }
         let page: AppStoreConnectLinkedPage<ReviewSubmissionAttributes> = try await get(url("/v1/apps/\(appID)/reviewSubmissions", query: query))
         return page.data
+    }
+
+    /// One submission's state now
+    /// (`GET /v1/reviewSubmissions/{id}?fields[reviewSubmissions]=state`).
+    func reviewSubmissionState(id: String) async throws -> String? {
+        let document: AppInformationResourceDocument<ReviewSubmissionAttributes> = try await get(url("/v1/reviewSubmissions/\(id)", query: [
+            URLQueryItem(name: "fields[reviewSubmissions]", value: "state"),
+        ]))
+        return document.data?.attributes.state
     }
 
     /// The In-App Events in a submission

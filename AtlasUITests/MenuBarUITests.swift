@@ -30,6 +30,28 @@ final class MenuBarUITests: XCTestCase {
         XCTAssertTrue(app.buttons["menuBar.reviewPush"].exists)
     }
 
+    /// Board 103: on a short screen the list scrolls between the status and
+    /// the commands, which stay.
+    func testALongListScrollsAndTheCommandsStay() {
+        app.launch(debugScene: "mb-many")
+        let menu = element("menuBar.menu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(menu.frame.height, 560)
+        let quit = app.buttons["menuBar.quit"]
+        XCTAssertTrue(quit.isHittable)
+        XCTAssertTrue(element("menuBar.quietTitle").exists)
+        // What Next up lists isn't under Needs you again.
+        XCTAssertTrue(element("menuBar.need.approved-6450100006").exists)
+        XCTAssertFalse(element("menuBar.need.blocked-6450100001").exists)
+
+        let last = app.buttons["menuBar.nextUp.empty"]
+        XCTAssertFalse(last.exists && last.isHittable)
+        element("menuBar.list").scroll(byDeltaX: 0, deltaY: -600)
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        XCTAssertTrue(last.isHittable)
+        XCTAssertTrue(quit.isHittable)
+    }
+
     func testANeedOpensAtlasAtItsPlace() {
         app.launch(debugScene: "mb-needs")
         let need = app.buttons["menuBar.need.release-6450000001"]

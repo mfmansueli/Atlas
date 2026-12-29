@@ -61,7 +61,7 @@ extension ExtrasReviewSection {
                 .padding(.top, Spacing.small)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("review.extras.language.\(language.id).title")
-            FlowLayout(spacing: Spacing.small, lineSpacing: Spacing.small) {
+            FlowLayout(alignment: .top, spacing: Spacing.small, lineSpacing: Spacing.small) {
                 ForEach(language.items) { item in
                     ExtrasReviewTile(item: item, extras: extras, caption: item.kindTitle) { viewModel.openExtra(item, in: plan) }
                 }

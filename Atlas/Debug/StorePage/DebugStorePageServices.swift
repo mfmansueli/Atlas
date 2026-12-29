@@ -24,6 +24,9 @@ struct DebugStorePageServices: StorePageServices {
     var inAppTextsDelay: Duration?
     /// False for the "No version to edit" scene: only 1.3 is live.
     var hasEditableVersion = true
+    /// The release scene's version: 1.4 is locked while it's with App
+    /// Review there, and editable again once it's taken back.
+    var releaseState: DebugReleaseState?
     var translator: any ListingTranslator = DebugListingTranslator()
     var machineTranslations: any MachineTranslationStore = InMemoryMachineTranslationStore(
         storage: DebugStorePageContent.machineTranslationTags
@@ -54,7 +57,10 @@ struct DebugStorePageServices: StorePageServices {
         guard app.id == DebugFixtures.AppID.lumen else {
             return DebugStorePageContent.released(appName: app.name, versionString: DebugSummaries.storePage(for: app.id).versionString ?? "1.0")
         }
-        var content = DebugStorePageContent.lumen(versionID: versionID, hasEditableVersion: hasEditableVersion)
+        let state = releaseState.map { ListingVersionState(apiValue: $0.phase.state) }
+        var content = DebugStorePageContent.lumen(
+            versionID: versionID, hasEditableVersion: hasEditableVersion, locked: state?.isWithAppReview == true ? state : nil
+        )
         if content.version.isEditable {
             for (locale, text) in whatsNew {
                 content.texts[locale, default: [:]][.whatsNew] = text.isEmpty ? nil : text

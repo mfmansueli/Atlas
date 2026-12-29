@@ -10,22 +10,22 @@ struct MenuBarJobRow: View {
     let job: BackgroundJob
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: Spacing.xxSmall) {
             Text(job.title)
-                .font(.body.weight(.semibold))
+                .atlasTextStyle(.headline)
             if let fraction = job.fraction {
                 MenuBarProgressBar(fraction: fraction)
             }
             if !job.detail.isEmpty {
                 Text(job.detail)
-                    .font(.subheadline)
+                    .atlasTextStyle(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Metrics.menuBarRowInset)
+        .padding(.vertical, Spacing.small)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityValue(job.fraction.map { Text($0, format: .percent.precision(.fractionLength(0))) } ?? Text(""))
@@ -38,5 +38,5 @@ struct MenuBarJobRow: View {
         id: "push", kind: .push, title: "Pushing to App Store Connect", fraction: 0.61,
         detail: "14 of 23 changes · Lumen Journal · about 1 min left"
     ))
-    .frame(width: 330)
+    .frame(width: Metrics.menuBarWidth)
 }

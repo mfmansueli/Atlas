@@ -89,7 +89,7 @@ struct ScreenshotHandSetView: View {
         let heights = items.map { ScreenshotDeviceThumbnail.height(for: device, size: viewModel.handPixelSize(of: $0.cell)) }
         let rowHeight = heights.max() ?? ScreenshotDeviceThumbnail.height(for: device, size: viewModel.pixelSize(for: display))
         let showsSuggestions = device.usesCaptionTemplate
-        return FlowLayout(spacing: Spacing.medium, lineSpacing: Spacing.medium) {
+        return FlowLayout(alignment: .top, spacing: Spacing.medium, lineSpacing: Spacing.medium) {
             ForEach(previews) { preview in
                 LanguagePageAppPreviewTile(item: preview, services: viewModel.services, height: rowHeight) { playing = preview }
             }

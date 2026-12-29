@@ -68,10 +68,11 @@ struct IntroductoryOfferRemoval: Hashable, Sendable {
         "/v1/subscriptions/\(subscriptionID)/introductoryOffers"
     }
 
-    /// `GET` the offers with the dates the push compares.
+    /// `GET` the offers with their territory and the dates the push compares.
     var offersPath: String {
         Self.collectionPath(subscriptionID: subscriptionID)
-            + "?fields%5BsubscriptionIntroductoryOffers%5D=startDate,endDate&limit=200"
+            + "?include=territory&fields%5BsubscriptionIntroductoryOffers%5D=startDate,endDate,territory"
+            + "&fields%5Bterritories%5D=currency&limit=200"
     }
 
     static func offerPath(_ id: String) -> String {
@@ -87,24 +88,55 @@ struct IntroductoryOfferRemoval: Hashable, Sendable {
 
     // MARK: - Sending
 
-    /// Deletes or ends every offer the subscription has. `progress` gets
-    /// (done, total) after each one and `note` each response's rate limit.
+    /// What the writes of every subscription of a push share (`PushSlots`).
+    static let slotKey = "subscriptionIntroductoryOfferRemovals"
+
+    /// One country's writes: it may have a scheduled offer beside today's.
+    private struct CountryWrites: Hashable, Sendable {
+        var country: String
+        var requests: [PushRequest]
+    }
+
+    /// Deletes or ends every offer the subscription has, a few countries at
+    /// once. Apple has no request for several. The first one refused stops
+    /// the rest, so a replaced offer never leaves more countries without one
+    /// than it has to. `report` hears of each country and `note` of each
+    /// response's rate limit.
     @MainActor
     func send(
         via transport: any PushTransport,
-        progress: (Int, Int) -> Void,
+        slots: PushSlots,
+        report: (PushStepPartsEvent) -> Void,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws {
         let offers = try await PushPagedRead.resources(at: offersPath, via: transport, note: note).data
-        let writes = offers.compactMap(write(for:))
-        for (index, request) in writes.enumerated() {
-            do {
-                let response = try await transport.send(request)
-                note(response.rateLimit)
-            } catch AppStoreConnectError.notFound {
-                // Deleted since the read, by an earlier try or in App Store Connect.
+        var countries: [String] = []
+        var writes: [String: [PushRequest]] = [:]
+        for offer in offers {
+            guard let id = offer["id"] as? String else { continue }
+            let country = PushPagedRead.relationshipID("territory", of: offer) ?? id
+            if !countries.contains(country) { countries.append(country) }
+            if let request = write(for: offer) { writes[country, default: []].append(request) }
+        }
+        report(.listed(countries, done: Set(countries.filter { writes[$0] == nil })))
+        let left = countries.compactMap { country in writes[country].map { CountryWrites(country: country, requests: $0) } }
+        try await slots.forEach(left, key: Self.slotKey) { item in
+            var limits: [AppStoreConnectRateLimit?] = []
+            for request in item.requests {
+                do {
+                    try await limits.append(transport.send(request).rateLimit)
+                } catch AppStoreConnectError.notFound {
+                    // Deleted since the read, by an earlier try or in App Store Connect.
+                }
             }
-            progress(index + 1, writes.count)
+            return limits
+        } finished: { item, limits in
+            limits.forEach(note)
+            report(.changed([item.country], .done))
+        } starting: { item in
+            report(.changed([item.country], .sending))
+        } failed: { item, error in
+            report(.changed([item.country], PushProgressState(partError: error)))
         }
     }
 

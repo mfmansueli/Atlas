@@ -15,4 +15,7 @@ struct PushProgressEntry: Hashable, Sendable, Identifiable {
     var title: String
     var kind: PushProgressKind
     var state: PushProgressState
+    /// The share of it that went while it's on its way, 0 to 1: a change's
+    /// steps and countries.
+    var fraction: Double = 0
 }

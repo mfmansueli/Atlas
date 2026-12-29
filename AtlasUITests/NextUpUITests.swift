@@ -95,7 +95,22 @@ final class NextUpUITests: XCTestCase {
         XCTAssertTrue(staticText("Next up · 10 things").exists)
         let alba = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menuBar.nextUp.6450100001."))
         XCTAssertEqual(alba.count, 3)
-        XCTAssertTrue(element("menuBar.nextUp.6450100003.empty").exists)
+        XCTAssertTrue(app.buttons["menuBar.nextUp.more.6450100001"].exists)
+        // Cue has nothing: one line, no list.
+        XCTAssertTrue(app.buttons["menuBar.nextUp.empty"].exists)
+    }
+
+    /// Board 103: one app is open at a time.
+    func testOpeningAnotherAppClosesTheFirst() {
+        app.launch(debugScene: "nu-menu")
+        let bruma = app.buttons["menuBar.nextUp.6450100002"]
+        XCTAssertTrue(bruma.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["menuBar.nextUp.6450100002.waiting.changes"].exists)
+        bruma.click()
+        XCTAssertTrue(app.buttons["menuBar.nextUp.6450100002.waiting.changes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["menuBar.nextUp.6450100001.blocker.1.2.2"].exists)
+        bruma.click()
+        XCTAssertTrue(app.buttons["menuBar.nextUp.6450100002.waiting.changes"].waitForNonExistence(timeout: 5))
     }
 
     func testAMenuLineOpensItsPlace() {

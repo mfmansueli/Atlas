@@ -8,8 +8,11 @@ import SwiftUI
 /// Lays children out left to right and wraps to a new line when the next one
 /// doesn't fit: pill rows, keyword tokens, chips. A child wider than a whole
 /// line gets the line's width (a one-line text truncates, a longer one
-/// wraps), so the row never holds its page wider than the window.
+/// wraps), so the row never holds its page wider than the window. Children
+/// of different heights sit on the row's middle; a gallery, whose tiles have
+/// more or less text under the image, uses `.top` so the images line up.
 struct FlowLayout: Layout {
+    var alignment: VerticalAlignment = .center
     var spacing: CGFloat = Spacing.small
     var lineSpacing: CGFloat?
 
@@ -26,7 +29,8 @@ struct FlowLayout: Layout {
             var x = bounds.minX
             for index in row.indices {
                 let size = fittedSize(of: subviews[index], in: bounds.width)
-                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
+                let offset = Self.offset(alignment, height: size.height, row: row.height)
+                subviews[index].place(at: CGPoint(x: x, y: y + offset), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
             y += row.height + (lineSpacing ?? spacing)
@@ -44,6 +48,16 @@ struct FlowLayout: Layout {
     static func squeezedWidth(ideal: CGFloat, line: CGFloat) -> CGFloat? {
         guard line.isFinite, ideal > line else { return nil }
         return max(0, line)
+    }
+
+    /// How far down its row a child starts: at the top, at the bottom, else
+    /// in the middle.
+    static func offset(_ alignment: VerticalAlignment, height: CGFloat, row: CGFloat) -> CGFloat {
+        switch alignment {
+        case .top: 0
+        case .bottom: row - height
+        default: (row - height) / 2
+        }
     }
 
     private struct Row {

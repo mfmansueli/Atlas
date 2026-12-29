@@ -45,6 +45,8 @@ extension ReleaseViewModel {
             }
             if let message { onMessage(message) }
             await load()
+            // Whether it's out already is only known once it's read again.
+            if action == .cancelSubmission { onMessage(canceledMessage(version: status.version.versionString)) }
             onChanged()
         } catch {
             actionError = AppleErrorCopy(String(localized: "App Store Connect didn’t make the change.", comment: "kind:error"), error: error).text
@@ -58,7 +60,7 @@ extension ReleaseViewModel {
         case .cancelSubmission:
             guard let submission = status.submission else { throw ReleaseActionError.nothingToAct }
             try await services.release.cancelSubmission(submission.id)
-            return String(localized: "Submission canceled. \(version) is back to Prepare for Submission, edits kept.")
+            return nil
         case .releaseNow:
             try await services.release.release(versionID: status.version.id)
             return status.phased == nil
@@ -77,6 +79,24 @@ extension ReleaseViewModel {
             try await services.release.resubmit(submission.id)
             return String(localized: "\(version) is submitted again.")
         }
+    }
+
+    /// What to say after Cancel Submission: Apple takes a submission out in
+    /// its own time, so the version may still be locked.
+    private func canceledMessage(version: String) -> String {
+        phase == .prepare
+            ? String(localized: "\(version) is out of App Review. Edit it, then submit again.", comment: "kind:toast")
+            : String(localized: "Apple is taking \(version) out of App Review. Refresh in a few minutes.", comment: "kind:toast")
+    }
+
+    /// What Cancel Submission's confirmation says, by what else goes out.
+    func consequence(of action: ReleaseAction) -> String {
+        action.consequence(version: versionString, takesMore: status?.submission?.eventIDs.isEmpty == false)
+    }
+
+    /// The version is with App Review and can be taken back now.
+    var canCancelSubmission: Bool {
+        (phase == .waitingForReview || phase == .inReview) && status?.submission?.canCancel == true
     }
 
     /// Submit Again goes straight back to App Review when the submission

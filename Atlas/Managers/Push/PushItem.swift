@@ -8,11 +8,18 @@ import Foundation
 /// One row of the push progress list: the change as it was when the push
 /// started, and how far it got.
 struct PushItem: Identifiable, Hashable, Sendable {
-    var change: PendingChange
+    var change: PendingChange {
+        didSet { outline = PushStepOutline.outline(of: change.pushRequests) }
+    }
+
     var status: PushItemStatus = .queued
     /// Requests already accepted, so a retry resumes after them instead of
     /// sending them twice.
     var sentRequestCount = 0
+    /// Requests accepted out of order, after `sentRequestCount`: several of
+    /// a change go at once (`PushRequestRun`), and one before them hasn't
+    /// come back or was refused. Kept across a retry.
+    private(set) var sentAhead: Set<Int> = []
     /// The ID App Store Connect gave a resource this change's `POST`
     /// created, for later requests that use `{createdID}`. Kept across a
     /// retry, like `sentRequestCount`.
@@ -35,6 +42,16 @@ struct PushItem: Identifiable, Hashable, Sendable {
     /// How far a long step of a sending change got, e.g. "Prices · 40 of
     /// 175"; nil otherwise.
     var progressNote: String?
+    /// The change's steps, for its row when it's opened.
+    private(set) var outline: [PushStepOutline]
+    /// Where the countries or languages of a step stand, by the index of
+    /// the step's first request.
+    var parts: [Int: PushStepParts] = [:]
+
+    init(change: PendingChange) {
+        self.change = change
+        outline = PushStepOutline.outline(of: change.pushRequests)
+    }
 
     var id: PendingChange.ID { change.id }
 
@@ -43,5 +60,39 @@ struct PushItem: Identifiable, Hashable, Sendable {
     var isSendingOption: Bool {
         guard status == .sending, let option = change.option, option.isEffective else { return false }
         return sentRequestCount >= change.requests.count
+    }
+
+    /// App Store Connect took at least one of its requests.
+    var hasSentAny: Bool { sentRequestCount > 0 || !sentAhead.isEmpty }
+
+    /// App Store Connect took the request at `step`.
+    func hasSent(_ step: Int) -> Bool {
+        step < sentRequestCount || sentAhead.contains(step)
+    }
+
+    mutating func noteSent(_ step: Int) {
+        guard !hasSent(step) else { return }
+        sentAhead.insert(step)
+        while sentAhead.remove(sentRequestCount) != nil {
+            sentRequestCount += 1
+        }
+    }
+
+    /// Goes on from where `earlier`, the same requests, stopped.
+    mutating func resume(from earlier: PushItem) {
+        sentRequestCount = earlier.sentRequestCount
+        sentAhead = earlier.sentAhead
+        createdID = earlier.createdID
+        createdIDs = earlier.createdIDs
+        parts = earlier.parts
+    }
+
+    /// The change was edited since: nothing sent lines up any more.
+    mutating func forgetProgress() {
+        sentRequestCount = 0
+        sentAhead = []
+        createdID = nil
+        createdIDs = [:]
+        parts = [:]
     }
 }

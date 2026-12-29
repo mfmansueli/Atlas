@@ -43,6 +43,18 @@ struct ScreenshotsViewModelTests {
         #expect(next == "1.4")
     }
 
+    /// Create 1.4 can't be the way out while 1.4 is with App Review.
+    @Test func aVersionWithAppReviewSaysItsLocked() async {
+        let locked = StorePageVersion(id: "v14", listingVersion: ListingVersion("1.4", state: .waitingForReview), platform: "IOS")
+        let (model, _) = await ScreenshotsTestFixtures.viewModel(version: ScreenshotsTestFixtures.liveVersion, locked: locked)
+        guard case let .versionLocked(title, message) = model.banner else {
+            Issue.record("Expected the version-locked banner")
+            return
+        }
+        #expect(title == "1.4 is Waiting for Review.")
+        #expect(message == "Its screenshots are locked. Cancel the submission on Overview to change them. Renders wait here.")
+    }
+
     /// Text only, as on Pricing's cards: the toolbar's "N not pushed"
     /// opens Review & Push.
     @Test func aQueuedVersionSaysToPushItInstead() async {

@@ -8,7 +8,7 @@ import OSLog
 
 /// What new subscriptions and starting prices share during one push: the
 /// groups found or made (`SubscriptionGroupPlaceholder`), App Store
-/// Connect's territories, and whether it refused batched prices. New
+/// Connect's territories, and whether it refused batched prices or offers. New
 /// subscriptions go side by side (`PushSideBySideKey`), so each shared
 /// step goes once, the others waiting for it (`PushSlots`).
 @MainActor
@@ -24,6 +24,8 @@ final class SubscriptionSetupPushState {
     /// in batched `PATCH`es: the rest of the push sets them one territory
     /// at a time without asking again.
     private(set) var batchRefusal: AppStoreConnectError?
+    /// The same for introductory offers.
+    private(set) var offerBatchRefusal: AppStoreConnectError?
 
     private static let logger = Logger(subsystem: "com.lima.atlas", category: "Push")
 
@@ -36,6 +38,7 @@ final class SubscriptionSetupPushState {
         groups = [:]
         territoryIDs = nil
         batchRefusal = nil
+        offerBatchRefusal = nil
     }
 
     /// The group's ID, found or made once per push.
@@ -68,12 +71,25 @@ final class SubscriptionSetupPushState {
     func send(
         _ prices: SubscriptionStartingPrices,
         via transport: any PushTransport,
-        progress: (Int, Int) -> Void,
+        report: (PushStepPartsEvent) -> Void,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws {
-        let refusal = try await prices.send(via: transport, slots: slots, batches: batchRefusal == nil, progress: progress, note: note)
+        let refusal = try await prices.send(via: transport, slots: slots, batches: batchRefusal == nil, report: report, note: note)
         guard let refusal, batchRefusal == nil else { return }
         batchRefusal = refusal
         Self.logger.notice("Batched starting prices refused, sending them one territory at a time: \(String(describing: refusal), privacy: .public)")
+    }
+
+    /// Creates a subscription's introductory offer, batched the same way.
+    func send(
+        _ offer: IntroductoryOfferEverywhere,
+        via transport: any PushTransport,
+        report: (PushStepPartsEvent) -> Void,
+        note: (AppStoreConnectRateLimit?) -> Void
+    ) async throws {
+        let refusal = try await offer.send(via: transport, slots: slots, batches: offerBatchRefusal == nil, report: report, note: note)
+        guard let refusal, offerBatchRefusal == nil else { return }
+        offerBatchRefusal = refusal
+        Self.logger.notice("Batched introductory offers refused, sending them one territory at a time: \(String(describing: refusal), privacy: .public)")
     }
 }

@@ -30,6 +30,9 @@ extension ReleaseViewModel {
 
     var cardSubtitle: String {
         let version = versionString
+        if status?.submission?.isCanceling == true {
+            return String(localized: "Apple is taking it out of App Review. This can take a few minutes.", comment: "kind:description · version card")
+        }
         switch phase {
         case nil: return ""
         case .prepare:
@@ -43,7 +46,10 @@ extension ReleaseViewModel {
         case .waitingForReview:
             return String(localized: "Usually reviewed within a day. Atlas tells you when it changes.")
         case .inReview:
-            return String(localized: "Nothing to do until it finishes.")
+            return String(
+                localized: "Nothing to do until it finishes. To change it, cancel the submission; the review starts over.",
+                comment: "kind:description · version card"
+            )
         case .rejected:
             return String(localized: """
             Read Apple’s message in App Store Connect. Fix what it asks, then submit again; the rest stays.

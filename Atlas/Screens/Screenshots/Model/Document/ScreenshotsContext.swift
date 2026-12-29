@@ -31,6 +31,9 @@ struct ScreenshotsContext: Hashable, Sendable {
     var macLocalizations: [StoreLocale: String] = [:]
     /// Whether that macOS version can change; nil until it's read.
     var macVersionIsEditable: Bool?
+    /// The next version, when it can't change now (with App Review, or
+    /// approved and not out yet).
+    var lockedVersion: StorePageVersion?
 
     init(content: StorePageContent) {
         let version = content.version
@@ -42,6 +45,7 @@ struct ScreenshotsContext: Hashable, Sendable {
         hasVisionVersion = content.versions.contains { $0.platform == Self.visionPlatform }
         hasMacVersion = content.versions.contains { $0.platform == Self.macPlatform }
         isMacVersion = version.platform == Self.macPlatform
+        lockedVersion = content.lockedVersion
     }
 
     init(primaryLocale: StoreLocale, version: ScreenshotsVersion, localizations: [StoreLocale: String] = [:]) {

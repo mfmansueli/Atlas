@@ -23,6 +23,8 @@ struct PrivacyWorksheetContent: View {
             }
             if case let .outOfDate(date) = worksheet.status {
                 PrivacyOutOfDateBanner(date: date) { viewModel.tab = .checklist }
+            } else if worksheet.status == .done, worksheet.mismatches.isEmpty {
+                PrivacyPublishBanner(onOpenChecklist: { viewModel.tab = .checklist }, onMarkPublished: viewModel.markPublished)
             }
             ForEach(worksheet.mismatches) { mismatch in
                 PrivacyMismatchBanner(mismatch: mismatch, viewModel: viewModel)
@@ -31,7 +33,7 @@ struct PrivacyWorksheetContent: View {
             if !worksheet.questions.isEmpty {
                 PrivacyOpenQuestionsBox(viewModel: viewModel)
             }
-            if worksheet.collects?.value != false {
+            if worksheet.showsDataTypes {
                 PrivacyCollectsHeading(viewModel: viewModel)
                 PrivacyWorksheetFilterBar(viewModel: viewModel)
                 ForEach(viewModel.visibleCategories, id: \.category) { item in

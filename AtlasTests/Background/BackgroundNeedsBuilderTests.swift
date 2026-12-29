@@ -100,6 +100,7 @@ struct BackgroundNeedsBuilderTests {
         #expect(needs.map(\.title) == ["App Review sent Lumen Journal 1.4 back", "Tempo 2.1 can’t go to App Review yet"])
         #expect(needs.last?.detail == "Tempo · To submit, answer 3 Age Rating questions.")
         #expect(needs.map(\.destination) == [.version(appID: "1"), .version(appID: "2")])
-        #expect(needs.allSatisfy(\.needsYou))
+        let allNeedYou = needs.allSatisfy(\.needsYou)
+        #expect(allNeedYou)
     }
 }

@@ -12,7 +12,7 @@ extension PushController {
     /// sheet closed doesn't repeat what App Store Connect already took.
     func rememberUnfinished() {
         for item in items {
-            if item.status == .done || (item.sentRequestCount == 0 && item.mayHaveMadePage == nil && item.oneTimeBatchesBefore.isEmpty) {
+            if item.status == .done || (!item.hasSentAny && item.mayHaveMadePage == nil && item.oneTimeBatchesBefore.isEmpty) {
                 unfinished[item.id] = nil
             } else {
                 unfinished[item.id] = item
@@ -28,22 +28,14 @@ extension PushController {
         item.mayHaveMadePage = earlier.mayHaveMadePage
         item.oneTimeBatchesBefore = earlier.oneTimeBatchesBefore
         guard Self.sentTheSameRequests(earlier, as: change) else { return item }
-        item.sentRequestCount = earlier.sentRequestCount
-        item.createdID = earlier.createdID
-        item.createdIDs = earlier.createdIDs
+        item.resume(from: earlier)
         return item
     }
 
-    /// `change` still starts with the requests `item` already sent.
+    /// `change` still has the requests `item` already sent, where they were.
     static func sentTheSameRequests(_ item: PushItem, as change: PendingChange) -> Bool {
-        let count = item.sentRequestCount
-        guard change.pushRequests.count >= count else { return false }
-        return Array(change.pushRequests.prefix(count)) == Array(item.change.pushRequests.prefix(count))
-    }
-
-    static func forgetProgress(of item: inout PushItem) {
-        item.sentRequestCount = 0
-        item.createdID = nil
-        item.createdIDs = [:]
+        let sent = item.change.pushRequests
+        let now = change.pushRequests
+        return sent.indices.filter(item.hasSent).allSatisfy { now.indices.contains($0) && now[$0] == sent[$0] }
     }
 }

@@ -27,14 +27,16 @@ import SwiftUI
 /// - `store-noversion`: only the live 1.3 exists. `store-newversion`: its
 ///   New Version sheet, starting at 1.4. `store-newversion-queued`: 1.4
 ///   waiting in Review & Push.
+/// - `store-inreview`: 1.4 is in review, so its texts are locked; Cancel
+///   Submission makes it editable again.
 /// - `store-emptylocale`: Korean just added, open in the editor.
 /// - `store-loading`, `store-ratelimited`: the first load never finishes;
 ///   App Store Connect's rate limit.
 enum StorePageDebugScenes {
     static let ids = [
         "store-coverage", "store-editor", "store-keywords", "store-translate", "store-translating", "store-suggestions",
-        "store-iap", "store-import", "store-find", "store-noversion", "store-newversion", "store-newversion-queued", "store-emptylocale",
-        "store-loading", "store-ratelimited",
+        "store-iap", "store-import", "store-find", "store-noversion", "store-newversion", "store-newversion-queued", "store-inreview",
+        "store-emptylocale", "store-loading", "store-ratelimited",
     ]
 
     @MainActor
@@ -45,6 +47,7 @@ enum StorePageDebugScenes {
         case "store-newversion": scene(DebugStorePageServices(hasEditableVersion: false)) { $0.openNewVersion() }
         case "store-newversion-queued":
             scene(DebugStorePageServices(hasEditableVersion: false)) { $0.queueNewVersion($0.newVersionStart) }
+        case "store-inreview": inReviewScene
         case "store-loading": scene(DebugStorePageServices(delay: .seconds(24 * 60 * 60)))
         case "store-ratelimited": scene(DebugStorePageServices(error: .rateLimited))
         default: editingScene(id)
@@ -80,9 +83,19 @@ enum StorePageDebugScenes {
 
     // MARK: - Scenes
 
+    /// One for the launch: the scene is made again on every render, and the
+    /// page and the release have to follow the same version.
+    @MainActor private static let inReviewState = DebugReleaseState(.review)
+
+    @MainActor
+    private static var inReviewScene: AnyView {
+        scene(DebugStorePageServices(releaseState: inReviewState), release: DebugReleaseServices(state: inReviewState))
+    }
+
     @MainActor
     static func scene(
         _ storePage: DebugStorePageServices = DebugStorePageServices(),
+        release: DebugReleaseServices? = nil,
         pending: [PendingChange] = [],
         opening: (@MainActor (StorePageViewModel) async -> Void)? = nil
     ) -> AnyView {
@@ -90,6 +103,7 @@ enum StorePageDebugScenes {
         if let opening { storePage.opening = DebugStorePageServices.Opening(opening) }
         var services = WorkspaceServices.debug
         services.storePage = storePage
+        if let release { services.release = release }
         return AnyView(DebugMainScene(services: services, section: .storePage, pendingChanges: DebugWorkspace.pendingChanges + pending))
     }
 

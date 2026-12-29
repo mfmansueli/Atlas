@@ -48,20 +48,7 @@ struct VersionCard<Notice: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("overview.version")
-        .confirmationDialog(
-            viewModel.confirming?.confirmation(version: viewModel.versionString) ?? "",
-            isPresented: Binding { viewModel.confirming != nil } set: { if !$0 { viewModel.confirming = nil } },
-            titleVisibility: .visible,
-            presenting: viewModel.confirming
-        ) { action in
-            Button(action.confirmTitle(version: viewModel.versionString)) {
-                Task { await viewModel.perform(action) }
-            }
-            .accessibilityIdentifier("overview.version.confirm")
-            Button("Not Now", role: .cancel) {}
-        } message: { action in
-            Text(action.consequence(version: viewModel.versionString))
-        }
+        .modifier(ReleaseConfirmation(viewModel: viewModel))
     }
 
     private var header: some View {
@@ -198,9 +185,9 @@ struct VersionCard<Notice: View>: View {
     private var buttons: some View {
         let version = viewModel.versionString
         switch viewModel.phase {
-        case .waitingForReview:
+        case .waitingForReview, .inReview:
             Button("Cancel Submission") { viewModel.request(.cancelSubmission) }
-                .disabled(viewModel.status?.submission?.canCancel != true)
+                .disabled(!viewModel.canCancelSubmission)
                 .accessibilityIdentifier("overview.version.cancel")
         case .pendingDeveloperRelease:
             Button("Release \(version) Now") { viewModel.request(.releaseNow) }
@@ -228,7 +215,7 @@ struct VersionCard<Notice: View>: View {
         case .live:
             Button("See Reviews of \(version)", action: onSeeReviews)
                 .accessibilityIdentifier("overview.version.reviews")
-        case nil, .prepare, .inReview, .pendingAppleRelease:
+        case nil, .prepare, .pendingAppleRelease:
             EmptyView()
         }
     }

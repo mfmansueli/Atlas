@@ -68,6 +68,21 @@ enum DebugPrivacyWorksheets {
         return worksheet
     }
 
+    /// "No, we don't collect data", with nothing suggested: done, still to
+    /// publish.
+    static var notCollected: PrivacyWorksheet {
+        var worksheet = PrivacyWorksheet()
+        worksheet.setCollects(false)
+        return worksheet
+    }
+
+    /// "No" as the person's answer, while Claude Code's suggestions wait.
+    static var noWaiting: PrivacyWorksheet {
+        var worksheet = scanned()
+        worksheet.setCollects(false)
+        return worksheet
+    }
+
     /// Done, but Other Diagnostic Data edited to not collected, which
     /// Sentry's manifest declares.
     static var mismatch: PrivacyWorksheet {

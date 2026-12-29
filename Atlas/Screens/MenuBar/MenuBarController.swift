@@ -115,7 +115,6 @@ final class MenuBarController {
         updateTimer()
     }
 
-    /// Whether the icon moves: the setting on and Reduce Motion off.
     /// The warn dot and the count after the glyph; the item widens for them.
     private func showNextUp(_ count: Int, on button: NSStatusBarButton) {
         guard count != shownNextUpCount else { return }
@@ -125,6 +124,7 @@ final class MenuBarController {
         statusItem?.length = count > 0 ? NSStatusItem.variableLength : NSStatusItem.squareLength
     }
 
+    /// Whether the icon moves: the setting on and Reduce Motion off.
     static func animates(preference: Bool, reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) -> Bool {
         preference && !reduceMotion
     }
@@ -238,7 +238,9 @@ final class MenuBarController {
         // The click that took the panel's focus away already closed it.
         if let closedAt = menuPanel?.closedAt, Date.now.timeIntervalSince(closedAt) < 0.3 { return }
         notePanel?.close()
-        let panel = MenuBarPanel(content: MenuBarLiveMenu(work: work, actions: closingActions), cornerRadius: Radius.card)
+        let anchor = anchor
+        let menu = MenuBarLiveMenu(work: work, actions: closingActions, maxHeight: MenuBarPanel.room(below: anchor))
+        let panel = MenuBarPanel(content: menu, cornerRadius: Radius.card)
         menuPanel = panel
         panel.show(below: anchor)
     }

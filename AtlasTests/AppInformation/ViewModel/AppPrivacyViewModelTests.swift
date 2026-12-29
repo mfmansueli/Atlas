@@ -40,6 +40,23 @@ struct AppPrivacyViewModelTests {
         #expect(privacy.collectedSummary(for: .location) == "None collected")
     }
 
+    /// "Every page reviewed" beside "1 needs you": done but not published.
+    @Test func doneAnswersStillNeedYouUntilTheyreMarkedAsPublished() {
+        let (_, privacy) = model(DebugPrivacyWorksheets.notCollected)
+        #expect(privacy.status == .done)
+        #expect(AppInformationNeedsYou.privacy(status: privacy.status, openQuestions: 0, unreviewed: 0) == 1)
+        privacy.markPublished()
+        #expect(privacy.status == .published(Support.date))
+        #expect(AppInformationNeedsYou.privacy(status: privacy.status, openQuestions: 0, unreviewed: 0) == 0)
+    }
+
+    @Test(arguments: [("Lumen Journal", "Lumen"), ("Alba: Morning Alarm", "Alba"), ("Bruma – Gay Dating", "Bruma"), ("Atlas", "Atlas"), ("— —", "— —")])
+    func theShortNameIsTheFirstWordWithoutItsPunctuation(name: String, short: String) {
+        let app = StoreApp(id: "1", name: name, bundleID: "a.b", sku: nil, primaryLocale: "en-US")
+        let section = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue)
+        #expect(section.privacy.appShortName == short)
+    }
+
     @Test func copyPromptWaitsForTheScan() {
         let (_, privacy) = model()
         var copied: [String] = []

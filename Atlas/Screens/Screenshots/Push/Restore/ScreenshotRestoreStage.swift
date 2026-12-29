@@ -52,7 +52,7 @@ struct ScreenshotRestoreStage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("restore.none")
             } else {
-                FlowLayout(spacing: Spacing.small, lineSpacing: Spacing.small) {
+                FlowLayout(alignment: .top, spacing: Spacing.small, lineSpacing: Spacing.small) {
                     ForEach(images) { image in
                         ScreenshotThumbnail(image: thumbnails[image.id], width: width, aspect: aspect(image), isLoading: true)
                             .accessibilityLabel(Text("Kept screenshot \(image.position + 1)"))

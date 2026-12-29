@@ -59,11 +59,45 @@ struct IntroductoryOfferRemovalTests {
             failures: ["/v1/subscriptionIntroductoryOffers/o2": AppStoreConnectError.notFound(detail: nil)],
             remote: [step.offersPath: Self.offers([("o1", nil, nil), ("o2", nil, nil), ("o3", "2026-12-01", nil)])]
         )
-        var progress: [Int] = []
-        try await step.send(via: transport, progress: { done, _ in progress.append(done) }, note: { _ in })
+        var parts = PushStepParts(.countries)
+        try await step.send(via: transport, slots: PushSlots(), report: { parts.apply($0) }, note: { _ in })
         #expect(transport.sent.map(\.method) == [.delete, .delete, .delete])
-        #expect(transport.sent.map(\.path) == ["o1", "o2", "o3"].map(IntroductoryOfferRemoval.offerPath))
-        #expect(progress == [1, 2, 3])
+        #expect(Set(transport.sent.map(\.path)) == Set(["o1", "o2", "o3"].map(IntroductoryOfferRemoval.offerPath)))
+        #expect(parts.doneCount == 3)
+        #expect(parts.count == 3)
+    }
+
+    /// 30 countries, never more than the push's requests at once.
+    @Test func countriesGoAFewAtOnce() async throws {
+        let transport = IntroductoryOffersTransport(territories: 30, offered: (1...30).map(StartingPricesTransport.territory))
+        let step = IntroductoryOfferRemoval(subscriptionID: IntroductoryOffersTransport.subscriptionID, action: .delete)
+        var parts = PushStepParts(.countries)
+        try await step.send(via: transport, slots: PushSlots(), report: { parts.apply($0) }, note: { _ in })
+        #expect(transport.sent.count == 30)
+        #expect(transport.offered.isEmpty)
+        #expect(transport.mostInFlight > 1)
+        #expect(transport.mostInFlight <= PushSchedule.concurrentRequests)
+        #expect(parts.doneCount == 30)
+        #expect(parts.parts.map(\.id).contains("T001"), "Countries, not the offers' IDs")
+    }
+
+    /// A refused one stops the rest: a replacement never leaves more
+    /// countries without an offer than it has to.
+    @Test func aRefusedCountryStopsTheRest() async {
+        let transport = IntroductoryOffersTransport(
+            territories: 30, offered: (1...30).map(StartingPricesTransport.territory), refused: ["T001"]
+        )
+        let step = IntroductoryOfferRemoval(subscriptionID: IntroductoryOffersTransport.subscriptionID, action: .delete)
+        var parts = PushStepParts(.countries)
+        do {
+            try await step.send(via: transport, slots: PushSlots(), report: { parts.apply($0) }, note: { _ in })
+            Issue.record("Expected the refusal")
+        } catch {
+            #expect(error as? AppStoreConnectError == IntroductoryOffersTransport.refusal)
+        }
+        #expect(transport.sent.count < 30)
+        #expect(parts.refusedCount == 1)
+        #expect(parts.stopped.parts.contains { $0.state == .notSent })
     }
 
     @Test func endingSetsTheDaySkipsOnesEndingSoonerAndDeletesOnesThatWouldNeverStart() async throws {
@@ -74,8 +108,11 @@ struct IntroductoryOfferRemovalTests {
             ("o3", "2027-01-10", nil),
             ("o4", "2026-12-01", "2027-02-01"),
         ])])
-        try await step.send(via: transport, progress: { _, _ in }, note: { _ in })
-        let sent = transport.sent
+        var parts = PushStepParts(.countries)
+        try await step.send(via: transport, slots: PushSlots(), report: { parts.apply($0) }, note: { _ in })
+        #expect(parts.doneCount == 4, "The one ending sooner is done already")
+        // A few at once, so in any order.
+        let sent = transport.sent.sorted { $0.path < $1.path }
         #expect(sent.map(\.path) == ["o1", "o3", "o4"].map(IntroductoryOfferRemoval.offerPath))
         #expect(sent.map(\.method) == [.patch, .delete, .patch])
         let data = PushPagedRead.body(of: sent[0])?["data"] as? [String: Any]

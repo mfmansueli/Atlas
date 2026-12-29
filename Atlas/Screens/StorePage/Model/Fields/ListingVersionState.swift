@@ -63,4 +63,7 @@ enum ListingVersionState: String, Hashable, Sendable, Codable {
 
     /// On the App Store now.
     var isLive: Bool { self == .readyForDistribution }
+
+    /// Submitted and not decided yet: the submission can be taken back.
+    var isWithAppReview: Bool { self == .waitingForReview || self == .inReview }
 }

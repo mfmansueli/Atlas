@@ -33,6 +33,14 @@ extension PrivacyWorksheet {
         } else {
             entries[type]?.edit(answer)
         }
+        followCollected(type)
+    }
+
+    /// A type the person says is collected can't sit under their "No": the
+    /// first question becomes Yes.
+    private mutating func followCollected(_ type: PrivacyDataType) {
+        guard entries[type]?.countedAnswer?.collected == true, collects?.countedValue == false else { return }
+        setCollects(true)
     }
 
     /// "Accept": the suggestion counts as it is. A collected type without a
@@ -40,6 +48,7 @@ extension PrivacyWorksheet {
     mutating func accept(_ type: PrivacyDataType) {
         guard let entry = entries[type], entry.status == .unreviewed, !entry.answer.isMissingPurpose else { return }
         entries[type]?.status = .accepted
+        followCollected(type)
     }
 
     /// "Reject": the type becomes not collected, the person's answer.
@@ -73,6 +82,7 @@ extension PrivacyWorksheet {
         if collects?.status == .unreviewed {
             collects?.status = .accepted
         }
+        types.forEach { followCollected($0) }
         return types.count
     }
 
@@ -95,6 +105,7 @@ extension PrivacyWorksheet {
     mutating func useAssistants(_ type: PrivacyDataType) {
         guard let conflict = entries[type]?.conflict else { return }
         entries[type] = PrivacyTypeEntry(answer: conflict.answer, status: .accepted, suggestion: conflict)
+        followCollected(type)
     }
 
     // MARK: - Cross-check

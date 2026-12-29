@@ -75,10 +75,11 @@ extension PushController {
     /// A subscription's introductory offer, or its old one deleted or
     /// ended; false for any other request.
     private func sendIntroductoryOfferStep(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> Bool {
+        let step = items[index].sentRequestCount
         if let removal = IntroductoryOfferRemoval(request) {
             defer { update(index) { $0.progressNote = nil } }
-            try await removal.send(via: transport) { done, total in
-                update(index) { $0.progressNote = String(localized: "Old introductory offer · \(done) of \(total)", comment: "kind:progress-step") }
+            try await removal.send(via: transport, slots: slots) { event in
+                noteParts(event, of: .countries, step: step, at: index)
             } note: { rateLimit in
                 noteRequest(rateLimit)
             }
@@ -86,8 +87,8 @@ extension PushController {
         }
         guard let offer = IntroductoryOfferEverywhere(request) else { return false }
         defer { update(index) { $0.progressNote = nil } }
-        try await offer.send(via: transport) { made, total in
-            update(index) { $0.progressNote = String(localized: "Introductory offer · \(made) of \(total)") }
+        try await subscriptionSetup.send(offer, via: transport) { event in
+            noteParts(event, of: .countries, step: step, at: index)
         } note: { rateLimit in
             noteRequest(rateLimit)
         }

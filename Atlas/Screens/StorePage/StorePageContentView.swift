@@ -14,6 +14,8 @@ struct StorePageContentView: View {
 
     @Environment(AppPreferences.self) private var preferences
     @Environment(WorkspaceNavigator.self) private var navigator
+    /// The window's kept models: the version's release is one of them.
+    @Environment(WorkspaceSectionModels.self) private var sectionModels: WorkspaceSectionModels?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -88,7 +90,11 @@ struct StorePageContentView: View {
                 StorePageSkeleton(showsContextBar: false)
             }
         } else if viewModel.showsNoVersionPage {
-            NoVersionView(viewModel: viewModel)
+            if let version = viewModel.lockedVersion {
+                LockedVersionView(viewModel: viewModel, version: version, release: sectionModels?.keptModels(for: viewModel.app.id)?.release)
+            } else {
+                NoVersionView(viewModel: viewModel)
+            }
         } else {
             if viewModel.isVersionEditable, viewModel.mode != .editor {
                 StorePageActionBar(viewModel: viewModel)

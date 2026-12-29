@@ -18,4 +18,12 @@ enum BackgroundDestination: Hashable, Sendable {
     case reviewPush
     /// An In-App Event's artwork sheet, where its run is.
     case eventArtwork(appID: StoreApp.ID, eventID: InAppEvent.ID)
+
+    /// The app it's in; nil for a place that isn't one app's.
+    var appID: StoreApp.ID? {
+        switch self {
+        case let .section(_, appID), let .version(appID), let .eventArtwork(appID, _): appID
+        case .currentSection, .reviewPush: nil
+        }
+    }
 }

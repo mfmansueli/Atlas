@@ -44,8 +44,10 @@ struct SubscriptionStartingPricesBatchTests {
     ) async throws -> (refusal: AppStoreConnectError?, progress: [[Int]]) {
         let prices = try #require(prices)
         var progress: [[Int]] = []
-        let refusal = try await prices.send(via: transport, slots: PushSlots(), batches: batches) { set, total in
-            progress.append([set, total])
+        var parts = PushStepParts(.countries)
+        let refusal = try await prices.send(via: transport, slots: PushSlots(), batches: batches) { event in
+            parts.apply(event)
+            if case .changed(_, .done) = event { progress.append([parts.doneCount, parts.count]) }
         } note: { _ in }
         return (refusal, progress)
     }
@@ -104,9 +106,10 @@ struct SubscriptionStartingPricesBatchTests {
 
     @Test func territoriesWithAPriceAreLeftAlone() async throws {
         let transport = StartingPricesTransport(territories: 3, priced: ["T002"])
-        _ = try await send(via: transport)
+        let result = try await send(via: transport)
 
         #expect(transport.patches.flatMap(territories(of:)) == ["USA", "T001", "T003"])
+        #expect(result.progress == [[4, 4]], "The one priced already counts")
     }
 
     @Test func nothingIsSentWhenEveryTerritoryHasAPrice() async throws {
@@ -156,7 +159,7 @@ struct SubscriptionStartingPricesBatchTests {
         let transport = StartingPricesTransport(patchFailure: AppStoreConnectError.rateLimited)
         let prices = try #require(prices)
         do {
-            try await prices.send(via: transport, slots: PushSlots()) { _, _ in } note: { _ in }
+            try await prices.send(via: transport, slots: PushSlots()) { _ in } note: { _ in }
             Issue.record("Expected the rate limit")
         } catch {
             #expect(error as? AppStoreConnectError == .rateLimited)

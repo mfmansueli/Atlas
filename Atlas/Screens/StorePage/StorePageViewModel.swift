@@ -370,6 +370,12 @@ final class StorePageViewModel {
         return content.editableVersion == nil && !showsReadOnlyVersion
     }
 
+    /// The version to explain on that page instead of offering a new one:
+    /// it's with App Review, or approved and not out yet.
+    var lockedVersion: StorePageVersion? {
+        queuedNewVersions.isEmpty ? content?.lockedVersion : nil
+    }
+
     /// Version-level fields can be edited (the version isn't live or in review).
     var isVersionEditable: Bool { content?.version.isEditable ?? false }
 

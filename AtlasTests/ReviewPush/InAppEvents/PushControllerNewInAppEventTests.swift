@@ -62,6 +62,31 @@ struct PushControllerNewInAppEventTests {
         #expect(texts[0].contains(#""deepLink":"lumen://events/spring""#))
     }
 
+    /// The second language used to go into the first one's ID instead of the
+    /// event's, and App Store Connect refused it.
+    @Test func everyLanguageGoesIntoTheEvent() async throws {
+        var event = makeEvent("Spring Reset 2027")
+        event.texts["de-DE"] = [.name: "Frühlingsstart"]
+        event.texts["pt-BR"] = [.name: "Recomeço"]
+        let transport = FakePushTransport(
+            remote: [SubscriptionAvailabilityEverywhere.territoriesPath: Foundation.Data(#"{"data":[{"id":"USA"}]}"#.utf8)],
+            responses: [
+                "/v1/appEvents": Foundation.Data(#"{"data":{"type":"appEvents","id":"ev9"}}"#.utf8),
+                "/v1/appEventLocalizations": Foundation.Data(#"{"data":{"type":"appEventLocalizations","id":"loc1"}}"#.utf8),
+            ]
+        )
+        let controller = try await push([#require(builder.newEventChange(event))], via: transport)
+
+        #expect(controller.doneCount == 1)
+        let texts = transport.sent.filter { $0.path == "/v1/appEventLocalizations" }.compactMap { InAppEventWriteDocument.decode($0.body) }
+        #expect(texts.count == 3)
+        #expect(texts.allSatisfy { $0.data.relationships?["appEvent"]?.data.id == "ev9" })
+        let item = try #require(controller.items.first)
+        #expect(item.parts[1]?.kind == .languages)
+        #expect(Set(item.parts[1]?.parts.map(\.id) ?? []) == ["en-US", "de-DE", "pt-BR"])
+        #expect(item.parts[1]?.doneCount == 3)
+    }
+
     @Test func twoEventsReadTheTerritoriesOnce() async throws {
         let transport = Self.transport()
         _ = try await push([

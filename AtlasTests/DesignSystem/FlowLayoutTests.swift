@@ -26,4 +26,17 @@ struct FlowLayoutTests {
     @Test func anIdealSizeSqueezesNothing() {
         #expect(FlowLayout.squeezedWidth(ideal: 2000, line: .infinity) == nil)
     }
+
+    /// Screenshots with "In search" under them are taller than the ones
+    /// without: in a gallery every image still starts at the row's top.
+    @Test func aGallerysTilesStartAtTheTopOfTheirRow() {
+        #expect(FlowLayout.offset(.top, height: 260, row: 300) == 0)
+        #expect(FlowLayout.offset(.top, height: 300, row: 300) == 0)
+    }
+
+    @Test func pillsStayInTheMiddleOfTheirRow() {
+        #expect(FlowLayout().alignment == .center)
+        #expect(FlowLayout.offset(.center, height: 20, row: 30) == 5)
+        #expect(FlowLayout.offset(.bottom, height: 20, row: 30) == 10)
+    }
 }

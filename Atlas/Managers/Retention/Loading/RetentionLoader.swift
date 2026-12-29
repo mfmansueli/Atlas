@@ -15,10 +15,9 @@ struct RetentionLoader {
 
     func content(for app: StoreApp, subscriptions: [RetentionSubscription]) async throws -> RetentionContent {
         let source = app.primaryLocale.flatMap(StoreLocaleCatalog.locale(code:)) ?? .englishUS
-        var offers: [RetentionOffer] = []
-        for subscription in subscriptions {
-            offers += try await self.offers(of: subscription.id)
-        }
+        let offers = try await ConcurrentReads.map(subscriptions) { @MainActor subscription in
+            try await self.offers(of: subscription.id)
+        }.flatMap(\.self)
         let shownBySubscription = Dictionary(grouping: offers.filter(\.isShown), by: \.subscriptionID)
         var messages: [RetentionMessage] = []
         for remote in try await remoteMessages(appID: app.id) {

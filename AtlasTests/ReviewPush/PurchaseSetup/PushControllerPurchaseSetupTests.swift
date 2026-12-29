@@ -135,7 +135,10 @@ struct PushControllerPurchaseSetupTests {
 
         #expect(controller.doneCount == 1)
         let offers = transport.sent.filter { $0.path == IntroductoryOfferEverywhere.path }
-        #expect(offers.map { PushPagedRead.relationshipID("territory", of: data($0)) } == ["USA", "BRA"])
+        // A few at once, so in any order.
+        #expect(Set(offers.compactMap { PushPagedRead.relationshipID("territory", of: data($0)) }) == ["USA", "BRA"])
+        #expect(offers.count == 2)
+        #expect(controller.items.first?.parts.values.map(\.doneCount).max() == 3, "The country that had it counts")
         #expect(offers.allSatisfy { PushPagedRead.relationshipID("subscription", of: data($0)) == sub })
         #expect(offers.allSatisfy { PushPagedRead.relationshipID("subscriptionPricePoint", of: data($0)) == nil })
         #expect(offers.allSatisfy { PushPagedRead.body(of: $0)?["atlas"] == nil })
@@ -161,8 +164,11 @@ struct PushControllerPurchaseSetupTests {
 
         #expect(controller.doneCount == 1)
         let sent = transport.sent
-        #expect(sent.map { PushPagedRead.relationshipID("territory", of: data($0)) } == ["USA", "BRA"])
-        #expect(sent.map { PushPagedRead.relationshipID("subscriptionPricePoint", of: data($0)) } == ["u4", "b4"])
+        let points = sent.map(data).map { offer in
+            ["territory", "subscriptionPricePoint"].map { PushPagedRead.relationshipID($0, of: offer) }
+        }
+        #expect(Set(points) == [["USA", "u4"], ["BRA", "b4"]])
+        #expect(sent.count == 2)
         #expect(sent.allSatisfy { (data($0)["attributes"] as? [String: Any])?["numberOfPeriods"] as? Int == 3 })
         // Chosen territories: the subscription's availability isn't read.
         #expect(!transport.fetched.contains(step.availabilityPath))
@@ -177,7 +183,7 @@ struct PushControllerPurchaseSetupTests {
             step.pricePointsPath: Data(#"{"data":[{"id":"u4","attributes":{"customerPrice":"3.99"}},{"id":"u5","attributes":{"customerPrice":"4.99"}}]}"#.utf8),
         ])
         await #expect(throws: IntroductoryOfferPushError.self) {
-            try await step.send(via: transport, progress: { _, _ in }, note: { _ in })
+            try await step.send(via: transport, slots: PushSlots(), report: { _ in }, note: { _ in })
         }
         #expect(transport.sent.isEmpty)
     }
@@ -187,7 +193,7 @@ struct PushControllerPurchaseSetupTests {
         let step = IntroductoryOfferEverywhere(subscriptionID: product.id, offer: NewIntroductoryOffer(mode: .freeTrial, duration: .oneWeek))
         let transport = FakePushTransport(remote: [step.availabilityPath: Data(#"{"data":null}"#.utf8)])
         await #expect(throws: IntroductoryOfferPushError.self) {
-            try await step.send(via: transport, progress: { _, _ in }, note: { _ in })
+            try await step.send(via: transport, slots: PushSlots(), report: { _ in }, note: { _ in })
         }
         #expect(transport.sent.isEmpty)
     }

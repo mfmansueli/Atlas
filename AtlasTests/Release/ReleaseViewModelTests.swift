@@ -262,10 +262,54 @@ struct ReleaseViewModelTests {
         model.request(.cancelSubmission)
         #expect(model.confirming == .cancelSubmission)
         #expect(release.actions.isEmpty)
+        release.status = Data.status(.prepare)
         await model.perform(.cancelSubmission)
         #expect(release.actions == ["cancel \(Data.submissionID)"])
         #expect(model.confirming == nil)
-        #expect(messages == ["Submission canceled. 1.4 is back to Prepare for Submission, edits kept."])
+        #expect(messages == ["1.4 is out of App Review. Edit it, then submit again."])
+    }
+
+    /// Apple allows it once App Review has started too.
+    @Test func aVersionInReviewCanBeTakenBack() async {
+        let (model, _) = await makeModel(.review)
+        #expect(model.canCancelSubmission)
+        model.request(.cancelSubmission)
+        #expect(model.confirming == .cancelSubmission)
+        release.status = Data.status(.prepare)
+        await model.perform(.cancelSubmission)
+        #expect(release.actions == ["cancel \(Data.submissionID)"])
+        #expect(model.phase == .prepare)
+        #expect(!model.canCancelSubmission)
+    }
+
+    /// The Mood Calendar event went with 1.4 and comes out with it.
+    @Test func theQuestionSaysWhatElseComesOut() async {
+        let (model, _) = await makeModel(.review)
+        #expect(model.consequence(of: .cancelSubmission)
+            == "1.4 and the events sent with it leave App Review. Submitting again starts the review over.")
+        var alone = Data.status(.review)
+        alone.submission?.eventIDs = []
+        release.status = alone
+        await model.load()
+        #expect(model.consequence(of: .cancelSubmission) == "You can edit 1.4 again. Submitting it later starts the review over.")
+    }
+
+    @Test func aSubmissionAppleIsStillTakingOutSaysToWait() async {
+        let (model, _) = await makeModel(.waiting)
+        var messages: [String] = []
+        model.onMessage = { messages.append($0) }
+        var canceling = Data.status(.waiting)
+        canceling.submission?.state = "CANCELING"
+        release.status = canceling
+        await model.perform(.cancelSubmission)
+        #expect(messages == ["Apple is taking 1.4 out of App Review. Refresh in a few minutes."])
+        #expect(model.cardSubtitle == "Apple is taking it out of App Review. This can take a few minutes.")
+        #expect(!model.canCancelSubmission)
+    }
+
+    @Test func anApprovedVersionCantBeTakenBack() async {
+        let (model, _) = await makeModel(.pending)
+        #expect(!model.canCancelSubmission)
     }
 
     @Test func anApprovedVersionIsReleasedIntoItsPhasedRelease() async {

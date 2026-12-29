@@ -66,12 +66,15 @@ final class PricingPurchaseSetup {
     /// busy. The section sets it.
     @ObservationIgnored var startAsk: (@MainActor (_ prompt: String, _ purpose: ClaudeCodeRunPurpose) -> String?)?
 
-    /// Reads every product's extras that isn't read yet; one that fails
-    /// stays unknown.
+    /// Reads every product's extras that isn't read yet, a few at once; one
+    /// that fails stays unknown.
     func load(_ products: [PricingProduct], force: Bool = false) async {
         guard let reader = reader ?? transport().map(PurchaseExtrasReader.init) else { return }
-        for product in products where force || extras[product.id] == nil {
-            if let read = try? await reader.extras(for: product) { extras[product.id] = read }
+        let unread = products.filter { force || extras[$0.id] == nil }
+        _ = try? await ConcurrentReads.map(unread) { @MainActor product in
+            try? await reader.extras(for: product)
+        } arrived: { product, read in
+            if let read { extras[product.id] = read }
         }
     }
 
@@ -79,8 +82,11 @@ final class PricingPurchaseSetup {
     /// subscription group's ID); one that fails stays unknown.
     func loadStates(_ products: [(product: PricingProduct, groupID: String?)]) async {
         guard let reader = stateReader ?? transport().map(ReviewShotProductStateReader.init) else { return }
-        for (product, groupID) in products where productStates[product.id] == nil {
-            if let state = try? await reader.state(of: product, groupID: groupID) { productStates[product.id] = state }
+        let unread = products.filter { productStates[$0.product.id] == nil }
+        _ = try? await ConcurrentReads.map(unread) { @MainActor item in
+            try? await reader.state(of: item.product, groupID: item.groupID)
+        } arrived: { item, state in
+            if let state { productStates[item.product.id] = state }
         }
     }
 

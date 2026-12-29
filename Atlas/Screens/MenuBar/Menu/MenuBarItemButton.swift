@@ -15,6 +15,8 @@ struct MenuBarItemButton: View {
     var systemImage: String?
     var detail: String?
     var count: Int?
+    /// The count's colours: amber when what it counts blocks App Review.
+    var countBlocks = false
     var shortcut: String?
     var identifier: String?
     let action: () -> Void
@@ -32,11 +34,11 @@ struct MenuBarItemButton: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
-                        .font(.body)
+                        .atlasTextStyle(.body)
                         .foregroundStyle(isHovered ? Color.white : Palette.label)
                     if let detail {
                         Text(detail)
-                            .font(.subheadline)
+                            .atlasTextStyle(.subheadline)
                             .foregroundStyle(isHovered ? Color.white.opacity(0.85) : Palette.label2)
                     }
                 }
@@ -47,8 +49,8 @@ struct MenuBarItemButton: View {
                         .monospacedDigit()
                         .padding(.horizontal, 5)
                         .frame(minWidth: 18, minHeight: 18)
-                        .background(isHovered ? Color.white.opacity(0.3) : Palette.fill3, in: Capsule())
-                        .foregroundStyle(isHovered ? Color.white : Palette.label)
+                        .background(isHovered ? Color.white.opacity(0.3) : countBlocks ? Palette.warnMark : Palette.fill3, in: Capsule())
+                        .foregroundStyle(isHovered ? Color.white : countBlocks ? Palette.warnMarkLabel : Palette.label)
                 }
                 if let shortcut {
                     Text(shortcut)
@@ -57,9 +59,9 @@ struct MenuBarItemButton: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .frame(minHeight: 28)
+            .padding(.horizontal, Metrics.menuBarRowInset)
+            .padding(.vertical, Spacing.xxSmall)
+            .frame(minHeight: Metrics.menuBarRowMinHeight)
             .background(isHovered ? Palette.accent : Color.clear, in: RoundedRectangle(cornerRadius: Radius.menuRow, style: .continuous))
             .contentShape(Rectangle())
         }
@@ -76,6 +78,6 @@ struct MenuBarItemButton: View {
         MenuBarItemButton(title: "Review & Push…", systemImage: "arrow.up.circle", count: 4) {}
         MenuBarItemButton(title: "6 reviews need a reply", systemImage: "star.bubble", detail: "Replies are suggested in each language") {}
     }
-    .padding(6)
-    .frame(width: 330)
+    .padding(Spacing.xSmall)
+    .frame(width: Metrics.menuBarWidth)
 }

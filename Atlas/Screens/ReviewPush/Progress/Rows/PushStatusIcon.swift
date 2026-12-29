@@ -12,6 +12,9 @@ struct PushStatusIcon: View {
     let state: PushProgressState
     /// A change App Store Connect has a different value for now.
     var isConflict = false
+    /// A step, a country or a language: an arrow while it's on its way, so
+    /// only the change itself spins.
+    var isStill = false
 
     var body: some View {
         Group {
@@ -24,8 +27,13 @@ struct PushStatusIcon: View {
                     Image(systemName: "circle")
                         .foregroundStyle(Palette.label3)
                 case .sending:
-                    ProgressView()
-                        .controlSize(.mini)
+                    if isStill {
+                        Image(systemName: "arrow.up.circle")
+                            .foregroundStyle(Palette.label2)
+                    } else {
+                        ProgressView()
+                            .controlSize(.mini)
+                    }
                 case .done:
                     Image(systemName: "checkmark")
                         .foregroundStyle(Palette.label2)
@@ -38,7 +46,7 @@ struct PushStatusIcon: View {
                 }
             }
         }
-        .frame(width: 18)
+        .frame(width: Metrics.pushStateWidth)
         .accessibilityHidden(true)
     }
 }

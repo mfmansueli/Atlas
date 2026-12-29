@@ -94,6 +94,21 @@ final class AppPrivacyUITests: XCTestCase {
         XCTAssertTrue(status("Accepted", in: "deviceId").exists)
     }
 
+    /// "1 needs you" says what it's about, and one click settles it.
+    func testDoneAnswersAskToBePublished() {
+        launch(scene: "priv-not-collected")
+        let banner = element("appInformation.appPrivacy.toPublish")
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        app.buttons["appInformation.appPrivacy.markPublishedBanner"].click()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 5))
+    }
+
+    func testAnswersToReviewShowUnderNo() {
+        launch(scene: "priv-no-waiting")
+        XCTAssertTrue(element("appInformation.appPrivacy.worksheet").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["appInformation.appPrivacy.type.interaction.accept"].waitForExistence(timeout: 5))
+    }
+
     func testMarkingAManifestTypeCollectedClearsTheMismatch() {
         launch(scene: "priv-mismatch")
         let banner = element("appInformation.appPrivacy.mismatch.otherDiagnostics")

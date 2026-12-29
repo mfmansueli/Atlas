@@ -266,12 +266,34 @@ struct LiveReleaseServicesTests {
     // MARK: - After submitting
 
     @Test func cancelingAndSubmittingAgainUpdateTheSubmission() async throws {
-        let transport = FakeHTTPTransport([Self.done, Self.done])
+        // The second answers the look at whether Apple took it out.
+        let transport = FakeHTTPTransport([Self.done, Self.none, Self.done])
         try await services(transport).cancelSubmission("sub1")
         try await services(transport).resubmit("sub1")
         #expect(calls(transport) == ["PATCH /v1/reviewSubmissions/sub1", "PATCH /v1/reviewSubmissions/sub1"])
-        #expect((body(transport.requests[0])["attributes"] as? [String: Any])?["canceled"] as? Bool == true)
-        #expect((body(transport.requests[1])["attributes"] as? [String: Any])?["submitted"] as? Bool == true)
+        #expect((body(writes(transport)[0])["attributes"] as? [String: Any])?["canceled"] as? Bool == true)
+        #expect((body(writes(transport)[1])["attributes"] as? [String: Any])?["submitted"] as? Bool == true)
+    }
+
+    /// App Store Connect takes a submission out after it answers: the
+    /// version is read again only once it's out.
+    @Test func cancelingWaitsUntilAppleTookItOut() async throws {
+        func submission(_ state: String) -> CannedHTTPResponse {
+            CannedHTTPResponse(statusCode: 200, body: #"{"data":{"type":"reviewSubmissions","id":"sub1","attributes":{"state":"\#(state)"}}}"#)
+        }
+        let transport = FakeHTTPTransport([Self.done, submission("CANCELING"), submission("CANCELING"), submission("COMPLETE")])
+        var services = services(transport)
+        services.cancelCheckInterval = .zero
+        try await services.cancelSubmission("sub1")
+        #expect(transport.requests.map(\.httpMethod) == ["PATCH", "GET", "GET", "GET"])
+        #expect(transport.requests.last?.url?.path() == "/v1/reviewSubmissions/sub1")
+    }
+
+    /// What was canceled stays canceled when the look after it fails.
+    @Test func aFailedLookAfterCancelingIsntAnError() async throws {
+        let transport = FakeHTTPTransport([Self.done, CannedHTTPResponse(statusCode: 500, body: "{}")])
+        try await services(transport).cancelSubmission("sub1")
+        #expect(calls(transport) == ["PATCH /v1/reviewSubmissions/sub1"])
     }
 
     @Test func releasingAsksForAReleaseOfTheVersion() async throws {

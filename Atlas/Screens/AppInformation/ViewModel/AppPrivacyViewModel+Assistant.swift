@@ -8,9 +8,12 @@ import Foundation
 // "Scan with an assistant": Atlas can't start the assistant, so it
 // offers the prompt to paste, then shows the scan as it arrives.
 extension AppPrivacyViewModel {
-    /// The app's first word, as people say it: "Lumen" for Lumen Journal.
+    /// The app's first word, as people say it: "Lumen" for Lumen Journal,
+    /// "Alba" for "Alba: Morning Alarm".
     var appShortName: String {
-        app.name.split(separator: " ").first.map(String.init) ?? app.name
+        let word = app.name.split(separator: " ").first.map(String.init) ?? app.name
+        let name = word.trimmingCharacters(in: CharacterSet(charactersIn: ":;,|·-–—"))
+        return name.isEmpty ? app.name : name
     }
 
     /// What to paste into the assistant, in the project's folder.

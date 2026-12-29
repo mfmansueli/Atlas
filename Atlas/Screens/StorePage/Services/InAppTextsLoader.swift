@@ -18,47 +18,67 @@ import Foundation
 struct InAppTextsLoader: Sendable {
     let client: AppStoreConnectClient
 
+    /// One owner's localizations and where App Store Connect keeps them.
+    private struct OwnerTexts<Localization: Sendable>: Sendable {
+        var localizations: [Localization]
+        /// App Store Connect has no versions for it.
+        var isLegacy = false
+        var latestVersion: InAppTextVersionAttributes?
+        var editableVersionID: String?
+
+        func note(_ key: String, in content: inout InAppTextsContent) {
+            if isLegacy { content.legacyOwners.insert(key) }
+            if let latestVersion { content.latestVersions[key] = latestVersion }
+            if let editableVersionID { content.editableVersions[key] = editableVersionID }
+        }
+    }
+
+    /// The products' texts are read a few at once and added in App Store
+    /// Connect's order.
     func content(for app: StoreApp) async throws -> InAppTextsContent {
         var content = InAppTextsContent.empty
         if let group = try await client.subscriptionGroups(appID: app.id).first {
             content.groupID = group.id
-            let groupLocalizations = try await versioned(
-                key: InAppTextsContent.groupKey,
-                into: &content,
+            let texts = try await versioned(
                 versions: { try await client.subscriptionGroupVersions(groupID: group.id) },
                 ofVersion: { try await client.subscriptionGroupVersionLocalizations(versionID: $0) },
                 current: { try await client.subscriptionGroupLocalizations(groupID: group.id) }
             )
-            for localization in groupLocalizations {
+            texts.note(InAppTextsContent.groupKey, in: &content)
+            for localization in texts.localizations {
                 guard let locale = StoreLocaleCatalog.locale(code: localization.attributes.locale) else { continue }
                 content.groupLocalizations[locale] = localization.id
                 content.set(localization.attributes.name, column: InAppTextColumn.groupName.id, in: locale)
             }
-            for subscription in try await client.subscriptions(groupID: group.id) {
-                let product = InAppTextProduct(id: subscription.attributes.productId, referenceName: subscription.attributes.name, kind: .subscription)
-                let localizations = try await versioned(
-                    key: product.id,
-                    into: &content,
+            let subscriptions = try await client.subscriptions(groupID: group.id)
+            let subscriptionTexts = try await ConcurrentReads.map(subscriptions) { subscription in
+                try await versioned(
                     versions: { try await client.subscriptionVersions(subscriptionID: subscription.id) },
                     ofVersion: { try await client.subscriptionVersionLocalizations(versionID: $0) },
                     current: { try await client.subscriptionLocalizations(subscriptionID: subscription.id) }
                 )
-                content.add(product, resourceID: subscription.id, localizations: localizations.map {
+            }
+            for (subscription, texts) in zip(subscriptions, subscriptionTexts) {
+                let product = InAppTextProduct(id: subscription.attributes.productId, referenceName: subscription.attributes.name, kind: .subscription)
+                texts.note(product.id, in: &content)
+                content.add(product, resourceID: subscription.id, localizations: texts.localizations.map {
                     .init(id: $0.id, locale: $0.attributes.locale, name: $0.attributes.name, description: $0.attributes.description)
                 })
                 content.note(product, reviewNote: subscription.attributes.reviewNote, state: subscription.attributes.state)
             }
         }
-        for purchase in try await client.inAppPurchases(appID: app.id) {
-            let product = InAppTextProduct(id: purchase.attributes.productId, referenceName: purchase.attributes.name, kind: .inAppPurchase)
-            let localizations = try await versioned(
-                key: product.id,
-                into: &content,
+        let purchases = try await client.inAppPurchases(appID: app.id)
+        let purchaseTexts = try await ConcurrentReads.map(purchases) { purchase in
+            try await versioned(
                 versions: { try await client.inAppPurchaseVersions(purchaseID: purchase.id) },
                 ofVersion: { try await client.inAppPurchaseVersionLocalizations(versionID: $0) },
                 current: { try await client.inAppPurchaseLocalizations(purchaseID: purchase.id) }
             )
-            content.add(product, resourceID: purchase.id, localizations: localizations.map {
+        }
+        for (purchase, texts) in zip(purchases, purchaseTexts) {
+            let product = InAppTextProduct(id: purchase.attributes.productId, referenceName: purchase.attributes.name, kind: .inAppPurchase)
+            texts.note(product.id, in: &content)
+            content.add(product, resourceID: purchase.id, localizations: texts.localizations.map {
                 .init(id: $0.id, locale: $0.attributes.locale, name: $0.attributes.name, description: $0.attributes.description)
             })
             content.note(product, reviewNote: purchase.attributes.reviewNote, state: purchase.attributes.state)
@@ -66,29 +86,25 @@ struct InAppTextsLoader: Sendable {
         return content
     }
 
-    /// One owner's localizations: its editable version's (noted in
-    /// `editableVersions`), else the current ones. A versions list App
-    /// Store Connect can't find marks the owner legacy.
-    private func versioned<Localization>(
-        key: String,
-        into content: inout InAppTextsContent,
+    /// One owner's localizations: its editable version's, else the current
+    /// ones. A versions list App Store Connect can't find marks the owner
+    /// legacy.
+    private func versioned<Localization: Sendable>(
         versions: () async throws -> [AppStoreConnectResource<InAppTextVersionAttributes>],
         ofVersion: (String) async throws -> [Localization],
         current: () async throws -> [Localization]
-    ) async throws -> [Localization] {
+    ) async throws -> OwnerTexts<Localization> {
         let list: [AppStoreConnectResource<InAppTextVersionAttributes>]
         do {
             list = try await versions()
         } catch AppStoreConnectError.notFound {
-            content.legacyOwners.insert(key)
-            return try await current()
+            return try await OwnerTexts(localizations: current(), isLegacy: true)
         }
-        if let latest = list.max(by: { ($0.attributes.version ?? 0) < ($1.attributes.version ?? 0) }) {
-            content.latestVersions[key] = latest.attributes
+        let latest = list.max { ($0.attributes.version ?? 0) < ($1.attributes.version ?? 0) }?.attributes
+        guard let editable = Self.editableVersion(in: list) else {
+            return try await OwnerTexts(localizations: current(), latestVersion: latest)
         }
-        guard let editable = Self.editableVersion(in: list) else { return try await current() }
-        content.editableVersions[key] = editable.id
-        return try await ofVersion(editable.id)
+        return try await OwnerTexts(localizations: ofVersion(editable.id), latestVersion: latest, editableVersionID: editable.id)
     }
 
     /// The newest version that takes edits.

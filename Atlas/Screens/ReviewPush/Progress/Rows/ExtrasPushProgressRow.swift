@@ -14,6 +14,8 @@ struct ExtrasPushProgressRow: View {
     let run: ExtrasPushRun
     let item: ExtrasPushItem
     var thumbnailWidth: CGFloat? = 32
+    /// A change of the same push opens, so its chevron's column is kept.
+    var hasChevronColumn = false
     var onOpen: (() -> Void)?
 
     var body: some View {
@@ -31,7 +33,7 @@ struct ExtrasPushProgressRow: View {
         let detail = status.failureReason ?? run.stepDetail(of: item, now: now) ?? run.queueTitle(of: item)
         return PushProgressRowLayout(
             state: PushProgressState(status), title: Text(item.title), detail: detail, trailing: status.title,
-            fraction: Self.fraction(status), thumbnailWidth: thumbnailWidth,
+            fraction: Self.fraction(status), thumbnailWidth: thumbnailWidth, hasChevronColumn: hasChevronColumn,
             accessibilityText: [item.title, status.title, detail].compactMap(\.self).joined(separator: ", "),
             identifier: "push.extras.row.\(item.id)", onOpen: onOpen
         ) {

@@ -72,7 +72,8 @@ enum BackgroundNeedsBuilder {
                     detail: prefix + (facts.firstFindingTitle ?? String(localized: "What to try next, from Apple’s reports")),
                     destination: .section(.analytics, appID: facts.appID),
                     isSuggestion: true,
-                    systemImage: "chart.line.uptrend.xyaxis"
+                    systemImage: "chart.line.uptrend.xyaxis",
+                    topic: .findings
                 ))
             }
             suggestions += suggestionNeeds(for: facts, prefix: prefix)
@@ -100,7 +101,8 @@ enum BackgroundNeedsBuilder {
                 title: String(localized: "\(facts.appName) \(blocked.versionString) can’t go to App Review yet", comment: "kind:title · menu bar Needs you line"),
                 detail: prefix + String(localized: "To submit, \(phrases)."),
                 destination: .version(appID: facts.appID),
-                systemImage: "exclamationmark.triangle"
+                systemImage: "exclamationmark.triangle",
+                topic: .blocker
             ))
         }
         return needs
@@ -129,7 +131,8 @@ enum BackgroundNeedsBuilder {
                     : String(localized: "\(facts.reviewReplies) reviews need a reply"),
                 detail: prefix + String(localized: "Replies are suggested in each language"),
                 destination: .section(.reviews, appID: facts.appID),
-                systemImage: "star.bubble"
+                systemImage: "star.bubble",
+                topic: .reviewReplies
             ))
         }
         return reviews
@@ -158,7 +161,8 @@ enum BackgroundNeedsBuilder {
                 detail: prefix + String(localized: "Nothing changes until you accept it"),
                 destination: .section(.overview, appID: facts.appID),
                 isSuggestion: true,
-                systemImage: "sparkles"
+                systemImage: "sparkles",
+                topic: .suggestions
             ))
         }
         return suggestions

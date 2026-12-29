@@ -187,11 +187,7 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
     /// 4xx), so one `POST` per territory may still go: not a rate limit,
     /// a key problem, an outage or a timeout, which stop it as any request.
     static func isBatchRefusal(_ error: any Error) -> Bool {
-        switch error as? AppStoreConnectError {
-        case .rejected: true
-        case let .server(statusCode, _, _): (400..<500).contains(statusCode)
-        default: false
-        }
+        (error as? AppStoreConnectError)?.isRefusal ?? false
     }
 
     // MARK: - Sending
@@ -199,8 +195,8 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
     /// Reads the points and sets every price that's missing: in batched
     /// `PATCH`es when `batches`, and one territory at a time (a few at
     /// once, `slots`) for those left when App Store Connect refuses one or
-    /// when not `batches`. `progress` gets (set, total) as they go through
-    /// and `note` each response's rate limit. Returns the batched write's
+    /// when not `batches`. `report` hears of each territory and `note`
+    /// of each response's rate limit. Returns the batched write's
     /// refusal, if there was one. Throws `SubscriptionStartingPriceError`
     /// when Apple has no point at that price. On the main actor, like the
     /// push that reports the progress.
@@ -210,43 +206,55 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
         via transport: any PushTransport,
         slots: PushSlots,
         batches: Bool = true,
-        progress: (Int, Int) -> Void,
+        report: (PushStepPartsEvent) -> Void,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws -> AppStoreConnectError? {
-        let equalized = try await missingPrices(via: transport, note: note)
-        let missing = try await applyingOverrides(to: equalized, via: transport, slots: slots, note: note)
+        let (wanted, priced) = try await equalizedPrices(via: transport, note: note)
+        report(.listed(wanted.map(\.territoryID), done: priced))
+        let missing = try await applyingOverrides(
+            to: wanted.filter { !priced.contains($0.territoryID) }, via: transport, slots: slots, note: note
+        )
         guard !missing.isEmpty else { return nil }
-        var set = 0
         var left = missing[...]
         var refusal: AppStoreConnectError?
         while batches, !left.isEmpty {
             let chunk = Array(left.prefix(Self.batchSize))
+            let territories = chunk.map(\.territoryID)
+            report(.changed(territories, .sending))
             do {
                 let response = try await transport.send(batch(chunk))
                 note(response.rateLimit)
             } catch let error where Self.isBatchRefusal(error) {
                 // Refused whole: nothing of it was set.
+                report(.changed(territories, .waiting))
                 refusal = error as? AppStoreConnectError
                 break
+            } catch {
+                report(.changed(territories, PushProgressState(partError: error)))
+                throw error
             }
             left.removeFirst(chunk.count)
-            set += chunk.count
-            progress(set, missing.count)
+            report(.changed(territories, .done))
         }
         try await slots.forEach(Array(left), key: Self.slotKey) { [self] price in
             try await transport.send(self.price(territoryID: price.territoryID, pricePointID: price.pricePointID))
-        } finished: { _, response in
+        } finished: { price, response in
             note(response.rateLimit)
-            set += 1
-            progress(set, missing.count)
+            report(.changed([price.territoryID], .done))
+        } starting: { price in
+            report(.changed([price.territoryID], .sending))
+        } failed: { price, error in
+            report(.changed([price.territoryID], PushProgressState(partError: error)))
         }
         return refusal
     }
 
-    /// The base territory's price and the equalized ones, for the
-    /// territories that don't have a price yet.
+    /// The base territory's price and the equalized ones, and the
+    /// territories that have a price already.
     @MainActor
-    func missingPrices(via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void) async throws -> [TerritoryPrice] {
+    func equalizedPrices(
+        via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void
+    ) async throws -> (wanted: [TerritoryPrice], priced: Set<String>) {
         let points = try await Self.resources(at: pricePointsPath, via: transport, note: note)
         guard let baseID = pricePointID(in: points) else {
             throw SubscriptionStartingPriceError.noPricePoint(price: customerPrice, territoryID: territoryID, nearest: nearest(in: points))
@@ -260,7 +268,7 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
             seen.insert(territory)
             wanted.append(TerritoryPrice(territoryID: territory, pricePointID: id))
         }
-        return wanted.filter { !priced.contains($0.territoryID) }
+        return (wanted, priced)
     }
 
     /// The territories with a recommended price get their own point

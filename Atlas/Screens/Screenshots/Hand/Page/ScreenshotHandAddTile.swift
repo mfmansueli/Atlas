@@ -29,6 +29,8 @@ struct ScreenshotHandAddTile: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button(String(localized: "Add Files…", comment: "kind:button · opens Add Screenshots"), systemImage: "plus", action: onAdd)
                 .buttonStyle(.bordered)
+                // At the regular size the tile cut it: "Add File…".
+                .controlSize(.small)
                 .accessibilityLabel(Text(String(localized: "Add Files, \(roomTitle)", comment: "kind:a11y · the empty slot's button")))
                 .accessibilityIdentifier("screenshots.hand.addTile.add")
         }

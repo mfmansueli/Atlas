@@ -16,7 +16,7 @@ struct ScreenshotReviewGroupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            FlowLayout(spacing: 10, lineSpacing: 10) {
+            FlowLayout(alignment: .top, spacing: 10, lineSpacing: 10) {
                 ForEach(group.items) { item in
                     ScreenshotReviewItemCard(item: item, group: group, viewModel: viewModel, primaryLocaleName: primaryLocaleName)
                 }

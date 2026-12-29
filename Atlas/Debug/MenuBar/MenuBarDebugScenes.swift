@@ -16,6 +16,10 @@ import SwiftUI
 /// - `mb-running`: a push and Autopilot at work, with what needs you.
 /// - `mb-needs`: nothing running, four things waiting.
 /// - `mb-paused`, `mb-offline`: paused; the key refused.
+/// - `mb-many`: six apps with things waiting and one without, on a short
+///   screen, so the list scrolls.
+/// - `mb-panel`: the same menu in the real panel, on a screen with 620 pt
+///   under the icon.
 /// - `mb-autoreply`: Reply Automatically on, a review left for you.
 /// - `mb-note`: "Atlas is still running", the first time the window closes.
 /// - `mb-glyphs`: the icon in every state, and the working loop's frames.
@@ -24,7 +28,10 @@ import SwiftUI
 ///   closed, the note, the checks (against the canned services). Settings
 ///   and data stay in memory.
 enum MenuBarDebugScenes {
-    static let ids = ["mb-quiet", "mb-running", "mb-needs", "mb-paused", "mb-offline", "mb-autoreply", "mb-note", "mb-glyphs", "mb-live"]
+    static let ids = [
+        "mb-quiet", "mb-running", "mb-needs", "mb-many", "mb-panel", "mb-paused", "mb-offline", "mb-autoreply", "mb-note", "mb-glyphs",
+        "mb-live",
+    ]
 
     /// Whether the scene runs `AtlasLifecycle` as a real launch.
     static func isLive(_ id: String) -> Bool {
@@ -37,6 +44,8 @@ enum MenuBarDebugScenes {
         switch id {
         case "mb-glyphs": return AnyView(MenuBarGlyphGallery())
         case "mb-live": return AnyView(DebugMainScene())
+        case "mb-many": return AnyView(MenuBarDebugScene(note: false, snapshot: MenuBarManyAppsDebugData.snapshot, maxHeight: 560))
+        case "mb-panel": return AnyView(MenuBarPanelDebugScene())
         case "mb-note": return AnyView(MenuBarDebugScene(note: true, snapshot: snapshot(for: "mb-quiet")))
         default: return AnyView(MenuBarDebugScene(note: false, snapshot: snapshot(for: id)))
         }

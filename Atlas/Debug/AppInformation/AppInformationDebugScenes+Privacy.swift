@@ -16,6 +16,8 @@ import SwiftUI
 //   accepted; Purchase History's evidence open; the open questions.
 // - `priv-conflict`, `priv-mismatch`: Device ID answered differently;
 //   Sentry's manifest against a type marked not collected.
+// - `priv-not-collected`, `priv-no-waiting`: "No" to the first question,
+//   done and still to publish; "No" while suggestions wait.
 // - `priv-done`, `priv-checklist`, `priv-published`: done; the checklist
 //   with three steps ticked; marked published.
 // - `priv-fill-blocked`: Fill In App Store Connect while suggestions and a
@@ -31,7 +33,8 @@ import SwiftUI
 extension AppInformationDebugScenes {
     static let privacyIDs = [
         "priv-empty", "priv-noconn", "priv-scanning", "priv-review", "priv-evidence", "priv-questions", "priv-conflict",
-        "priv-mismatch", "priv-done", "priv-checklist", "priv-published", "priv-fill-blocked", "priv-rescan", "priv-export", "priv-import",
+        "priv-mismatch", "priv-not-collected", "priv-no-waiting", "priv-done", "priv-checklist", "priv-published", "priv-fill-blocked",
+        "priv-rescan", "priv-export", "priv-import",
         "priv-urls", "priv-review-urls", "priv-overview", "info-privacy-draft",
     ]
 
@@ -53,6 +56,8 @@ extension AppInformationDebugScenes {
         "priv-questions": { DebugPrivacyWorksheets.review },
         "priv-conflict": { DebugPrivacyWorksheets.conflict },
         "priv-mismatch": { DebugPrivacyWorksheets.mismatch },
+        "priv-not-collected": { DebugPrivacyWorksheets.notCollected },
+        "priv-no-waiting": { DebugPrivacyWorksheets.noWaiting },
         "priv-done": { DebugPrivacyWorksheets.done },
         "priv-checklist": { DebugPrivacyWorksheets.checklist },
         "priv-published": { DebugPrivacyWorksheets.published },

@@ -41,20 +41,18 @@ struct GetSubscriptionsTool: MCPTool {
         let queue = context.workspace.changes
         let setup = PurchaseSetupQueue(app: app, queue: queue)
         let reader = PurchaseExtrasReader(transport: context.workspace.services.push)
+        var extras: [String: PurchaseExtras] = [:]
+        _ = try? await ConcurrentReads.map(catalog.catalog.groups.flatMap(\.products)) { @MainActor product in
+            try? await reader.extras(for: product)
+        } arrived: { product, read in
+            extras[product.id] = read
+        }
         var groups: [JSONValue] = []
         for group in catalog.catalog.groups where !group.isInAppPurchases {
-            var subscriptions: [JSONValue] = []
-            for product in group.products {
-                let extras = try? await reader.extras(for: product)
-                subscriptions.append(Self.product(product, extras: extras, setup: setup))
-            }
+            let subscriptions = group.products.map { Self.product($0, extras: extras[$0.id], setup: setup) }
             groups.append(["id": .string(group.id), "referenceName": .string(group.name), "subscriptions": .array(subscriptions)])
         }
-        var purchases: [JSONValue] = []
-        for product in catalog.catalog.inAppPurchases {
-            let extras = try? await reader.extras(for: product)
-            purchases.append(Self.product(product, extras: extras, setup: setup))
-        }
+        let purchases = catalog.catalog.inAppPurchases.map { Self.product($0, extras: extras[$0.id], setup: setup) }
         let queued: [JSONValue] = NewSubscriptionChangeBuilder.queued(in: queue, appID: app.id).map { change in
             // The offers proposed for it, pushed after it.
             Self.queued(change, offers: SubscriptionOfferChanges.waiting(for: change, in: queue))

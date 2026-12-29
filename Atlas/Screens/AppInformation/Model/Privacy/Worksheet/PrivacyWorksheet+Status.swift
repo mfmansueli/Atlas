@@ -60,6 +60,14 @@ extension PrivacyWorksheet {
         }
     }
 
+    /// The data types show unless the first question is No, and even then
+    /// while one of them waits for the person: a page counted as "3 need
+    /// you" always shows which three.
+    var showsDataTypes: Bool {
+        collects?.value != false || !missingPurposeTypes.isEmpty
+            || entries.values.contains { $0.status == .unreviewed || $0.conflict != nil }
+    }
+
     // MARK: - Done
 
     /// Done: the first question answered and reviewed, nothing unreviewed,

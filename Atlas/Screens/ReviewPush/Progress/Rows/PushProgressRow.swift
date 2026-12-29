@@ -9,32 +9,70 @@ import SwiftUI
 /// failed with Apple's code and detail underneath. A change with an option
 /// says its step on the right instead of its value: Queued → Sending… →
 /// Publishing… → Published, or Saved as a draft. An event's card or
-/// details page shows its image or video, which a click opens large.
+/// details page shows its image or video, which a click opens large. One
+/// that takes several steps, or goes to many countries or languages, opens
+/// to show where each of them stands.
 struct PushProgressRow: View {
     let item: PushItem
     /// The event art it uploads, if it's one.
     var artwork: InAppEventArtworkPush?
     var thumbnailWidth: CGFloat?
     var onOpen: (() -> Void)?
+    /// Some row of the push opens, so every one keeps the chevron's column.
+    var hasChevronColumn = false
+    /// The push's only change: it starts open.
+    var startsOpen = false
+    @Binding var disclosures: PushProgressDisclosures
+
+    private var rowID: String { PushProgressEntry.changeID(item.id) }
 
     var body: some View {
+        let canOpen = PushProgressStep.canOpen(item)
+        VStack(alignment: .leading, spacing: 0) {
+            summary(disclosure: canOpen ? disclosure : nil)
+            if canOpen, disclosures.isOpen(rowID, startsOpen: startsOpen) {
+                PushProgressSteps(rowID: rowID, steps: PushProgressStep.steps(of: item), disclosures: $disclosures)
+                    .padding(.leading, stepsInset)
+                    .padding(.trailing, Spacing.xLarge)
+                    .padding(.bottom, Spacing.small)
+            }
+        }
+    }
+
+    /// Under the title: past the state and the thumbnail.
+    private var stepsInset: CGFloat {
+        Spacing.xLarge + Metrics.pushStateWidth + Metrics.pushRowSpacing + (thumbnailWidth.map { $0 + Metrics.pushRowSpacing } ?? 0)
+    }
+
+    private var disclosure: PushRowDisclosure {
+        PushRowDisclosure(
+            isOpen: disclosures.isOpen(rowID, startsOpen: startsOpen), title: item.change.title, identifier: "push.row.\(item.id).toggle",
+            toggle: { disclosures.toggle(rowID, startsOpen: startsOpen) }
+        )
+    }
+
+    @ViewBuilder
+    private func summary(disclosure: PushRowDisclosure?) -> some View {
         if let artwork {
-            layout(onOpen: onOpen) {
+            layout(disclosure: disclosure, onOpen: onOpen) {
                 PushFileThumbnail(
                     url: URL(fileURLWithPath: artwork.path), isVideo: artwork.isVideo,
                     pixelSize: InAppEventArtworkRules.minimumSize(for: artwork.kind)
                 )
             }
         } else {
-            layout(onOpen: nil) { EmptyView() }
+            layout(disclosure: disclosure, onOpen: nil) { EmptyView() }
         }
     }
 
-    private func layout(onOpen: (() -> Void)?, @ViewBuilder thumbnail: @escaping () -> some View) -> some View {
+    private func layout(
+        disclosure: PushRowDisclosure?, onOpen: (() -> Void)?, @ViewBuilder thumbnail: @escaping () -> some View
+    ) -> some View {
         PushProgressRowLayout(
             state: PushProgressState(item.status), isConflict: item.status == .conflict,
             title: Text("\(Text(item.change.title)) \(Text("· \(item.change.group)").foregroundStyle(Palette.label2))"),
             detail: detail, trailing: trailingText, thumbnailWidth: thumbnailWidth,
+            hasChevronColumn: hasChevronColumn, disclosure: disclosure,
             accessibilityText: String(localized: "\(item.change.title) · \(item.change.group), \(statusText), \(trailingText)")
                 + (detail.map { ", \($0)" } ?? ""),
             identifier: "push.row.\(item.id)", onOpen: onOpen, thumbnail: thumbnail

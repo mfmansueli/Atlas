@@ -131,6 +131,33 @@ struct PushSlotsTests {
         #expect(slots.runningCount("prices") == 0)
     }
 
+    /// What the push shows of each country: on its way, there, or refused.
+    @Test func eachItemIsHeardOfAsItStartsAndFails() async {
+        let slots = PushSlots()
+        var started: [Int] = []
+        var finished: [Int] = []
+        var failed: [Int] = []
+        do {
+            try await slots.forEach(Array(0..<20), key: "prices", width: 2) { item in
+                try? await Task.sleep(for: .milliseconds(3))
+                if item == 3 { throw Refusal(item: 3) }
+            } finished: { item, _ in
+                finished.append(item)
+            } starting: { item in
+                MainActor.assertIsolated()
+                started.append(item)
+            } failed: { item, error in
+                #expect(error as? Refusal == Refusal(item: item))
+                failed.append(item)
+            }
+            Issue.record("Expected the refusal")
+        } catch {
+            #expect(error as? Refusal == Refusal(item: 3))
+        }
+        #expect(failed == [3])
+        #expect(Set(started) == Set(finished + failed))
+    }
+
     /// Two subscriptions' prices share the push's places.
     @Test func changesFanningOutTogetherShareThePlaces() async {
         let slots = PushSlots()

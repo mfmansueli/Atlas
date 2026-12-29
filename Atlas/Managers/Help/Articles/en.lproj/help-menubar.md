@@ -15,4 +15,6 @@ related: fix
 | Dimmed, with a pause mark | Background work is paused |
 | A stroke across it | Atlas can’t reach Apple, or the key was refused |
 
-Click the icon to see what is running and what needs you. To really quit, choose **Quit Atlas** or press ⌘Q.
+Click the icon to see what is running and what needs you. With several apps, **Next up** opens on the most urgent one; click another app to see its list. A long list scrolls, and the commands stay at the bottom.
+
+To really quit, choose **Quit Atlas** or press ⌘Q.

@@ -145,6 +145,37 @@ final class ReviewPushUITests: XCTestCase {
         XCTAssertTrue(element("review.row.price.6450100002.CHL").waitForExistence(timeout: 5))
     }
 
+    /// A push of one change starts open: the refused countries with Apple's
+    /// reason, then the ones that got the offer; the chevron closes it.
+    func testTheOnlyChangeOpensOnItsCountries() {
+        launch(scene: "push-steps-refused")
+        XCTAssertTrue(app.staticTexts["0 pushed · 1 failed"].waitForExistence(timeout: 20))
+        XCTAssertTrue(element("push.refusal").exists)
+        let country = element("push.part.CAN")
+        XCTAssertTrue(country.exists)
+        XCTAssertFalse(element("push.part.BRA").exists, "Named with the refusal instead")
+        rowToggles.firstMatch.click()
+        XCTAssertTrue(country.waitForNonExistence(timeout: 5))
+    }
+
+    /// Among several, rows start closed; one opens to its steps, the step
+    /// that was refused open on its countries.
+    func testARowOpensToItsSteps() {
+        launch(scene: "push-steps-many")
+        XCTAssertTrue(app.staticTexts["4 pushed · 2 failed"].waitForExistence(timeout: 30))
+        XCTAssertEqual(rowToggles.count, 2, "Only the changes with steps open")
+        let steps = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'push.step.' AND NOT identifier ENDSWITH '.toggle'"))
+        XCTAssertEqual(steps.count, 0)
+        rowToggles.element(boundBy: 1).click()
+        XCTAssertTrue(steps.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(steps.count, 6)
+        XCTAssertTrue(element("push.refusal").exists)
+    }
+
+    private var rowToggles: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'push.row.' AND identifier ENDSWITH '.toggle'"))
+    }
+
     /// The banner appears once the push ends, above the section. (Content
     /// that scrolled under a safe-area banner showed through it; XCUITest
     /// reports the same frames either way, so screenshots checked that.)

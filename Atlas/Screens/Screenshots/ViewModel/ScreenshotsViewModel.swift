@@ -370,6 +370,17 @@ final class ScreenshotsViewModel {
                 message: String(localized: "Push it to change screenshots for it. Renders wait here.", comment: "kind:banner · message")
             )
         }
+        if !context.version.isEditable, let locked = context.lockedVersion {
+            return .versionLocked(
+                title: String(localized: "\(locked.versionString) is \(locked.state.title).", comment: "kind:banner · title"),
+                message: locked.state.isWithAppReview
+                    ? String(
+                        localized: "Its screenshots are locked. Cancel the submission on Overview to change them. Renders wait here.",
+                        comment: "kind:banner · message"
+                    )
+                    : String(localized: "Its screenshots are locked until it’s on the App Store. Renders wait here.", comment: "kind:banner · message")
+            )
+        }
         if !context.version.isEditable {
             let next = Self.nextVersionString(after: context.version.versionString)
             return .noVersion(

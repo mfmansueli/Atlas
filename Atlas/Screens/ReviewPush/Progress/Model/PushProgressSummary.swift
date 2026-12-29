@@ -28,7 +28,11 @@ struct PushProgressSummary: Hashable, Sendable {
     var inFlightCount: Int { entries.count { $0.state == .sending } }
     /// What didn't go once nothing runs: not sent, and any row left waiting.
     var unsentCount: Int { totalCount - doneCount - failedCount }
-    var progress: Double { entries.isEmpty ? 0 : Double(finishedCount) / Double(totalCount) }
+    /// The bar: the rows that ended, and what went of the ones on their way.
+    var progress: Double {
+        guard !entries.isEmpty else { return 0 }
+        return entries.reduce(0) { $0 + ($1.state.isFinished ? 1 : $1.fraction) } / Double(totalCount)
+    }
 
     /// "12 changes, 40 images and 3 videos".
     var contentsTitle: String {

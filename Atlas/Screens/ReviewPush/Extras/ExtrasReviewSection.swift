@@ -100,7 +100,7 @@ struct ExtrasReviewSection: View {
                     .padding(.horizontal, Spacing.medium)
                     .padding(.vertical, Spacing.small)
             } else {
-                FlowLayout(spacing: 10, lineSpacing: 10) {
+                FlowLayout(alignment: .top, spacing: 10, lineSpacing: 10) {
                     ForEach(items) { item in
                         ExtrasReviewTile(item: item, extras: extras) { viewModel.openExtra(item, in: plan) }
                     }

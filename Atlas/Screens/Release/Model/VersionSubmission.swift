@@ -10,7 +10,7 @@ import Foundation
 struct VersionSubmission: Identifiable, Hashable, Sendable {
     var id: String
     /// `READY_FOR_REVIEW`, `WAITING_FOR_REVIEW`, `IN_REVIEW`,
-    /// `UNRESOLVED_ISSUES`, …
+    /// `UNRESOLVED_ISSUES`, `CANCELING`, …
     var state: String
     var submitted: Date?
     /// The version it carries, when it carries one.
@@ -27,6 +27,10 @@ struct VersionSubmission: Identifiable, Hashable, Sendable {
     /// App Review sent something back and waits for an answer.
     var hasUnresolvedIssues: Bool { state == "UNRESOLVED_ISSUES" }
 
-    /// Sent and not reviewed yet: it can still be canceled.
-    var canCancel: Bool { state == "WAITING_FOR_REVIEW" }
+    /// Sent and not decided yet: it can be taken back, also once App Review
+    /// has started (Apple's "Remove a submission from review").
+    var canCancel: Bool { state == "WAITING_FOR_REVIEW" || state == "IN_REVIEW" }
+
+    /// Taken back, and App Store Connect is still taking it out.
+    var isCanceling: Bool { state == "CANCELING" }
 }

@@ -58,14 +58,32 @@ final class MenuBarPanel: NSPanel {
 
     override var canBecomeMain: Bool { false }
 
+    /// Between the icon and the panel, and around the panel on the screen.
+    private static let gap = Spacing.xxSmall
+    private static let margin = Spacing.small
+
+    /// The tallest content that fits under the icon at `anchor`: before, a
+    /// menu taller than the screen ran off its top, first lines and all.
+    static func room(below anchor: NSRect) -> CGFloat {
+        guard let visible = screen(of: anchor)?.visibleFrame else { return .infinity }
+        return room(below: anchor, in: visible)
+    }
+
+    static func room(below anchor: NSRect, in visible: NSRect) -> CGFloat {
+        max(0, anchor.minY - gap - visible.minY - margin)
+    }
+
+    private static func screen(of anchor: NSRect) -> NSScreen? {
+        NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main
+    }
+
     /// Under the icon at `anchor` (its frame on screen), kept on the screen.
     func show(below anchor: NSRect) {
         if let host = contentView?.subviews.first { setContentSize(host.fittingSize) }
-        let screen = NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main
-        let visible = screen?.visibleFrame ?? anchor
-        var origin = NSPoint(x: anchor.minX - 8, y: anchor.minY - frame.height - 4)
-        origin.x = min(max(origin.x, visible.minX + 8), visible.maxX - frame.width - 8)
-        origin.y = max(origin.y, visible.minY + 8)
+        let visible = Self.screen(of: anchor)?.visibleFrame ?? anchor
+        var origin = NSPoint(x: anchor.minX - Self.margin, y: anchor.minY - frame.height - Self.gap)
+        origin.x = min(max(origin.x, visible.minX + Self.margin), visible.maxX - frame.width - Self.margin)
+        origin.y = max(origin.y, visible.minY + Self.margin)
         setFrameOrigin(origin)
         makeKeyAndOrderFront(nil)
     }

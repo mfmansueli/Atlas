@@ -160,7 +160,7 @@ final class PushController {
         for index in items.indices where items[index].status.isFailure {
             if let current = queue.change(id: items[index].id) {
                 // Edited before the retry: what was sent no longer lines up.
-                if !Self.sentTheSameRequests(items[index], as: current) { Self.forgetProgress(of: &items[index]) }
+                if !Self.sentTheSameRequests(items[index], as: current) { items[index].forgetProgress() }
                 items[index].change = current
                 items[index].status = .queued
                 retried = true
@@ -376,7 +376,7 @@ final class PushController {
         let response = try await transport.send(resolved)
         noteRequest(response.rateLimit)
         for index in indices {
-            items[index].sentRequestCount = 1
+            items[index].noteSent(0)
             items[index].status = .done
             queue.remove(pushed: items[index].id)
         }
@@ -386,7 +386,7 @@ final class PushController {
     private func send(_ index: Int) async throws {
         guard let transport else { throw AppStoreConnectError.invalidResponse }
         let change = items[index].change
-        if items[index].sentRequestCount == 0, let check = change.conflictCheck {
+        if !items[index].hasSentAny, let check = change.conflictCheck {
             let response = try await transport.fetch(check.path)
             noteRequest(response.rateLimit)
             let actual = check.value(in: response.data)
@@ -394,16 +394,7 @@ final class PushController {
                 throw ConflictFound(conflict: RemoteConflict(remoteRawValue: actual, remoteDisplayValue: check.format.display(actual)))
             }
         }
-        for request in change.pushRequests.dropFirst(items[index].sentRequestCount) {
-            do {
-                try await send(request, at: index, transport: transport)
-            } catch {
-                // Method and path only: bodies can hold texts and secrets.
-                Self.logger.error("\(change.id, privacy: .public): \(request.method.rawValue, privacy: .public) \(request.path, privacy: .public) failed: \(String(describing: error), privacy: .public)")
-                throw error
-            }
-            items[index].sentRequestCount += 1
-        }
+        try await sendRequests(of: index, transport: transport)
     }
 
     func noteRequest(_ rateLimit: AppStoreConnectRateLimit?) {
@@ -478,10 +469,10 @@ final class PushController {
 // The writes a refused or versioned localization `POST` turns into, and a
 // new subscription's steps.
 extension PushController {
-    fileprivate static let logger = Logger(subsystem: "com.lima.atlas", category: "Push")
+    static let logger = Logger(subsystem: "com.lima.atlas", category: "Push")
 
     /// One of a change's requests, its placeholders filled in.
-    private func send(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws {
+    func send(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws {
         let queued = try await resolvingQueuedVersion(checkingQueuedSubscription(in: request), at: index, transport: transport)
         let request = try await resolvingSetupPlaceholders(resolvingNomination(queued.request, at: index, via: transport), at: index, transport: transport)
         defer { noteReviewDetail(madeBy: queued, at: index) }
@@ -507,12 +498,14 @@ extension PushController {
     }
 
     /// The `data` of a `POST`'s response: the resource it created, kept
-    /// for `{createdID}` and `{createdID:<type>}`.
+    /// for `{createdID:<type>}` and, the change's first one, `{createdID}`:
+    /// a new event's languages all go into the event, not into the language
+    /// made before them.
     private func noteCreated(_ data: Data, at index: Int) {
         let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         let resource = object?["data"] as? [String: Any]
         guard let id = resource?["id"] as? String else { return }
-        items[index].createdID = id
+        if items[index].createdID == nil { items[index].createdID = id }
         if let type = resource?["type"] as? String { items[index].createdIDs[type] = id }
     }
 
@@ -597,8 +590,9 @@ extension PushController {
         }
         guard let prices = SubscriptionStartingPrices(request) else { return false }
         defer { items[index].progressNote = nil }
-        try await subscriptionSetup.send(prices, via: transport) { set, total in
-            items[index].progressNote = String(localized: "Prices · \(set) of \(total)")
+        let step = items[index].sentRequestCount
+        try await subscriptionSetup.send(prices, via: transport) { event in
+            noteParts(event, of: .countries, step: step, at: index)
         } note: { rateLimit in
             noteRequest(rateLimit)
         }

@@ -11,6 +11,9 @@ import Foundation
 @MainActor
 struct LiveReleaseServices: ReleaseServices {
     let client: AppStoreConnectClient
+    /// Between two looks at a submission Apple is taking out, and how many.
+    var cancelCheckInterval: Duration = .seconds(2)
+    var cancelCheckCount = 10
 
     // MARK: - Reading
 
@@ -239,8 +242,16 @@ struct LiveReleaseServices: ReleaseServices {
         try await client.updateReviewSubmission(id: submissionID, attribute: "submitted")
     }
 
+    /// App Store Connect answers at once and takes the submission out after
+    /// (`CANCELING`), so this waits for it a little: read straight away, the
+    /// version still said Waiting for Review. A look that fails doesn't
+    /// undo what was canceled, so it's not an error here.
     func cancelSubmission(_ id: VersionSubmission.ID) async throws {
         try await client.updateReviewSubmission(id: id, attribute: "canceled")
+        for _ in 0..<cancelCheckCount {
+            guard let state = try? await client.reviewSubmissionState(id: id), state == "CANCELING" else { return }
+            try? await Task.sleep(for: cancelCheckInterval)
+        }
     }
 
     func resubmit(_ id: VersionSubmission.ID) async throws {

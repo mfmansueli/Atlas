@@ -11,7 +11,7 @@ import SwiftUI
 enum ReviewPushDebugScenes {
     static let ids = [
         "review", "review-empty", "review-assistant", "review-newversion", "review-inapp-note", "push-progress", "push-partial", "push-conflict",
-        "activity", "banner-offline", "banner-rate", "banner-api",
+        "push-steps", "push-steps-refused", "push-steps-many", "activity", "banner-offline", "banner-rate", "banner-api",
     ]
 
     @MainActor
@@ -39,6 +39,25 @@ enum ReviewPushDebugScenes {
                 DebugReviewData.annualPriceChanges,
                 sheet: .review,
                 transport: DebugPushTransport(delay: .milliseconds(20), failures: DebugReviewData.partialFailures),
+                autoPush: true
+            )
+        // A new subscription alone, its steps open as they go.
+        case "push-steps":
+            scene([DebugReviewData.newSubscriptionWithTrial], sheet: .review, transport: DebugStepsPushTransport(delay: .milliseconds(900)), autoPush: true)
+        // A free trial refused in two countries: alone, its countries open,
+        // and beside other changes.
+        case "push-steps-refused":
+            scene(
+                [DebugReviewData.trialEverywhere],
+                sheet: .review,
+                transport: DebugStepsPushTransport(delay: .milliseconds(30), refusesBatches: true, refused: ["BRA", "IND"]),
+                autoPush: true
+            )
+        case "push-steps-many":
+            scene(
+                [DebugReviewData.trialEverywhere, DebugReviewData.newSubscriptionWithTrial] + DebugReviewData.annualPriceChanges.prefix(4),
+                sheet: .review,
+                transport: DebugStepsPushTransport(delay: .milliseconds(30), refusesBatches: true, refused: ["BRA", "IND"]),
                 autoPush: true
             )
         case "push-conflict":
@@ -79,7 +98,7 @@ enum ReviewPushDebugScenes {
     private static func scene(
         _ changes: [PendingChange],
         sheet: WorkspaceSheet? = nil,
-        transport: DebugPushTransport = DebugPushTransport(),
+        transport: any PushTransport = DebugPushTransport(),
         autoPush: Bool = false,
         notice: PushNotice? = nil
     ) -> AnyView {

@@ -30,6 +30,23 @@ struct MenuBarSnapshot: Hashable, Sendable {
     /// Every app's Next up count, for the icon's dot and number.
     var nextUpCount: Int { nextUp.reduce(0) { $0 + $1.count } }
 
+    /// The "Needs you" lines the menu shows: those Next up doesn't list
+    /// already for the same app (its blocked version, replies, findings and
+    /// suggestions).
+    var shownNeeds: [BackgroundNeed] {
+        let topics = Dictionary(nextUp.map { ($0.appID, $0.topics) }) { first, _ in first }
+        return needs.filter { need in
+            guard let topic = need.topic, let appID = need.destination.appID else { return true }
+            return topics[appID]?.contains(topic) != true
+        }
+    }
+
+    /// Whether the menu has Next up: not to say "Nothing needs you" under
+    /// lines that do.
+    var showsNextUp: Bool {
+        !nextUp.isEmpty && (nextUpCount > 0 || shownNeeds.isEmpty)
+    }
+
     var state: MenuBarIconState {
         MenuBarIconState.resolve(
             isWorking: !jobs.isEmpty, isPaused: isPaused, hasConnectionProblem: connectionProblem != nil, needsCount: needs.count

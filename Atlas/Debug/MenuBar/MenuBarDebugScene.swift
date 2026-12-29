@@ -11,13 +11,16 @@ import SwiftUI
 /// its own canned snapshot.
 struct MenuBarDebugScene: View {
     let note: Bool
+    /// The room the menu has: a short screen's, or no limit.
+    let maxHeight: CGFloat
     @State var snapshot: MenuBarSnapshot
     /// What the last line clicked would have done.
     @State private var lastAction = ""
     @State private var isNoteShown = true
 
-    init(note: Bool, snapshot: MenuBarSnapshot) {
+    init(note: Bool, snapshot: MenuBarSnapshot, maxHeight: CGFloat = .infinity) {
         self.note = note
+        self.maxHeight = maxHeight
         _snapshot = State(initialValue: snapshot)
     }
 
@@ -48,7 +51,7 @@ struct MenuBarDebugScene: View {
                 .shadow(color: .black.opacity(0.3), radius: 16, y: 6)
             }
         } else {
-            MenuBarMenuView(snapshot: snapshot, actions: actions)
+            MenuBarMenuView(snapshot: snapshot, actions: actions, maxHeight: maxHeight)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .shadow(color: .black.opacity(0.3), radius: 16, y: 6)
         }

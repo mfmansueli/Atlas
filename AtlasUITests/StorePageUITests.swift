@@ -123,6 +123,23 @@ final class StorePageUITests: XCTestCase {
         XCTAssertTrue(element("storePage.readOnly").waitForExistence(timeout: 5))
     }
 
+    /// 1.4 is in review: taking it back asks first, then the page opens on
+    /// it, ready to edit.
+    func testAVersionInReviewIsTakenBackToEdit() {
+        launch(scene: "store-inreview")
+        XCTAssertTrue(element("storePage.locked").waitForExistence(timeout: 15))
+        XCTAssertEqual(text(of: element("storePage.locked.title")), "1.4 is In Review")
+        XCTAssertFalse(app.buttons["storePage.createVersion"].exists)
+        let cancel = app.buttons["storePage.locked.cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.click()
+        let confirm = app.buttons["overview.version.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.click()
+        XCTAssertTrue(element("storePage.locked").waitForNonExistence(timeout: 15))
+        XCTAssertFalse(element("storePage.readOnly").exists)
+    }
+
     func testANewVersionIsQueuedFromTheNoVersionPage() {
         launch(scene: "store-noversion")
         let create = app.buttons["storePage.createVersion"]

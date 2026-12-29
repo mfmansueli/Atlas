@@ -19,7 +19,7 @@ protocol ReleaseServices {
     func submit(_ plan: SubmissionPlan) async throws
     /// Sends In-App Events to App Review on their own.
     func submitEvents(_ eventIDs: [String], for app: StoreApp, platform: String?) async throws
-    /// Takes a submission back while it waits for review.
+    /// Takes a submission back while it waits for review or is in review.
     func cancelSubmission(_ id: VersionSubmission.ID) async throws
     /// Sends a submission App Review returned back to it.
     func resubmit(_ id: VersionSubmission.ID) async throws

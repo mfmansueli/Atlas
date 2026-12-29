@@ -21,9 +21,14 @@ struct StorePageHeader: View {
         ) {
             StorePageVersionMenu(viewModel: viewModel)
             if let version = viewModel.content?.version, !version.isEditable {
-                Pill(text: String(localized: "Live · read-only"), systemImage: "lock", style: .outline)
-                    .fixedSize()
-                    .accessibilityIdentifier("storePage.readOnly")
+                Pill(
+                    text: version.state.isLive
+                        ? String(localized: "Live · read-only")
+                        : String(localized: "\(version.state.title) · read-only", comment: "kind:status · Store Page, e.g. Waiting for Review · read-only"),
+                    systemImage: "lock", style: .outline
+                )
+                .fixedSize()
+                .accessibilityIdentifier("storePage.readOnly")
             }
             FittingSegmentedPicker(
                 label: String(localized: "Store Page views"),

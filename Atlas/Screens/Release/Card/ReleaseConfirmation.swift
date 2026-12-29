@@ -1,0 +1,30 @@
+//
+//  ReleaseConfirmation.swift
+//  Atlas
+//
+
+import SwiftUI
+
+/// The question before a release action that can't be taken back ("Take 1.4
+/// back from App Review?"), wherever its button is: the Overview's version
+/// card, or the Store Page of a version with App Review.
+struct ReleaseConfirmation: ViewModifier {
+    @Bindable var viewModel: ReleaseViewModel
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            viewModel.confirming?.confirmation(version: viewModel.versionString) ?? "",
+            isPresented: Binding { viewModel.confirming != nil } set: { if !$0 { viewModel.confirming = nil } },
+            titleVisibility: .visible,
+            presenting: viewModel.confirming
+        ) { action in
+            Button(action.confirmTitle(version: viewModel.versionString)) {
+                Task { await viewModel.perform(action) }
+            }
+            .accessibilityIdentifier("overview.version.confirm")
+            Button("Not Now", role: .cancel) {}
+        } message: { action in
+            Text(viewModel.consequence(of: action))
+        }
+    }
+}

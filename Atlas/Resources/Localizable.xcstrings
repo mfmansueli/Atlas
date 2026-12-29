@@ -296,6 +296,17 @@
     "%@ Day %lld of %lld in %@." : {
       "comment" : "kind:notification-body · Results, day 8"
     },
+    "%@ didn’t go in: %@ The rest did. Retry sends only what’s missing." : {
+      "comment" : "kind:error",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn’t go in: %2$@ The rest did. Retry sends only what’s missing."
+          }
+        }
+      }
+    },
     "%@ Fix it and propose again." : {
       "comment" : "kind:other"
     },
@@ -512,6 +523,9 @@
     },
     "%@ and the end card" : {
       "comment" : "kind:description"
+    },
+    "%@ and the events sent with it leave App Review. Submitting again starts the review over." : {
+      "comment" : "kind:confirmation · Cancel Submission"
     },
     "%@ animated the %@ header → loop v1 sent to Atlas" : {
       "comment" : "kind:history-entry"
@@ -1486,6 +1500,17 @@
     "%@ is %@, but the %@ is %@: this looks like %@. Send it as that kind, or make a %@ one." : {
       "comment" : "kind:description"
     },
+    "%@ is %@." : {
+      "comment" : "kind:banner · title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is %2$@."
+          }
+        }
+      }
+    },
     "%@ is %@; send 1 (not very sure), 2 (fairly sure) or 3 (sure)." : {
       "comment" : "kind:error"
     },
@@ -1740,6 +1765,9 @@
     },
     "%@ is one of %@." : {
       "comment" : "kind:description"
+    },
+    "%@ is out of App Review. Edit it, then submit again." : {
+      "comment" : "kind:toast"
     },
     "%@ is outside Apple's range for the %@: make it %@." : {
       "comment" : "kind:description"
@@ -3892,6 +3920,9 @@
     "%@ · pushed from Atlas" : {
       "comment" : "kind:tooltip"
     },
+    "%@ · read-only" : {
+      "comment" : "kind:status · Store Page, e.g. Waiting for Review · read-only"
+    },
     "%@ · reads %@’s commits" : {
       "comment" : "kind:sheet-body"
     },
@@ -4129,6 +4160,17 @@
     "%@, %lld suggestions to review" : {
       "comment" : "kind:other"
     },
+    "%@, %lld things" : {
+      "comment" : "kind:accessibility-label · menu bar, an app in Next up",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld things"
+          }
+        }
+      }
+    },
     "%@, 1 answer blocks App Review" : {
       "comment" : "kind:accessibility-label · sidebar row with a blocker badge"
     },
@@ -4140,6 +4182,9 @@
     },
     "%@, 1 suggestion to review" : {
       "comment" : "kind:other"
+    },
+    "%@, 1 thing" : {
+      "comment" : "kind:accessibility-label · menu bar, an app in Next up"
     },
     "%@, Autopilot needs you" : {
       "comment" : "kind:other"
@@ -4557,6 +4602,9 @@
     "%@: App Review has started; it can’t be canceled." : {
       "comment" : "kind:description"
     },
+    "%@: Apple is already taking it out of App Review." : {
+      "comment" : "kind:error · MCP, a release suggestion refused"
+    },
     "%@: Apple releases it automatically." : {
       "comment" : "kind:description"
     },
@@ -4610,6 +4658,9 @@
     "%@: no screen can be captured. " : {
       "comment" : "kind:error"
     },
+    "%@: nothing needs you" : {
+      "comment" : "kind:hint · menu bar, the apps with an empty Next up"
+    },
     "%@: only a paused phased release can be resumed." : {
       "comment" : "kind:progress-step"
     },
@@ -4621,6 +4672,9 @@
     },
     "%@: only a submission waiting for review can be canceled." : {
       "comment" : "kind:description"
+    },
+    "%@: only a submission waiting for review or in review can be canceled." : {
+      "comment" : "kind:error · MCP, a release suggestion refused"
     },
     "%@: only a version App Review sent back can be sent again." : {
       "comment" : "kind:description"
@@ -6455,6 +6509,9 @@
       "comment" : "kind:sheet-body"
     },
     "**Out of date with App Store Connect.** Answers changed since you published them on %@. Review them, then update App Store Connect with the checklist." : {
+      "comment" : "kind:banner"
+    },
+    "**Publish these answers in App Store Connect.** Atlas can’t see if they’re already there. If they are, mark them as published." : {
       "comment" : "kind:banner"
     },
     "+" : {
@@ -10495,6 +10552,12 @@
     },
     "Apple is still waiting to verify your trader details: the codes it sends to the phone and the email." : {
       "comment" : "kind:description"
+    },
+    "Apple is taking %@ out of App Review. Refresh in a few minutes." : {
+      "comment" : "kind:toast"
+    },
+    "Apple is taking it out of App Review. This can take a few minutes." : {
+      "comment" : "kind:description · version card"
     },
     "Apple keeps them updated for taxes and exchange rates." : {
       "comment" : "kind:hint"
@@ -18500,6 +18563,9 @@
     "IMF, Apr 2026" : {
       "comment" : "kind:pill"
     },
+    "In-app purchase" : {
+      "comment" : "kind:progress-step"
+    },
     "IOS, MAC_OS, VISION_OS or TV_OS" : {
       "comment" : "kind:other"
     },
@@ -19132,9 +19198,6 @@
     "Introductory offer" : {
       "comment" : "kind:section-title"
     },
-    "Introductory offer · %lld of %lld" : {
-      "comment" : "kind:progress-step"
-    },
     "Introductory offers" : {
       "comment" : "kind:section-title"
     },
@@ -19482,6 +19545,12 @@
     "Its progress is in Review & Push." : {
       "comment" : "kind:description"
     },
+    "Its screenshots are locked until it’s on the App Store. Renders wait here." : {
+      "comment" : "kind:banner · message"
+    },
+    "Its screenshots are locked. Cancel the submission on Overview to change them. Renders wait here." : {
+      "comment" : "kind:banner · message"
+    },
     "Its screenshots, App Previews and promotional text, in every language." : {
       "comment" : "kind:sheet-body"
     },
@@ -19502,6 +19571,15 @@
     },
     "Its suggestions show up in purple where they go." : {
       "comment" : "kind:status · under a request the Autopilot bar sent"
+    },
+    "Its texts are locked until App Review finishes." : {
+      "comment" : "kind:empty-body · Store Page, a version with App Review"
+    },
+    "Its texts are locked until it’s on the App Store. Create a new version after that." : {
+      "comment" : "kind:empty-body · Store Page, an approved version"
+    },
+    "Its texts are locked. Cancel the submission to edit them; submitting again starts the review over." : {
+      "comment" : "kind:empty-body · Store Page, a version with App Review"
     },
     "Its video can’t be decoded." : {
       "comment" : "kind:description"
@@ -23170,6 +23248,9 @@
     "Nothing to do until it finishes." : {
       "comment" : "kind:description"
     },
+    "Nothing to do until it finishes. To change it, cancel the submission; the review starts over." : {
+      "comment" : "kind:description · version card"
+    },
     "Nothing to do: Apple releases it." : {
       "comment" : "kind:hint"
     },
@@ -23319,6 +23400,9 @@
     "OK" : {
       "comment" : "kind:button"
     },
+    "Old introductory offer" : {
+      "comment" : "kind:progress-step"
+    },
     "ON THE APP STORE NOW · VERSION %lld, APPROVED" : {
       "comment" : "kind:section-title"
     },
@@ -23444,17 +23528,6 @@
     },
     "Old images are deleted only after new ones are in." : {
       "comment" : "kind:progress-step"
-    },
-    "Old introductory offer · %lld of %lld" : {
-      "comment" : "kind:progress-step",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Old introductory offer · %1$lld of %2$lld"
-          }
-        }
-      }
     },
     "Old prices" : {
       "comment" : "kind:label"
@@ -23976,6 +24049,9 @@
       "comment" : "kind:section-title"
     },
     "Open Now" : {
+      "comment" : "kind:button"
+    },
+    "Open Overview" : {
       "comment" : "kind:button"
     },
     "Open Page" : {
@@ -25428,9 +25504,6 @@
     "Prices · %lld countries" : {
       "comment" : "kind:section-title"
     },
-    "Prices · %lld of %lld" : {
-      "comment" : "kind:progress-step"
-    },
     "Pricing" : {
       "comment" : "kind:button"
     },
@@ -26115,6 +26188,9 @@
     "RAW" : {
       "comment" : "kind:section-title"
     },
+    "Review submission" : {
+      "comment" : "kind:progress-step"
+    },
     "RTL" : {
       "comment" : "kind:pill"
     },
@@ -26255,6 +26331,9 @@
     },
     "Read every store page, screenshot and price." : {
       "comment" : "kind:done-state"
+    },
+    "Read it again in a few minutes." : {
+      "comment" : "kind:error · MCP, a release suggestion refused"
     },
     "Read the code" : {
       "comment" : "kind:progress-step · Change the App…"
@@ -31029,6 +31108,9 @@
     "Text: the %@ suggestion. Until you accept it, people there see %@." : {
       "comment" : "kind:description"
     },
+    "Texts" : {
+      "comment" : "kind:progress-step"
+    },
     "Thai" : {
       "comment" : "kind:section-title"
     },
@@ -35754,6 +35836,9 @@
     },
     "You can close this; Atlas tells you when it’s done." : {
       "comment" : "kind:hint · Change the App… while it runs"
+    },
+    "You can edit %@ again. Submitting it later starts the review over." : {
+      "comment" : "kind:confirmation · Cancel Submission"
     },
     "You can only archive it later. It can’t be withdrawn or edited." : {
       "comment" : "kind:description"

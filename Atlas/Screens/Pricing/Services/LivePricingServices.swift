@@ -48,18 +48,24 @@ struct LivePricingServices: PricingServices {
         let purchases = try await client.pricedInAppPurchases(appID: app.id)
         var result = LivePricingMapper.catalog(groups: groups, inAppPurchases: purchases)
         sales.register(result, appID: app.id)
+        let priced = try await ConcurrentReads.map(result.groups.flatMap(\.products)) { @MainActor product in
+            var product = product
+            if product.isInAppPurchase {
+                // Its card and the Overview show it; one that can't be
+                // read says why when it's opened, not by failing the list.
+                guard let base = try? await inAppPurchaseBasePrice(of: product) else { return product }
+                product.basePrice = base.price
+                product.baseCurrencyCode = base.currencyCode
+            } else {
+                product.basePrice = try await basePriceUnlessServerFails(of: product)
+            }
+            return product
+        }
+        var next = priced.makeIterator()
         for groupIndex in result.groups.indices {
             for productIndex in result.groups[groupIndex].products.indices {
-                let product = result.groups[groupIndex].products[productIndex]
-                if product.isInAppPurchase {
-                    // Its card and the Overview show it; one that can't be
-                    // read says why when it's opened, not by failing the list.
-                    guard let base = try? await inAppPurchaseBasePrice(of: product) else { continue }
-                    result.groups[groupIndex].products[productIndex].basePrice = base.price
-                    result.groups[groupIndex].products[productIndex].baseCurrencyCode = base.currencyCode
-                } else {
-                    result.groups[groupIndex].products[productIndex].basePrice = try await basePriceUnlessServerFails(of: product)
-                }
+                guard let product = next.next() else { break }
+                result.groups[groupIndex].products[productIndex] = product
             }
         }
         return result

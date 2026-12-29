@@ -16,7 +16,7 @@ struct ReleaseProposalRulesTests {
     @Test(arguments: [
         (DebugReleasePhase.prepare, [ReleaseProposal.Action.submit]),
         (.waiting, [.cancelSubmission]),
-        (.review, []),
+        (.review, [.cancelSubmission]),
         (.pending, [.release]),
         (.phased, [.pausePhasedRelease, .completePhasedRelease]),
         (.paused, [.resumePhasedRelease, .completePhasedRelease]),
@@ -33,10 +33,16 @@ struct ReleaseProposalRulesTests {
         #expect(release.contains("Pending Developer Release"))
         #expect(release.hasSuffix("Possible now: cancel_submission."))
 
-        let inReview = DebugReleaseData.status(.review)
-        let cancel = try #require(ReleaseProposalRules.problem(.cancelSubmission, in: inReview))
-        #expect(cancel.contains("App Review has started"))
-        #expect(cancel.hasSuffix("Nothing can be done until App Review finishes."))
+        let approved = DebugReleaseData.status(.pending)
+        let cancel = try #require(ReleaseProposalRules.problem(.cancelSubmission, in: approved))
+        #expect(cancel.contains("only a submission waiting for review or in review can be canceled"))
+        #expect(cancel.hasSuffix("Possible now: release."))
+
+        var canceling = DebugReleaseData.status(.review)
+        canceling.submission?.state = "CANCELING"
+        let again = try #require(ReleaseProposalRules.problem(.cancelSubmission, in: canceling))
+        #expect(again.contains("already taking it out"))
+        #expect(again.hasSuffix("Read it again in a few minutes."))
 
         let paused = DebugReleaseData.status(.paused)
         #expect(ReleaseProposalRules.problem(.pausePhasedRelease, in: paused)?.contains("already paused") == true)

@@ -9,8 +9,8 @@ import Foundation
 import ImageIO
 
 /// The real `ScreenshotsServices`: live sets from App Store Connect (one
-/// request per locale for screenshots and one for App Previews, one at a
-/// time), the document on this Mac, captures from its folder, renders
+/// request per locale for screenshots and one for App Previews, a few
+/// locales at once), the document on this Mac, captures from its folder, renders
 /// cached in Caches.
 @MainActor
 struct LiveScreenshotsServices: ScreenshotsServices {
@@ -38,10 +38,15 @@ struct LiveScreenshotsServices: ScreenshotsServices {
 
     func liveScreenshots(for _: StoreApp, localizations: [StoreLocale: String]) async throws -> LiveScreenshots {
         var live = LiveScreenshots()
-        for (locale, id) in localizations.sorted(by: { $0.key.code < $1.key.code }) {
-            live.screenshotSets += try await client.liveScreenshotSets(localizationID: id, locale: locale.code)
-            live.previewSets += try await client.livePreviewSets(localizationID: id, locale: locale.code)
+        let client = client
+        let sets = try await ConcurrentReads.map(localizations.sorted { $0.key.code < $1.key.code }) { locale, id in
+            try await (
+                screenshots: client.liveScreenshotSets(localizationID: id, locale: locale.code),
+                previews: client.livePreviewSets(localizationID: id, locale: locale.code)
+            )
         }
+        live.screenshotSets = sets.flatMap(\.screenshots)
+        live.previewSets = sets.flatMap(\.previews)
         return live
     }
 
@@ -49,9 +54,12 @@ struct LiveScreenshotsServices: ScreenshotsServices {
     /// language whose placements can't be read shows none.
     func liveArtwork(for _: StoreApp, localizations: [StoreLocale: String]) async throws -> LiveStoreArtworkSet {
         var artwork = LiveStoreArtworkSet()
-        for (locale, id) in localizations.sorted(by: { $0.key.code < $1.key.code }) {
+        let client = client
+        _ = try await ConcurrentReads.map(localizations.sorted { $0.key.code < $1.key.code }) { _, id in
             try Task.checkCancellation()
-            if let read = try? await client.liveStoreArtwork(localizationID: id) { artwork.byLocale[locale.code] = read }
+            return try? await client.liveStoreArtwork(localizationID: id)
+        } arrived: { item, read in
+            if let read { artwork.byLocale[item.key.code] = read }
         }
         return artwork
     }
@@ -168,9 +176,15 @@ struct LiveScreenshotsServices: ScreenshotsServices {
     /// screenshot can quote. A country that can't be read stays unread.
     func storeReviews(for app: StoreApp, countries: Set<String>) async -> StoreReviews {
         var reviews = StoreReviews.none
-        for country in countries.sorted() {
-            guard let territory = TerritoryCatalog.standard.territory(alpha2: country),
-                  let found = try? await client.fiveStarReviews(appID: app.id, territory: territory.id) else { continue }
+        let client = client
+        let countries = countries.sorted().compactMap { country in
+            TerritoryCatalog.standard.territory(alpha2: country).map { (country: country, territoryID: $0.id) }
+        }
+        let read = await (try? ConcurrentReads.map(countries) { item in
+            try? await client.fiveStarReviews(appID: app.id, territory: item.territoryID)
+        }) ?? []
+        for (country, found) in zip(countries.map(\.country), read) {
+            guard let found else { continue }
             let quotes = found.compactMap { resource -> StoreQuote? in
                 let text = (resource.attributes.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let name = (resource.attributes.reviewerNickname ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

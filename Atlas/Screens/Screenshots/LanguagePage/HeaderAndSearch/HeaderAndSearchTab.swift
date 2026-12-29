@@ -18,7 +18,7 @@ struct HeaderAndSearchTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             if !viewModel.pageShowsAll {
-                FlowLayout(spacing: Spacing.medium, lineSpacing: Spacing.medium) {
+                FlowLayout(alignment: .top, spacing: Spacing.medium, lineSpacing: Spacing.medium) {
                     ForEach(StoreArtworkPlace.allCases, id: \.self) { place in
                         StoreArtworkTileView(
                             viewModel: viewModel, slot: viewModel.storeArtworkSlot(place, locale: locale.code), localeName: locale.name, size: .large

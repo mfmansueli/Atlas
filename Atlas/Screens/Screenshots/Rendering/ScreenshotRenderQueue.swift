@@ -18,6 +18,8 @@ final class ScreenshotRenderQueue {
     private(set) var images: [RenderKey: CGImage] = [:]
     /// Live screenshots' images by live screenshot ID.
     private(set) var liveImages: [String: CGImage] = [:]
+    /// The live screenshots still on their way, by ID.
+    private(set) var loadingLive: Set<String> = []
     /// Files given by hand, by file ID.
     private(set) var handImages: [String: CGImage] = [:]
     /// Nil when nothing is rendering.
@@ -67,12 +69,14 @@ final class ScreenshotRenderQueue {
 
     /// Loads live screenshots' images that aren't loaded yet.
     func loadLive(_ screenshots: [LiveScreenshot], pixelWidth: Int) {
-        let missing = screenshots.filter { liveImages[$0.id] == nil }
+        let missing = screenshots.filter { liveImages[$0.id] == nil && !loadingLive.contains($0.id) }
         guard !missing.isEmpty else { return }
+        loadingLive.formUnion(missing.map(\.id))
         Task { [weak self] in
             for screenshot in missing {
-                guard let self, let image = await liveImage(screenshot, pixelWidth) else { continue }
-                liveImages[screenshot.id] = image
+                guard let self else { return }
+                if let image = await liveImage(screenshot, pixelWidth) { liveImages[screenshot.id] = image }
+                loadingLive.remove(screenshot.id)
             }
         }
     }

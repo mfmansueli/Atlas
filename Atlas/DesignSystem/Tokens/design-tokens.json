@@ -830,5 +830,20 @@
     "$description": "README-DS §18.3 (board 97). The menu bar icon while Next up has items: the Atlas glyph, a 6 pt dot in warn and the count in the menu bar font with tabular digits, 3 pt apart.",
     "menuBarDot": 6,
     "menuBarGap": 3
+  },
+  "menuBar": {
+    "$description": "README-DS §18.3 (board 103). The menu under the menu bar icon: never taller than the room under the icon on its screen. The status at the top and the commands at the bottom stay; the list between them scrolls, fading over 14 pt under a chevron where it goes on. A row's content is 10 in from its edge, 28 tall at least, 1 pt apart.",
+    "width": 330,
+    "rowInset": 10,
+    "rowSpacing": 1,
+    "rowMinHeight": 28,
+    "listFade": 14
+  },
+  "pushProgress": {
+    "$description": "README-DS §18.10. A push's rows and what opens under one: its steps, and each step's countries or languages. The state in an 18 pt column, 10 pt between the state, the thumbnail and the title, a 24 pt chevron at the end of a row that opens, and countries in columns of 150 pt or more.",
+    "stateWidth": 18,
+    "rowSpacing": 10,
+    "chevron": 24,
+    "partMinWidth": 150
   }
 }
