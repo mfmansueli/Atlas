@@ -12,6 +12,7 @@ import Testing
 /// words, where each blocker opens, and that what wasn't read stops
 /// nothing.
 @Suite("Submission blockers")
+@MainActor
 struct SubmissionFactsTests {
     private let build = ReleaseBuild(id: "b", number: "212", processing: .valid)
 

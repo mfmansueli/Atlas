@@ -22,7 +22,7 @@ struct PendingChange: Identifiable, Hashable, Codable, Sendable {
     /// so the schedule line's "Edit…" can open it.
     var groupID: String?
     /// A line shown under the group heading, e.g. the price schedule:
-    /// "Prices change as soon as Apple processes them · existing subscribers
+    /// "Prices change as soon as Apple allows · existing subscribers
     /// keep their price".
     var groupNote: String?
     /// The territory or locale and field, e.g. "Brazil" or "German · Subtitle".

@@ -356,7 +356,7 @@ final class PricingViewModel {
 
     // MARK: - Schedule
 
-    /// The bottom bar's “Starts now”, or Review & Push's “Edit…”.
+    /// The bottom bar, or Review & Push's “Edit…”.
     func openSchedule() {
         isScheduleSheetPresented = true
         Task { await loadSubscribers() }

@@ -111,12 +111,14 @@ struct EngagementArchiveTests {
         #expect(archive.daysWithoutInputs.isEmpty)
         // An older reader's archive: read Apple's files again, and say
         // which days have no taps until then.
-        #expect(archive.rereadForNewerReader())
+        let rereads = archive.rereadForNewerReader()
+        #expect(rereads)
         #expect(archive.instanceIDs.isEmpty)
         #expect(archive.reader == EngagementArchive.currentReader)
         #expect(archive.daysWithoutInputs == [day])
         #expect(archive.facts[0].impressions == 100)
-        #expect(!archive.rereadForNewerReader())
+        let rereadsAgain = archive.rereadForNewerReader()
+        #expect(!rereadsAgain)
         // Both reports read again: the day has its taps.
         var tapped = fact(day, impressions: 100, views: 8)
         tapped.getTapsFromResults = 4
@@ -129,7 +131,8 @@ struct EngagementArchiveTests {
 
     @Test func aNewArchiveUsesTheCurrentReader() {
         var archive = EngagementArchive()
-        #expect(!archive.rereadForNewerReader())
+        let rereads = archive.rereadForNewerReader()
+        #expect(!rereads)
         archive.apply([batch("e1", .engagement, processed: 1, [fact(day, impressions: 1)])])
         #expect(archive.daysWithoutInputs.isEmpty)
     }

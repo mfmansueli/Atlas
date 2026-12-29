@@ -6,7 +6,8 @@
 import Foundation
 
 /// The body of `POST /v1/subscriptionPrices`: one territory's new price
-/// point for a subscription, starting as soon as Apple processes it.
+/// point for a subscription. Without a `startDate` it's the first price,
+/// refused once the subscription is approved (`UndatedPriceChange`).
 /// `preserveCurrentPrice` keeps existing subscribers on what they pay today.
 struct SubscriptionPriceCreateRequest: Codable, Hashable, Sendable {
     var data: Payload

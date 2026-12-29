@@ -7,7 +7,7 @@ import Foundation
 
 /// `propose_price_schedule`: when a subscription's price changes in the
 /// push start, and whether existing subscribers keep their price, as the
-/// schedule sheet ("Starts now" / Review & Push's Edit…) sets it. It's
+/// schedule sheet (Review & Push's Edit…) sets it. It's
 /// written into every queued price change of that subscription; nothing is
 /// pushed.
 struct ProposePriceScheduleTool: MCPTool {
@@ -17,7 +17,10 @@ struct ProposePriceScheduleTool: MCPTool {
     private static let properties: [String: JSONValue] = MCPToolDefinition.withConfidence([
         "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
         "productId": MCPToolDefinition.string("The subscription's Apple ID, product ID or name, from get_prices."),
-        "startDate": MCPToolDefinition.string("The day prices change, YYYY-MM-DD, from tomorrow on; \"now\" or left out for as soon as Apple processes them."),
+        "startDate": MCPToolDefinition.string("""
+        The day prices change, YYYY-MM-DD, from tomorrow on; "now" or left out for as soon as Apple allows: the \
+        next day once the subscription is approved.
+        """),
         "preserveCurrentPrice": [
             "type": "boolean",
             "description": "true (the default): existing subscribers keep what they pay; only new ones get the new prices.",

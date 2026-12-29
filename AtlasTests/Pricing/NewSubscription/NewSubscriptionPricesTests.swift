@@ -126,7 +126,7 @@ struct NewSubscriptionPricesTests {
             subscriptionID: StartingPricesTransport.subscriptionID, territoryID: "USA", price: Decimal(string: "9.99") ?? 0,
             overrides: ["T001": Decimal(string: "4.5") ?? 0]
         )))
-        let refusal = try await prices.send(via: transport, slots: PushSlots(), batches: true) { _, _ in } note: { _ in }
+        let refusal = try await prices.send(via: transport, slots: PushSlots(), batches: true) { _ in } note: { _ in }
         #expect(refusal == nil)
         #expect(transport.fetched.contains(OverridePricesTransport.pointsPath))
         let body = try #require(transport.base.patches.first?.body)

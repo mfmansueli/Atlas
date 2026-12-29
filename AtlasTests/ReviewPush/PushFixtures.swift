@@ -15,7 +15,7 @@ enum PushFixtures {
             section: .subscriptionPricing,
             group: "Subscription Pricing · Annual",
             groupID: "annual",
-            groupNote: "Prices change as soon as Apple processes them",
+            groupNote: "Prices change as soon as Apple allows, usually the next day",
             title: territory,
             oldValue: "old \(territory)",
             newValue: "new \(territory)",

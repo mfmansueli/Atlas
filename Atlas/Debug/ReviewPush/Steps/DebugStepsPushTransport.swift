@@ -10,7 +10,8 @@ import Synchronization
 /// Simulates App Store Connect for the `push-steps` scenes: it sells in
 /// every territory of Atlas's table, equalizes one price in all of them and
 /// keeps which countries of each subscription got their price and offer. Batched writes can
-/// be refused, and so can one country at a time.
+/// be refused, and so can one country at a time. Approved subscriptions
+/// refuse a price with no start day, and answer with both hourly counts.
 final class DebugStepsPushTransport: PushTransport {
     private struct State {
         /// By subscription.
@@ -25,12 +26,14 @@ final class DebugStepsPushTransport: PushTransport {
     private let delay: Duration
     private let refusesBatches: Bool
     private let refused: Set<String>
+    private let isApproved: Bool
     private let territories = TerritoryCatalog.standard.territories.map(\.id)
 
-    init(delay: Duration, refusesBatches: Bool = false, refused: Set<String> = []) {
+    init(delay: Duration, refusesBatches: Bool = false, refused: Set<String> = [], isApproved: Bool = false) {
         self.delay = delay
         self.refusesBatches = refusesBatches
         self.refused = refused
+        self.isApproved = isApproved
     }
 
     func send(_ request: PushRequest) async throws -> AppStoreConnectResponse {
@@ -43,6 +46,11 @@ final class DebugStepsPushTransport: PushTransport {
             let isOffer = resource["type"] as? String == "subscriptionIntroductoryOffers"
             if isOffer, let country = PushPagedRead.relationshipID("territory", of: resource), refused.contains(country) {
                 throw Self.refusal("The offer isn’t available in this territory.")
+            }
+            if isApproved, UndatedPriceChange(request) != nil {
+                throw AppStoreConnectError.rejected(
+                    statusCode: 409, code: "STATE_ERROR", detail: "Initial price cannot be created again after subscription is approved."
+                )
             }
             keep(resource)
         }
@@ -89,6 +97,10 @@ final class DebugStepsPushTransport: PushTransport {
             return state.used
         }
         let limit = AppStoreConnectRateLimit.defaultHourlyLimit
+        if isApproved, used.isMultiple(of: 2) {
+            let information = AppStoreConnectRateLimit(limit: limit, remaining: limit - 32, minuteLimit: 150)
+            return AppStoreConnectResponse(data: Data(body.utf8), rateLimit: information)
+        }
         return AppStoreConnectResponse(data: Data(body.utf8), rateLimit: AppStoreConnectRateLimit(limit: limit, remaining: max(0, limit - used)))
     }
 

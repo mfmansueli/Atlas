@@ -6,10 +6,14 @@
 import Foundation
 
 /// App Store Connect's hourly request quota, read from the `X-Rate-Limit`
-/// header every response carries: `user-hour-lim:3600;user-hour-rem:3143;`.
+/// header most responses carry: `user-hour-lim:3600;user-hour-rem:3143;`.
 struct AppStoreConnectRateLimit: Hashable, Sendable {
     var limit: Int
     var remaining: Int
+    /// App information's requests also have a limit per minute
+    /// (`user-minute-lim:150`), and an hourly count of their own
+    /// (`RateLimitReadings`).
+    var minuteLimit: Int?
 
     static let defaultHourlyLimit = 3600
 
@@ -27,9 +31,10 @@ struct AppStoreConnectRateLimit: Hashable, Sendable {
         remaining * 4 > limit
     }
 
-    init(limit: Int, remaining: Int) {
+    init(limit: Int, remaining: Int, minuteLimit: Int? = nil) {
         self.limit = limit
         self.remaining = remaining
+        self.minuteLimit = minuteLimit
     }
 
     /// Parses the header value; nil when it's missing or malformed.
@@ -41,6 +46,6 @@ struct AppStoreConnectRateLimit: Hashable, Sendable {
             if parts.count == 2, let value = Int(parts[1]) { values[parts[0]] = value }
         }
         guard let limit = values["user-hour-lim"], let remaining = values["user-hour-rem"] else { return nil }
-        self.init(limit: limit, remaining: remaining)
+        self.init(limit: limit, remaining: remaining, minuteLimit: values["user-minute-lim"])
     }
 }

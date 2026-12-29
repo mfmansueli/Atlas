@@ -125,7 +125,7 @@ struct AddFindingEvidenceTests {
         let dataset = store.dataset(for: app, sellsSubscriptions: true)
         let recount = FindingRecount.make(FindingEvidence(metric: .viewRate, count: views, total: impressions, territory: "DE"), in: dataset)
         let earned = try #require(recount.bars)
-        #expect(finding.sureness == HowSure(rawValue: earned)?.word)
+        #expect(finding.sureness == HowSure(rawValue: earned))
     }
 
     @Test func evidenceThatDoesntMatchIsRefusedWithTheReasons() async throws {

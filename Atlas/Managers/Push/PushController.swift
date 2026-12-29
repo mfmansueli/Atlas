@@ -62,7 +62,7 @@ final class PushController {
     let history: PushHistory
     /// Where `{secret:…}` placeholders are read from (the Keychain).
     private let secrets: any SecretStore
-    private let now: () -> Date
+    let now: () -> Date
     private var task: Task<Void, Never>?
     private var isCancelling = false
     /// In-App Texts drafts found or made during this push, by
@@ -80,6 +80,8 @@ final class PushController {
     /// New versions' IDs, localizations and App Review details, for the
     /// texts that wait with them.
     let queuedVersions = QueuedVersionPushState()
+    /// The day this push's undated price changes start once approved.
+    let priceStarts = PriceStartDays()
     /// Steps side-by-side changes share, one at a time (a group, a draft,
     /// the territories), and requests a change fans out to, a few at once.
     let slots: PushSlots
@@ -199,6 +201,7 @@ final class PushController {
     private func run() {
         phase = .running
         startedAt = now()
+        priceStarts.reset()
         isCancelling = false
         task = Task { [weak self] in
             await self?.sendQueuedItems()
@@ -483,7 +486,7 @@ extension PushController {
             return
         }
         do {
-            let response = try await transport.send(resolved)
+            let response = try await sendDating(resolved, at: index, transport: transport)
             noteRequest(response.rateLimit)
             if request.method == .post { noteCreated(response.data, at: index) }
         } catch let error as AppStoreConnectError where error.isDuplicate {

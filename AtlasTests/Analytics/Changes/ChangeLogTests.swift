@@ -157,6 +157,7 @@ struct ChangeLogTests {
         #expect(result.main.after.measured?.total == 106_100)
     }
 
+    @MainActor
     @Test func dataThatStartsLateMeasuresOnlyTheDaysItCovers() throws {
         var dataset = dataset
         dataset.engagement = [

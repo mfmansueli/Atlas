@@ -65,8 +65,9 @@ struct TwoPathReportTests {
     @Test func theNewestThreeDaysAreHatched() throws {
         let report = try alba
         #expect(report.days.count == 22, "From the first day of data, Nov 6")
-        #expect(report.days.suffix(3).allSatisfy(\.isArriving))
-        #expect(!report.days.dropLast(3).contains(where: \.isArriving))
+        let arriving = report.days.map(\.isArriving)
+        #expect(arriving.suffix(3) == [true, true, true])
+        #expect(!arriving.dropLast(3).contains(true))
         #expect(report.days.reduce(0) { $0 + $1.fromPage } == 19)
         #expect(report.days.reduce(0) { $0 + $1.straight } == 9)
         #expect(report.arrivingText?.hasSuffix("still arriving") == true)

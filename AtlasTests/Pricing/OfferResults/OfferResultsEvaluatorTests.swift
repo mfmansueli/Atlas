@@ -81,7 +81,7 @@ struct OfferResultsEvaluatorTests {
         #expect(starts.verdict == .worse)
         let toPaid = try #require(report.rows(of: change).first { $0.metric == .trialToPaid })
         #expect(toPaid.verdict == .better)
-        let matters = try #require(report.rows(of: change).first(where: \.isWhatMatters))
+        let matters = try #require(report.rows(of: change).first { $0.isWhatMatters })
         #expect(matters.metric == .paidPerDownload)
         #expect(matters.verdict == .worse)
         // Introductory offers have nothing Atlas can put back.

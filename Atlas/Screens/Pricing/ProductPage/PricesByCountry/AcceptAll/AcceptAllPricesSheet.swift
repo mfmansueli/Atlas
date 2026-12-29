@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Accept All N… (board 73, `pr-prod-acc`, risk level 3): how many
 /// countries go down and up with three examples each, when the changes
-/// start (right away or a date, the price's `startDate`), and for
+/// start (as soon as Apple allows or on a date, the price's `startDate`), and for
 /// increases whether existing subscribers keep their price
 /// (`preserveCurrentPrice`). Add to Review & Push queues them; nothing
 /// reaches the App Store until you push, and Review & Push can undo it.
@@ -135,8 +135,10 @@ struct AcceptAllPricesSheet: View {
         VStack(alignment: .leading, spacing: Spacing.xxSmall) {
             Text("Price changes start", comment: "kind:field-label")
                 .atlasTextStyle(.headline)
-            RadioRow(title: String(localized: "Right away", comment: "kind:sheet-body"), isSelected: !startsOnDate) { startsOnDate = false }
-                .accessibilityIdentifier("countries.acceptAll.now")
+            RadioRow(title: String(localized: "As soon as Apple allows, usually the next day", comment: "kind:sheet-body"), isSelected: !startsOnDate) {
+                startsOnDate = false
+            }
+            .accessibilityIdentifier("countries.acceptAll.now")
             HStack {
                 RadioRow(title: String(localized: "On a date", comment: "kind:label"), isSelected: startsOnDate) { startsOnDate = true }
                     .accessibilityIdentifier("countries.acceptAll.onDate")

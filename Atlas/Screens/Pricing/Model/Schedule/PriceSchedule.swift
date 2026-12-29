@@ -12,12 +12,13 @@ import Foundation
 /// `preserveCurrentPrice`), so the queue is its source of truth.
 struct PriceSchedule: Hashable, Sendable {
     /// The start day as App Store Connect takes it ("2026-11-02"); nil
-    /// means as soon as Apple processes the change.
+    /// means as soon as Apple allows: at once before the subscription is
+    /// approved, then from the next day on (`PriceStartDays`).
     var startDay: String?
     /// Existing subscribers keep their price; only new ones get increases.
     var preservesCurrentPrice = true
 
-    /// As soon as Apple processes it, existing subscribers keeping their price:
+    /// As soon as Apple allows, existing subscribers keeping their price:
     /// what every change starts with.
     static let immediate = PriceSchedule()
 
@@ -32,14 +33,9 @@ struct PriceSchedule: Hashable, Sendable {
     /// subscribers keep their price".
     var note: String {
         let start = startDate.map { String(localized: "Prices change on \(PricingText.date($0))") }
-            ?? String(localized: "Prices change as soon as Apple processes them")
+            ?? String(localized: "Prices change as soon as Apple allows, usually the next day", comment: "kind:hint")
         guard preservesCurrentPrice else { return start }
         return start + " · " + String(localized: "existing subscribers keep their price")
-    }
-
-    /// The bottom bar's button: "Starts now" or "Starts Nov 2, 2026".
-    var buttonTitle: String {
-        startDate.map { String(localized: "Starts \(PricingText.date($0))") } ?? String(localized: "Starts now")
     }
 
     /// "2026-11-02" for a day picked in `calendar` (the Mac's own, since

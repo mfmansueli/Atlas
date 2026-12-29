@@ -17,13 +17,11 @@ struct PriceScheduleTests {
         let schedule = PriceSchedule.immediate
         #expect(!schedule.isScheduled)
         #expect(schedule.startDate == nil)
-        #expect(schedule.buttonTitle == "Starts now")
-        #expect(schedule.note == "Prices change as soon as Apple processes them · existing subscribers keep their price")
+        #expect(schedule.note == "Prices change as soon as Apple allows, usually the next day · existing subscribers keep their price")
     }
 
     @Test func aStartDayNamesItsDate() {
         #expect(scheduled.isScheduled)
-        #expect(scheduled.buttonTitle == "Starts Nov 2, 2026")
         #expect(scheduled.note == "Prices change on Nov 2, 2026 · existing subscribers keep their price")
         let everyone = PriceSchedule(startDay: "2026-11-02", preservesCurrentPrice: false)
         #expect(everyone.note == "Prices change on Nov 2, 2026")

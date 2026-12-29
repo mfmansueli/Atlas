@@ -7,7 +7,8 @@ import Foundation
 
 /// The notes of the pushes going now: the extras run's pause, cancel and
 /// room for the next upload, the screenshot run's pause or what it did to
-/// the live sets, and why extras couldn't be noted in their set.
+/// the live sets, the day approved subscriptions' prices start, and why
+/// extras couldn't be noted in their set.
 @MainActor
 extension PushProgressNote {
     static func notes(for push: PushController, subtitle: String) -> [PushProgressNote] {
@@ -31,6 +32,10 @@ extension PushProgressNote {
             } else if run.phase == .finished, run.subtitle != subtitle {
                 notes.append(PushProgressNote(identifier: "push.note.shots", text: run.subtitle, systemImage: "photo.on.rectangle"))
             }
+        }
+        if let day = push.priceStarts.accepted.flatMap(AnalyticsDay.init(iso:)) {
+            let text = String(localized: "Prices start on \(PricingText.date(day.date)), the first day Apple allows.", comment: "kind:banner")
+            notes.append(PushProgressNote(identifier: "push.note.priceStart", text: text, systemImage: "calendar"))
         }
         if let error = extras.recordError {
             notes.append(PushProgressNote(identifier: "push.note.extrasRecord", text: error, systemImage: "exclamationmark.triangle", tone: .danger))

@@ -20,6 +20,14 @@ struct AppStoreConnectQuotaTests {
         #expect(quota.rateLimit(keyID: "B", now: start + 2)?.remaining == 100)
     }
 
+    /// App information counts apart: its room isn't the key's room.
+    @Test func theFullestCountSaysWhatsLeft() {
+        let quota = AppStoreConnectQuota()
+        quota.record(header: "user-hour-lim:3600;user-hour-rem:500;", keyID: "A", at: start)
+        quota.record(header: "user-hour-lim:3600;user-hour-rem:3562;user-minute-lim:150;user-minute-rem:121;", keyID: "A", at: start + 1)
+        #expect(quota.rateLimit(keyID: "A", now: start + 2)?.remaining == 500)
+    }
+
     @Test func aKeyWithoutReadingsIsUnknown() {
         #expect(AppStoreConnectQuota().rateLimit(keyID: "A", now: start) == nil)
     }

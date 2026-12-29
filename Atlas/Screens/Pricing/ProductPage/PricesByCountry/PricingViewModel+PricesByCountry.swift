@@ -93,7 +93,7 @@ extension PricingViewModel {
         countriesMatrix(productID: productID)?.schedule ?? .immediate
     }
 
-    /// Price changes start: Right Away, keeping whether existing
+    /// Price changes start as soon as Apple allows, keeping whether existing
     /// subscribers keep their price.
     func startCountryChangesRightAway(productID: String) {
         guard let matrix = countriesMatrix(productID: productID) else { return }

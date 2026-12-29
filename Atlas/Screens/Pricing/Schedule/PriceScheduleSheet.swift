@@ -6,8 +6,8 @@
 import SwiftUI
 
 /// When a subscription's price changes start and whether existing
-/// subscribers keep their price, from the bottom bar's “Starts now” or
-/// Review & Push's “Edit…”. Increases come with a warning that counts the
+/// subscribers keep their price, from the bottom bar or Review & Push's
+/// “Edit…”. Increases come with a warning that counts the
 /// subscribers Apple may ask to agree.
 struct PriceScheduleSheet: View {
     let productName: String
@@ -93,8 +93,8 @@ struct PriceScheduleSheet: View {
         Card(padding: Spacing.medium) {
             Picker("Start", selection: $startsOnDate) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("As soon as Apple processes it")
-                    Text("Usually within an hour.")
+                    Text("As soon as Apple allows", comment: "kind:sheet-title")
+                    Text("The next day once the subscription is approved.", comment: "kind:sheet-body")
                         .font(.subheadline)
                         .foregroundStyle(Palette.label2)
                 }

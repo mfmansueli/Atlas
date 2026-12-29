@@ -8,9 +8,9 @@ import SwiftUI
 /// Under the table (board 73, `pr-prod-start`): "175 countries and regions
 /// · 12 likely held back by price · 3 not pushed", where the exchange
 /// rates come from (board 76: here and in Details, never in the banner),
-/// and when the price changes start: Right Away, or On a Date… (the
-/// subscription price's `startDate`). An in-app purchase's change starts
-/// right away.
+/// and when the price changes start: As Soon as Apple Allows, or On a
+/// Date… (the subscription price's `startDate`). An in-app purchase's
+/// change starts right away.
 struct PricesByCountryFooter: View {
     let totals: PricesByCountryTotals
     let schedule: PriceSchedule
@@ -80,7 +80,7 @@ struct PricesByCountryFooter: View {
                 .atlasTextStyle(.subheadline)
                 .foregroundStyle(Palette.label2)
             Menu {
-                Button(String(localized: "Right Away", comment: "kind:menu-item"), action: onRightAway)
+                Button(Self.asSoonAsAllowed, action: onRightAway)
                     .accessibilityIdentifier("countries.start.now")
                 Button(String(localized: "On a Date…", comment: "kind:menu-item"), action: onDate)
                     .accessibilityIdentifier("countries.start.date")
@@ -101,6 +101,9 @@ struct PricesByCountryFooter: View {
     }
 
     private var startTitle: String {
-        schedule.startDate.map { PricingText.date($0) } ?? String(localized: "Right Away", comment: "kind:menu-item")
+        guard canSchedule else { return String(localized: "Right Away", comment: "kind:menu-item") }
+        return schedule.startDate.map { PricingText.date($0) } ?? Self.asSoonAsAllowed
     }
+
+    private static let asSoonAsAllowed = String(localized: "As Soon as Apple Allows", comment: "kind:menu-item")
 }

@@ -11,7 +11,7 @@ import SwiftUI
 enum ReviewPushDebugScenes {
     static let ids = [
         "review", "review-empty", "review-assistant", "review-newversion", "review-inapp-note", "push-progress", "push-partial", "push-conflict",
-        "push-steps", "push-steps-refused", "push-steps-many", "activity", "banner-offline", "banner-rate", "banner-api",
+        "push-steps", "push-steps-refused", "push-steps-many", "push-price-start", "activity", "banner-offline", "banner-rate", "banner-api",
     ]
 
     @MainActor
@@ -58,6 +58,14 @@ enum ReviewPushDebugScenes {
                 [DebugReviewData.trialEverywhere, DebugReviewData.newSubscriptionWithTrial] + DebugReviewData.annualPriceChanges.prefix(4),
                 sheet: .review,
                 transport: DebugStepsPushTransport(delay: .milliseconds(30), refusesBatches: true, refused: ["BRA", "IND"]),
+                autoPush: true
+            )
+        // Prices of an approved subscription: Apple wants a start day.
+        case "push-price-start":
+            scene(
+                DebugReviewData.annualPriceChanges,
+                sheet: .review,
+                transport: DebugStepsPushTransport(delay: .milliseconds(300), isApproved: true),
                 autoPush: true
             )
         case "push-conflict":

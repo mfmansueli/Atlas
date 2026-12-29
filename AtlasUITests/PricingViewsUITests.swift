@@ -102,7 +102,7 @@ final class PricingViewsUITests: XCTestCase {
         element("pricing.schedule.start").radioButtons["On a date"].click()
         app.buttons["pricing.schedule.save"].click()
         XCTAssertTrue(element("pricing.scheduleSheet").waitForNonExistence(timeout: 5))
-        XCTAssertFalse(text(of: element("countries.start")).contains("Right Away"))
+        XCTAssertFalse(text(of: element("countries.start")).contains("As Soon as Apple Allows"))
     }
 
     func testRestoringATerritoryFromResults() {

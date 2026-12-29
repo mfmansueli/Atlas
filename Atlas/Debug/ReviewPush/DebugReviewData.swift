@@ -14,7 +14,7 @@ enum DebugReviewData {
 
     static let annualGroup = String(localized: "Subscription Pricing · Lumen Plus Annual")
     static let annualID = "6450100002"
-    static let scheduleNote = String(localized: "Prices change as soon as Apple processes them · existing subscribers keep their price")
+    static let scheduleNote = PriceSchedule.immediate.note
     static let versionGroup = String(localized: "Store Page · version 1.4")
 
     /// One recommended price in the sample data.
