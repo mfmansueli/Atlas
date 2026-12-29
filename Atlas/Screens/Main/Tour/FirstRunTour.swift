@@ -13,7 +13,7 @@ import Observation
 /// to the following tip and Done ends it; Skip the Tour and the close
 /// button end it on any tip; the Settings tip's Connect an Assistant…
 /// ends it on Settings → AI Assistants. The last tip, “Start here”, points
-/// at Overview's Next up (board 102).
+/// at Overview's version card (board 105).
 @MainActor
 @Observable
 final class FirstRunTour {

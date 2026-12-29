@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// Board 97: Next up ranks what the sources found by impact, newest first
-/// inside each level, keeps an id once, and words the card around it.
+/// Next up ranks what the sources found by impact, then what only has to be
+/// sent, then the newest, and keeps an id once.
 @Suite("Next up · ranking")
 struct NextUpBuilderTests {
     private let now = Date(timeIntervalSince1970: 1_795_962_720)
@@ -19,10 +19,11 @@ struct NextUpBuilderTests {
         func entries(in _: NextUpContext) -> [NextUpEntry] { items }
     }
 
-    private func entry(_ id: String, _ impact: NextUpImpact, daysAgo: Int) -> NextUpEntry {
+    private func entry(_ id: String, _ impact: NextUpImpact, daysAgo: Int, isMade: Bool = false) -> NextUpEntry {
         NextUpEntry(
-            id: id, impact: impact, date: now.addingTimeInterval(Double(-daysAgo) * 86400), tone: .neutral, systemImage: "circle",
-            title: id, why: nil, action: NextUpAction(title: "Open", style: .secondary, effect: .reviewPush), menuDetail: "Open"
+            impact: impact, date: now.addingTimeInterval(Double(-daysAgo) * 86400),
+            row: OverviewRowContent(id: id, tone: .neutral, lead: .symbol("circle"), title: id, action: .effect(.reviewPush)),
+            menuDetail: "Open", isMade: isMade
         )
     }
 
@@ -33,7 +34,20 @@ struct NextUpBuilderTests {
         ]
         let snapshot = NextUpBuilder.build(sources, context: context)
         #expect(snapshot.entries.map(\.id) == ["blocker", "revenue", "reach-new", "reach-old", "polish"])
-        #expect(snapshot.groups.map(\.title) == ["Blocks App Review", "Revenue", "Reach", "Polish"])
+        #expect(snapshot.prefix(2).map(\.id) == ["blocker", "revenue"], "the menu bar shows the first ones")
+        #expect(snapshot.count == 5)
+    }
+
+    @Test func whatOnlyHasToBeSentComesBeforeANewerIdea() {
+        let ranked = NextUpBuilder.ranked([
+            entry("finding", .revenue, daysAgo: 0), entry("price", .revenue, daysAgo: 6, isMade: true), entry("blocker", .blocksAppReview, daysAgo: 9),
+        ])
+        #expect(ranked.map(\.id) == ["blocker", "price", "finding"])
+    }
+
+    @Test func aTieKeepsTheSameOrderEveryTime() {
+        let same = ["c", "a", "b"].map { entry($0, .reach, daysAgo: 1) }
+        #expect(NextUpBuilder.ranked(same).map(\.id) == ["a", "b", "c"])
     }
 
     @Test func anIdTwoSourcesShareIsKeptOnce() {
@@ -43,31 +57,10 @@ struct NextUpBuilderTests {
         #expect(snapshot.entries.first?.impact == .reach)
     }
 
-    @Test func theSummarySaysWhenTheFirstOneBlocksAppReview() {
-        let blocked = NextUpBuilder.build([Fixed(items: [entry("b", .blocksAppReview, daysAgo: 0), entry("r", .reach, daysAgo: 0)])], context: context)
-        #expect(blocked.summary == "2 things for Alba · the first one blocks App Review")
-        let calm = NextUpBuilder.build([Fixed(items: [entry("r", .reach, daysAgo: 0)])], context: context)
-        #expect(calm.summary == "1 thing for Alba")
-        #expect(calm.groups.count == 1)
-    }
-
-    @Test func theFooterNamesTheRuleAndFree() {
-        #expect(NextUpSnapshot.footer == "Ordered by impact: App Review, revenue, reach, polish.")
-        #expect(NextUpSnapshot.freeFooter(appName: "Alba", appCount: 5) == "On Free, Next up follows Alba. Pro follows all 5 apps.")
-    }
-
     @Test func theMoreSourcesHookAddsItsItems() {
         let sources: [any NextUpSource] = [Fixed(items: [entry("plan.step.1", .revenue, daysAgo: 0)])]
         let snapshot = NextUpBuilder.build(sources + [Fixed(items: [entry("reach", .reach, daysAgo: 0)])], context: context)
         #expect(snapshot.entries.map(\.id) == ["plan.step.1", "reach"])
-    }
-
-    @Test func anItemReadsItsNameStateImpactAndAction() {
-        var item = entry("blocker", .blocksAppReview, daysAgo: 0)
-        item.title = "1.2.2 can’t be submitted"
-        item.pills = [NextUpEntry.Pill(text: "4 answers", style: .warning)]
-        item.action = NextUpAction(title: "Answer…", style: .tinted, effect: .submitSheet)
-        #expect(item.accessibilityText == "1.2.2 can’t be submitted, 4 answers. Blocks App Review. Answer…")
     }
 
     @Test func theMenuOpensThePlaceNeverTheGroupedDecision() {

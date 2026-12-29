@@ -338,11 +338,10 @@ struct MainView: View {
         #endif
     }
 
-    /// The sidebar's footer: the Submit sheet before submitting, else the
-    /// Overview's version card.
+    /// The sidebar's footer: the one thing the version waits for.
     private func openVersion() {
         guard let app = viewModel.selectedApp else { return }
-        navigator.openVersion(submitting: versionSummary(app)?.opensSubmit == true && selectedRelease?.status != nil)
+        navigator.openVersion(selectedRelease?.status == nil ? nil : versionSummary(app)?.action)
     }
 
     /// Review & Push for the selected app, or for every app's proposals

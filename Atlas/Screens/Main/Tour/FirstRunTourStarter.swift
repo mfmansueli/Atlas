@@ -24,7 +24,7 @@ struct FirstRunTourStarter: ViewModifier {
             .task(id: navigator.requestsTour) { await startRequested() }
             .onChange(of: tour.step) {
                 if tour.isShowing, columnVisibility == .detailOnly { columnVisibility = .all }
-                // “Start here” points at Overview's Next up (board 102).
+                // “Start here” points at Overview's version card (board 105).
                 if tour.step == .startHere, navigator.section != .overview { navigator.section = .overview }
             }
             .environment(tour)

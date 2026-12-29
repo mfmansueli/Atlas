@@ -23,9 +23,7 @@ struct DebugAppInformationServices: AppInformationServices {
     var accessibilityError: AppStoreConnectError?
     var accessibilityDelay: Duration?
     var privacyURLsError: AppStoreConnectError?
-    /// How long the summary (Overview's cards) and the privacy URLs take,
-    /// for the loading scenes.
-    var summaryDelay: Duration?
+    /// How long the privacy URLs take, for the loading scenes.
     var privacyURLsDelay: Duration?
     /// The app's countries can't be read, for App Compliance.
     var complianceError: AppStoreConnectError?
@@ -65,7 +63,6 @@ struct DebugAppInformationServices: AppInformationServices {
     /// The sample summary, with App Privacy from this scene's worksheet and
     /// the privacy URLs' coverage.
     func summary(for app: StoreApp) async throws -> AppInformationSummary {
-        if let summaryDelay { try await Task.sleep(for: summaryDelay) }
         if let error { throw error }
         var summary = DebugSummaries.appInformation(for: app.id)
         summary.privacy = AppInformationSummary.Privacy(worksheet: privacy.worksheet(for: app.id))

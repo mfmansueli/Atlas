@@ -98,6 +98,7 @@ struct AppSidebar: View {
                 version: viewModel.selectedApp != nil ? version : nil,
                 showsTour: viewModel.selectedApp != nil,
                 isCompact: fit.isCompact,
+                isOnOverview: navigator.section == .overview,
                 sectionsScrollUnder: fit.sectionsScrollUnder,
                 onSettings: { openSettings() },
                 onHelp: { showHelp(nil) },

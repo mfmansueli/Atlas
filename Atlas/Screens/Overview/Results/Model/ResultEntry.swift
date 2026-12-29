@@ -69,15 +69,6 @@ struct ResultEntry: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// "Other changes went live in these days" in a sentence, or nil.
-    var otherChangesText: String? {
-        switch otherChanges {
-        case 0: nil
-        case 1: String(localized: "1 other change went live in these days", comment: "kind:hint · Results row")
-        default: String(localized: "\(otherChanges) other changes went live in these days", comment: "kind:hint · Results row")
-        }
-    }
-
     /// "Search taps halved since the new screenshots. Worse, not very
     /// sure. Day 12 of 28".
     var accessibilityText: String {

@@ -27,6 +27,10 @@ protocol AppInformationServices {
     /// Each locale's Privacy Policy URL and User Privacy Choices URL.
     func privacyURLs(for app: StoreApp) async throws -> PrivacyURLsContent
 
+    /// Saves Age Rating answers in App Store Connect right away: what the
+    /// Overview's questions send, without Review & Push.
+    func saveAgeRating(_ answers: [AgeRatingQuestion: AgeRatingAnswer], declarationID: String) async throws
+
     /// What App Information keeps on this Mac (override reason, export
     /// answers, assistants' evidence).
     var notes: any AppInformationNotesStore { get }
@@ -50,6 +54,9 @@ protocol AppInformationServices {
 }
 
 extension AppInformationServices {
+    /// Previews and tests keep nothing.
+    func saveAgeRating(_: [AgeRatingQuestion: AgeRatingAnswer], declarationID _: String) async throws {}
+
     /// No countries and regions: nothing to check against.
     func compliance(for _: StoreApp) async throws -> ComplianceContent {
         ComplianceContent(territories: nil)

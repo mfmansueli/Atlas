@@ -29,7 +29,7 @@ struct TourStepTests {
         #expect(TourStep.settings.alternativeConnectsAssistant)
     }
 
-    /// Board 102: the tour ends on Overview's Next up, with only Done.
+    /// Board 105: the tour ends on Overview's version card, with only Done.
     @Test func theLastTipIsStartHereWithOnlyDone() {
         #expect(TourStep.startHere.isLast)
         #expect(TourStep.startHere.next == nil)
@@ -37,7 +37,7 @@ struct TourStepTests {
         #expect(TourStep.startHere.alternativeTitle == nil)
         #expect(TourStep.startHere.countText == "6 of 6")
         #expect(TourStep.startHere.title == "Start here")
-        #expect(TourStep.startHere.text == "Next up puts what blocks App Review first. Accept here, then send it all with Review & Push.")
+        #expect(TourStep.startHere.text == "This card always says where your version is and the one thing to do next.")
         #expect(TourStep.startHere.systemImage == "checkmark.circle")
     }
 

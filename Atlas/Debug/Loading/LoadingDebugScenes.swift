@@ -10,8 +10,7 @@ import SwiftUI
 /// section or sheet while its data is still on its way from App Store
 /// Connect, held there for a day so the skeleton can be looked at.
 ///
-/// - `overview-loading`: Overview's cards; `shots-loading`: the
-///   Screenshots section; `texts-loading`: Store Page's In-App Purchase
+/// - `shots-loading`: the Screenshots section (Overview's is `ov-load`); `texts-loading`: Store Page's In-App Purchase
 ///   texts; `ev-loading`: In-App Events; `ft-loading`: Nominations;
 ///   `info-loading`: App Information; `priv-urls-loading`: App
 ///   Privacy's URLs.
@@ -24,7 +23,7 @@ import SwiftUI
 /// `pricing-skeleton`.
 enum LoadingDebugScenes {
     static let ids = [
-        "overview-loading", "shots-loading", "texts-loading", "ev-loading", "ft-loading", "info-loading", "priv-urls-loading",
+        "shots-loading", "texts-loading", "ev-loading", "ft-loading", "info-loading", "priv-urls-loading",
         "rp-loading", "submit-loading", "assets-loading", "paywall-loading",
     ]
 
@@ -39,18 +38,6 @@ enum LoadingDebugScenes {
     @MainActor
     private static func sectionScene(_ id: String) -> AnyView? {
         switch id {
-        case "overview-loading":
-            return main(section: .overview) { services in
-                var storePage = DebugStorePageServices()
-                storePage.summaryDelay = hold
-                var pricing = DebugPricingServices()
-                pricing.summaryDelay = hold
-                var information = DebugAppInformationServices()
-                information.summaryDelay = hold
-                services.storePage = storePage
-                services.pricing = pricing
-                services.appInformation = information
-            }
         case "shots-loading":
             return main(section: .screenshots) { $0.storePage = DebugStorePageServices(delay: hold) }
         case "texts-loading":

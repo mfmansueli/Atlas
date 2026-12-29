@@ -5,8 +5,8 @@
 
 import XCTest
 
-/// Images still on their way say so: the Overview's App Store preview,
-/// driven through the `overview-shots-loading` DEBUG scene (Lumen
+/// Images still on their way say so: Store Page's App Store preview, driven
+/// through the `sp-preview-loading` DEBUG scene (Lumen
 /// Journal's live screenshots take 8 seconds each to "download"; nothing
 /// leaves the Mac).
 @MainActor
@@ -22,9 +22,9 @@ final class ImageLoadingUITests: XCTestCase {
         app.terminate()
     }
 
-    func testTheOverviewsScreenshotsLoadUntilTheyArrive() {
-        app.launch(debugScene: "overview-shots-loading")
-        XCTAssertTrue(element("workspace.overview").waitForExistence(timeout: 15))
+    func testTheScreenshotsLoadUntilTheyArrive() {
+        app.launch(debugScene: "sp-preview-loading")
+        XCTAssertTrue(element("workspace.storePage").waitForExistence(timeout: 15))
         let shots = element("storePreview.shots")
         XCTAssertTrue(shots.waitForExistence(timeout: 5))
         XCTAssertTrue(label(of: shots, becomes: "Loading screenshots", timeout: 3))

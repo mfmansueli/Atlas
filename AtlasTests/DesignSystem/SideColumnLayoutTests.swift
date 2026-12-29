@@ -48,16 +48,4 @@ struct SideColumnLayoutTests {
         #expect(tops.main == 0)
         #expect(tops.side == 416)
     }
-
-    /// Overview's lists keep the preview beside them down to a 704 pt page
-    /// (380 + 24 + 300); narrower, it goes under them, whatever width the
-    /// page had before, so the page never holds the window wider.
-    @MainActor
-    @Test func overviewStacksUnder704Points() {
-        let columns = OverviewPageAndWaiting<EmptyView, EmptyView>.columns
-        #expect(columns.stacksSideBelow)
-        #expect(columns.placesBeside(in: 704, mainMinimumWidth: 300))
-        #expect(!columns.placesBeside(in: 703, mainMinimumWidth: 300))
-        #expect(!columns.placesBeside(in: 0, mainMinimumWidth: 300))
-    }
 }

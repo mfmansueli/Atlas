@@ -78,28 +78,23 @@ struct AssistantConnectionTests {
 
     @Test func connectedHereSaysTheProject() {
         let here = connection(.connectedHere(folder: "~/Projects/ios/SimProps"))
-        #expect(here.title == "Claude Code is connected")
+        #expect(here.statusTitle == "Connected")
         #expect(here.detail(now: Self.now) == "Project ~/Projects/ios/SimProps · suggests only · last call 2 minutes ago")
         #expect(here.tone == .good)
         #expect(here.actions.isEmpty)
-        #expect(here.canSuggestEverything)
     }
 
     @Test func refusedSaysWhyAndOffersReconnect() {
         let refused = connection(.refused(date: Self.refused.date, client: "Claude Code"))
-        #expect(refused.title == "Claude Code can’t connect")
         #expect(refused.statusTitle == "Can’t connect")
         #expect(refused.detail(now: Self.now).hasPrefix("Refused 2 minutes ago: its token is from an older pairing."))
         #expect(refused.actions == [.reconnect])
         #expect(refused.tone == .problem)
-        // Nothing to paste a prompt into, unless Atlas starts Claude Code.
-        #expect(!refused.canSuggestEverything)
-        #expect(connection(.refused(date: Self.now, client: nil), startsRuns: true).canSuggestEverything)
     }
 
     @Test func elsewhereSaysWhoseFolderAndWhatToDo() {
         let elsewhere = AssistantConnection.State.connectedElsewhere(folder: "~/Projects/ios/Alba", appName: "Alba")
-        #expect(connection(elsewhere).title == "Claude Code is connected to another project")
+        #expect(connection(elsewhere).statusTitle == "Another project")
         #expect(connection(elsewhere).detail(now: Self.now) == """
         It works in ~/Projects/ios/Alba, Alba’s project. Open it in ~/Projects/ios/SimProps to read SimProps’s code.
         """)
@@ -113,7 +108,7 @@ struct AssistantConnectionTests {
 
     @Test func unsureAsksForTheAppsFolder() {
         let unsure = connection(.connectedUnsure(folder: "~/Projects/ios/SimProps"), appFolder: nil)
-        #expect(unsure.title == "Claude Code is connected")
+        #expect(unsure.statusTitle == "Connected")
         #expect(unsure.detail(now: Self.now) == "It works in ~/Projects/ios/SimProps. If that’s SimProps’s project, choose it as the app’s folder.")
         #expect(unsure.actions == [.chooseFolder])
     }
@@ -122,9 +117,8 @@ struct AssistantConnectionTests {
         #expect(connection(.readyToStart).detail(now: Self.now) == "Atlas starts it in ~/Projects/ios/SimProps · suggests only")
         #expect(connection(.readyToStart, appFolder: nil).actions == [.chooseFolder])
         let off = connection(.notConnected(lastSeen: nil))
-        #expect(off.title == "Claude Code isn’t connected")
+        #expect(off.statusTitle == "Not connected")
         #expect(off.detail(now: Self.now) == "Open it in ~/Projects/ios/SimProps to connect · last call 2 minutes ago")
-        #expect(!off.canSuggestEverything)
     }
 
     @Test func aUserAgentNamesTheClient() {

@@ -26,6 +26,7 @@ struct DesignSystemCatalogView: View {
                 CatalogSentSection()
                 CatalogButtonsSection()
                 CatalogBadgesSection()
+                CatalogOverviewSection()
                 CatalogLoopSection()
                 CatalogLoadingSection()
                 CatalogEmptyStatesSection()

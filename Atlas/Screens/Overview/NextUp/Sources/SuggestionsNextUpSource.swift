@@ -5,11 +5,8 @@
 
 import Foundation
 
-/// Open field suggestions (board 97), grouped so a repeated decision is
-/// one item: the same Store Page field in many languages is “Subtitle
-/// suggested in 14 languages · Accept All 14”; what's left goes by
-/// language (“Portuguese (Brazil) subtitle and keywords suggested 4 days
-/// ago · Review”); App Information's answers are one item.
+/// The suggestions waiting on the App Store page and in App Information: a
+/// field written in many languages is one row, the rest one per language.
 struct SuggestionsNextUpSource: NextUpSource {
     /// The app's suggestions to review (`FieldSuggestionStore.toReview`).
     var suggestions: [FieldSuggestion]
@@ -26,107 +23,158 @@ struct SuggestionsNextUpSource: NextUpSource {
         for field in ListingField.allCases {
             guard let members = byField[field.rawValue], members.count >= Self.groupMinimum else { continue }
             grouped.formUnion(members.map(\.id))
-            entries.append(fieldEntry(field, members))
+            entries.append(fieldEntry(field, members, now: context.now))
         }
         let rest = store.filter { !grouped.contains($0.id) }
-        let byLocale = Dictionary(grouping: rest) { suggestion -> String in
-            if case let .storePage(code) = suggestion.target.scope { return code }
-            return ""
-        }
+        let byLocale = Dictionary(grouping: rest) { Self.locale(of: $0) ?? "" }
         for (code, members) in byLocale.sorted(by: { $0.key < $1.key }) {
-            entries.append(languageEntry(code, members, now: context.now))
+            entries.append(languageEntry(code, members, context: context))
         }
         let information = suggestions.filter { $0.target.scope.area == .appInformation }
-        if let entry = informationEntry(information) { entries.append(entry) }
+        if let entry = informationEntry(information, now: context.now) { entries.append(entry) }
         return entries
     }
 
-    private var suggestedPill: NextUpEntry.Pill {
-        NextUpEntry.Pill(text: String(localized: "Suggested", comment: "kind:pill · Next up"), style: .machineTranslated)
+    private static func locale(of suggestion: FieldSuggestion) -> String? {
+        if case let .storePage(code) = suggestion.target.scope { return code }
+        return nil
     }
 
-    /// Who brought them, when it's one source.
-    private func source(of members: [FieldSuggestion]) -> String? {
-        let titles = Set(members.map(\.source.title))
-        return titles.count == 1 ? titles.first : nil
+    // MARK: - Who and when
+
+    private func assistant(_ members: [FieldSuggestion]) -> String? {
+        let names = Set(members.map { suggestion -> String? in
+            suggestion.source == .builtIn ? nil : suggestion.source.title
+        })
+        return names.count == 1 ? names.first ?? nil : nil
     }
 
-    private func fieldEntry(_ field: ListingField, _ members: [FieldSuggestion]) -> NextUpEntry {
-        let codes = members.compactMap { suggestion -> String? in
-            if case let .storePage(code) = suggestion.target.scope { return code }
-            return nil
-        }
-        let count = members.count
-        return NextUpEntry(
-            id: "suggestions.field.\(field.rawValue)",
-            impact: .reach,
-            date: members.map(\.createdAt).max() ?? .distantPast,
-            tone: .ai,
-            systemImage: "sparkles",
-            title: String(localized: "\(field.title) suggested in \(count) languages", comment: "kind:title · Next up, one field suggested in many languages"),
-            why: String(
-                localized: "\(count) suggestions wait in Store Page; nothing changes until you accept them.",
-                comment: "kind:description · Next up, suggestions to accept"
-            ),
-            pills: [suggestedPill],
-            source: source(of: members),
-            examples: ReviewRiskNextUpSource.examples(codes),
-            action: NextUpAction(
-                title: String(localized: "Accept All \(count)", comment: "kind:button · Next up, accepts a group of suggestions"),
-                style: .tinted, effect: .acceptSuggestions(members.map(\.id))
-            ),
-            menuDetail: String(localized: "Suggested · Accept All \(count)", comment: "kind:description · menu bar, Next up line")
-        )
+    private func source(of members: [FieldSuggestion]) -> OverviewRowSource {
+        OverviewRowSource(assistant: assistant(members), howSure: members.compactMap(\.layers?.confidence).min { $0.rawValue < $1.rawValue })
     }
 
-    private func languageEntry(_ code: String, _ members: [FieldSuggestion], now: Date) -> NextUpEntry {
-        let language = StoreLocaleCatalog.locale(code: code)?.name ?? code
-        let fields = ListingField.allCases.filter { field in members.contains { $0.target.field == field.rawValue } }.map(\.sentenceTitle)
-        let what = fields.count <= 2
-            ? fields.formatted(.list(type: .and))
-            : String(localized: "\(fields.count) fields", comment: "kind:other · Next up, how many fields were suggested")
+    /// "Claude Code wrote it 4 days ago."
+    private func written(_ members: [FieldSuggestion], now: Date) -> String {
         let newest = members.map(\.createdAt).max() ?? now
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: newest), to: calendar.startOfDay(for: now)).day ?? 0
-        let title = switch days {
-        case ...0: String(localized: "\(language) \(what) suggested", comment: "kind:title · Next up, a language’s suggestions")
-        case 1: String(localized: "\(language) \(what) suggested 1 day ago", comment: "kind:title · Next up, a language’s suggestions")
-        default: String(localized: "\(language) \(what) suggested \(days) days ago", comment: "kind:title · Next up, a language’s suggestions")
-        }
-        let review = String(localized: "Review")
+        let age = NextUpAge.text(NextUpAge.days(since: newest, now: now, calendar: calendar))
+        let who = assistant(members) ?? "Atlas"
+        return members.count == 1
+            ? String(localized: "\(who) wrote it \(age).", comment: "kind:description · an open Overview row; who, then “today” or “4 days ago”")
+            : String(localized: "\(who) wrote them \(age).", comment: "kind:description · an open Overview row; who, then “today” or “4 days ago”")
+    }
+
+    // MARK: - One field, many languages
+
+    private func fieldEntry(_ field: ListingField, _ members: [FieldSuggestion], now: Date) -> NextUpEntry {
+        let count = members.count
+        let line = String(localized: "Written in \(count) languages", comment: "kind:description · an Overview row, one field suggested in many languages")
+        let accept = String(
+            localized: "They go to Review & Push together, where you check them before they’re sent.",
+            comment: "kind:description · an open Overview row, one field suggested in many languages"
+        )
         return NextUpEntry(
-            id: "suggestions.locale.\(code)",
             impact: .reach,
-            date: newest,
-            tone: .ai,
-            systemImage: "sparkles",
-            title: title,
-            why: members.count == 1
-                ? String(localized: "1 field waits in Store Page.", comment: "kind:description · Next up, a language’s suggestions")
-                : String(localized: "\(members.count) fields wait in Store Page.", comment: "kind:description · Next up, a language’s suggestions"),
-            pills: [suggestedPill],
-            source: source(of: members),
-            action: NextUpAction(title: review, style: .secondary, effect: .open(.storePage, .showLanguage(code))),
-            menuDetail: String(localized: "Suggested · \(review)", comment: "kind:description · menu bar, Next up line")
+            date: members.map(\.createdAt).max() ?? .distantPast,
+            row: OverviewRowContent(
+                id: "suggestions.field.\(field.rawValue)", tone: .ai, lead: .symbol("globe"),
+                title: String(
+                    localized: "Use the new \(field.sentenceTitle) in \(count) languages",
+                    comment: "kind:title · an Overview row, one field suggested in many languages; the field, e.g. “promotional text”"
+                ),
+                line: line,
+                detail: OverviewRowContent.Detail(
+                    why: commonReason(members), next: "\(written(members, now: now)) \(accept)",
+                    more: OverviewRiskText.names(members.compactMap(Self.locale)), source: source(of: members),
+                    actionTitle: String(localized: "Accept All \(count)", comment: "kind:button · an open Overview row, accepts a group of suggestions"),
+                    action: .effect(.acceptSuggestions(members.map(\.id))), canPutOff: true
+                )
+            ),
+            menuDetail: line
         )
     }
 
-    private func informationEntry(_ members: [FieldSuggestion]) -> NextUpEntry? {
-        guard !members.isEmpty else { return nil }
-        let review = String(localized: "Review")
+    /// The reason, when it's the same for every language.
+    private func commonReason(_ members: [FieldSuggestion]) -> String? {
+        let reasons = Set(members.map(\.reason))
+        return reasons.count == 1 ? reasons.first.flatMap { $0.isEmpty ? nil : $0 } : nil
+    }
+
+    // MARK: - One language
+
+    private func languageEntry(_ code: String, _ members: [FieldSuggestion], context: NextUpContext) -> NextUpEntry {
+        let language = StoreLocaleCatalog.locale(code: code)?.name ?? code
+        let fields = ListingField.allCases.filter { field in members.contains { $0.target.field == field.rawValue } }
+        let isNew = context.hasLanguage(code) == false
+        let what = fields.count <= 2
+            ? fields.map(\.sentenceTitle).formatted(.list(type: .and))
+            : String(localized: "\(fields.count) texts", comment: "kind:other · an Overview row, how many texts a language got; starts the line “… are written”")
+        let line = fields.count == 1
+            ? String(localized: "The \(what) is written", comment: "kind:description · an Overview row, a text to read; a field, e.g. “promotional text”")
+            : String(localized: "\(Self.capitalized(what)) are written", comment: "kind:description · an Overview row, texts to read; e.g. “Subtitle and keywords”")
         return NextUpEntry(
-            id: "suggestions.appInformation",
+            impact: .reach,
+            date: members.map(\.createdAt).max() ?? context.now,
+            row: OverviewRowContent(
+                id: "suggestions.locale.\(code)", tone: .ai, lead: .symbol("globe"),
+                title: title(language: language, code: code, fields: fields, isNew: isNew, context: context),
+                line: line,
+                detail: OverviewRowContent.Detail(
+                    why: isNew
+                        ? String(localized: "People who use \(language) see your page in another language today.", comment: "kind:why · an open Overview row, a new language")
+                        : commonReason(members),
+                    next: "\(written(members, now: context.now)) " + (members.count == 1
+                        ? String(localized: "Read it and accept it if you like it.", comment: "kind:description · an open Overview row, a text to read")
+                        : String(localized: "Read them and accept what you like.", comment: "kind:description · an open Overview row, texts to read")),
+                    source: source(of: members), actionTitle: readTitle(members.count),
+                    action: .effect(.open(.storePage, .showLanguage(code))), canPutOff: true
+                )
+            ),
+            menuDetail: line
+        )
+    }
+
+    /// "Add Italian", "Add promotional text in Italian", "Read new texts
+    /// in Italian".
+    private func title(language: String, code: String, fields: [ListingField], isNew: Bool, context: NextUpContext) -> String {
+        if isNew { return String(localized: "Add \(language)", comment: "kind:title · an Overview row, a language the App Store page doesn’t have") }
+        guard fields.count == 1, let field = fields.first else {
+            return String(localized: "Read new texts in \(language)", comment: "kind:title · an Overview row, a language’s suggestions")
+        }
+        let isEmpty = context.texts != nil && context.text(field, in: code)?.isEmpty != false
+        return isEmpty
+            ? String(localized: "Add \(field.sentenceTitle) in \(language)", comment: "kind:title · an Overview row, a text a language doesn’t have")
+            : String(localized: "Read new \(field.sentenceTitle) in \(language)", comment: "kind:title · an Overview row, one text suggested in a language")
+    }
+
+    private func readTitle(_ count: Int) -> String {
+        switch count {
+        case 1: String(localized: "Read It", comment: "kind:button · an open Overview row, a suggested text")
+        case 2: String(localized: "Read Both", comment: "kind:button · an open Overview row, two suggested texts")
+        default: String(localized: "Read All \(count)", comment: "kind:button · an open Overview row, suggested texts")
+        }
+    }
+
+    private static func capitalized(_ text: String) -> String {
+        text.prefix(1).localizedUppercase + text.dropFirst()
+    }
+
+    // MARK: - App Information
+
+    /// Answers and texts of App Information: they're read there.
+    private func informationEntry(_ members: [FieldSuggestion], now: Date) -> NextUpEntry? {
+        guard !members.isEmpty else { return nil }
+        let line = SectionCountsNextUpSource.line(members.count)
+        return NextUpEntry(
             impact: .polish,
-            date: members.map(\.createdAt).max() ?? .distantPast,
-            tone: .ai,
-            systemImage: "sparkles",
-            title: members.count == 1
-                ? String(localized: "1 App Information answer suggested", comment: "kind:title · Next up")
-                : String(localized: "\(members.count) App Information answers suggested", comment: "kind:title · Next up"),
-            why: String(localized: "Nothing changes until you accept them.", comment: "kind:description · Next up, suggestions to accept"),
-            pills: [suggestedPill],
-            source: source(of: members),
-            action: NextUpAction(title: review, style: .secondary, effect: .open(.appInformation, .reviewFieldSuggestions(.appInformation))),
-            menuDetail: String(localized: "Suggested · \(review)", comment: "kind:description · menu bar, Next up line")
+            date: members.map(\.createdAt).max() ?? now,
+            row: OverviewRowContent(
+                id: "suggestions.appInformation", tone: .ai, lead: .symbol("info.circle"),
+                title: members.count == 1
+                    ? String(localized: "Read 1 suggestion in App Information", comment: "kind:title · an Overview row")
+                    : String(localized: "Read \(members.count) suggestions in App Information", comment: "kind:title · an Overview row"),
+                line: line, action: .effect(.open(.appInformation, .reviewFieldSuggestions(.appInformation)))
+            ),
+            menuDetail: line
         )
     }
 }

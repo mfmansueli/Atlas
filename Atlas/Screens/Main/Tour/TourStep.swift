@@ -7,8 +7,8 @@ import Foundation
 
 /// The first-run tour's tips (board 63), one at a time, in order: the app
 /// switcher, the sections, the Autopilot bar, Review & Push, the
-/// sidebar's Settings row and, last (board 102), Overview's Next up:
-/// “Start here”.
+/// sidebar's Settings row and, last, Overview's version card (board
+/// 105): “Start here”.
 enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
     case apps
     case sections
@@ -49,7 +49,7 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
             String(localized: "Connect your assistant, add accounts and choose notifications. ⌘, opens it too.")
         case .startHere:
             String(
-                localized: "Next up puts what blocks App Review first. Accept here, then send it all with Review & Push.",
+                localized: "This card always says where your version is and the one thing to do next.",
                 comment: "kind:tour-tip"
             )
         }

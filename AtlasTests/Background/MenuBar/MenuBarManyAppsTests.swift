@@ -13,8 +13,8 @@ import Testing
 struct MenuBarManyAppsTests {
     private func entry(_ id: String, _ impact: NextUpImpact = .reach) -> NextUpEntry {
         NextUpEntry(
-            id: id, impact: impact, date: Date(timeIntervalSince1970: 0), tone: .neutral, systemImage: "circle", title: id, why: nil,
-            action: NextUpAction(title: "Open", style: .secondary, effect: .reviewPush), menuDetail: "Open"
+            impact: impact, date: Date(timeIntervalSince1970: 0),
+            row: OverviewRowContent(id: id, tone: .neutral, lead: .symbol("circle"), title: id, action: .effect(.reviewPush)), menuDetail: "Open"
         )
     }
 

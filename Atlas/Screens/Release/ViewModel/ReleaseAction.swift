@@ -21,7 +21,8 @@ enum ReleaseAction: Hashable, Sendable {
         case .cancelSubmission: String(localized: "Take \(version) back from App Review?")
         case .releaseNow: String(localized: "Release \(version) on the App Store now?")
         case .releaseToEveryone: String(localized: "Release \(version) to everyone now?")
-        case .pause, .resume, .submitAgain: nil
+        case .pause: String(localized: "Pause the release of \(version)?", comment: "kind:confirmation · Pause…, a phased release")
+        case .resume, .submitAgain: nil
         }
     }
 
@@ -46,7 +47,12 @@ enum ReleaseAction: Hashable, Sendable {
             String(localized: "\(version) is live once Apple processes it. This can’t be undone.")
         case .releaseToEveryone:
             String(localized: "The phased release ends: everyone with automatic updates gets \(version). This can’t be undone.")
-        case .pause, .resume, .submitAgain:
+        case .pause:
+            String(
+                localized: "Automatic updates wait. Anyone can still download \(version). You can resume within 30 days.",
+                comment: "kind:confirmation · Pause…, a phased release"
+            )
+        case .resume, .submitAgain:
             ""
         }
     }

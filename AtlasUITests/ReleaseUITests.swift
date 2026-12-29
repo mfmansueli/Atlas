@@ -21,18 +21,16 @@ final class ReleaseUITests: XCTestCase {
         app.terminate()
     }
 
-    func testBeforeSubmittingTheCardSaysWhatGoesAndWhatIsMissing() {
+    func testBeforeSubmittingTheCardSaysWhatIsMissing() {
         app.launch(debugScene: "rel-prep")
         XCTAssertTrue(element("overview.version").waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("overview.version.title")), "Lumen Journal 1.4 is almost ready for App Review")
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Prepare for Submission")
-        XCTAssertTrue(app.staticTexts["Build 1.4 (212)"].exists)
-        XCTAssertTrue(app.staticTexts["What’s New in 9 of 10 languages"].exists)
-        XCTAssertTrue(app.staticTexts["Italian is missing; a suggestion is waiting"].exists)
-        XCTAssertTrue(app.staticTexts["In-App Event “Mood Calendar”"].exists)
+        XCTAssertTrue(waitFor("overview.version.title", "3 things left before you submit 1.4"))
+        XCTAssertEqual(element("overview.version.answer").label, "Answer 2 Questions…")
+        XCTAssertEqual(element("overview.row.whatsNew").label, "Write What’s New. Italian has none")
+        XCTAssertFalse(element("overview.version.submit").exists, "What’s missing comes first")
         attach("rel-prep")
-        element("overview.version.submit").click()
-        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 10))
+        element("overview.row.encryption").click()
+        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 10), "The Submit sheet asks the encryption question")
     }
 
     func testTheSheetSaysExactlyWhatIsMissingUntilItIsThere() {
@@ -58,8 +56,7 @@ final class ReleaseUITests: XCTestCase {
         attach("rel-sheet-ok")
         submit.click()
         XCTAssertTrue(element("submit.sheet").waitForNonExistence(timeout: 20))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Waiting for Review")
-        XCTAssertEqual(text(of: element("overview.version.title")), "1.4 is waiting for App Review")
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple"))
     }
 
     /// Screenshots, App Review information, Age Rating and App Compliance
@@ -112,15 +109,14 @@ final class ReleaseUITests: XCTestCase {
 
     func testWaitingForReviewCanBeCanceled() {
         app.launch(debugScene: "rel-wait")
-        XCTAssertTrue(element("overview.version.steps").waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Waiting for Review")
-        XCTAssertEqual(element("overview.version.step.1").label, "Waiting for Review, now, Usually about a day")
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple", timeout: 15))
+        XCTAssertEqual(element("overview.version.step.2").label, "Step 2, Apple reviews it, now")
         attach("rel-wait")
         element("overview.version.cancel").click()
         let confirm = element("overview.version.confirm")
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.click()
-        XCTAssertTrue(element("overview.version.submit").waitForExistence(timeout: 10), "Back to Prepare for Submission")
+        XCTAssertTrue(waitFor("overview.version.title", "3 things left before you submit 1.4"), "It can be edited again")
     }
 
     /// Apple lets a version be taken back once App Review has started too.
@@ -128,51 +124,54 @@ final class ReleaseUITests: XCTestCase {
         app.launch(debugScene: "rel-review")
         let cancel = element("overview.version.cancel")
         XCTAssertTrue(cancel.waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "In Review")
+        XCTAssertTrue(waitFor("overview.version.title", "Apple is reviewing 1.4"))
         cancel.click()
         let confirm = element("overview.version.confirm")
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.click()
-        XCTAssertTrue(element("overview.version.submit").waitForExistence(timeout: 10), "Back to Prepare for Submission")
+        XCTAssertTrue(waitFor("overview.version.title", "3 things left before you submit 1.4"), "It can be edited again")
     }
 
     func testAnApprovedVersionIsReleasedByThePerson() {
         app.launch(debugScene: "rel-pending")
         let release = element("overview.version.release")
         XCTAssertTrue(release.waitForExistence(timeout: 15))
-        XCTAssertEqual(release.label, "Release 1.4 Now")
-        XCTAssertEqual(text(of: element("overview.version.title")), "1.4 is approved and waiting for you")
+        XCTAssertEqual(release.label, "Release 1.4…")
+        XCTAssertTrue(waitFor("overview.version.title", "Apple approved 1.4"))
         attach("rel-pending")
         release.click()
         let confirm = element("overview.version.confirm")
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.click()
-        XCTAssertTrue(element("overview.version.phased").waitForExistence(timeout: 10))
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is reaching people little by little"))
     }
 
     func testAPhasedReleasePausesAndResumes() {
         app.launch(debugScene: "rel-phased")
         let pause = element("overview.version.pause")
         XCTAssertTrue(pause.waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Phased Release · Day 3 of 7")
-        XCTAssertEqual(pause.label, "Pause Phased Release")
+        XCTAssertTrue(waitFor("overview.version.sentence", "Day 3 of 7"))
+        XCTAssertEqual(pause.label, "Pause…")
         attach("rel-phased")
         pause.click()
-        let paused = NSPredicate(format: "label == %@", "Resume Phased Release")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: paused, object: pause)], timeout: 10), .completed, pause.label)
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Phased Release paused")
+        let confirm = element("overview.version.confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Pausing says what it does first")
+        confirm.click()
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is paused on day 3"))
+        XCTAssertEqual(pause.label, "Resume")
         attach("rel-paused")
+        pause.click()
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is reaching people little by little"), "Resuming asks nothing")
     }
 
-    func testARejectedVersionSaysWhereApplesMessageIs() {
+    func testARejectedVersionAsksForApplesMessage() {
         app.launch(debugScene: "rel-rejected")
-        XCTAssertTrue(element("overview.version.rejection").waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Rejected")
-        XCTAssertTrue(element("overview.version.readMessage").exists)
-        XCTAssertTrue(element("overview.version.resubmit").exists)
+        XCTAssertTrue(waitFor("overview.version.title", "Apple rejected 1.4", timeout: 15))
+        XCTAssertTrue(element("overview.version.appStoreConnect").exists, "Where the message is")
+        XCTAssertTrue(element("overview.row.submitAgain").exists)
         attach("rel-rejected")
-        element("overview.version.editReview").click()
-        XCTAssertTrue(element("workspace.appInformation").waitForExistence(timeout: 10))
+        element("overview.version.paste").click()
+        XCTAssertTrue(element("rejection.sheet").waitForExistence(timeout: 10))
     }
 
     func testAWriteAppStoreConnectRefusesSaysSo() {
@@ -181,7 +180,7 @@ final class ReleaseUITests: XCTestCase {
         element("overview.version.cancel").click()
         element("overview.version.confirm").click()
         XCTAssertTrue(element("overview.version.error").waitForExistence(timeout: 10))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Waiting for Review", "Nothing changed")
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple"), "Nothing changed")
     }
 
     private func element(_ identifier: String) -> XCUIElement {
@@ -191,6 +190,11 @@ final class ReleaseUITests: XCTestCase {
     /// A SwiftUI text's words are its value; a button's are its label.
     private func text(of element: XCUIElement) -> String {
         [element.label, element.value as? String ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    private func waitFor(_ identifier: String, _ words: String, timeout: TimeInterval = 10) -> Bool {
+        let predicate = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", words, words)
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element(identifier))], timeout: timeout) == .completed
     }
 
     private func attach(_ name: String) {

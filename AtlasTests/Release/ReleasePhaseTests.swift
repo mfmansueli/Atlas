@@ -63,29 +63,27 @@ struct ReleasePhaseTests {
 
     @Test func theSidebarSaysTheStatusAndWhatToDo() {
         let prepare = VersionStatusSummary(versionString: "1.4", phase: .prepare)
-        #expect(prepare.line == "Version 1.4 · Not submitted yet")
-        #expect(prepare.actionTitle == "Submit…")
-        #expect(prepare.opensSubmit)
+        #expect(prepare.action == .submit)
+        #expect(prepare.action?.title == "Submit…")
         #expect(prepare.accessibilityText == "Version 1.4, Not submitted yet")
 
         let pending = VersionStatusSummary(versionString: "1.4", phase: .pendingDeveloperRelease)
-        #expect(pending.text == "Approved · ready to release")
-        #expect(pending.actionTitle == "Release…")
-        #expect(!pending.opensSubmit)
+        #expect(pending.text == "Approved")
+        #expect(pending.action?.title == "Release…")
         #expect(pending.tone == .good)
 
         let rolling = VersionStatusSummary(versionString: "1.4", phase: .phased(day: 3, isPaused: false))
         #expect(rolling.text == "Rolling out · day 3 of 7")
-        #expect(rolling.actionTitle == nil)
+        #expect(rolling.action == nil)
         #expect(VersionStatusSummary(versionString: "1.4", phase: .phased(day: 3, isPaused: true)).tone == .warning)
-        #expect(VersionStatusSummary(versionString: "1.4", phase: .rejected).actionTitle == "Fix…")
+        #expect(VersionStatusSummary(versionString: "1.4", phase: .rejected).action?.title == "Fix…")
         #expect(VersionStatusSummary(versionString: "1.4", phase: .waitingForReview).tone == .active)
     }
 
     @Test func beforeTheStatusIsReadTheSidebarSaysTheStorePagesState() {
         let summary = VersionStatusSummary(storePage: Self.storePage(version: "1.4", state: "Prepare for Submission"))
-        #expect(summary?.line == "Version 1.4 · Prepare for Submission")
-        #expect(summary?.actionTitle == nil)
+        #expect(summary?.accessibilityText == "Version 1.4, Prepare for Submission")
+        #expect(summary?.action == nil)
         #expect(VersionStatusSummary(storePage: Self.storePage(version: nil, state: nil)) == nil)
         #expect(VersionStatusSummary(storePage: nil) == nil)
     }

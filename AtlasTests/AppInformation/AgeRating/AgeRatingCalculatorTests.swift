@@ -71,8 +71,16 @@ struct AgeRatingCalculatorTests {
         let social = AgeRatingCalculator.preview(for: AgeRatingAnswers([.socialMedia: .affirmative]))
         #expect(social.effective == .thirteenPlus)
         #expect(social.australia == "16+")
-        #expect(social.brazil == "A14")
+        #expect(social.brazil == "A16")
         #expect(social.korea == "12+")
+
+        let location = AgeRatingCalculator.preview(for: AgeRatingAnswers([.sharedLocation: .affirmative]))
+        #expect(location.effective == .fourPlus)
+        #expect(location.brazil == "A16")
+
+        let dating = AgeRatingCalculator.preview(for: AgeRatingAnswers([.datingAndRelationships: .affirmative]))
+        #expect(dating.effective == .eighteenPlus)
+        #expect(dating.brazil == "A18")
 
         let simulated = AgeRatingCalculator.preview(for: AgeRatingAnswers([.simulatedGambling: .infrequent]))
         #expect(simulated.australia == "R 18+")

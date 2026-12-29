@@ -62,6 +62,6 @@ struct PrivacyChecklistTests {
         #expect(worksheet.allStepsChecked)
         worksheet.markPublished(at: Support.date)
         #expect(worksheet.publication?.snapshot == worksheet.reviewedAnswers)
-        #expect(worksheet.status.publishedDate == Support.date)
+        #expect(worksheet.status == .published(Support.date))
     }
 }

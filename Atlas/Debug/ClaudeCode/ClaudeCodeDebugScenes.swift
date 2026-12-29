@@ -48,7 +48,7 @@ enum ClaudeCodeDebugScenes {
         if isLive(id) { return LiveUnixScriptRunner() }
         if AssistantConnectDebugScenes.ids.contains(id) { return AssistantConnectDebugScenes.runner() }
         if AutopilotBarDebugScenes.ids.contains(id) { return AutopilotBarDebugScenes.runner(for: id) }
-        if GrowPlanDebugScenes.helperIDs.contains(id) { return GrowPlanDebugScenes.runner(for: id) }
+        if OverviewDebugScenes.helperIDs.contains(id) { return OverviewDebugScenes.runner(for: id) }
         if ChangeAppDebugScenes.helperIDs.contains(id) { return ChangeAppDebugScenes.runner(for: id) }
         return runner(for: id)
     }
@@ -78,7 +78,8 @@ enum ClaudeCodeDebugScenes {
     @MainActor
     static func configure(_ launcher: ClaudeCodeLauncher, for id: String) {
         guard ids.contains(id) || helperScenes.contains(id) || AutopilotBarDebugScenes.ids.contains(id)
-            || GrowPlanDebugScenes.helperIDs.contains(id) || ChangeAppDebugScenes.linkedIDs.contains(id) else { return }
+            || OverviewDebugScenes.helperIDs.contains(id)
+            || ChangeAppDebugScenes.linkedIDs.contains(id) else { return }
         AssistantsSettingsPane.debugScrollsToLauncher = id == "cc-settings"
         launcher.folderChooser = { _, _ in ProjectFolderPath.expanded("~/Developer/Tempo") }
         let folder = isLive(id)

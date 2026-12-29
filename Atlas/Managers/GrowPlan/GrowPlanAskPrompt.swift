@@ -12,11 +12,16 @@ import Foundation
 enum GrowPlanAskPrompt {
     static let purpose = ClaudeCodeRunPurpose.growPlan
 
+    /// What the request is about, on the bar's strip and in the menu bar.
+    static var subject: String {
+        String(localized: "Overview · grow plan", comment: "kind:status · what the Autopilot bar's strip says the assistant works on")
+    }
+
     static func ask(app: String) -> WorkspaceAutopilotAsk {
         WorkspaceAutopilotAsk(
             purpose: purpose,
             prompt: text(app: app),
-            subject: String(localized: "Overview · grow plan", comment: "kind:status · what the Autopilot bar's strip says the assistant works on"),
+            subject: subject,
             done: String(localized: "Done. The grow plan is on Overview.", comment: "kind:done-state · the Autopilot bar's strip")
         )
     }

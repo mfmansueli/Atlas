@@ -5,11 +5,9 @@
 
 import Foundation
 
-/// The suggestions counted per section that aren't field suggestions
-/// (board 97): prices, captions, In-App Events' languages, product pages
-/// and nominations, one item per section, from the same counts the
-/// sidebar shows (`SectionBadgeCounts`). Store Page and App Information
-/// count field suggestions, which `SuggestionsNextUpSource` groups.
+/// Suggestions that aren't field suggestions (prices, screenshots, events,
+/// product pages, nominations), counted as the sidebar counts them. They
+/// are read in their section, so the row goes there.
 struct SectionCountsNextUpSource: NextUpSource {
     var counts: [AppWorkspaceSection: Int]
     /// When they last changed, for the order inside a level.
@@ -19,24 +17,29 @@ struct SectionCountsNextUpSource: NextUpSource {
     static let sections: [AppWorkspaceSection] = [.subscriptionPricing, .screenshots, .inAppEvents, .productPages, .nominations]
 
     func entries(in _: NextUpContext) -> [NextUpEntry] {
-        Self.sections.compactMap { section in
+        (Self.sections + [.appInformation]).compactMap { section in
             guard let count = counts[section], count > 0 else { return nil }
-            let review = String(localized: "Review")
+            let line = Self.line(count)
             return NextUpEntry(
-                id: "section.\(section.rawValue)",
                 impact: Self.impact(of: section),
                 date: date,
-                tone: .ai,
-                systemImage: section.systemImage,
-                title: count == 1
-                    ? String(localized: "1 suggestion in \(section.title)", comment: "kind:title · Next up, a section’s suggestions")
-                    : String(localized: "\(count) suggestions in \(section.title)", comment: "kind:title · Next up, a section’s suggestions"),
-                why: String(localized: "Nothing changes until you accept them.", comment: "kind:description · Next up, suggestions to accept"),
-                pills: [NextUpEntry.Pill(text: String(localized: "Suggested", comment: "kind:pill · Next up"), style: .machineTranslated)],
-                action: NextUpAction(title: review, style: .secondary, effect: .open(section, Self.intent(for: section))),
-                menuDetail: String(localized: "Suggested · \(review)", comment: "kind:description · menu bar, Next up line")
+                row: OverviewRowContent(
+                    id: "section.\(section.rawValue)", tone: .ai, lead: .symbol(section.systemImage),
+                    title: count == 1
+                        ? String(localized: "Read 1 suggestion in \(section.title)", comment: "kind:title · an Overview row, a section’s suggestions")
+                        : String(localized: "Read \(count) suggestions in \(section.title)", comment: "kind:title · an Overview row, a section’s suggestions"),
+                    line: line, action: .effect(.open(section, Self.intent(for: section)))
+                ),
+                menuDetail: line
             )
         }
+    }
+
+    /// What reading them costs: nothing.
+    static func line(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "Nothing changes until you accept it", comment: "kind:description · an Overview row, one suggestion to read")
+            : String(localized: "Nothing changes until you accept them", comment: "kind:description · an Overview row, suggestions to read")
     }
 
     static func impact(of section: AppWorkspaceSection) -> NextUpImpact {
@@ -50,6 +53,7 @@ struct SectionCountsNextUpSource: NextUpSource {
     private static func intent(for section: AppWorkspaceSection) -> WorkspaceIntent? {
         switch section {
         case .subscriptionPricing: .reviewSuggestions
+        case .appInformation: .openAppInformationPage(.appCompliance)
         default: nil
         }
     }

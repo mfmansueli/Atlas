@@ -6,7 +6,7 @@
 import XCTest
 
 /// The main window's app library, sidebar and overview, driven through the
-/// DEBUG scenes `apps`, `apps-badges`, `overview-keep`, `apps-empty`, `apps-error`,
+/// DEBUG scenes `apps`, `apps-badges`, `apps-empty`, `apps-error`,
 /// `lib-loading` and `apps-unnamed` (the sample Northpier Studio account
 /// from `DebugFixtures`). The apps are in the menu at the top of the
 /// sidebar; the sidebar itself lists the sections (`NavigationUITests`).
@@ -35,10 +35,9 @@ final class AppLibraryUITests: XCTestCase {
     func testTheAppMenuListsTheAccountsAppsAndTheOverviewShowsTheSelectedOne() {
         launch(scene: "apps")
         XCTAssertTrue(element("workspace.overview").waitForExistence(timeout: 10))
-        // README — redesign, November 22: the Overview is three lists.
-        XCTAssertTrue(element("overview.waiting").waitForExistence(timeout: 5))
-        XCTAssertTrue(element("overview.afterRelease").exists)
-        XCTAssertTrue(element("overview.storePreview").exists)
+        // Board 105: the version first, then what there's time for.
+        XCTAssertTrue(element("overview.version.title").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("overview.later").waitForExistence(timeout: 5))
         openAppMenu()
         for id in [AppID.lumen, AppID.habitat, AppID.tempo, AppID.fieldnote, AppID.parcel, AppID.quiet] {
             XCTAssertTrue(element("sidebar.app.\(id)").waitForExistence(timeout: 5), "missing app \(id)")
@@ -136,15 +135,6 @@ final class AppLibraryUITests: XCTestCase {
         parcel.click()
         XCTAssertTrue(app.windows.firstMatch.staticTexts["Parcel Pal"].waitForExistence(timeout: 5))
         XCTAssertTrue(element("sidebar.appMenu").waitForNonExistence(timeout: 5), "Choosing an app closes the menu")
-    }
-
-    /// Keep My Prices: Pricing has nothing to review on the Overview, so its
-    /// row is Reviewed with Open.
-    func testKeepMyPricesOverviewOffersSuggestionsQuietly() {
-        launch(scene: "overview-keep")
-        let open = app.buttons["overview.waiting.open.subscriptionPricing"]
-        XCTAssertTrue(open.waitForExistence(timeout: 10))
-        XCTAssertFalse(open.label.contains("suggestion"), open.label)
     }
 
     func testReviewAndPushOpensTheReviewSheet() {

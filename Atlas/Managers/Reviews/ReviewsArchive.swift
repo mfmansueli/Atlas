@@ -65,11 +65,6 @@ struct ReviewsArchive: Hashable, Codable, Sendable {
         reviews.count(where: \.needsReply)
     }
 
-    /// The languages the reviews that need a reply are written in.
-    var needsReplyLanguageCount: Int {
-        Set(reviews.filter(\.needsReply).map { ReviewTheme.base($0.languageCode) }.filter { !$0.isEmpty }).count
-    }
-
     /// Drops what refers to reviews that are gone.
     mutating func prune() {
         let ids = Set(reviews.map(\.id))

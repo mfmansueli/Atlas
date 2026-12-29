@@ -15,10 +15,7 @@ import SwiftUI
 ///   it measured them (`ToolbarTextChangeDebugScene`).
 /// - `apps-unnamed`: the sample apps under a key the person hasn't named;
 ///   App Store Connect calls its team Northpier Studio.
-/// - `overview`, `overview-keep`: Lumen Journal's overview, or Tempo
-///   Metronome's with Keep my prices.
-/// - `overview-shots-loading`: Lumen Journal's overview, its live
-///   screenshots taking 8 seconds each to download.
+/// - `overview`: Lumen Journal's overview.
 ///
 /// Ids it doesn't know go to each area's own list (`ConnectDebugScenes`,
 /// `SettingsDebugScenes`, `ReviewPushDebugScenes`, `ReviewPushPillDebugScenes`, `PricingDebugScenes`, `PricesByCountryDebugScenes`, `PricingConfidenceDebugScenes`, `PricingDecisionsDebugScenes`, `OfferResultsDebugScenes`,
@@ -28,7 +25,7 @@ import SwiftUI
 /// `ScreenshotsProposalsDebugScenes`, `ScreenshotsHandDebugScenes`, `AssistantDebugScenes`,
 /// `SuggestionsDebugScenes`, `AssistDebugScenes`, `EverythingDebugScenes`, `NativeTranslationDebugScenes`,
 /// `NewLanguagesDebugScenes`, `StudioDebugScenes`, `ClaudeCodeDebugScenes`,
-/// `ProductPagesDebugScenes`, `RefreshDebugScenes`, `PageActionDebugScenes`, `TourDebugScenes`, `FreeAppChoiceDebugScenes`, `NextUpDebugScenes`, `ResultsDebugScenes`, `AutopilotBarDebugScenes`, `MenuBarDebugScenes`,
+/// `ProductPagesDebugScenes`, `RefreshDebugScenes`, `PageActionDebugScenes`, `TourDebugScenes`, `FreeAppChoiceDebugScenes`, `OverviewDebugScenes`, `ResultsDebugScenes`, `AutopilotBarDebugScenes`, `MenuBarDebugScenes`,
 /// `DesignSystemDebugScenes`, `AppIconDebugScenes`, `LoadingDebugScenes`, `PaywallDebugScenes`, `TranslationsDebugScenes`). Canvas names for states drawn
 /// under another id resolve through `DesignSceneAliases`.
 struct DebugSceneView: View {
@@ -42,10 +39,6 @@ struct DebugSceneView: View {
             ToolbarTextChangeDebugScene()
         case "apps-badges":
             DebugMainScene(suggestions: SuggestionsDebugData.store())
-        case "overview-keep":
-            DebugMainScene(selectedAppID: DebugFixtures.AppID.tempo)
-        case "overview-shots-loading":
-            DebugMainScene(services: services { $0.storePage = Self.slowScreenshots() })
         case "apps-empty":
             DebugMainScene(services: services { $0.appList = DebugAppListServices(apps: []) }, selectedAppID: nil)
         case "apps-error":
@@ -129,6 +122,7 @@ struct DebugSceneView: View {
             PageActionDebugScenes.view(for:),
             TourDebugScenes.view(for:),
             FreeAppChoiceDebugScenes.view(for:),
+            OverviewDebugScenes.view(for:),
             NextUpDebugScenes.view(for:),
             ResultsDebugScenes.view(for:),
             MenuBarDebugScenes.view(for:),
@@ -137,22 +131,10 @@ struct DebugSceneView: View {
             LoadingDebugScenes.view(for:),
             PaywallDebugScenes.view(for:),
             MCPGapsDebugScenes.view(for:),
-            ReviewRisksDebugScenes.view(for:),
             TranslationsDebugScenes.view(for:),
-            GrowPlanDebugScenes.view(for:),
             ChangeAppDebugScenes.view(for:),
         ]
         return areas.lazy.compactMap { $0(id) }.first
-    }
-
-    /// The sample store pages, their live screenshots slow to download.
-    private static func slowScreenshots() -> DebugStorePageServices {
-        let screenshots = DebugScreenshotsServices()
-        screenshots.liveImageDelay = .seconds(8)
-        screenshots.drawsPushedLiveSets = true
-        var storePage = DebugStorePageServices()
-        storePage.screenshots = screenshots
-        return storePage
     }
 
     private func services(_ change: (inout WorkspaceServices) -> Void) -> WorkspaceServices {

@@ -37,7 +37,7 @@ struct MCPServerControllerConnectionTests {
         #expect(controller.refusedConnection == MCPRefusedConnection(date: clock.now, clientName: "Claude Code"))
         let connection = try #require(controller.connection(appID: DebugFixtures.AppID.lumen, appName: "Lumen Journal", launcher: launcher))
         #expect(connection.state == .refused(date: clock.now, client: "Claude Code"))
-        #expect(connection.title == "Claude Code can’t connect")
+        #expect(connection.statusTitle == "Can’t connect")
     }
 
     @Test func thePairingsOwnTokenFixesIt() async throws {

@@ -14,8 +14,8 @@ import SwiftUI
 ///   app switcher.
 /// - `tour-2` … `tour-5`: the sections, the Autopilot button, Review &
 ///   Push and the sidebar's Settings row.
-/// - `tour-6` (canvas `h-tour`, board 102): “Start here”, pointing at the
-///   top of Overview, where Next up opens the page.
+/// - `tour-6` (canvas `h-tour`): “Start here”, pointing at the version
+///   card.
 enum TourDebugScenes {
     static let ids = ["tour", "tour-2", "tour-3", "tour-4", "tour-5", "tour-6"]
 

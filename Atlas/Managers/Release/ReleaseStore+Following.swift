@@ -35,9 +35,8 @@ extension ReleaseStore {
         let summary = model?.summary
             ?? snapshot(for: appID).map { VersionStatusSummary(versionString: $0.versionString, phase: $0.phase) }
             ?? VersionStatusSummary(storePage: storePage)
-        // Board 97: answers that stop the submission lead the card.
-        guard let summary, let model, model.phase == .prepare else { return summary }
-        let answers = BlockerNextUpSource.answerCount(model.submissionBlockers)
-        return answers > 0 ? summary.waiting(onAnswers: answers) : summary
+        // README-DS §19: once read, what the version still needs.
+        guard let summary, let model, model.phase == .prepare, !model.isReadingFirst else { return summary }
+        return summary.preparing(VersionStatusSummary.Needs(release: model))
     }
 }

@@ -15,8 +15,7 @@ struct WorkspaceSectionStatus: Equatable {
     var waiting = 0
     /// Changes and images of this section queued in Review & Push.
     var notPushed = 0
-    /// Overview's own lead: the app and its version, “Lumen Journal · 1.4
-    /// not submitted”.
+    /// Overview's own lead: the app, “Lumen Journal”.
     var lead: String?
     /// What's on in the section, after what waits: “auto-reply on”.
     var note: String?

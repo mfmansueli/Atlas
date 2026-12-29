@@ -22,6 +22,7 @@ struct MCPToolbox {
             GetReleaseTool(),
             ProposeReleaseActionTool(),
             WithdrawReleaseActionTool(),
+            ReportRejectionFixesTool(),
             GetInAppTextsTool(),
             ProposeInAppTextsTool(),
             GetInAppReviewNotesTool(),

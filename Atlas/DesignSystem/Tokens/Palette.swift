@@ -23,9 +23,6 @@ enum Palette {
     /// Links and plain buttons.
     static let accentText = Color(.accentText)
     static let accentTint = Color(.accentTint)
-    /// The keyboard focus ring, the system's: around the item the tour's
-    /// last tip points at (README-DS §18, board 102).
-    static let focusRing = Color(nsColor: .keyboardFocusIndicatorColor)
     /// Review & Push's tint on its Liquid Glass: the accent, see-through,
     /// so the page shows behind it (stronger with Increase Contrast).
     static let accentGlass = Color(.accentGlass)

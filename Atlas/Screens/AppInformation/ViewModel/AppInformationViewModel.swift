@@ -192,6 +192,17 @@ final class AppInformationViewModel {
 
     var isLoaded: Bool { content != nil }
 
+    /// Answers App Store Connect took outside Review & Push: the page shows
+    /// them as saved, and History keeps them.
+    func didSaveAgeRating(_ answers: [AgeRatingQuestion: AgeRatingAnswer]) {
+        for (question, answer) in answers {
+            content?.ageRating.answers[question] = answer
+            content?.ageRating.apiValues[question.apiKey] = answer.apiValue
+        }
+        push?.history.add(DirectWriteRecord.ageRating(appID: app.id, appName: app.name, answers: answers))
+        refreshSuggestions()
+    }
+
     // MARK: - Queue
 
     /// The builder for this app and the shown version. Accessibility only

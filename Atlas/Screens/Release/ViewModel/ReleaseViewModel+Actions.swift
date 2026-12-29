@@ -18,16 +18,6 @@ extension ReleaseViewModel {
         }
     }
 
-    /// Pause Phased Release, or Resume.
-    var pauseAction: ReleaseAction {
-        if case .phased(_, true) = phase { return .resume }
-        return .pause
-    }
-
-    var pauseTitle: String {
-        pauseAction == .resume ? String(localized: "Resume Phased Release") : String(localized: "Pause Phased Release")
-    }
-
     func perform(_ action: ReleaseAction) async {
         guard busyAction == nil, let status else { return }
         confirming = nil

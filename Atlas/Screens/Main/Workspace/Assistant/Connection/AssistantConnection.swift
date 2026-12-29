@@ -5,14 +5,14 @@
 
 import Foundation
 
-/// What the overview's assistant card and the Assistant popover say about
-/// the person's own assistant for the app on screen. One local server
-/// serves every app; what differs per app is its project folder, so this
-/// compares the folders open sessions work in (their MCP roots) with the
-/// app's own (`ClaudeCodeLauncher.projectFolder(for:)`), and says so when
-/// Atlas turned a request away for a token it doesn't know. Before,
-/// the card said "Claude Code is connected · Project ~/Projects/ios/Alba"
-/// on SimProps while SimProps's Claude Code was refused.
+/// What the assistant's popover says about the person's own assistant for
+/// the app on screen. One local server serves every app; what differs per
+/// app is its project folder, so this compares the folders open sessions
+/// work in (their MCP roots) with the app's own
+/// (`ClaudeCodeLauncher.projectFolder(for:)`), and says so when Atlas
+/// turned a request away for a token it doesn't know. Before, Atlas said
+/// "Claude Code is connected · Project ~/Projects/ios/Alba" on SimProps
+/// while SimProps's Claude Code was refused.
 struct AssistantConnection: Hashable, Sendable {
     enum State: Hashable, Sendable {
         /// A session works in the app's project folder, or inside it.
@@ -39,7 +39,7 @@ struct AssistantConnection: Hashable, Sendable {
         case chooseFolder
     }
 
-    /// The status dot: green, yellow or red, never alone (the title says
+    /// The status dot: green, yellow or red, never alone (the status says
     /// it too).
     enum Tone: Hashable, Sendable {
         case good
@@ -118,18 +118,6 @@ struct AssistantConnection: Hashable, Sendable {
 
     // MARK: - What it says
 
-    /// "Claude Code is connected", "… is connected to another project",
-    /// "… can’t connect", "… is ready", "… isn’t connected".
-    var title: String {
-        switch state {
-        case .connectedHere, .connectedUnsure: String(localized: "\(clientName) is connected")
-        case .connectedElsewhere: String(localized: "\(clientName) is connected to another project")
-        case let .refused(_, client): String(localized: "\(client ?? clientName) can’t connect")
-        case .readyToStart: String(localized: "\(clientName) is ready")
-        case .notConnected: String(localized: "\(clientName) isn’t connected")
-        }
-    }
-
     /// The popover's status: "Connected", "Another project", "Can’t
     /// connect", "Ready", "Not connected".
     var statusTitle: String {
@@ -142,7 +130,7 @@ struct AssistantConnection: Hashable, Sendable {
         }
     }
 
-    /// The line under the title: where it works, or what to do.
+    /// The line under the status: where it works, or what to do.
     func detail(now: Date = .now) -> String {
         switch state {
         case let .connectedHere(folder):
@@ -172,7 +160,7 @@ struct AssistantConnection: Hashable, Sendable {
         }
     }
 
-    /// The card's buttons beside Suggest Everything… and Details.
+    /// The popover's button under the line, when it needs one.
     var actions: [Action] {
         switch state {
         case .refused: [.reconnect]
@@ -186,15 +174,6 @@ struct AssistantConnection: Hashable, Sendable {
         case .connectedHere, .readyToStart: .good
         case .connectedElsewhere, .connectedUnsure, .notConnected: .attention
         case .refused: .problem
-        }
-    }
-
-    /// Suggest Everything… can do something: a session is open, or Atlas
-    /// starts Claude Code itself.
-    var canSuggestEverything: Bool {
-        switch state {
-        case .connectedHere, .connectedElsewhere, .connectedUnsure, .readyToStart: true
-        case .refused, .notConnected: startsRuns
         }
     }
 

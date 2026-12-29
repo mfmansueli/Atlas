@@ -6,8 +6,8 @@
 import XCTest
 
 /// Field suggestions and the assistant setup, opened by board 17's DEBUG
-/// scenes: the Assistant button before setup, the overview's card, the
-/// setup sheet's first steps, accepting and undoing on the Store Page, and
+/// scenes: the assistant's status before setup and what its connection
+/// needs, the setup sheet's first steps, accepting and undoing on the Store Page, and
 /// App Information's cards. Nothing is copied, so the clipboard stays
 /// untouched (no Copy, no Ask).
 @MainActor
@@ -23,7 +23,7 @@ final class SuggestionsUITests: XCTestCase {
         app.terminate()
     }
 
-    // MARK: - Assistant button and overview
+    // MARK: - Before setup
 
     /// The Autopilot bar's More ends with the assistant's status, there
     /// before setup, opening what the Assistant button did (boards 57, 80).
@@ -46,59 +46,39 @@ final class SuggestionsUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
     }
 
-    func testTheOverviewIntroducesTheAssistantUntilHidden() {
-        app.launch(debugScene: "ov-first")
-        let card = element("overview.assistantIntro")
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertEqual(text(of: element("overview.assistantIntro.status")), "Not set up")
-        XCTAssertTrue(element("overview.waiting").exists)
+    // MARK: - What the connection needs (the Assistant popover)
 
-        app.buttons["overview.assistantIntro.hide"].click()
-        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
-    }
-
-    func testOnceConnectedTheOverviewNamesTheAssistant() {
-        app.launch(debugScene: "ov-connected")
-        let card = element("overview.assistantConnected")
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
-        // One element for VoiceOver: "Claude Code is connected, Project …".
-        let summary = element("overview.assistantConnected.summary").label
-        XCTAssertTrue(summary.contains("Claude Code is connected"))
-        XCTAssertTrue(summary.contains("Project ~/Developer/Lumen"))
-        XCTAssertFalse(element("overview.assistantIntro").exists)
-        XCTAssertTrue(text(of: element("overview.waiting.title")).hasSuffix("to review"))
-    }
-
-    /// An old token turned away: the card says so and offers Reconnect…,
+    /// An old token turned away: the popover says so and offers Reconnect…,
     /// which opens setup for a new command, instead of "connected".
     func testARefusedTokenSaysClaudeCodeCantConnect() {
-        app.launch(debugScene: "ov-refused")
-        let summary = element("overview.assistantConnected.summary")
-        XCTAssertTrue(summary.waitForExistence(timeout: 10))
-        XCTAssertTrue(summary.label.hasPrefix("Claude Code can’t connect"), summary.label)
-        XCTAssertTrue(summary.label.contains("older pairing"))
-        // Nothing to paste a prompt into.
-        XCTAssertFalse(app.buttons["overview.assistantConnected.ask"].exists)
+        app.launch(debugScene: "asst-pop-refused")
+        let connection = element("assistant.client.connection")
+        XCTAssertTrue(connection.waitForExistence(timeout: 10))
+        XCTAssertEqual(text(of: element("assistant.status")), "Can’t connect")
+        XCTAssertTrue(text(of: connection).contains("older pairing"))
 
-        app.buttons["overview.assistantConnected.reconnect"].click()
+        let reconnect = app.buttons["assistant.client.action"]
+        XCTAssertEqual(reconnect.label, "Reconnect…")
+        reconnect.click()
         XCTAssertTrue(element("assistantSetup.sheet").waitForExistence(timeout: 5))
     }
 
     func testAnotherAppsProjectIsntThisAppsConnection() {
-        app.launch(debugScene: "ov-elsewhere")
-        let summary = element("overview.assistantConnected.summary")
-        XCTAssertTrue(summary.waitForExistence(timeout: 10))
-        XCTAssertTrue(summary.label.hasPrefix("Claude Code is connected to another project"), summary.label)
-        XCTAssertTrue(summary.label.contains("~/Developer/Tempo, Tempo Metronome’s project"))
-        XCTAssertTrue(summary.label.contains("~/Developer/Lumen"))
+        app.launch(debugScene: "asst-pop-elsewhere")
+        let connection = element("assistant.client.connection")
+        XCTAssertTrue(connection.waitForExistence(timeout: 10))
+        XCTAssertEqual(text(of: element("assistant.status")), "Another project")
+        XCTAssertTrue(text(of: connection).contains("~/Developer/Tempo, Tempo Metronome’s project"))
+        XCTAssertTrue(text(of: connection).contains("~/Developer/Lumen"))
+        XCTAssertFalse(app.buttons["assistant.client.action"].exists)
     }
 
     func testAFolderLumenWasntGivenAsksForItsFolder() {
-        app.launch(debugScene: "ov-unattached")
-        let summary = element("overview.assistantConnected.summary")
-        XCTAssertTrue(summary.waitForExistence(timeout: 10))
-        XCTAssertTrue(summary.label.contains("If that’s Lumen Journal’s project"), summary.label)
-        XCTAssertTrue(app.buttons["overview.assistantConnected.chooseFolder"].exists)
+        app.launch(debugScene: "asst-pop-unattached")
+        let connection = element("assistant.client.connection")
+        XCTAssertTrue(connection.waitForExistence(timeout: 10))
+        XCTAssertTrue(text(of: connection).contains("If that’s Lumen Journal’s project"))
+        XCTAssertEqual(app.buttons["assistant.client.action"].label, "Choose Folder…")
     }
 
     // MARK: - Setup

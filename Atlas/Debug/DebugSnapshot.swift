@@ -14,14 +14,15 @@ import AppKit
 /// sheet on it, placed where macOS puts sheets) through `cacheDisplay`, and
 /// writes the PNG to file descriptor 3, which the launching shell opened
 /// (`3> out.png`): inherited descriptors work inside the App Sandbox.
-/// `-AtlasDebugWindowSize 1200x780` sizes the window first. Atlas quits
-/// once the picture is written.
+/// `-AtlasDebugWindowSize 1200x780` sizes the window first, and also works
+/// alone, for `screencapture`. Atlas quits once the picture is written.
 @MainActor
 enum DebugSnapshot {
     static func startIfRequested(arguments: [String] = ProcessInfo.processInfo.arguments) {
-        guard let delay = value(after: "-AtlasDebugSnapshot", in: arguments).flatMap(Double.init) else { return }
+        let delay = value(after: "-AtlasDebugSnapshot", in: arguments).flatMap(Double.init)
         let size = value(after: "-AtlasDebugWindowSize", in: arguments).flatMap(parseSize)
         let appearance = appearance(named: value(after: "-AtlasDebugAppearance", in: arguments))
+        guard delay != nil || size != nil || appearance != nil else { return }
         Task { @MainActor in
             if let appearance { NSApplication.shared.appearance = appearance }
             // Sized as soon as the window exists, so the scene lays out once at that size.
@@ -33,6 +34,12 @@ enum DebugSnapshot {
                 }
                 try? await Task.sleep(for: .milliseconds(100))
             }
+            // The window's saved frame can come back after the first one.
+            if let size {
+                try? await Task.sleep(for: .seconds(1))
+                if let window = mainWindow(), window.frame.size != size { resize(window, to: size) }
+            }
+            guard let delay else { return }
             try? await Task.sleep(for: .seconds(delay))
             await prepareForPicture(appearance: appearance)
             if let window = mainWindow(), let data = picture(of: window) {
@@ -57,11 +64,14 @@ enum DebugSnapshot {
         try? await Task.sleep(for: .seconds(1))
     }
 
-    /// "dark" or "light"; nil keeps the system's.
+    /// "dark" or "light", with "-contrast" for Increase Contrast; nil keeps
+    /// the system's.
     private static func appearance(named name: String?) -> NSAppearance? {
         switch name {
         case "dark": NSAppearance(named: .darkAqua)
         case "light": NSAppearance(named: .aqua)
+        case "dark-contrast": NSAppearance(named: .accessibilityHighContrastDarkAqua)
+        case "light-contrast": NSAppearance(named: .accessibilityHighContrastAqua)
         default: nil
         }
     }

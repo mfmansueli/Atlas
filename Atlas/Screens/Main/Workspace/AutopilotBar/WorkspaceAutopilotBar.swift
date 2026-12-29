@@ -247,8 +247,13 @@ extension WorkspaceAutopilotBar {
             ask: ask, askProgress: progress(of: ask?.runID), sent: barCenter.sent[appID],
             chat: chat, chatProgress: progress(of: chat.isWorking ? chat.last?.runID : nil),
             done: barCenter.done[appID], dismissed: barCenter.dismissedKeys(for: appID),
-            canRetryFailure: barCenter.failed[appID]?.action != nil, isOpen: isOpen
+            canRetryFailure: barCenter.failed[appID]?.action != nil, isFailureOnPage: isFailureOnPage, isOpen: isOpen
         )
+    }
+
+    /// The Overview's list says that its plan stopped.
+    private var isFailureOnPage: Bool {
+        context.section == .overview && failedRunID.flatMap { launcher.run($0) }?.purpose == .growPlan
     }
 
     /// How far a run has come, from its steps: nothing yet (sending)
@@ -435,6 +440,10 @@ extension WorkspaceAutopilotBar {
             onSetUp: {
                 isShowingPopover = false
                 onSetUp()
+            },
+            onConnectionAction: { action in
+                isShowingPopover = false
+                action.perform(appID: appID, appName: context.appName, navigator: navigator, launcher: launcher)
             }
         )
     }

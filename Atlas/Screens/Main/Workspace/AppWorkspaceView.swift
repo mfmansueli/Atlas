@@ -151,7 +151,7 @@ struct AppWorkspaceView: View {
                 ToolbarItem(placement: .navigation) {
                     WorkspaceToolbarTitle(
                         title: navigator.section.toolbarTitle, status: sectionStatus, maxWidth: toolbarLayout.titleRoom,
-                        refresh: navigator.refreshState, onRefreshDetails: { navigator.isRefreshDetailsPresented = true },
+                        refresh: titleRefresh, onRefreshDetails: { navigator.isRefreshDetailsPresented = true },
                         onNotPushed: { navigator.review(section: navigator.section) }
                     )
                     // Off the sidebar's edge; after the section menu it has its gap.
@@ -347,7 +347,7 @@ struct AppWorkspaceView: View {
                 complianceAnswers: SectionBadgeCounts.complianceCount(
                     appID: app.id, model: sectionModels?.keptModels(for: app.id)?.appInformation, notes: services.appInformation.notes
                 ),
-                counts: counts, appCount: library.count
+                counts: counts
             )
         case .subscriptionPricing:
             PricingSectionView(
@@ -500,8 +500,14 @@ extension AppWorkspaceView {
 
 extension AppWorkspaceView {
     private func undo(_ toast: WorkspaceToast) {
-        guard let undo = toast.undo else { return }
-        SuggestionRunAcceptance.undo(undo, queue: changes, store: suggestions)
+        guard toast.undo != nil || toast.putOff != nil else { return }
+        if let undo = toast.undo { SuggestionRunAcceptance.undo(undo, queue: changes, store: suggestions) }
+        if let row = toast.unfixes { OverviewFixedStore.shared.remove(row, for: app.id) }
+        switch toast.putOff {
+        case let .row(id, appID): OverviewPutOffStore.shared.bringBack(id, appID: appID)
+        case let .planStep(id, appID): GrowPlanStore.shared.undo(id, appID: appID)
+        case nil: break
+        }
         navigator.toast = nil
     }
 
@@ -559,7 +565,7 @@ extension AppWorkspaceView {
 
 extension AppWorkspaceView {
     /// “32 suggestions in 6 languages · 3 not pushed” under the section's
-    /// title; on Overview, the app and its version.
+    /// title; on Overview, the app.
     private var sectionStatus: WorkspaceSectionStatus {
         let section = navigator.section
         var notPushed = changes.changes(for: app.id, section: section).count
@@ -567,7 +573,7 @@ extension AppWorkspaceView {
             notPushed += push.screenshots.plans(for: [app.id]).reduce(0) { $0 + $1.items.count }
             notPushed += push.screenshots.extras.plans(for: [app.id]).reduce(0) { $0 + $1.items.count }
         }
-        let lead = section == .overview ? [app.name, version?.line].compactMap(\.self).joined(separator: " · ") : nil
+        let lead = section == .overview ? overviewLead : nil
         let rule = autoReply.rule(for: app.id)
         let note = section == .reviews && rule.isOn && !pro.isFree
             ? (rule.isPaused ? String(localized: "auto-reply paused") : String(localized: "auto-reply on")) : nil
@@ -575,6 +581,20 @@ extension AppWorkspaceView {
         return WorkspaceSectionStatus(
             section: section, waiting: waiting, notPushed: notPushed, lead: lead, note: note, facts: sectionFacts(for: section)
         )
+    }
+
+    /// “Alba”, or “Reading Alba from Apple…” before its version is read:
+    /// the version itself is in the page's card and in the sidebar.
+    private var overviewLead: String {
+        guard sectionModels?.keptModels(for: app.id)?.release?.isReadingFirst == true else { return app.name }
+        return String(localized: "Reading \(app.name) from Apple…", comment: "kind:loading · Overview, under the page’s title; the app’s name")
+    }
+
+    /// The status line's part about Refresh. The Overview says in its own
+    /// banner that Apple didn't answer, so its line doesn't say it again.
+    private var titleRefresh: RefreshState {
+        let isInBanner = navigator.section == .overview && sectionModels?.keptModels(for: app.id)?.release?.loadError != nil
+        return isInBanner ? .idle : navigator.refreshState
     }
 
     /// What the section's line says besides its count, from what the

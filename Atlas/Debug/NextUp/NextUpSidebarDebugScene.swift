@@ -16,7 +16,7 @@ struct NextUpSidebarDebugScene: View {
                 counts: SectionBadgeCounts([.appInformation: 2, .storePage: 12], blockers: [.appInformation: 4])
             )
             SidebarSectionRow(section: .storePage, counts: SectionBadgeCounts([.appInformation: 2, .storePage: 12], blockers: [.appInformation: 4]))
-            VersionStatusFooter(summary: VersionStatusSummary(versionString: "1.2.2", phase: .prepare).waiting(onAnswers: 4)) {}
+            VersionStatusFooter(summary: VersionStatusSummary(versionString: "1.2.2", phase: .prepare).preparing(.init(answers: 4))) {}
         }
         .padding(Spacing.large)
         .frame(width: 260)

@@ -14,11 +14,10 @@ import SwiftUI
 ///   every draft accepted.
 /// - `langs-sheet`: "Languages in the app, not on the App Store".
 /// - `review-newlang`: Review & Push with "Create the Polish page".
-/// - `ov-newlang`: Overview's New languages and Languages lines;
-///   `ev-newlang`: Suggest Everything waiting, its scope listing the new
+/// - `ev-newlang`: Suggest Everything waiting, its scope listing the new
 ///   pages.
 enum NewLanguagesDebugScenes {
-    static let ids = ["sp-newlang", "sp-newlang-tab", "sp-newlang-added", "langs-sheet", "review-newlang", "ov-newlang", "ev-newlang"]
+    static let ids = ["sp-newlang", "sp-newlang-tab", "sp-newlang-added", "langs-sheet", "review-newlang", "ev-newlang"]
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -46,8 +45,6 @@ enum NewLanguagesDebugScenes {
                 suggestions: NewLanguagesDebugData.store(),
                 presentedSheet: .review
             ))
-        case "ov-newlang":
-            SuggestionsDebugScenes.with(.connected, DebugMainScene(services: services(), section: .overview, suggestions: NewLanguagesDebugData.store()))
         case "ev-newlang":
             everything()
         default:

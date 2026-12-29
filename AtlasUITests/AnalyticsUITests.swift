@@ -183,10 +183,11 @@ final class AnalyticsUITests: XCTestCase {
         XCTAssertTrue(element("analytics.settings.stop.confirm").waitForExistence(timeout: 5), "Says what happens before anything does")
     }
 
-    func testTheOverviewHasAnAnalyticsRow() {
+    func testAnOverviewNumberOpensTheFunnel() {
         app.launch(debugScene: "an-overview")
-        XCTAssertTrue(element("overview.afterRelease.row.analytics").waitForExistence(timeout: 15))
-        element("overview.afterRelease.open.analytics").click()
+        let trials = element("overview.number.trials")
+        XCTAssertTrue(trials.waitForExistence(timeout: 15))
+        trials.click()
         XCTAssertTrue(element("analytics.funnel.strip").waitForExistence(timeout: 10))
     }
 

@@ -6,8 +6,8 @@
 #if DEBUG
 import Foundation
 
-/// Board 97's sample Next up: Alba 1.2.2 blocked by 4 answers, then
-/// revenue, reach and polish, in the board's words.
+/// The menu bar's sample list (board 103): Alba 1.2.2 waits for 4 answers,
+/// then what can help it grow, in board 105's words.
 enum NextUpDebugData {
     static let appName = "Alba"
     /// Nov 29, 2026, 14:32: the board's day.
@@ -19,105 +19,71 @@ enum NextUpDebugData {
 
     static var entries: [NextUpEntry] {
         [
-            NextUpEntry(
-                id: "blocker.1.2.2", impact: .blocksAppReview, date: .distantFuture, tone: .warn, systemImage: "exclamationmark.triangle.fill",
-                title: "1.2.2 can’t be submitted", why: "3 Age Rating questions and App Compliance have no answer yet.",
-                pills: [NextUpEntry.Pill(text: "4 answers", style: .warning)],
-                action: NextUpAction(title: "Answer…", style: .tinted, effect: .open(.appInformation, .openAppInformationPage(.ageRating))),
-                menuDetail: "4 answers · Answer…"
+            inMenu("4 answers · Answer…", entry(
+                "blocker.1.2.2", (.blocksAppReview, .distantFuture), (.warn, "questionmark.circle"), "Answer 4 questions to submit 1.2.2",
+                "Apple needs them before you submit", .open(.appInformation, .openAppInformationPage(.ageRating))
+            )),
+            entry(
+                "risk.whatsNew:de-DE:otherVersion", (.blocksAppReview, day(-1)), (.neutral, "doc.text"), "What’s New has the wrong version",
+                "14 languages still say 1.2.1", .open(.storePage, .showLanguage("de-DE"))
             ),
-            NextUpEntry(
-                id: "risk.storeTexts:whatsNew.version", impact: .blocksAppReview, date: day(-1), tone: .warn, systemImage: "exclamationmark.triangle",
-                title: "What’s New names 1.2.1 in 14 languages", why: "App Review rejects notes that name another version.",
-                pills: [NextUpEntry.Pill(text: "Suggested", style: .machineTranslated)], source: "Built-in", howSure: .sure,
-                examples: NextUpEntry.Examples(
-                    summary: "German, French, Italian and 11 more",
-                    all: ["German", "French", "Italian", "Spanish", "Japanese", "Korean", "Dutch", "Swedish", "Danish", "Polish", "Turkish",
-                          "Czech", "Finnish", "Norwegian"]
-                ),
-                action: NextUpAction(title: "Accept All 14", style: .tinted, effect: .acceptSuggestions([])),
-                menuDetail: "Suggested · Accept All 14"
+            entry(
+                "waiting.prices", (.revenue, day(-6)), (.neutral, "tag"), "Send your US price cut", "$4.99 → $1.99 · you made it 6 days ago", .reviewPush
             ),
-            NextUpEntry(
-                id: "waiting.prices", impact: .revenue, date: day(-6), tone: .accent, systemImage: "tag",
-                title: "US price −60% waiting 6 days", why: "$4.99 → $1.99 has been in Review & Push since Nov 23.",
-                pills: [NextUpEntry.Pill(text: "Not pushed", style: .accent)],
-                action: NextUpAction(title: "Review…", style: .tinted, effect: .reviewPush),
-                menuDetail: "In Review & Push · Review…"
+            entry(
+                "suggestions.locale.pt-BR", (.reach, day(-4)), (.ai, "sparkles"), "Add Portuguese (Brazil)", "Subtitle and keywords are written",
+                .open(.storePage, .showLanguage("pt-BR"))
             ),
-            NextUpEntry(
-                id: "suggestions.locale.pt-BR", impact: .reach, date: day(-4), tone: .ai, systemImage: "sparkles",
-                title: "pt-BR subtitle and keywords suggested 4 days ago", why: "2 fields wait in Store Page.",
-                pills: [NextUpEntry.Pill(text: "Suggested", style: .machineTranslated)], source: "Claude Code",
-                action: NextUpAction(title: "Review", style: .secondary, effect: .open(.storePage, .showLanguage("pt-BR"))),
-                menuDetail: "Suggested · Review"
+            entry(
+                "risk.links:supportURL.missing", (.polish, day(-5)), (.neutral, "globe"), "Add the support link in 22 languages",
+                "English (U.S.) already has it", .copyPrimaryField(.supportURL, locales: [])
             ),
-            NextUpEntry(
-                id: "risk.links:supportURL.missing", impact: .reach, date: day(-5), tone: .warn, systemImage: "link",
-                title: "22 languages miss the support URL", why: "Those pages show no Support link; App Review asks for one.",
-                source: "Built-in", howSure: .sure,
-                examples: NextUpEntry.Examples(summary: "German, French, Italian and 19 more", all: ["German", "French", "Italian"]),
-                action: NextUpAction(title: "Copy English to All", style: .tinted, effect: .copyPrimaryField(.supportURL, locales: [])),
-                menuDetail: "App Links · Copy English to All"
+            entry(
+                "reviews.replies", (.reach, day(-7)), (.ai, "star.bubble"), "Answer 2 reviews", "Replies are written in each language",
+                .open(.reviews, nil)
             ),
-            NextUpEntry(
-                id: "reviews.replies", impact: .reach, date: day(-7), tone: .ai, systemImage: "star.bubble",
-                title: "2 reviews need a reply", why: "Replies are suggested in each language; nothing is sent until you send it.",
-                pills: [NextUpEntry.Pill(text: "Suggested", style: .machineTranslated)],
-                action: NextUpAction(title: "Review", style: .secondary, effect: .open(.reviews, nil)),
-                menuDetail: "Replies are suggested · Review"
+            entry(
+                "risk.links:privacy", (.blocksAppReview, day(-2)), (.neutral, "link"), "The Privacy Policy link doesn’t open",
+                "Apple opens it during review", .open(.appInformation, .openAppInformationPage(.general))
             ),
-            NextUpEntry(
-                id: "risk.links:privacy", impact: .polish, date: day(-2), tone: .neutral, systemImage: "link",
-                title: "Privacy Policy URL opens an old page", why: "It redirects twice before it loads.", source: "Built-in", howSure: .fairlySure,
-                action: NextUpAction(title: "Edit…", style: .secondary, effect: .open(.appInformation, .openAppInformationPage(.general))),
-                menuDetail: "App Links · Edit…"
-            ),
-            NextUpEntry(
-                id: "finding.keywords", impact: .polish, date: day(-3), tone: .neutral, systemImage: "chart.line.uptrend.xyaxis",
-                title: "Keywords repeat the name in 5 languages", why: "Apple already matches the name; those 5 lose 40 characters.",
-                source: "Built-in", howSure: .sure,
-                action: NextUpAction(title: "Open Store Page", style: .secondary, effect: .open(.storePage, nil)),
-                menuDetail: "From Analytics · Open Store Page"
+            entry(
+                "finding.keywords", (.polish, day(-3)), (.neutral, "chart.line.uptrend.xyaxis"), "Use the keywords your name wastes",
+                "5 languages repeat it in keywords", .open(.storePage, nil)
             ),
         ]
+    }
+
+    private static func entry(
+        _ id: String, _ order: (NextUpImpact, Date), _ lead: (NextUpLeadTone, String), _ title: String, _ line: String,
+        _ effect: NextUpEffect
+    ) -> NextUpEntry {
+        NextUpEntry(
+            impact: order.0, date: order.1,
+            row: OverviewRowContent(id: id, tone: lead.0, lead: .symbol(lead.1), title: title, line: line, action: .effect(effect)),
+            menuDetail: line
+        )
+    }
+
+    private static func inMenu(_ text: String, _ entry: NextUpEntry) -> NextUpEntry {
+        var entry = entry
+        entry.menuDetail = text
+        return entry
     }
 
     static var snapshot: NextUpSnapshot {
         NextUpSnapshot(appName: appName, entries: NextUpBuilder.ranked(entries))
     }
 
-    /// Ten things: Show 4 More.
-    static var moreSnapshot: NextUpSnapshot {
-        var entries = entries
-        entries.append(NextUpEntry(
-            id: "section.inAppEvents", impact: .reach, date: day(-8), tone: .ai, systemImage: AppWorkspaceSection.inAppEvents.systemImage,
-            title: "6 suggestions in In-App Events", why: "Nothing changes until you accept them.",
-            pills: [NextUpEntry.Pill(text: "Suggested", style: .machineTranslated)],
-            action: NextUpAction(title: "Review", style: .secondary, effect: .open(.inAppEvents, nil)), menuDetail: "Suggested · Review"
-        ))
-        entries.append(NextUpEntry(
-            id: "section.screenshots", impact: .reach, date: day(-9), tone: .ai, systemImage: AppWorkspaceSection.screenshots.systemImage,
-            title: "3 suggestions in Screenshots", why: "Nothing changes until you accept them.",
-            pills: [NextUpEntry.Pill(text: "Suggested", style: .machineTranslated)],
-            action: NextUpAction(title: "Review", style: .secondary, effect: .open(.screenshots, nil)), menuDetail: "Suggested · Review"
-        ))
-        return NextUpSnapshot(appName: appName, entries: NextUpBuilder.ranked(entries))
-    }
-
     /// Bruma's two, for the menu.
     static var brumaSnapshot: NextUpSnapshot {
         NextUpSnapshot(appName: "Bruma", entries: [
-            NextUpEntry(
-                id: "waiting.changes", impact: .reach, date: day(-2), tone: .accent, systemImage: "arrow.up.circle",
-                title: "4 changes waiting 2 days", why: nil, pills: [],
-                action: NextUpAction(title: "Review…", style: .tinted, effect: .reviewPush), menuDetail: "In Review & Push · Review…"
+            entry(
+                "waiting.changes", (.reach, day(-2)), (.neutral, "arrow.up.circle"), "Send your 4 changes", "You made them 2 days ago", .reviewPush
             ),
-            NextUpEntry(
-                id: "suggestions.field.subtitle", impact: .reach, date: day(-3), tone: .ai, systemImage: "sparkles",
-                title: "Subtitle suggested in 8 languages", why: nil, pills: [],
-                action: NextUpAction(title: "Accept All 8", style: .tinted, effect: .acceptSuggestions([])), menuDetail: "Suggested · Accept All 8"
-            ),
+            inMenu("It’s written in 8 languages", entry(
+                "suggestions.field.subtitle", (.reach, day(-3)), (.ai, "sparkles"), "Add a subtitle in 8 languages", "It’s written",
+                .acceptSuggestions([])
+            )),
         ])
     }
 

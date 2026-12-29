@@ -5,9 +5,8 @@
 
 import Foundation
 
-/// The version's status in a line, for the sidebar's footer and the
-/// toolbar's title: "Version 1.4 · Not submitted yet", with the one thing
-/// to do when there is one.
+/// The version's status in a line, for the sidebar's footer: "Version
+/// 1.4 · Not submitted yet", with the one thing to do when there is one.
 struct VersionStatusSummary: Hashable, Sendable {
     /// The dot's color.
     enum Tone: Hashable, Sendable {
@@ -18,13 +17,33 @@ struct VersionStatusSummary: Hashable, Sendable {
         case bad
     }
 
+    /// The footer's button.
+    enum Action: Hashable, Sendable {
+        /// The Submit sheet.
+        case submit
+        /// Overview, with Apple's questions open.
+        case answer
+        /// Overview, asking to release it.
+        case release
+        /// Overview, where the card says what Apple wants.
+        case fix
+
+        var title: String {
+            switch self {
+            case .submit: String(localized: "Submit…")
+            case .answer: String(localized: "Answer…", comment: "kind:button · the sidebar’s version card, Apple’s questions")
+            case .release: String(localized: "Release…")
+            case .fix: String(localized: "Fix…")
+            }
+        }
+    }
+
     var versionString: String
     var text: String
     var tone: Tone
-    /// "Submit…", "Release…" or "Fix…".
-    var actionTitle: String?
-    /// The footer opens the Submit sheet rather than Overview.
-    var opensSubmit = false
+    /// "Submit…", "Answer…", "Release…" or "Fix…"; without one a click
+    /// opens Overview.
+    var action: Action?
 
     init(versionString: String, phase: ReleasePhase) {
         self.versionString = versionString
@@ -32,24 +51,20 @@ struct VersionStatusSummary: Hashable, Sendable {
         case .prepare:
             text = String(localized: "Not submitted yet")
             tone = .neutral
-            actionTitle = String(localized: "Submit…")
-            opensSubmit = true
-        case .waitingForReview:
-            text = String(localized: "Waiting for Review")
-            tone = .active
-        case .inReview:
-            text = String(localized: "In Review")
+            action = .submit
+        case .waitingForReview, .inReview:
+            text = String(localized: "In review", comment: "kind:status · the sidebar’s version card")
             tone = .active
         case .rejected:
-            text = String(localized: "Rejected by App Review")
+            text = String(localized: "Rejected", comment: "kind:status · the sidebar’s version card")
             tone = .bad
-            actionTitle = String(localized: "Fix…")
+            action = .fix
         case .pendingDeveloperRelease:
-            text = String(localized: "Approved · ready to release")
+            text = String(localized: "Approved", comment: "kind:status · the sidebar’s version card")
             tone = .good
-            actionTitle = String(localized: "Release…")
+            action = .release
         case .pendingAppleRelease:
-            text = String(localized: "Approved · Apple releases it")
+            text = String(localized: "Approved", comment: "kind:status · the sidebar’s version card")
             tone = .good
         case let .phased(day, isPaused):
             text = isPaused ? String(localized: "Phased Release paused") : String(localized: "Rolling out · day \(day) of \(PhasedRelease.dayCount)")
@@ -71,11 +86,6 @@ struct VersionStatusSummary: Hashable, Sendable {
     /// "Version 1.4".
     var title: String {
         String(localized: "Version \(versionString)")
-    }
-
-    /// "Version 1.4 · Not submitted yet", under the app's name.
-    var line: String {
-        text.isEmpty ? title : "\(title) · \(text)"
     }
 
     /// "Version 1.4, Not submitted yet", for VoiceOver.

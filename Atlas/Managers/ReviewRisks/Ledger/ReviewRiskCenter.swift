@@ -116,6 +116,13 @@ final class ReviewRiskCenter {
         }
     }
 
+    #if DEBUG
+    /// A canned check, for scenes and tests.
+    func load(_ report: ReviewRiskReport?, for appID: StoreApp.ID) {
+        update(appID) { $0.lastReport = report }
+    }
+    #endif
+
     // MARK: - Saving
 
     private func update(_ appID: StoreApp.ID, _ change: (inout ReviewRiskLedgerEntry) -> Void) {

@@ -3,15 +3,16 @@ id: submit
 group: after
 title: Submit for Review and release
 summary: Send a version to App Review from Overview, then follow it until it is on the App Store.
-keywords: submit, submit for review, app review, review, release, version, build, rejected, rejection, approved, cancel, take back, withdraw, in review, locked, encryption, phased release, pause, resume, proposed, assistant, confirm
+keywords: submit, submit for review, app review, review, release, version, build, rejected, rejection, questions, answer, age rating, approved, cancel, take back, withdraw, in review, locked, encryption, phased release, pause, resume, proposed, assistant, confirm
 showMe: section:overview
 related: push, events, assistant
 ---
-1. On **Overview**, the version card lists what goes to Apple and what is missing.
-2. Click **Submit for Review…** Choose the build, check What’s New in every language, and answer the encryption question.
-3. Choose what happens after approval: release right away, by you, or on a date.
+1. On **Overview**, the version card says what Apple still needs before you can submit, and what it may reject the version for. Click a row to fix it there.
+2. If Apple has questions, click **Answer Questions…** They come one at a time. **Save Answers** puts them in App Store Connect; answers Apple takes only on its website say so.
+3. Click **Submit for Review…** Choose the build, check What’s New in every language, and answer the encryption question.
+4. Choose what happens after approval: release right away, by you, or on a date.
 
-> The sidebar’s bottom shows the version’s status. If Apple rejects it, the card links to Apple’s message in App Store Connect, where you reply.
+> The sidebar’s bottom shows the version’s status. If Apple rejects it, click **Paste Message…** on the card: your assistant reads Apple’s message and suggests what to fix. You reply in App Store Connect.
 
 ## Change a version that is with App Review
 

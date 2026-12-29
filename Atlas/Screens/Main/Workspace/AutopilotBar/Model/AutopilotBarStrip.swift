@@ -85,6 +85,9 @@ struct AutopilotBarStrip: Equatable {
         var dismissed: Set<String> = []
         /// The failed run's request can be sent again.
         var canRetryFailure = false
+        /// The page on screen already says the run stopped, with its own
+        /// Try Again: a grow plan's, on the Overview.
+        var isFailureOnPage = false
         var isOpen = false
     }
 
@@ -116,6 +119,7 @@ struct AutopilotBarStrip: Equatable {
     private static func working(_ inputs: Inputs) -> AutopilotBarStrip? {
         if let ask = inputs.ask {
             let progress = inputs.askProgress
+            if ask.subject == GrowPlanAskPrompt.subject { return growPlan(ask, progress) }
             let quote = inputs.sent?.text(subject: ask.subject) ?? ask.subject
             return AutopilotBarStrip(
                 kind: .working, source: .ask, key: "ask.\(ask.id.uuidString)", title: askTitle(progress, client: ask.client),
@@ -151,6 +155,19 @@ struct AutopilotBarStrip: Equatable {
         }
     }
 
+    /// “Making a grow plan”, over what it reads now and where the plan
+    /// goes.
+    private static func growPlan(_ ask: AssistantAsk, _ progress: AssistantChatProgress) -> AutopilotBarStrip {
+        let step = progress.stage == .working ? progress.steps.last?.text : nil
+        let goes = String(localized: "it puts “When you have time” in order", comment: "kind:status · under “Making a grow plan”, after what is read now")
+        return AutopilotBarStrip(
+            kind: .working, source: .ask, key: "ask.\(ask.id.uuidString)",
+            title: String(localized: "Making a grow plan", comment: "kind:status · the Autopilot bar's strip"), detail: progress.countLabel,
+            subtitle: [step ?? progress.text(client: ask.client), goes].joined(separator: " · "), progress: progress.fraction,
+            canStop: ask.runID != nil
+        )
+    }
+
     /// “Sending to Claude Code…”, the step, then “Writing suggestions…”.
     private static func askTitle(_ progress: AssistantChatProgress, client: String) -> String {
         guard progress.stage == .writing else { return progress.text(client: client) }
@@ -167,7 +184,7 @@ struct AutopilotBarStrip: Equatable {
                 subtitle: stoppedLine(failure.detail), action: failure.canRetry ? .tryAgain : nil, canDismiss: true
             )
         }
-        if case let .failed(text) = inputs.state {
+        if case let .failed(text) = inputs.state, !inputs.isFailureOnPage {
             return AutopilotBarStrip(
                 kind: .stopped, source: .failedRun, key: "failed.\(text)", title: text,
                 subtitle: String(localized: "Nothing changed in Atlas.", comment: "kind:status · under the Autopilot bar's stopped strip"),

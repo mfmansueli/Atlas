@@ -7,17 +7,17 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// Board 97 outside the card: the menu bar's per-app lines and Free's
-/// Pro line, the sidebar's amber blocker badge, the version card; and
-/// board 98's toast after a push that waits for a version.
+/// Board 97 outside the Overview: the menu bar's per-app lines and Free's
+/// Pro line, the sidebar's amber blocker badge; and board 98's toast after
+/// a push that waits for a version.
 @Suite("Next up · menu bar, sidebar and toast")
 struct NextUpAroundTheAppTests {
     private let now = Date(timeIntervalSince1970: 1_795_962_720)
 
     private func entry(_ id: String) -> NextUpEntry {
         NextUpEntry(
-            id: id, impact: .reach, date: now, tone: .neutral, systemImage: "circle", title: id, why: nil,
-            action: NextUpAction(title: "Open", style: .secondary, effect: .reviewPush), menuDetail: "Open"
+            impact: .reach, date: now,
+            row: OverviewRowContent(id: id, tone: .neutral, lead: .symbol("circle"), title: id, action: .effect(.reviewPush)), menuDetail: "Open"
         )
     }
 
@@ -39,22 +39,13 @@ struct NextUpAroundTheAppTests {
         #expect(MenuBarNextUpApp.proLine(["Bruma", "Cue", "Lumen", "Tempo"]) == "Bruma, Cue and 2 more · Pro")
     }
 
-    // MARK: - Sidebar and version card
+    // MARK: - Sidebar
 
     @Test func theBlockerBadgeWinsOverTheSuggestionCount() {
         let counts = SectionBadgeCounts([.appInformation: 2], blockers: [.appInformation: 4])
         #expect(counts.blockerCount(for: .appInformation) == 4)
         #expect(counts.blockerCount(for: .storePage) == 0)
         #expect(counts.accessibilityText(for: .appInformation) == "App Information, 4 answers block App Review")
-    }
-
-    @Test func theVersionCardAsksForTheAnswers() {
-        let summary = VersionStatusSummary(versionString: "1.2.2", phase: .prepare).waiting(onAnswers: 4)
-        #expect(summary.text == "4 answers left")
-        #expect(summary.actionTitle == "Answer…")
-        #expect(summary.tone == .warning)
-        #expect(!summary.opensSubmit)
-        #expect(VersionStatusSummary(versionString: "1.2.2", phase: .prepare).waiting(onAnswers: 1).text == "1 answer left")
     }
 
     // MARK: - After a push

@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The grow plan, compact, in the open Autopilot bar (board 99 · Plan of 3,
 /// inside board 80's panel): the “Plan of 3” pill, who wrote it and how
-/// sure, “Grow Alba: 3 steps”, the first three steps numbered, then Show
+/// sure, “Plan to grow Alba”, the first three steps with their reason, then Show
 /// on Overview · Dismiss · Accept Plan. Shown while the plan's steps wait
 /// for the person; once they decide, Overview has it.
 struct AutopilotBarPlanCard: View {
@@ -31,13 +31,16 @@ struct AutopilotBarPlanCard: View {
                     .atlasTextStyle(.subheadline)
                     .foregroundStyle(Palette.label2)
             }
-            Text(String(localized: "Grow \(appName): \(shown.count) steps", comment: "kind:card-title · the Autopilot bar's grow plan"))
+            Text(String(localized: "Plan to grow \(appName)", comment: "kind:section-title · the grow plan, on the Overview and above the Autopilot bar"))
                 .atlasTextStyle(.headline)
             VStack(alignment: .leading, spacing: Spacing.xSmall) {
                 ForEach(shown) { step in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                        NextUpLead(tone: .ai, number: step.order)
-                        Text(step.title)
+                        Text(verbatim: "\(step.order)")
+                            .atlasTextStyle(.callout)
+                            .fontWeight(.bold)
+                            .monospacedDigit()
+                        Text("\(Text(verbatim: step.title)) \(Text(verbatim: "· \(step.why)").foregroundStyle(Palette.label2))")
                             .atlasTextStyle(.callout)
                             .fixedSize(horizontal: false, vertical: true)
                     }

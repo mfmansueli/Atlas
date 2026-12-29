@@ -7,12 +7,11 @@
 import SwiftUI
 
 /// Board 17 of the design: field suggestions and the assistant setup.
-/// - `ov-first`, `ov-connected`: Overview before and after an assistant
-///   connects; `asst-pop`: the Assistant button's popover.
-/// - `ov-refused`, `ov-elsewhere`, `ov-unattached`: the overview's card
-///   when Claude Code's old token was refused, when it works only in
-///   Tempo's folder, and when Lumen has no folder yet (`asst-pop-refused`:
-///   the popover for the first).
+/// - `ov-first`: Overview before an assistant connects; `asst-pop`: the
+///   assistant's popover.
+/// - `asst-pop-refused`, `asst-pop-elsewhere`, `asst-pop-unattached`: the
+///   popover when Claude Code's old token was refused, when it works only
+///   in Tempo's folder, and when Lumen has no folder yet.
 /// - `setup-1` … `setup-4`, `setup-done`: the setup sheet's steps.
 /// - `sp-builtin` … `sp-ja`: Store Page with built-in suggestions only,
 ///   Claude Code's too, Ask, suggestions arriving, accepted and dismissed,
@@ -20,7 +19,7 @@ import SwiftUI
 /// - `in-general`, `in-review`: App Information's General and App Review.
 enum SuggestionsDebugScenes {
     static let ids = [
-        "ov-first", "ov-connected", "asst-pop", "ov-refused", "ov-elsewhere", "ov-unattached", "asst-pop-refused",
+        "ov-first", "asst-pop", "asst-pop-refused", "asst-pop-elsewhere", "asst-pop-unattached",
         "setup-1", "setup-2", "setup-3", "setup-4", "setup-done",
         "sp-builtin", "sp-cc", "sp-ask", "sp-streaming", "sp-accepted", "sp-edit", "sp-de", "sp-ja",
         "in-general", "in-review",
@@ -33,12 +32,10 @@ enum SuggestionsDebugScenes {
         switch id {
         case "ov-first":
             return AnyView(DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false)))
-        case "ov-connected":
-            return with(.connected, DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store()))
         case "asst-pop":
             WorkspaceAutopilotBar.debugShowsPopover = true
             return with(.connected, DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store()))
-        case "ov-refused", "ov-elsewhere", "ov-unattached", "asst-pop-refused":
+        case "asst-pop-refused", "asst-pop-elsewhere", "asst-pop-unattached":
             return connectionScene(id)
         case "in-general", "in-review":
             return appInformationScene(page: id == "in-general" ? .general : .appReview)
@@ -47,14 +44,14 @@ enum SuggestionsDebugScenes {
         }
     }
 
-    /// The overview's card when Claude Code's token was refused, it works
-    /// in Tempo's folder only, or in one Lumen wasn't given.
+    /// The popover when Claude Code's token was refused, it works in
+    /// Tempo's folder only, or in one Lumen wasn't given.
     @MainActor
     private static func connectionScene(_ id: String) -> AnyView {
-        WorkspaceAutopilotBar.debugShowsPopover = id == "asst-pop-refused"
+        WorkspaceAutopilotBar.debugShowsPopover = true
         let state: AssistantState = switch id {
-        case "ov-elsewhere": .elsewhere
-        case "ov-unattached": .unattached
+        case "asst-pop-elsewhere": .elsewhere
+        case "asst-pop-unattached": .unattached
         default: .refused
         }
         return with(state, DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store()))

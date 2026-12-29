@@ -5,15 +5,16 @@
 
 import Foundation
 
-/// What a grow plan step's buttons do (board 99).
-enum GrowPlanStepAction: Hashable {
-    case accept
+/// What a grow plan step's row does on the Overview.
+enum GrowPlanStepAction: Hashable, Sendable {
+    /// Takes the step on and opens the place where it's done.
+    case open
+    /// Not Now: the step leaves the list.
     case dismiss
+    /// The dismissed step comes back.
     case undo
-    /// Answer…: a step that blocks App Review opens where it's answered.
-    case answer
-    /// Change the App…: the step is a change in the app's code.
+    /// Change the App…, for a step in the app's code.
     case changeApp
-    /// Open: the change to the app's code made for the step.
+    /// The branch the change is on.
     case showChange
 }

@@ -61,7 +61,9 @@ macOS app (SwiftUI, macOS 27+) for localizing apps faster through the App Store 
 - **App Information:** general information, the age rating, accessibility declarations and an App Privacy worksheet.
 - **In-App Events (⌘4):** each event's name, short and long description in every language, with the languages an
   assistant suggested, a preview of the card, and new events. See [In-App Events](#in-app-events).
-- **Submit for Review and release:** Overview's version card says what goes to App Review and what's missing; the
+- **Overview (⌘1):** one page that answers three questions in order: can I submit, how is the app doing, and what can I
+  do when I have time. See [Overview](#overview).
+- **Submit for Review and release:** Overview's version card says the one thing to do before App Review; the
   Submit sheet picks the build, checks What's New in every language, answers encryption and chooses how the version
   is released; afterwards the card follows App Review and the phased release. See
   [Submit for Review and release](#submit-for-review-and-release).
@@ -114,7 +116,12 @@ In a Debug build, launch with `-AtlasDebugScene <id>` to open one state with can
 App Store Connect or the Keychain, and the MCP server in a scene never opens a port (except `cc-live`, below). Each area keeps its ids in its own
 `*DebugScenes` type, and `Debug/DebugSceneView.swift` routes them:
 
-- **Library and overview:** `apps`, `apps-empty`, `apps-error`, `lib-loading`, `overview`, `overview-keep`.
+- **Library and overview:** `apps`, `apps-empty`, `apps-error`, `lib-loading`, `overview`.
+- **Overview** (`OverviewDebugScenes`, board 105): 4 questions for Apple `ov-a`, a row open `ov-a-row` and `ov-a-later`,
+  2 answered `ov-part`, only risks `ov-risks`, `ov-ready`, no build `ov-build`; `ov-waiting`, `ov-review`, `ov-rejected`,
+  `ov-fixes`, `ov-approved`, `ov-phased`, `ov-paused`, `ov-live`; the grow plan `ov-plan`, `ov-plan-done`, `ov-plan-run`,
+  `ov-plan-err`, `ov-bar`; `ov-new`, `ov-quiet`, `ov-free`, `ov-crash`, `ov-load`, `ov-err`, `ov-err-first`; the sheets
+  `ov-q`, `ov-q-check`, `ov-link`, `ov-message`.
 - **Navigation** (`NavigationDebugScenes`): a section selected in the sidebar, `nav-ov`, `nav-sp`, `nav-ev`, `nav-rv`,
   `nav-an`; the app menu open, `nav-apps`; the footer following a phased release, `nav-ph`; Free, `nav-free`; the
   sidebar hidden, with the toolbar's section menu and title, `nav-s`, and that menu open, `nav-s-menu`; the other
@@ -122,7 +129,7 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
 - **Ratings & Reviews** (`ReviewsDebugScenes`; "today" is Nov 16, 2026): `rv`, every review `rv-all`, Show Original
   `rv-orig`, editing a reply `rv-edit`, one sent `rv-sent`, Reply to All `rv-bulk`, Free `rv-free`, the sidebar hidden
   `rv-s`, no suggestions yet `rv-none`, no reviews `rv-empty`, `rv-error`, `rv-loading`, a reply Apple refuses
-  `rv-refused`, a language to download `rv-download`, and the overview's card `rv-overview`. Reply Automatically
+  `rv-refused`, and a language to download `rv-download`. Reply Automatically
   (`AutoReplyDebugScenes`): on `ar`, no reply sent by hand yet `ar-first`, paused `ar-paused`, its settings `ar-settings`
   / `ar-settings-on` / Free `ar-free`, History `ar-history`; the menu bar's Pause Auto-Reply `mb-autoreply`.
 - **Submit for Review and release** (`ReleaseDebugScenes`, on Overview): before submitting `rel-prep`; the sheet
@@ -148,8 +155,9 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
 - **Atlas Help (board 49):** `help-home`, `help-search`, `help-none`, `help-connect`, `help-assistant`, `help-keys`,
   `help-shown`: the Help window's content in the main window.
 - **Assistants at work:** `ai-translate`, `ai-streaming`, `ai-review`, `ai-conflict`, `overview-ai`.
-- **Suggestions and assistant setup:** the overview before and after connecting, `ov-first` and `ov-connected`; the
-  Assistant popover, `asst-pop`; the setup sheet, `setup-1` to `setup-4` and `setup-done`; the Store Page with
+- **Suggestions and assistant setup:** the overview before connecting, `ov-first`; the Assistant popover, `asst-pop`,
+  and with a refused token, another app's project or no folder yet, `asst-pop-refused`, `asst-pop-elsewhere`,
+  `asst-pop-unattached`; the setup sheet, `setup-1` to `setup-4` and `setup-done`; the Store Page with
   built-in suggestions only, `sp-builtin`, with Claude Code's, `sp-cc`, asking, `sp-ask`, receiving, `sp-streaming`,
   after accepting and dismissing, `sp-accepted`, Use and Edit, `sp-edit`, and German and Japanese, `sp-de` and
   `sp-ja`; App Information's General and App Review, `in-general` and `in-review` (`SuggestionsDebugScenes`).
@@ -158,16 +166,16 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
   `sp-key-ask`; the Assistant popover with a key, `asst-pop-key`; Age Rating's suggested answers, `in-age`, accepted,
   `in-age-done`, and with a key, `in-key`; Accessibility's for Apple Watch and iPhone, `in-ax` and `in-ax-iphone`
   (`AssistDebugScenes`).
-- **Suggest Everything:** Overview's entry points, `ev-start`, and the Assistant popover's, `ev-pop`; the prompt
+- **Suggest Everything:** from Overview's Autopilot bar, `ev-start`, and the Assistant popover's, `ev-pop`; the prompt
   copied and waiting, `ev-wait`, and while a page's Ask still sends, `ev-busy`; 9 of 18 on Overview, `ev-run`, on
   German's Store Page, `ev-run-store`, on Age Rating, `ev-run-info`, and the Assistant popover's Show Progress,
   `ev-run-pop`; nothing for 3 minutes, `ev-quiet`; the last one arriving, `ev-done`; stopped at 12, `ev-stopped`;
-  with only a key, `ev-key`, and with nothing set up, `ev-none` (`EverythingDebugScenes`). `ev-wait` and `ev-busy`
+  with nothing set up, `ev-none` (`EverythingDebugScenes`). `ev-wait` and `ev-busy`
   copy the prompt to the clipboard, as the real button does.
 - **New languages:** languages Lumen's project has and its App Store page doesn't (Polish, Turkish, Hebrew), drafted
   by Claude Code: the banner on English (U.S.), `sp-newlang`; Polish's tab before it's added, `sp-newlang-tab`;
   Hebrew added with every draft accepted, `sp-newlang-added`; the languages sheet, `langs-sheet`; Review & Push with
-  "Create the Polish page", `review-newlang`; Overview's New languages and Languages lines, `ov-newlang`; and
+  "Create the Polish page", `review-newlang`; and
   Suggest Everything waiting, its scope listing the new pages, `ev-newlang` (`NewLanguagesDebugScenes`).
 - **Review & Push:** `review`, `review-assistant`, `push-progress`, `push-partial`, `push-conflict`, `activity`, the
   `banner-*` scenes, and more (`ReviewPushDebugScenes`).
@@ -176,7 +184,7 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
   `an-funnel`, `an-funnel-7`, `an-funnel-dl`, `an-quiet`, `an-nosub`, `an-new`; Break It Down, `an-bd`, `an-bd-de`,
   `an-bd-br`, `an-bd-lang`, `an-bd-src`, `an-bd-dev`, `an-bd-ppo`; What to Try, `an-find`, `an-find-wait`,
   `an-find-done`, `an-find-dis`, `an-find-none`; After Changes, `an-chg`, `an-chg-wait`, `an-chg-few`,
-  `an-chg-price`; `an-sub`; settings, `an-set`, `an-set-vendor`; and the overview's card, `an-overview`.
+  `an-chg-price`; `an-sub`; settings, `an-set`, `an-set-vendor`; and Overview's crash card, `an-overview`.
 - **Pricing** (`PricingDebugScenes`) and **Store Page** (`StorePageDebugScenes`): one scene per design screenshot.
 - **App Information:** `info-*`, `a11y-*` and, for App Privacy, `priv-*` (`AppInformationDebugScenes`).
 - **Screenshots:** the Preview page and Autopilot, `st-*` (`StudioDebugScenes`): `st-home`, `st-live-ar`,
@@ -301,7 +309,7 @@ and Accept, and accepting queues an unpushed change tagged with who suggested it
   Atlas can't start the assistant), Dismiss All, Accept All and Accept All in Every Language. Accept All asks
   nothing first; its toast, and Edit → Undo, put everything back. With Claude Code's helper saved, Ask starts Claude
   Code instead of copying (see [Starting Claude Code](#starting-claude-code-from-atlas)).
-- **Suggest Everything** (Overview's assistant and Suggestions cards, and the Autopilot button) copies one prompt (or,
+- **Suggest Everything** (the Autopilot bar) copies one prompt (or,
   with Claude Code's helper saved, starts Claude Code with it) for every field the connected assistant can suggest, listing what it covers page by page: the Store Page's fields
   that can change, General, Age Rating, Accessibility and App Review. While the version is in review only what can
   still change is asked, and App Review says it's locked. The assistant announces its plan with
@@ -310,9 +318,9 @@ and Accept, and accepting queues an unpushed change tagged with who suggested it
   suggestion will land, and a bar on each page leads back to Overview. When the run ends a toast gives the total;
   Accept All (n) takes what's left from the run and its toast offers Undo. A run that sends nothing for two minutes
   says the assistant stopped sending. With only an API key it generates on the Store Page, and with nothing set up,
-  setup opens and says why (`Managers/Suggestions/Run/`, `Screens/Overview/Components/SuggestEverything/`).
-- **Where they show:** the language picker and App Information's page column count them, and Overview's Suggestions
-  card sums them by area and source. Built-in ones are counted once their page has loaded.
+  setup opens and says why (`Managers/Suggestions/Run/`, `Screens/Overview/SuggestEverything/`).
+- **Where they show:** the language picker and App Information's page column count them, and Overview's
+  “When you have time” lists the ones worth doing first. Built-in ones are counted once their page has loaded.
 - **New languages:** once the assistant reported the project (`report_app_support`), each language its string
   catalogs have and the App Store page doesn't is a built-in suggestion to create its page: a banner on the App
   Store languages (Review… opens "Languages in the app, not on the App Store", Add All n adds them, with Undo), and
@@ -323,8 +331,7 @@ and Accept, and accepting queues an unpushed change tagged with who suggested it
   When App Store Connect has the language by the time it's pushed (added there, or created along with the other
   level), the texts go onto that localization if they overwrite nothing (`ExistingLocalizationUpdate`); otherwise,
   and whenever the Store Page or an assistant reads it again, the queued page becomes edits of what's there.
-  Overview's Suggestions card names them under New languages (their drafts aren't counted under Store Page), and the
-  Store page card says "10 · 3 more in the app" or "10 · 2 new to push". Suggest Everything asks for them too.
+  Suggest Everything asks for them too.
 - Suggestions and decisions are kept on this Mac (`FileFieldSuggestionPersistence`), and DEBUG scenes keep them in
   memory.
 
@@ -391,12 +398,13 @@ room for more of them; the toolbar names the section and holds its actions.
 - **The app menu** (`AppSwitcher`, `AppSwitcherMenu`): the selected app and its team; a click lists every app of the
   key with its own count, a search field once there are more than eight, the sort order, and Switch Account or Key….
 - **The version's status** (`VersionStatusFooter`, `VersionStatusSummary`) stays at the bottom of the sidebar in
-  every section: "Version 1.4 · Not submitted yet" with Submit…, "Rolling out · day 3 of 7", "Rejected by App
-  Review" with Fix…. A click opens the Submit sheet before submitting and Overview's version card after.
+  every section, in the words of Overview's version card: "4 answers left" with Answer…, "Ready to submit" with
+  Submit…, "Rolling out · day 3 of 7", "Rejected" with Fix…. A click does what the button says, or opens Overview's
+  version card. On Overview the button is neutral, so the page keeps one filled button.
 - **The toolbar** (board 57, README-Toolbar; `Screens/Main/Workspace/Toolbar/`) leads with the section's title over
   one line of its state (`WorkspaceToolbarTitle`, `WorkspaceSectionStatus`): "32 suggestions · 3 not pushed", with the
   not-pushed part a link that opens Review & Push on that section only (`ReviewScope.section`, `focus(on:)`; its push
-  reads "Push 3 from Store Page…"). Overview leads with the app and its version. The pages lost their own title row:
+  reads "Push 3 from Store Page…"). Overview leads with the app. The pages lost their own title row:
   `SectionHeader` is the one-sentence description and the page's controls. With the sidebar hidden the section menu
   comes first. At 940 points of detail width the Autopilot and Review & Push labels fold to their icons; under 620
   the title goes (`WorkspaceToolbarLayout`). The toolbar has the window's color with a hard edge: with the soft edge
@@ -427,7 +435,7 @@ room for more of them; the toolbar names the section and holds its actions.
     VoiceOver adds "55 percent" and announces Done once. `AutopilotButtonLook` decides the look; a toolbar `Menu` draws
     only an image and a title, so `AutopilotButtonFace` builds the split by hand on its own glass capsule
     (`sharedBackgroundVisibility(.hidden)`). DEBUG scenes `ap-btn` (every look) and `ap-btn-cycle`.
-- **One Review & Push.** No page has a push button: Overview's cards, Screenshots' strip and set card, Pricing's
+- **One Review & Push.** No page has a push button: Screenshots' strip and set card, Pricing's
   starting price and new subscriptions, and Analytics' findings say what's waiting "in Review & Push, top right"; the
   toolbar button reads Up to Date when nothing is. Screenshot Autopilot's Approve All and a product page's Use These
   Screenshots only approve: the images join the same queue, and the toolbar's Autopilot button and the menu bar stop
@@ -442,6 +450,27 @@ room for more of them; the toolbar names the section and holds its actions.
   opens or each morning). A section opened while its read runs waits for it instead of reading again. Reading
   ahead stops when the app changes and while App Store Connect's hourly quota is in its last quarter
   (`AppStoreConnectQuota`, from every read's `X-Rate-Limit` header). DEBUG scenes read ahead only when asked.
+
+## Overview
+
+`Screens/Overview/` (board 105, README-DS §19). The page answers, in this order: can I submit, how is the app doing,
+and what can I do when I have time. At most one filled button, one banner and one loop of motion.
+
+- **The version card** (`Version/`): `OverviewVersionFacts` gathers what's known once, and `OverviewVersionBuilder` writes
+  the title, the sentence, the button and the rows from it. "Apple needs this" is what stops the submission; "Apple may
+  reject 1.2.2 for this" is the last App Review check (read again when it's over a day old, and on Refresh). A row opens in
+  place, or goes to the section it belongs to. Fix All and Copy to All write to Review & Push, with Undo.
+- **Apple's questions** (`Questions/`): Age Rating and App Compliance, one at a time in plain words, saying what a Yes
+  changes and choosing nothing. Answers are kept as they're given. Save Answers sends Age Rating to App Store Connect at
+  once; Apple's API has nothing that takes the EU trader status, so that answer stays on this Mac and the card says to
+  enter it on Apple's website.
+- **After a rejection** (`Rejection/`): Paste Message… sends App Review's message to Claude Code, which answers with
+  `report_rejection_fixes`; the fixes become the card's rows.
+- **The numbers** (`Numbers/`): downloads, page opens from search and free trials over Analytics' last 28 days. Under
+  about 20 downloads a rate reads "Too early", and one that couldn't be read reads "—", never 0.
+- **When you have time** (`Later/`, `NextUp/`): what can help the app grow, by impact; the menu bar shows the same list.
+  A grow plan gives it its order and its numbers. Not Now puts a row off for two weeks, with Undo.
+- **Results** of a change are in Analytics → After Changes, with Keep and Restore….
 
 ## Ratings & Reviews
 
@@ -488,11 +517,9 @@ presses the button; it isn't queued in Review & Push, though the sheet can push 
 
 - **Which version** (`LiveReleaseServices.followed`): the one with App Review or rolling out, else the one being
   prepared, else the live one, for the platform Store Page shows.
-- **The version card** (`VersionCard`, first on Overview): before submitting, what goes to Apple and what's missing
-  (the build, What's New per language, changes not pushed yet, App Review information, the events that go along);
-  after, the steps (Submitted, Waiting for Review, In Review, Approved, On the App Store) with the day this Mac
-  saw each one happen (`ReleaseStore`; a version found already live has no dates), and the action that fits: Cancel Submission, Release Now, Pause or Resume Phased
-  Release, Release to Everyone Now, Submit Again. The ones that can't be taken back ask first.
+- **The version card** (`OverviewVersionCard`, first on Overview; see [Overview](#overview)): three steps (Get it ready,
+  Apple reviews it, On the App Store), the one thing to do and its button: Answer Questions, Submit for Review, Cancel
+  Submission, Release, Pause or Resume, Release to Everyone, Submit Again. All but Resume and Submit Again ask first.
 - **The Submit sheet** (`SubmitForReviewSheet`, `ReleaseViewModel+Submit`): the build (only processed, unexpired
   ones can be chosen); What's New in every language, with a suggestion accepted in place; "Push N changes with this
   submission"; the In-App Events that are complete; one encryption question (kept in App Information → Export
@@ -550,19 +577,19 @@ The design is on the same page (board 40). In-App Events is its own section (⌘
 
 Settings → AI Assistants turns on a Streamable HTTP MCP server at `http://127.0.0.1:47321/mcp`. It's off by default,
 only accepts connections from this Mac, and runs only while the app is open (`Managers/MCP/`). "Set Up Your AI
-Assistant" (from the Autopilot button's menu, the overview or a suggestion bar) walks through choosing a client,
+Assistant" (from the Autopilot bar or a suggestion bar) walks through choosing a client,
 turning the server on with Suggest only or Suggest and edit drafts, adding Atlas to the client, and a first
 call.
 
 - **Pairing:** each assistant gets its own bearer token from the "Pair an assistant" sheet, stored in the Keychain.
   Revoking it in Settings ends its sessions. Claude Code's command registers Atlas once for every project
   (`--scope user`), removing an older entry first: one server serves every app.
-- **Connection per app:** the overview's card and the Assistant popover compare the folder each open session works
-  in (its MCP roots) with the app's project folder (the one Atlas starts Claude Code in), so they say "connected"
+- **Connection per app:** the Assistant popover compares the folder each open session works
+  in (its MCP roots) with the app's project folder (the one Atlas starts Claude Code in), so it says "connected"
   only for this app's folder, "connected to another project" (naming that app), "is ready" when Atlas starts it, or
-  ask for the app's folder with Choose Folder…. A request whose token matches no pairing (an old registration) makes
-  them say "Claude Code can't connect" with Reconnect… until an assistant gets in with a paired token; an ended
-  run's late request doesn't count. Scenes `ov-refused`, `ov-elsewhere`, `ov-unattached`, `asst-pop-refused`.
+  asks for the app's folder with Choose Folder…. A request whose token matches no pairing (an old registration) makes
+  it say "Claude Code can't connect" with Reconnect… until an assistant gets in with a paired token; an ended
+  run's late request doesn't count. Scenes `asst-pop-refused`, `asst-pop-elsewhere`, `asst-pop-unattached`.
 - **Tools:**
   - Store text: `list_apps`, `get_listing`, `list_missing_translations` and `propose_listing_text`.
   - App Review's metadata rules (`StoreTextGuidelineCheck`, `Screens/StorePage/Model/Validation/Guidelines/`):

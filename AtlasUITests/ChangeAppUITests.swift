@@ -60,17 +60,21 @@ final class ChangeAppUITests: XCTestCase {
         XCTAssertTrue(button("changeApp.openInXcode").exists)
         attach("f-diff")
         button("changeApp.close").click()
-        XCTAssertTrue(waitForText("In Xcode", in: element("growPlan.step.2"), timeout: 5), "The plan's step waits for the build")
+        XCTAssertTrue(waitForText("In Xcode", in: element("overview.row.plan.step-2"), timeout: 5), "The plan's step waits for the build")
     }
 
-    /// `change-app-wait`: the step in Xcode; Open shows the diff again.
+    /// `change-app-wait`: the step in Xcode; Show Changes shows the diff again.
     func testTheStepWaitsForABuild() {
         app.launch(debugScene: "change-app-wait")
-        let step = element("growPlan.step.2")
+        let step = element("overview.row.plan.step-2")
         XCTAssertTrue(step.waitForExistence(timeout: 15))
         XCTAssertTrue(waitForText("waiting for a build", in: step))
         attach("f-wait")
-        button("growPlan.open.2").click()
+        step.click()
+        let show = button("overview.row.plan.step-2.action")
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertEqual(show.label, "Show Changes")
+        show.click()
         XCTAssertTrue(element("changeApp.sheet").waitForExistence(timeout: 5))
     }
 

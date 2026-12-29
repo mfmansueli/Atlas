@@ -44,14 +44,20 @@ struct SubmissionFacts: Hashable, Sendable {
     struct ComplianceCounts: Hashable, Sendable {
         var toAnswer: Int
         var toEnter: Int
+        /// The ones to answer that the version card asks.
+        var asked: Int
 
-        init(toAnswer: Int, toEnter: Int) {
+        init(toAnswer: Int, toEnter: Int, asked: Int = 0) {
             self.toAnswer = toAnswer
             self.toEnter = toEnter
+            self.asked = asked
         }
 
         init(_ report: ComplianceReport) {
-            self.init(toAnswer: report.needCount, toEnter: report.toEnterCount)
+            self.init(
+                toAnswer: report.needCount, toEnter: report.toEnterCount,
+                asked: OverviewQuestionBuilder.complianceRules.count { OverviewQuestionBuilder.isAsked($0, in: report) }
+            )
         }
     }
 
@@ -64,7 +70,7 @@ struct SubmissionFacts: Hashable, Sendable {
         if encryption == nil { blockers.append(.encryption) }
         if !isReviewInformationComplete { blockers.append(.reviewInformation) }
         if let compliance, compliance.toAnswer + compliance.toEnter > 0 {
-            blockers.append(.appCompliance(toAnswer: compliance.toAnswer, toEnter: compliance.toEnter))
+            blockers.append(.appCompliance(toAnswer: compliance.toAnswer, toEnter: compliance.toEnter, asked: compliance.asked))
         }
         if let unanswered = unansweredAgeRating, !unanswered.isEmpty { blockers.append(.ageRating(unanswered: unanswered)) }
         if let screenshots, !screenshots.hasAny { blockers.append(.screenshots(primary: screenshots.primary, displayType: screenshots.displayType)) }

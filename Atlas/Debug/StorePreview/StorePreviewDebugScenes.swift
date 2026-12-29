@@ -6,35 +6,35 @@
 #if DEBUG
 import SwiftUI
 
-/// The App Store preview on Overview and Store Page (README-Redesign, “On
-/// the App Store preview”), Lumen Journal's in English (U.S.), with the
-/// Oct 12 sets drawn (`-AtlasDebugScene <id>`):
+/// The App Store preview on Store Page (README-Redesign, “On the App Store
+/// preview”), Lumen Journal's in English (U.S.), with the Oct 12 sets drawn
+/// (`-AtlasDebugScene <id>`):
 ///
-/// - `ov-event`: Overview; the App Preview (0:24) and five screenshots,
-///   then Mood Calendar happening now (published, today to two weeks
-///   from now).
-/// - `sp-event`: the Store Page editor with the same preview beside it.
-/// - `ov-event-upcoming`: Overview; Mood Calendar published, its card up
-///   since today and starting in three days: "Upcoming".
-/// - `ov-preview`: Overview; the App Preview and five screenshots, no
-///   event live (Mood Calendar is still a draft): no card.
+/// - `sp-event`: the Store Page editor; the App Preview (0:24) and five
+///   screenshots, then Mood Calendar happening now (published, today to two
+///   weeks from now).
+/// - `sp-event-upcoming`: Mood Calendar published, its card up since today
+///   and starting in three days: "Upcoming".
+/// - `sp-preview`: the App Preview and five screenshots, no event live
+///   (Mood Calendar is still a draft): no card.
 /// - `sp-preview-noapp`: the Store Page editor; screenshots only, no App
 ///   Preview, no event.
 /// - `sp-preview-suggested`: the Store Page editor in German on Suggested:
 ///   Claude Code's three shorter captions drawn on screenshots 2, 3 and 5,
 ///   in purple rings.
+/// - `sp-preview-loading`: each screenshot takes 8 seconds to download.
 enum StorePreviewDebugScenes {
-    static let ids = ["ov-event", "sp-event", "ov-event-upcoming", "ov-preview", "sp-preview-noapp", "sp-preview-suggested"]
+    static let ids = ["sp-event", "sp-event-upcoming", "sp-preview", "sp-preview-noapp", "sp-preview-suggested", "sp-preview-loading"]
 
     @MainActor
     static func view(for id: String) -> AnyView? {
         switch id {
-        case "ov-event": scene(section: .overview, events: liveEvents)
-        case "sp-event": scene(section: .storePage, events: liveEvents)
-        case "ov-event-upcoming": scene(section: .overview, events: [DebugInAppEventsData.winter, upcomingMood])
-        case "ov-preview": scene(section: .overview, events: DebugInAppEventsData.events)
-        case "sp-preview-noapp": scene(section: .storePage, events: DebugInAppEventsData.events, hidesAppPreviews: true)
-        case "sp-preview-suggested": scene(section: .storePage, events: DebugInAppEventsData.events, locale: .german)
+        case "sp-event": scene(events: liveEvents)
+        case "sp-event-upcoming": scene(events: [DebugInAppEventsData.winter, upcomingMood])
+        case "sp-preview": scene(events: DebugInAppEventsData.events)
+        case "sp-preview-noapp": scene(events: DebugInAppEventsData.events, hidesAppPreviews: true)
+        case "sp-preview-suggested": scene(events: DebugInAppEventsData.events, locale: .german)
+        case "sp-preview-loading": scene(events: DebugInAppEventsData.events, imageDelay: .seconds(8))
         default: nil
         }
     }
@@ -69,16 +69,15 @@ enum StorePreviewDebugScenes {
 
     @MainActor
     private static func scene(
-        section: AppWorkspaceSection, events: [InAppEvent], hidesAppPreviews: Bool = false, locale: StoreLocale = .englishUS
+        events: [InAppEvent], hidesAppPreviews: Bool = false, locale: StoreLocale = .englishUS, imageDelay: Duration? = nil
     ) -> AnyView {
         let screenshots = DebugScreenshotsServices()
         screenshots.drawsPushedLiveSets = true
         screenshots.hidesAppPreviews = hidesAppPreviews
+        screenshots.liveImageDelay = imageDelay
         var storePage = DebugStorePageServices()
         storePage.screenshots = screenshots
-        if section == .storePage {
-            storePage.opening = DebugStorePageServices.Opening { $0.openEditor(locale) }
-        }
+        storePage.opening = DebugStorePageServices.Opening { $0.openEditor(locale) }
         var services = WorkspaceServices.debug
         services.storePage = storePage
         services.inAppEvents = DebugInAppEventsServices(events: events)
@@ -86,7 +85,7 @@ enum StorePreviewDebugScenes {
         // Atlas last read.
         let store = DebugInAppEventsData.store()
         store.noteRead(events, for: DebugFixtures.AppID.lumen)
-        return AnyView(DebugMainScene(services: services, section: section, events: store))
+        return AnyView(DebugMainScene(services: services, section: .storePage, events: store))
     }
 }
 #endif

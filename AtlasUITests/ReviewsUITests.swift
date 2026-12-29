@@ -158,16 +158,6 @@ final class ReviewsUITests: XCTestCase {
         XCTAssertTrue(element("reviews.editor.send.r-de1").isEnabled)
     }
 
-    /// After release on the Overview: one line about the reviews, and Open.
-    func testTheOverviewRowOpensRatingsAndReviews() {
-        app.launch(debugScene: "rv-overview")
-        let open = app.buttons["overview.afterRelease.open.reviews"]
-        XCTAssertTrue(open.waitForExistence(timeout: 15))
-        XCTAssertTrue(open.label.hasPrefix("Open Ratings & Reviews"))
-        open.click()
-        XCTAssertTrue(element("workspace.reviews").waitForExistence(timeout: 15))
-    }
-
     func testWithoutSuggestionsTheReviewsOfferWritingAndAsking() {
         app.launch(debugScene: "rv-none")
         XCTAssertTrue(element("reviews.card.write.r-de1").waitForExistence(timeout: 15))

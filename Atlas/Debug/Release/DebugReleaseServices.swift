@@ -18,13 +18,28 @@ struct DebugReleaseServices: ReleaseServices {
     /// How long every status read takes after the first, so the Submit
     /// sheet's own read of the builds stays in progress (submit-loading).
     var laterStatusDelay: Duration?
+    /// The first read answers; the ones after it fail like this.
+    var laterError: AppStoreConnectError?
+    /// Apple takes forever: the page stays grey.
+    var neverAnswers = false
+    /// The version without a build.
+    var hasNoBuild = false
+
     private let statusReads = DebugReleaseStatusReads()
 
     func status(for app: StoreApp, platform _: String?) async throws -> ReleaseStatus? {
-        if let laterStatusDelay, statusReads.next() > 1 { try await Task.sleep(for: laterStatusDelay) }
+        let read = statusReads.next()
+        if let laterStatusDelay, read > 1 { try await Task.sleep(for: laterStatusDelay) }
+        if let laterError, read > 1 { throw laterError }
         if let error { throw error }
+        if neverAnswers { try await Task.sleep(for: .seconds(3600)) }
         guard app.id == DebugFixtures.AppID.lumen else { return DebugReleaseData.released(app) }
-        return DebugReleaseData.status(state.phase)
+        var status = DebugReleaseData.status(state.phase)
+        if hasNoBuild {
+            status.builds = []
+            status.attachedBuildID = nil
+        }
+        return status
     }
 
     func submit(_ plan: SubmissionPlan) async throws {

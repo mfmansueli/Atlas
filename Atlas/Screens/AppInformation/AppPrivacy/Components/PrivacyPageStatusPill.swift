@@ -14,7 +14,6 @@ struct PrivacyPageStatusPill: View {
     var body: some View {
         Group {
             if status.tone == .published {
-                // As `AppPrivacyStatusPill` draws "published".
                 Text(status.text)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)

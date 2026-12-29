@@ -30,6 +30,8 @@ final class ReleaseViewModel {
     private(set) var errorMessage: String?
     /// The last load's error, for Refresh's state; nil after one that worked.
     private(set) var loadError: (any Error)?
+    /// When the version was last read without an error.
+    private(set) var loadedAt: Date?
     /// The version's store page: its languages and What's New.
     private(set) var content: StorePageContent?
     /// The app's In-App Events, for the ones that go with the version.
@@ -138,6 +140,9 @@ final class ReleaseViewModel {
             status = loaded
             errorMessage = nil
             loadError = nil
+            loadedAt = now()
+            // Submitted again: another rejection would have another reason.
+            if let loaded, loaded.phase != .rejected { RejectionStore.shared.remove(for: app.id) }
             if let loaded {
                 if let moved = store.note(loaded, for: app.id) { announce(moved, version: loaded.version.versionString) }
                 await loadDetails(of: loaded)

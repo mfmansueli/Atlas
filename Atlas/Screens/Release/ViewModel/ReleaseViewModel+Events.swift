@@ -163,6 +163,12 @@ extension ReleaseViewModel {
         }
     }
 
+    /// The event's own name, else its reference name.
+    static func displayName(of event: InAppEvent) -> String {
+        let name = event.primaryLocalization?.name ?? ""
+        return name.isEmpty ? event.referenceName : name
+    }
+
     /// The events of a refusal that's only about dates that had passed
     /// (each reason App Store Connect gave is `pastDateReason`), for
     /// `SubmitFailureNote`; nil for any other refusal.

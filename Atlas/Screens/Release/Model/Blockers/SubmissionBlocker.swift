@@ -20,8 +20,10 @@ enum SubmissionBlocker: Identifiable, Hashable, Sendable {
     /// App Review's contact, or the demo account sign-in needs.
     case reviewInformation
     /// App Compliance: regulations to answer, else answers to enter in App
-    /// Store Connect, whose API can't take them.
-    case appCompliance(toAnswer: Int, toEnter: Int)
+    /// Store Connect, whose API can't take them. `asked` of the ones to
+    /// answer are the questions the version card asks; the others are a
+    /// filing or a license some countries want before they sell the app.
+    case appCompliance(toAnswer: Int, toEnter: Int, asked: Int = 0)
     /// Age Rating questions without an answer.
     case ageRating(unanswered: [AgeRatingQuestion])
     /// The primary language has no screenshot in App Store Connect on any
@@ -65,7 +67,7 @@ enum SubmissionBlocker: Identifiable, Hashable, Sendable {
         switch self {
         case .build, .encryption, .reviewInformation, .screenshots: 1
         case let .whatsNew(missing): missing.count
-        case let .appCompliance(toAnswer, toEnter): toAnswer > 0 ? toAnswer : toEnter
+        case let .appCompliance(toAnswer, toEnter, _): toAnswer > 0 ? toAnswer : toEnter
         case let .ageRating(unanswered): unanswered.count
         }
     }
@@ -95,7 +97,7 @@ enum SubmissionBlocker: Identifiable, Hashable, Sendable {
             String(localized: "answer the encryption question")
         case .reviewInformation:
             String(localized: "complete the App Review information")
-        case let .appCompliance(toAnswer, toEnter):
+        case let .appCompliance(toAnswer, toEnter, _):
             Self.compliancePhrase(toAnswer: toAnswer, toEnter: toEnter)
         case let .ageRating(unanswered):
             if unanswered.count == 1 {

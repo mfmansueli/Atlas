@@ -27,8 +27,8 @@ enum LoopDebugData {
             step(3, "Italian promotional text", why: "Both ratings (5 ★) come from Italy, where the page is in English.",
                  expected: "more Italian page views download", kind: (.reach, .storePage),
                  Extra(sure: .notVerySure, gloss: "“Begin each day with one small step.”")),
-            step(4, "Restore the Nov 4 screenshots", why: "Search taps halved since the new ones went live (14% → 7%).",
-                 expected: "search taps back near 14%", kind: (.reach, .screenshots), Extra(sure: .notVerySure)),
+            step(4, "Restore the Nov 4 screenshots", why: "Half as many people open the page since the new ones (14% → 7%).",
+                 expected: "14% open the page again", kind: (.reach, .screenshots), Extra(sure: .notVerySure)),
             step(5, "Portuguese (Brazil) subtitle and keywords", why: "Lumen has no Portuguese page; 2 suggested fields wait in Store Page.",
                  expected: "first search impressions in Brazil", kind: (.polish, .storePage), Extra(sure: .notVerySure)),
         ]
@@ -40,12 +40,6 @@ enum LoopDebugData {
             steps[1].decision = .accepted
             steps[2].decision = .accepted
             steps[3].decision = .dismissed
-        case .italyLeftOut:
-            steps[2] = step(
-                3, "German subtitle and keywords", why: "Germany is Lumen’s 2nd search market with Italy left out: 96 impressions.",
-                expected: "more German search impressions", kind: (.reach, .storePage),
-                Extra(sure: .notVerySure, note: "Replaces the Italian step: Italy is left out of Analytics")
-            )
         }
         return GrowPlan(id: "plan-debug", appID: appID, client: "Claude Code", createdAt: createdAt, checkOn: checkOn, steps: steps)
     }
@@ -53,16 +47,13 @@ enum LoopDebugData {
     enum Variant {
         case arrived
         case partial
-        case italyLeftOut
     }
 
-    /// What a step says beside its words: how sure, its change, gloss
-    /// and note.
+    /// What a step says beside its words: how sure, its change and gloss.
     private struct Extra {
         var sure: HowSure?
         var change: String?
         var gloss: String?
-        var note: String?
     }
 
     private static func step(
@@ -76,7 +67,7 @@ enum LoopDebugData {
     ) -> GrowPlanStep {
         GrowPlanStep(
             id: "step-\(order)", order: order, title: title, why: why, expected: expected, impact: kind.0, area: kind.1,
-            change: extra.change, note: extra.note,
+            change: extra.change,
             layers: SuggestionLayers(details: nil, confidence: extra.sure, gloss: extra.gloss).nonEmpty
         )
     }

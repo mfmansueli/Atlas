@@ -37,7 +37,7 @@ final class ReleaseProposalUITests: XCTestCase {
         let asked = element("overview.version.confirm")
         XCTAssertTrue(asked.waitForExistence(timeout: 5), "The card's own question comes first")
         asked.click()
-        XCTAssertTrue(element("overview.version.phased").waitForExistence(timeout: 10))
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is reaching people little by little"))
         XCTAssertTrue(banner.waitForNonExistence(timeout: 10), "Done: the proposal is settled")
     }
 
@@ -63,8 +63,8 @@ final class ReleaseProposalUITests: XCTestCase {
         XCTAssertTrue(element("overview.version.proposal").waitForExistence(timeout: 15))
         element("overview.version.proposal.dismiss").click()
         XCTAssertTrue(element("overview.version.proposal").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(element("overview.version.release").exists, "Release Now is still the person's")
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Pending Developer Release")
+        XCTAssertTrue(element("overview.version.release").exists, "Releasing is still the person's")
+        XCTAssertTrue(waitFor("overview.version.title", "Apple approved 1.4"))
     }
 
     func testAProposedPauseRunsThePauseButton() {
@@ -75,9 +75,10 @@ final class ReleaseProposalUITests: XCTestCase {
         XCTAssertTrue(element("overview.version.proposal.evidence").exists)
         attach("rel-proposed-pause")
         confirm.click()
-        let paused = NSPredicate(format: "label == %@ OR value == %@", "Phased Release paused", "Phased Release paused")
-        let pill = element("overview.version.pill")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: paused, object: pill)], timeout: 10), .completed, text(of: pill))
+        let asked = element("overview.version.confirm")
+        XCTAssertTrue(asked.waitForExistence(timeout: 5), "The card's own question comes first")
+        asked.click()
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is paused on day 3"))
         XCTAssertTrue(element("overview.version.proposal").waitForNonExistence(timeout: 5))
     }
 
@@ -108,7 +109,7 @@ final class ReleaseProposalUITests: XCTestCase {
         attach("rel-proposed-outdated")
         element("overview.version.proposal.dismiss").click()
         XCTAssertTrue(element("overview.version.proposal").waitForNonExistence(timeout: 5))
-        XCTAssertEqual(text(of: element("overview.version.pill")), "Waiting for Review")
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple"))
     }
 
     private func element(_ identifier: String) -> XCUIElement {
@@ -118,6 +119,11 @@ final class ReleaseProposalUITests: XCTestCase {
     /// A SwiftUI text's words are its value; a button's are its label.
     private func text(of element: XCUIElement) -> String {
         [element.label, element.value as? String ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    private func waitFor(_ identifier: String, _ words: String, timeout: TimeInterval = 10) -> Bool {
+        let predicate = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", words, words)
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element(identifier))], timeout: timeout) == .completed
     }
 
     private func attach(_ name: String) {

@@ -48,36 +48,37 @@ struct ReleaseViewModelTests {
     private let events = InAppEventsStore()
     private let claims = ProjectLinkClaimsCenter()
 
-    // MARK: - Before submitting
-
-    @Test func theCardSaysWhatGoesToAppReviewAndWhatIsMissing() async {
-        let (model, _) = await makeModel(suggestions: Data.suggestions())
-        #expect(model.phase == .prepare)
-        #expect(model.cardTitle == "Lumen Journal 1.4 is almost ready for App Review")
-        let checks = model.checks
-        #expect(checks.map(\.kind) == [.build, .whatsNew, .changes, .encryption, .event])
-        #expect(checks[0].title == "Build 1.4 (212)")
-        #expect(checks[0].isOK)
-        #expect(checks[1].title == "What’s New in 9 of 10 languages")
-        #expect(checks[1].detail == "Italian is missing; a suggestion is waiting")
-        #expect(!checks[1].isOK)
-        #expect(checks[2].title == "Store Page, Screenshots and Pricing are pushed")
-        // Build 212 has no answer and Export Compliance none: the same
-        // blocker the Submit sheet names, opening the sheet.
-        #expect(checks[3].title == "Export Compliance needs an answer")
-        #expect(checks[3].destination == .submitSheet)
-        #expect(checks[4].title == "In-App Event “Mood Calendar”")
-        #expect(checks[4].eventID == DebugInAppEventsData.moodID)
-        #expect(model.summary?.line == "Version 1.4 · Not submitted yet")
-        // The card lists only what's missing (README — redesign, November 22).
-        #expect(model.cardSubtitle == "2 things left before you submit.")
+    /// The Overview's version card over the model, with nothing kept from
+    /// other runs.
+    private func card(_ model: ReleaseViewModel) -> OverviewVersionContent? {
+        OverviewVersionFacts(
+            release: model, content: nil, report: nil, fixed: [], isPutOff: { _ in false }, drafts: OverviewQuestionDraftStore(),
+            rejections: RejectionStore(), appChanges: ChangeAppStore(), client: "Claude Code"
+        ).map { OverviewVersionBuilder(facts: $0).content() }
     }
 
-    @Test func withNothingMissingTheCardSaysSubmitWhenYouWant() async {
+    // MARK: - Before submitting
+
+    @Test func theCardNamesWhatStopsTheSubmission() async throws {
+        let (model, _) = await makeModel(suggestions: Data.suggestions())
+        #expect(model.phase == .prepare)
+        // Build 212 has no encryption answer, and Italian no What's New.
+        #expect(model.submissionBlockers.map(\.id).starts(with: ["whatsNew", "encryption"]))
+        let card = try #require(card(model))
+        #expect(card.title.contains("1.4"))
+        #expect(card.steps.first?.state == .current)
+        #expect(card.groups.first?.id == "needs")
+        #expect(card.groups.first?.rows.map(\.id).contains("encryption") == true)
+        #expect(card.buttons.count(where: \.isPrimary) == 1)
+        #expect(model.summary?.accessibilityText == "Version 1.4, Not submitted yet")
+    }
+
+    @Test func withNothingMissingTheCardOffersToSubmit() async throws {
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
-        let missing = model.checks.filter { !$0.isOK }
-        #expect(missing.isEmpty)
-        #expect(model.cardSubtitle == "Ready. Submit when you want.")
+        #expect(model.submissionBlockers.allSatisfy { !$0.stopsSubmit })
+        let card = try #require(card(model))
+        #expect(card.title == "1.4 is ready to submit")
+        #expect(card.buttons.map(\.action) == [.submit])
     }
 
     @Test func theSheetSaysExactlyWhatToDoBeforeSubmitting() async {
@@ -101,7 +102,6 @@ struct ReleaseViewModelTests {
         #expect(model.whatsNewRows.first { $0.locale == .italian }?.state == .notPushed)
         #expect(model.blockers.isEmpty)
         #expect(model.submitButtonTitle == "Push and Submit for Review")
-        #expect(model.checks.first { $0.kind == .changes }?.title == "1 change not pushed yet")
         model.options.pushesChanges = false
         #expect(model.blockers == ["push the changes (What’s New is among them)"])
         #expect(model.submitButtonTitle == "Submit for Review")
@@ -123,8 +123,8 @@ struct ReleaseViewModelTests {
         status.builds = status.builds.filter { $0.processing == .processing }
         model.load(status: status, content: model.content, events: [])
         #expect(model.blockers == ["upload a build from Xcode"])
-        #expect(model.checks[0].title == "No build yet")
-        #expect(model.checks[0].detail == "Apple is still processing the one you uploaded")
+        #expect(card(model)?.title == "Upload a build to start 1.4")
+        #expect(card(model)?.buttons.map(\.action) == [.openXcode])
     }
 
     // MARK: - Submitting
@@ -157,7 +157,7 @@ struct ReleaseViewModelTests {
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
         model.setEvent(DebugInAppEventsData.moodID, goesWithVersion: false)
         #expect(store.eventIDs(for: app.id).isEmpty)
-        #expect(model.checks.map(\.kind) == [.build, .whatsNew, .changes])
+        #expect(model.eventsGoingWithVersion.isEmpty)
         model.options.isPhased = false
         model.options.timing = .afterApproval
         #expect(await model.submit())
@@ -258,7 +258,8 @@ struct ReleaseViewModelTests {
         let (model, _) = await makeModel(.waiting)
         var messages: [String] = []
         model.onMessage = { messages.append($0) }
-        #expect(model.cardTitle == "1.4 is waiting for App Review")
+        #expect(card(model)?.title == "1.4 is waiting for Apple")
+        #expect(card(model)?.buttons.map(\.action) == [.release(.cancelSubmission)])
         model.request(.cancelSubmission)
         #expect(model.confirming == .cancelSubmission)
         #expect(release.actions.isEmpty)
@@ -303,7 +304,8 @@ struct ReleaseViewModelTests {
         release.status = canceling
         await model.perform(.cancelSubmission)
         #expect(messages == ["Apple is taking 1.4 out of App Review. Refresh in a few minutes."])
-        #expect(model.cardSubtitle == "Apple is taking it out of App Review. This can take a few minutes.")
+        #expect(card(model)?.title == "Apple is taking 1.4 out of review")
+        #expect(card(model)?.buttons.isEmpty == true)
         #expect(!model.canCancelSubmission)
     }
 
@@ -316,8 +318,8 @@ struct ReleaseViewModelTests {
         let (model, _) = await makeModel(.pending)
         var messages: [String] = []
         model.onMessage = { messages.append($0) }
-        #expect(model.cardTitle == "1.4 is approved and waiting for you")
-        #expect(model.summary?.actionTitle == "Release…")
+        #expect(card(model)?.title == "Apple approved 1.4")
+        #expect(model.summary?.action == .release)
         await model.perform(.releaseNow)
         #expect(release.actions == ["release \(Data.versionID)"])
         #expect(messages == ["Releasing 1.4. Phased release: 1% of automatic updates today."])
@@ -325,16 +327,17 @@ struct ReleaseViewModelTests {
 
     @Test func aPhasedReleasePausesResumesAndEndsEarly() async {
         let (model, _) = await makeModel(.phased)
-        #expect(model.cardTitle == "1.4 is rolling out")
-        #expect(model.cardSubtitle.hasPrefix("5% of people with automatic updates have 1.4."))
-        #expect(model.pauseAction == .pause)
-        #expect(model.pauseTitle == "Pause Phased Release")
+        #expect(card(model)?.title == "1.4 is reaching people little by little")
+        #expect(card(model)?.sentence == "Day 3 of 7: 5% of automatic updates. Anyone can download it.")
+        #expect(card(model)?.buttons.map(\.action) == [.release(.pause), .release(.releaseToEveryone)])
+        model.request(.pause)
+        #expect(model.confirming == .pause, "pausing asks first")
+        #expect(release.actions.isEmpty)
         await model.perform(.pause)
         release.status = Data.status(.paused)
         await model.load()
-        #expect(model.pauseAction == .resume)
-        #expect(model.pauseTitle == "Resume Phased Release")
-        #expect(model.cardTitle == "The rollout of 1.4 is paused")
+        #expect(card(model)?.title == "1.4 is paused on day 3")
+        #expect(card(model)?.buttons.map(\.action).contains(.release(.resume)) == true)
         await model.perform(.resume)
         model.request(.releaseToEveryone)
         #expect(model.confirming == .releaseToEveryone)
@@ -344,7 +347,7 @@ struct ReleaseViewModelTests {
 
     @Test func aRejectedSubmissionIsSubmittedAgainAsItIs() async {
         let (model, _) = await makeModel(.rejected)
-        #expect(model.cardTitle == "App Review sent 1.4 back")
+        #expect(card(model)?.title == "Apple rejected 1.4")
         #expect(model.resubmitsDirectly)
         await model.perform(.submitAgain)
         #expect(release.actions == ["resubmit \(Data.submissionID)"])
@@ -361,29 +364,6 @@ struct ReleaseViewModelTests {
         await model.perform(.pause)
         #expect(model.actionError != nil)
         #expect(release.actions.isEmpty)
-    }
-
-    // MARK: - Steps
-
-    @Test func theStepsShowWhereTheVersionIs() async {
-        let (waiting, _) = await makeModel(.waiting)
-        #expect(waiting.steps.map(\.title) == ["Submitted", "Waiting for Review", "In Review", "Approved", "On the App Store"])
-        #expect(waiting.steps.map(\.state) == [.done, .current, .upcoming, .upcoming, .upcoming])
-        #expect(waiting.steps[1].detail == "Usually about a day")
-        #expect(waiting.steps[4].detail == "")
-
-        let (rejected, _) = await makeModel(.rejected)
-        #expect(rejected.steps[2].title == "Rejected")
-        #expect(rejected.steps.map(\.state) == [.done, .done, .rejected, .upcoming, .upcoming])
-        // A step that hasn't happened has no date.
-        #expect(rejected.steps[3].detail == "")
-        #expect(rejected.steps[4].detail == "")
-
-        let (phased, _) = await makeModel(.phased)
-        #expect(phased.steps.map(\.state) == [.done, .done, .done, .done, .current])
-        #expect(phased.steps[4].detail == "Day 3 of 7")
-        let (prepared, _) = await makeModel(.prepare)
-        #expect(prepared.steps.map(\.state) == [.upcoming, .upcoming, .upcoming, .upcoming, .upcoming])
     }
 
     // MARK: - Telling
@@ -420,7 +400,7 @@ struct ReleaseViewModelTests {
         let push = PushController(queue: queue, history: PushHistory(), transport: FakePushTransport())
         let fresh = ReleaseViewModel(app: app, services: services, store: store, queue: queue, suggestions: FieldSuggestionStore(), push: push)
         #expect(fresh.status == nil)
-        #expect(fresh.summary?.line == "Version 1.4 · Rolling out · day 3 of 7")
+        #expect(fresh.summary?.accessibilityText == "Version 1.4, Rolling out · day 3 of 7")
     }
 }
 #endif

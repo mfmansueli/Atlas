@@ -26,6 +26,10 @@ struct WorkspaceToast: Identifiable, Hashable, Sendable {
     var action: Action?
     /// What Undo puts back after the card's Accept All.
     var undo: SuggestionRunAcceptance.Undo?
+    /// "Not Now" on the Overview: Undo brings the row back.
+    var putOff: OverviewPutOff?
+    /// The Overview's row that says it's fixed: Undo takes it back too.
+    var unfixes: OverviewRowContent.ID?
 
     var id: UUID { message.id }
 

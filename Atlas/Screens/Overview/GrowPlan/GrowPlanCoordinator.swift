@@ -5,10 +5,9 @@
 
 import Foundation
 
-/// What the grow plan's buttons do in the workspace (board 99), the same on
-/// Overview and in the Autopilot bar: Make a Grow Plan asks Claude Code
-/// (or copies the request), a step's Accept, Dismiss and Undo decide it,
-/// Answer… opens where it's answered, and Change the App… opens its sheet.
+/// What the grow plan's rows do in the workspace: Make a Grow Plan asks
+/// Claude Code (or copies the request), a step opens where it's done, Not
+/// Now sets it aside, and Change the App… opens its sheet.
 @MainActor
 struct GrowPlanCoordinator {
     let app: StoreApp
@@ -19,15 +18,6 @@ struct GrowPlanCoordinator {
     var store = GrowPlanStore.shared
     var changeApp = ChangeAppStore.shared
     var askCenter = AssistantAskCenter.shared
-
-    var actions: GrowPlanCardActions {
-        GrowPlanCardActions(
-            start: { start() },
-            step: { step, action in perform(action, on: step) },
-            acceptPlan: { store.acceptAll(appID: app.id) },
-            dismissPlan: { store.dismissPlan(appID: app.id) }
-        )
-    }
 
     /// Make a Grow Plan, as the Autopilot bar's chip asks it.
     func start() {
@@ -41,10 +31,9 @@ struct GrowPlanCoordinator {
 
     func perform(_ action: GrowPlanStepAction, on step: GrowPlanStep) {
         switch action {
-        case .accept: store.accept(step.id, appID: app.id)
         case .dismiss: store.dismiss(step.id, appID: app.id)
         case .undo: store.undo(step.id, appID: app.id)
-        case .answer:
+        case .open:
             store.accept(step.id, appID: app.id)
             if step.area == .release {
                 navigator.isSubmitPresented = true

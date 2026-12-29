@@ -27,10 +27,6 @@ extension Metrics {
     /// A screenshot tile in a set's row, and its height ÷ width (iPhone).
     static let skeletonTileWidth: CGFloat = 34
     static let skeletonTileAspect: CGFloat = 2.16
-    /// Overview's title line and its cards while the summaries load.
-    static let skeletonOverviewTitle: CGFloat = 28
-    static let skeletonOverviewTitleWidth: CGFloat = 260
-    static let skeletonOverviewCardHeight: CGFloat = 120
     /// Store Page's coverage rows and their field cells.
     static let skeletonStorePageRowHeight: CGFloat = 32
     static let skeletonStorePageCellWidth: CGFloat = 52

@@ -171,18 +171,6 @@ struct LanguageBarModelTests {
 
     // MARK: - Pickers elsewhere
 
-    /// Overview's App Store preview: the primary first, the counts of
-    /// the Store Page's suggestions.
-    @Test func theStorePreviewPickerListsThePrimaryFirst() {
-        let bar = LanguageBarModel.storePreview(
-            locales: [.german, .englishUS, french], primary: .englishUS, current: french, counts: ["fr-FR": 3]
-        )
-        #expect(bar.entries.map(\.locale) == [.englishUS, .german, french])
-        #expect(bar.current == french)
-        #expect(bar.hereText == "3 suggestions here")
-        #expect(bar.countsSuggestions)
-    }
-
     @Test func theRetentionPickerSaysWhichRunTooLong() throws {
         let bar = try #require(LanguageBarModel.retention(languages: [.englishUS, .german], selectedCode: "de-DE", tooLong: ["de-DE"]))
         #expect(bar.current == .german)

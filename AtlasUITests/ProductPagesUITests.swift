@@ -270,15 +270,6 @@ final class ProductPagesUITests: XCTestCase {
 
     // MARK: - Ways in
 
-    func testTheOverviewCardOpensThePages() {
-        app.launch(debugScene: "cp-overview")
-        let open = element("overview.afterRelease.open.productPages")
-        XCTAssertTrue(open.waitForExistence(timeout: 20))
-        attach("cp-overview")
-        open.click()
-        XCTAssertTrue(element("pages.new").waitForExistence(timeout: 15))
-    }
-
     func testAnalyticsOpensACustomPage() {
         app.launch(debugScene: "cp-analytics")
         let openPage = app.descendants(matching: .any)

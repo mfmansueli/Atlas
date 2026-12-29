@@ -25,8 +25,7 @@ import SwiftUI
 ///   `cp-submit-brief` (pushed with a brief and no screenshots of its own).
 /// - `cp-hide`, `cp-delete`, `cp-discard`: the confirmations.
 /// - `cp-s`, `cp-edit-s`, `cp-edit-ar-s`: the sidebar hidden, for 860 × 560.
-/// - `cp-overview`: the Overview's card; `cp-analytics`: Analytics' Product
-///   Page breakdown with Open Page.
+/// - `cp-analytics`: Analytics' Product Page breakdown with Open Page.
 /// - Board 52, Make Screenshots for This Page on Private diary:
 ///   `cp-shots-planning` (Claude Code planning), `cp-shots-plan`,
 ///   `cp-shots-run` (2 made), `cp-shots-result`, `cp-shots-queued` (the
@@ -46,7 +45,7 @@ enum ProductPagesDebugScenes {
         "cp", "cp-sug", "cp-nosug", "cp-empty", "cp-limit", "cp-loading", "cp-offline", "cp-norole", "cp-new", "cp-new-copy",
         "cp-edit", "cp-edit-de", "cp-edit-ar", "cp-edit-fr", "cp-edit-ipad", "cp-edit-refused", "cp-edit-deeplink",
         "cp-edit-noversion", "cp-kwmove", "cp-submit", "cp-waiting", "cp-inreview", "cp-approved", "cp-hidden", "cp-rejected",
-        "cp-liveedit", "cp-hide", "cp-delete", "cp-discard", "cp-s", "cp-edit-s", "cp-edit-ar-s", "cp-overview", "cp-analytics",
+        "cp-liveedit", "cp-hide", "cp-delete", "cp-discard", "cp-s", "cp-edit-s", "cp-edit-ar-s", "cp-analytics",
         "cp-edit-brief", "cp-submit-brief", "cp-shots-planning", "cp-shots-plan", "cp-shots-run", "cp-shots-result",
         "cp-shots-queued", "cp-shots-plan-s", "cp-shots-looks", "cp-shots-looks-drawing", "cp-shots-none", "cp-files", "cp-files-wrong",
         "cp-shots-s",
@@ -127,8 +126,6 @@ enum ProductPagesDebugScenes {
             scene(services: DebugProductPagesServices(neverLoads: true))
         case "cp-norole":
             scene(store: noRoleStore())
-        case "cp-overview":
-            overview()
         case "cp-analytics":
             AnalyticsDebugScenes.view(for: "an-bd-ppo")
         default:
@@ -195,16 +192,6 @@ enum ProductPagesDebugScenes {
         let store = Data.store()
         store.setKeyCannotChange(true, for: Data.appID)
         return store
-    }
-
-    @MainActor
-    private static func overview() -> AnyView {
-        var services = WorkspaceServices.debug
-        services.productPages = DebugProductPagesServices()
-        return AnyView(DebugMainScene(
-            services: services, section: .overview, pendingChanges: DebugWorkspace.pendingChanges + Data.pendingChanges,
-            analytics: Data.analytics(), prefetchesSections: true
-        ))
     }
 
     @MainActor

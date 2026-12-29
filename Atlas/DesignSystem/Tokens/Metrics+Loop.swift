@@ -8,18 +8,12 @@ import CoreGraphics
 /// README-DS §18 (boards 95–102): the Loop's sizes, the same as
 /// `design-tokens.json → loop`.
 extension Metrics {
-    /// A NextUpItem's (and a PlanStep's) round lead, tinted by its state.
+    /// The column a Loop row's leading symbol sits in.
     static let loopLeadSize: CGFloat = 22
-    /// The symbol inside the lead.
-    static let loopLeadSymbol: CGFloat = 13
-    /// Items a NextUpList shows before "Show N More" (§10).
-    static let nextUpLimit = 6
-    /// The shortest a NextUpItem row is.
+    /// The shortest a Loop row is.
     static let loopRowMinHeight: CGFloat = 52
-    /// A dismissed plan step, or anything greyed out in a Loop list.
+    /// Anything greyed out in a Loop list.
     static let loopDimmedOpacity: Double = 0.6
-    /// The focus ring around the item the tour's last tip points at.
-    static let loopFocusRing: CGFloat = 3
     /// A MetricTile is never narrower than this; as many fit in a row as can.
     static let metricTileMinWidth: CGFloat = 170
     /// FoundFileCard's raised tile, and the symbol on it.

@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// How Results names a change and its numbers (board 98): “Search taps
-/// halved since the new screenshots”, “14% → 7% of people who saw Alba in
+/// How a change and its numbers are named: “Page opens from search halved
+/// since the new screenshots”, “14% → 7% of people who saw Alba in
 /// search opened its page.”
 enum ResultWords {
     /// "the new screenshots", "the new search text".
@@ -42,11 +42,11 @@ enum ResultWords {
         }
     }
 
-    /// "Search taps", "Page opens", "Downloads"…
+    /// "Page opens from search", "Page opens", "Downloads"…
     static func metric(_ stage: FunnelStage, kind: ChangeKind) -> String {
         switch stage {
         case .pageViews where kind == .searchText || kind == .screenshots:
-            String(localized: "Search taps", comment: "kind:other · Results title, the number that moved")
+            String(localized: "Page opens from search", comment: "kind:other · Results title, the number that moved")
         case .pageViews: String(localized: "Page opens", comment: "kind:other · Results title, the number that moved")
         case .downloads: String(localized: "Downloads", comment: "kind:other · Results title, the number that moved")
         case .trials: String(localized: "Trials", comment: "kind:other · Results title, the number that moved")
@@ -55,7 +55,7 @@ enum ResultWords {
         }
     }
 
-    /// "Search taps halved since the new screenshots".
+    /// "Page opens from search halved since the new screenshots".
     static func title(metric: String, change: String, before: Double?, after: Double?, verdict: Verdict) -> String {
         let ratio = before.flatMap { before in after.map { before > 0 ? $0 / before : 1 } } ?? 1
         switch verdict {

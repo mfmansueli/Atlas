@@ -34,7 +34,7 @@ struct ChangesView: View {
                 ScrollView {
                     if let change = viewModel.selectedChange {
                         ChangeResultView(
-                            change: change, result: viewModel.results[change.id], dataset: viewModel.dataset, context: viewModel.context,
+                            app: viewModel.app, change: change, result: viewModel.results[change.id], dataset: viewModel.dataset, context: viewModel.context,
                             onOpenPricing: onOpenPricing
                         )
                         .padding(.bottom, Spacing.xLarge)

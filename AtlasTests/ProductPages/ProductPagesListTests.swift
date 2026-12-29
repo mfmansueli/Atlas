@@ -87,25 +87,6 @@ struct ProductPagesListTests {
         #expect(!model.openPage(named: "Spring sale"))
     }
 
-    @Test func theOverviewCardSumsUpThePages() async {
-        let model = await ProductPagesTestModel.make()
-        model.setNumbers(from: Sample.analyticsArchive.pageFacts)
-        let summary = ProductPagesOverviewSummary.make(model)
-        #expect(summary?.line == "6 pages · 3 visible on the App Store · 1 rejected")
-        #expect(summary?.suggestionCount == 2)
-        #expect(summary?.best?.hasPrefix("Best: “") == true)
-    }
-
-    @Test func theOverviewCardSaysWhenThereAreNoPages() async {
-        let services = FakeProductPagesServices()
-        services.snapshot.pages = []
-        let model = await ProductPagesTestModel.make(
-            services, store: Sample.store(Sample.archive(suggestions: false, drafts: false)), queue: ChangeQueue()
-        )
-        #expect(ProductPagesOverviewSummary.make(model)?.line == "No pages yet")
-        #expect(ProductPagesOverviewSummary.make(model)?.best == nil)
-    }
-
     /// A draft that was pushed comes back under its App Store Connect ID,
     /// and the editor stays on it.
     @Test func aPushedDraftStaysOpenUnderItsNewID() async {

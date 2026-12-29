@@ -16,7 +16,7 @@ extension SubmissionBlocker {
         case let .whatsNew(missing): missing.count == 1 ? "What's New in 1 language" : "What's New in \(missing.count) languages"
         case .encryption: "the encryption question in Export Compliance"
         case .reviewInformation: "App Review's contact information"
-        case let .appCompliance(toAnswer, toEnter):
+        case let .appCompliance(toAnswer, toEnter, _):
             toAnswer > 0
                 ? (toAnswer == 1 ? "1 App Compliance answer" : "\(toAnswer) App Compliance answers")
                 : (toEnter == 1 ? "1 App Compliance answer entered in App Store Connect" : "\(toEnter) App Compliance answers entered in App Store Connect")

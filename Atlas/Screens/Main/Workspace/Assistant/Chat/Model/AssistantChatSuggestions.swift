@@ -113,7 +113,7 @@ struct AssistantChatSuggestions: Hashable, Sendable {
             ("propose_in_app_review_note", .storePage),
             // A queued version shows in Store Page’s version picker, with its texts.
             ("propose_app_version", .storePage), ("propose_release_action", .overview),
-            // A grow plan waits on Overview, above Next up (board 99).
+            // A grow plan waits on Overview, as the order of its list (board 105).
             ("propose_plan", .overview),
         ]
         return sections.first { tool.hasPrefix($0.prefix) }?.section

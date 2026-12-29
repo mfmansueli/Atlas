@@ -48,6 +48,9 @@ final class WorkspaceNavigator {
     /// Show the Tour, from the sidebar's Help ▾ or macOS's Help menu: the
     /// main window starts the tips again on Overview.
     var requestsTour = false
+    /// The sidebar's version footer was clicked: Overview goes to its
+    /// version card, does what the button says and clears it.
+    var versionRequest: OverviewVersionRequest?
     /// The detail page open in the section (an event, a product page),
     /// whose action the Autopilot button leads with; the section sets and
     /// clears it.
@@ -361,14 +364,20 @@ final class WorkspaceNavigator {
         }
     }
 
-    /// The sidebar's version footer: the Submit sheet before submitting,
-    /// else the Overview's version card.
+    /// The Overview's version card, or the Submit sheet.
     func openVersion(submitting: Bool) {
-        if submitting {
+        openVersion(submitting ? .submit : nil)
+    }
+
+    /// The sidebar's version footer: the Submit sheet, or the Overview's
+    /// version card, doing what the footer's button says.
+    func openVersion(_ action: VersionStatusSummary.Action?) {
+        guard action != .submit else {
             isSubmitPresented = true
-        } else {
-            open(.overview)
+            return
         }
+        open(.overview)
+        versionRequest = OverviewVersionRequest(action: action)
     }
 
     /// Called by the main window once it has selected `requestedAppID`.

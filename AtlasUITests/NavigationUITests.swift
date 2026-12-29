@@ -90,8 +90,8 @@ final class NavigationUITests: XCTestCase {
         app.launch(debugScene: "nav-ov")
         let footer = element("sidebar.version")
         XCTAssertTrue(footer.waitForExistence(timeout: 15))
-        let notSubmitted = NSPredicate(format: "label == %@", "Version 1.4, Not submitted yet")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: notSubmitted, object: footer)], timeout: 10), .completed, footer.label)
+        let left = NSPredicate(format: "label == %@", "Version 1.4, 3 things left")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: left, object: footer)], timeout: 10), .completed, footer.label)
         footer.click()
         XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 10))
     }

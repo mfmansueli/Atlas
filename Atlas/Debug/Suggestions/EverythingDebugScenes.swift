@@ -7,8 +7,8 @@
 import SwiftUI
 
 /// Board 20 of the design: Suggest Everything with Claude Code.
-/// - `ev-start`: Overview's entry points; `ev-pop`: the Assistant button's
-///   popover with Suggest Everything….
+/// - `ev-start`: Overview, with Suggest Everything… in the bar; `ev-pop`: the
+///   Assistant button's popover with it.
 /// - `ev-wait`, `ev-busy`: the prompt copied and waiting, alone or while a
 ///   per-page Ask still sends.
 /// - `ev-run`, `ev-run-store`, `ev-run-info`, `ev-run-pop`: 9 of 18 on
@@ -16,12 +16,12 @@ import SwiftUI
 ///   button's Show Progress.
 /// - `ev-quiet`: nothing for 3 minutes; `ev-done`: the last one arrives
 ///   and the toast gives the total; `ev-stopped`: Stop Receiving at 12.
-/// - `ev-key`: only an API key; `ev-none`: setup, saying why.
+/// - `ev-none`: setup, saying why.
 enum EverythingDebugScenes {
     static let ids = [
         "ev-start", "ev-pop", "ev-wait", "ev-busy",
         "ev-run", "ev-run-store", "ev-run-info", "ev-run-pop",
-        "ev-quiet", "ev-done", "ev-stopped", "ev-key", "ev-none",
+        "ev-quiet", "ev-done", "ev-stopped", "ev-none",
     ]
 
     @MainActor
@@ -38,8 +38,6 @@ enum EverythingDebugScenes {
         case "ev-busy":
             OverviewSectionView.debugRequestsSuggestEverything = true
             return overview(SuggestionsDebugData.streamingStore())
-        case "ev-key":
-            return AssistDebugScenes.withKey(DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false)))
         case "ev-none":
             AssistantSetupSheet.debugReason = AssistantSetupSheet.suggestEverythingReason
             AssistantSetupSheet.debugStep = .assistant

@@ -78,6 +78,15 @@ struct ChangeStatusTests {
         #expect(FindingAction.pricingResults.section == .subscriptionPricing)
     }
 
+    @Test func aChangeWaitingForItsVersionSaysWhichOne() {
+        var change = subtitle(back: 1)
+        change.waitingVersion = "1.2.2"
+        let status = ChangeStatus.make(change, result: nil)
+        #expect(status == .notLive(version: "1.2.2"))
+        #expect(status.title == "Goes live with 1.2.2")
+        #expect(!status.hasNumbers)
+    }
+
     @Test func withoutDataOrABeforeItSaysSo() {
         #expect(ChangeStatus.make(subtitle(back: 30), result: nil) == .noData)
         var dataset = dataset

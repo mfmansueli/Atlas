@@ -79,7 +79,7 @@ struct MenuBarNextUpSection: View {
             MenuBarItemButton(
                 title: entry.title, systemImage: entry.systemImage, detail: entry.menuDetail, identifier: "menuBar.nextUp.\(app.appID).\(entry.id)"
             ) {
-                actions.open(entry.action.effect.destination(appID: app.appID))
+                actions.open(entry.destination(appID: app.appID))
             }
         }
         if app.hiddenCount > 0 {

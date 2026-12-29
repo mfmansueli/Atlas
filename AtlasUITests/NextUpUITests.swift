@@ -5,9 +5,9 @@
 
 import XCTest
 
-/// Board 97's Next up on the DEBUG scenes in `NextUpDebugScenes`: the
-/// card at the top of the Overview, the menu bar's menu, the sidebar's
-/// amber badge and the version card.
+/// Next up in the menu bar (boards 97 and 103) and the sidebar's amber
+/// badge, on the DEBUG scenes in `NextUpDebugScenes`. The Overview's own
+/// list is in `OverviewLaterUITests`.
 @MainActor
 final class NextUpUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -19,72 +19,6 @@ final class NextUpUITests: XCTestCase {
 
     override func tearDown() async throws {
         app.terminate()
-    }
-
-    // MARK: - The card
-
-    func testTheBlockerLeadsWithTheOnlyPrimaryButton() {
-        app.launch(debugScene: "nu-c")
-        XCTAssertTrue(element("overview.nextUpCard").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("nextUp.item.blocker.1.2.2").exists)
-        XCTAssertEqual(app.buttons.matching(identifier: "nextUp.primary").count, 1)
-        XCTAssertEqual(app.buttons["nextUp.primary"].label, "Answer…")
-        XCTAssertTrue(staticText("8 things for Alba · the first one blocks App Review").exists)
-        XCTAssertTrue(staticText("Ordered by impact: App Review, revenue, reach, polish.").exists)
-    }
-
-    func testAfterSixShowMoreShowsTheRest() {
-        app.launch(debugScene: "nu-c")
-        let more = app.buttons["nextUp.showMore"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10))
-        XCTAssertEqual(more.label, "Show 2 More")
-        XCTAssertFalse(element("nextUp.item.finding.keywords").exists)
-        more.click()
-        XCTAssertTrue(element("nextUp.item.finding.keywords").waitForExistence(timeout: 5))
-        XCTAssertFalse(more.exists)
-    }
-
-    func testTenThingsHideFour() {
-        app.launch(debugScene: "nu-more")
-        let more = app.buttons["nextUp.showMore"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10))
-        XCTAssertEqual(more.label, "Show 4 More")
-    }
-
-    func testTheActionDoesItsOwnThing() {
-        app.launch(debugScene: "nu-c")
-        let primary = app.buttons["nextUp.primary"]
-        XCTAssertTrue(primary.waitForExistence(timeout: 10))
-        primary.click()
-        XCTAssertTrue(lastAction().contains("appInformation"))
-    }
-
-    func testLoadingIsAGreySkeletonWithAReadingLine() {
-        app.launch(debugScene: "nu-load")
-        XCTAssertTrue(staticText("Reading Alba from Apple…").waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["nextUp.primary"].exists)
-    }
-
-    func testNothingNeedsYou() {
-        app.launch(debugScene: "nu-empty")
-        XCTAssertTrue(staticText("Nothing needs you").waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["nextUp.showMore"].exists)
-    }
-
-    func testAppleNotAnsweringKeepsTheLastList() {
-        app.launch(debugScene: "nu-err")
-        XCTAssertTrue(element("nextUp.error").waitForExistence(timeout: 10))
-        XCTAssertTrue(staticText("Apple didn’t answer.").exists)
-        XCTAssertTrue(element("nextUp.item.blocker.1.2.2").exists)
-        let tryAgain = app.buttons["Try Again"]
-        XCTAssertTrue(tryAgain.exists)
-        tryAgain.click()
-        XCTAssertEqual(lastAction(), "Try Again")
-    }
-
-    func testFreeNamesTheOneAppAndPro() {
-        app.launch(debugScene: "nu-free")
-        XCTAssertTrue(staticText("On Free, Next up follows Alba. Pro follows all 5 apps.").waitForExistence(timeout: 10))
     }
 
     // MARK: - Menu bar
@@ -128,7 +62,7 @@ final class NextUpUITests: XCTestCase {
         XCTAssertEqual(text(of: pro), "Bruma, Cue and 2 more · Pro")
     }
 
-    // MARK: - Sidebar and version card
+    // MARK: - Sidebar
 
     func testTheAmberBlockerBadgeWinsOverThePurpleCount() {
         app.launch(debugScene: "nu-sidebar")
@@ -155,7 +89,6 @@ final class NextUpUITests: XCTestCase {
     }
 
     private func lastAction() -> String {
-        let scene = element("nextUpScene.lastAction")
-        return scene.exists ? text(of: scene) : text(of: element("menuBarScene.lastAction"))
+        text(of: element("menuBarScene.lastAction"))
     }
 }

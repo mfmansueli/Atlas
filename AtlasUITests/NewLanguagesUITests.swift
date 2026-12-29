@@ -7,8 +7,8 @@ import XCTest
 
 /// Languages Lumen's project has and its App Store page doesn't (Polish,
 /// Turkish, Hebrew), opened by the new-language DEBUG scenes: the banner and
-/// its Undo, a suggested language's card, the languages sheet, Review &
-/// Push's "Create the Polish page" and Overview's lines.
+/// its Undo, a suggested language's card, the languages sheet, and Review &
+/// Push's "Create the Polish page".
 @MainActor
 final class NewLanguagesUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -105,15 +105,6 @@ final class NewLanguagesUITests: XCTestCase {
         )
         XCTAssertTrue(element("review.creation.storePage.6450000001.pl.name").exists)
         XCTAssertTrue(element("review.creation.storePage.6450000001.pl.marketingUrl").exists)
-    }
-
-    func testOverviewNamesTheNewLanguages() {
-        app.launch(debugScene: "ov-newlang")
-        // The Store Page row says it (README — redesign, November 22).
-        let row = element("overview.waiting.row.storePage")
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        let detail = row.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "new page", "new page"))
-        XCTAssertTrue(detail.firstMatch.exists)
     }
 
     // MARK: - Helpers

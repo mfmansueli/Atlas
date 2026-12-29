@@ -132,13 +132,6 @@ final class ScreenshotsDocumentCenter {
         document(appID: appID)?.openProposedCaptions ?? []
     }
 
-    /// Whether an assistant ever suggested captions for the app, decided
-    /// or not, so the Overview says "Nothing suggested" rather than
-    /// "Every caption reviewed".
-    func hasProposedCaptions(appID: StoreApp.ID) -> Bool {
-        document(appID: appID)?.proposals.contains { $0.kind == .captions } ?? false
-    }
-
     /// For each app in `library` with screenshot proposals waiting, the
     /// assistant of each one.
     func waitingClients(in library: [StoreApp.ID]) -> [StoreApp.ID: [String]] {

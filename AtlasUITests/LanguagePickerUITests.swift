@@ -101,24 +101,6 @@ final class LanguagePickerUITests: XCTestCase {
         attach("sh-menu")
     }
 
-    /// Overview's App Store preview: the compact picker, not tabs.
-    func testTheOverviewPreviewUsesTheCompactPicker() {
-        app.launch(debugScene: "nav-ov")
-        let picker = element("overview.storePreview.language")
-        XCTAssertTrue(picker.waitForExistence(timeout: 15))
-        XCTAssertTrue(picker.label.hasPrefix("Language: English (U.S.)."), picker.label)
-        XCTAssertFalse(app.segmentedControls["overview.storePreview.language"].exists, "No language tabs")
-        picker.click()
-        XCTAssertTrue(element("languageBar.menu.find").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("languageBar.menu.acceptAll").exists, "The preview's menu only changes the preview")
-        let german = element("languageBar.menu.de-DE")
-        if german.exists {
-            german.click()
-            XCTAssertTrue(waitUntil { picker.label.hasPrefix("Language: German.") }, picker.label)
-        }
-        attach("ov-picker")
-    }
-
     // MARK: - Helpers
 
     private func element(_ identifier: String) -> XCUIElement {

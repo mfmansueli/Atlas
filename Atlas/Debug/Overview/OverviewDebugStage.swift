@@ -1,0 +1,120 @@
+//
+//  OverviewDebugStage.swift
+//  Atlas
+//
+
+#if DEBUG
+import Foundation
+
+/// The stores an `ov-` scene starts from, set once: a scene's function
+/// runs again on every render.
+@MainActor
+enum OverviewDebugStage {
+    typealias Data = OverviewDebugData
+
+    private static var isSet = false
+
+    static func set(for id: String) {
+        guard !isSet else { return }
+        isSet = true
+        ReviewRiskCenter.shared.load(Data.report(risks(for: id)), for: Data.appID)
+        OverviewDebugLaunch.pending = launch(for: id)
+        ReleaseDebugLaunch.pending = ReleaseDebugLaunch(encryption: .exempt)
+        switch id {
+        case "ov-part": answer(2)
+        case "ov-q-check": answer(4)
+        case "ov-fixes": RejectionStore.shared.set(Data.rejection)
+        case "ov-plan": GrowPlanStore.shared.set(Data.plan())
+        case "ov-bar": GrowPlanStore.shared.set(Data.plan())
+        case "ov-plan-done":
+            GrowPlanStore.shared.set(Data.plan(isUnderWay: true))
+            ChangeAppStore.shared.insert(Data.planLink)
+        default: break
+        }
+    }
+
+    private static func risks(for id: String) -> [ReviewRisk] {
+        switch id {
+        case "ov-ready", "ov-quiet", "ov-build": []
+        default: [Data.whatsNewRisk, Data.linkRisk]
+        }
+    }
+
+    private static func launch(for id: String) -> OverviewDebugLaunch? {
+        switch id {
+        case "ov-a-row": OverviewDebugLaunch(row: "risk.whatsNew")
+        case "ov-a-later": OverviewDebugLaunch(row: "waiting.prices", showsEveryRow: true)
+        case "ov-err": OverviewDebugLaunch(refreshes: true)
+        case "ov-q", "ov-q-check": OverviewDebugLaunch(opens: .questions)
+        case "ov-link": OverviewDebugLaunch(opens: .link)
+        case "ov-message": OverviewDebugLaunch(opens: .message)
+        case "ov-plan-run", "ov-plan-err": OverviewDebugLaunch(opens: .growPlan)
+        default: nil
+        }
+    }
+
+    /// The first questions answered "No", kept on this Mac.
+    private static func answer(_ count: Int) {
+        let builder = OverviewQuestionBuilder(appName: Data.appName)
+        let questions = unanswered.map { builder.question($0) } + [builder.question(.traderStatus)]
+        var answers: OverviewQuestionDraftStore.Answers = [:]
+        for (index, question) in questions.prefix(count).enumerated() {
+            let choice = index == 0 ? question.choices.first : question.choices.last
+            answers[question.id] = choice?.id
+        }
+        OverviewQuestionDraftStore.shared.set(answers, for: Data.appID)
+    }
+
+    /// Apple's three new questions.
+    static let unanswered: [AgeRatingQuestion] = [.socialMedia, .sharedLocation, .datingAndRelationships]
+
+    // MARK: - Services
+
+    static func services(for id: String) -> WorkspaceServices {
+        var services = ReleaseDebugScenes.services(phase(for: id), encryption: .exempt)
+        if var information = services.appInformation as? DebugAppInformationServices {
+            let asks = !["ov-risks", "ov-ready", "ov-quiet"].contains(id)
+            var content = information.lumenContent ?? DebugAppInformationContent.lumen(versionID: nil)
+            if asks {
+                for question in unanswered { content.ageRating.apiValues[question.apiKey] = nil }
+            }
+            content.ageRating.answers = AgeRatingAnswers(attributes: content.ageRating.apiValues)
+            information.lumenContent = content
+            information.lumenCompliance = asks ? DebugAppInformationContent.traderAsked : DebugAppInformationContent.settledCompliance
+            services.appInformation = information
+        }
+        let notes = services.appInformation.notes
+        var kept = notes.notes(for: Data.appID)
+        kept.compliance.regulatedMedicalDevice = false
+        notes.setNotes(kept, for: Data.appID)
+        if var storePage = services.storePage as? DebugStorePageServices {
+            storePage.whatsNew = Data.whatsNew(isFixed: risks(for: id).isEmpty)
+            services.storePage = storePage
+        }
+        if var release = services.release as? DebugReleaseServices {
+            switch id {
+            case "ov-err": release.laterError = .server(statusCode: 503, detail: nil)
+            case "ov-err-first": release.error = .server(statusCode: 503, detail: nil)
+            case "ov-load": release.neverAnswers = true
+            case "ov-build": release.hasNoBuild = true
+            default: break
+            }
+            services.release = release
+        }
+        return services
+    }
+
+    static func phase(for id: String) -> DebugReleasePhase {
+        switch id {
+        case "ov-waiting": .waiting
+        case "ov-review": .review
+        case "ov-rejected", "ov-fixes", "ov-message": .rejected
+        case "ov-approved": .pending
+        case "ov-phased", "ov-crash": .phased
+        case "ov-paused": .paused
+        case "ov-live", "ov-new", "ov-plan-done", "ov-quiet": .live
+        default: .prepare
+        }
+    }
+}
+#endif

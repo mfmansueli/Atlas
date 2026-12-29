@@ -23,11 +23,8 @@ struct LoopTokensTests {
 
     private static let metrics: [String: Double] = [
         "leadSize": Metrics.loopLeadSize,
-        "leadSymbol": Metrics.loopLeadSymbol,
-        "nextUpLimit": Double(Metrics.nextUpLimit),
         "rowMinHeight": Metrics.loopRowMinHeight,
         "dimmedOpacity": Metrics.loopDimmedOpacity,
-        "focusRing": Metrics.loopFocusRing,
         "metricTileMinWidth": Metrics.metricTileMinWidth,
         "foundFileTile": Metrics.foundFileTile,
         "foundFileSymbol": Metrics.foundFileSymbol,

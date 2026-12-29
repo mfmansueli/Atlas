@@ -97,6 +97,17 @@ extension DebugAppInformationContent {
         })
     }
 
+    /// Lumen with one thing left: whether it's a trader in the EU.
+    static var traderAsked: ComplianceContent {
+        ComplianceContent(territories: TerritoryCatalog.standard.territories.map { territory in
+            let isEU = ComplianceRegion.europeanUnion.contains(territory.id)
+            return ComplianceTerritory(
+                id: availabilityID(territory.id), territoryID: territory.id, isAvailable: true,
+                statuses: isEU ? [ComplianceContent.traderNotProvided, "CANNOT_SELL"] : ["AVAILABLE"]
+            )
+        })
+    }
+
     /// Any other sample app: sold everywhere, nothing missing.
     static var settledCompliance: ComplianceContent {
         ComplianceContent(territories: TerritoryCatalog.standard.territories.map {

@@ -7,10 +7,10 @@ import Foundation
 
 /// `propose_plan` (board 99): the grow plan Make a Grow Plan asks for. Up
 /// to five steps ordered by impact, each with what to expect by one
-/// check-on day, shown on Overview above Next up and compact in the
-/// Autopilot bar. A new plan takes the old one's place; steps the person
+/// check-on day, shown on Overview as the numbered order of “When you
+/// have time”, and compact in the Autopilot bar. A new plan takes the old one's place; steps the person
 /// already accepted keep their decision when the new plan has them too.
-/// Nothing is pushed: accepting a step puts it in Next up.
+/// Nothing is pushed: a step opens where it's done.
 struct ProposePlanTool: MCPTool {
     var store = GrowPlanStore.shared
     var now: () -> Date = { .now }
@@ -20,7 +20,7 @@ struct ProposePlanTool: MCPTool {
         title: "Propose a grow plan",
         description: """
         Sends an app's grow plan to Atlas: up to \(GrowPlan.stepLimit) steps that would bring the most downloads, trials \
-        and paid subscribers, shown on Overview above Next up. Read first: get_overview (forAPlan has the funnel's headline, \
+        and paid subscribers, shown on Overview in order, under “When you have time”. Read first: get_overview (forAPlan has the funnel's headline, \
         what blocks submitting, the changes still being measured and the current plan), get_analytics_funnel, \
         get_analytics_changes, get_prices and get_review_risks. Order by impact: blocksReview first, then revenue, reach and \
         polish. Each step: `title` (what to do, at most \(AssistantTextLimits.titleWords) words, e.g. “Show the free week in \
@@ -28,7 +28,7 @@ struct ProposePlanTool: MCPTool {
         \(GrowPlanCheck.expectedCharacters) characters, without “Expected:”, e.g. “about 1 in 10 start a trial”), `impact` \
         (\(GrowPlanImpact.codes)), `area` (where it's done: \(GrowPlanArea.codes); app is a change in the app's own code, \
         made by Change the App… on a branch, with `change` saying what changes), optional `note`, details, confidence \
-        and gloss. One `checkOn` (YYYY-MM-DD) for the whole plan, about 3 weeks out: Results reads every step that day. \
+        and gloss. One `checkOn` (YYYY-MM-DD) for the whole plan, about 3 weeks out: Atlas checks how every step did that day. \
         Skip what get_analytics_changes still measures. Atlas refuses a plan with the reasons (too many steps, a long \
         title, “!”, a repeated step) so you can send it again. It replaces the plan before and changes nothing else: the \
         person accepts each step, and then you send the fixes with the propose_ and suggest_ tools.
@@ -36,7 +36,7 @@ struct ProposePlanTool: MCPTool {
         inputSchema: MCPToolDefinition.schema(
             [
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
-                "checkOn": MCPToolDefinition.string("The day Results reads every step, YYYY-MM-DD, about 3 weeks out."),
+                "checkOn": MCPToolDefinition.string("The day Atlas checks every step, YYYY-MM-DD, about 3 weeks out."),
                 "steps": [
                     "type": "array",
                     "description": .string("1 to \(GrowPlan.stepLimit) steps, most impact first."),
@@ -82,10 +82,10 @@ struct ProposePlanTool: MCPTool {
         let result: [String: JSONValue] = [
             "status": "proposed",
             "planId": .string(plan.id),
-            "showsIn": "Overview → Grow plan, and the Autopilot bar",
+            "showsIn": "Overview → When you have time, and the Autopilot bar",
             "checkOn": .string(Self.dayText(checkOn)),
             "steps": .array(plan.steps.map { ["id": .string($0.id), "order": .int($0.order), "title": .string($0.title)] }),
-            "next": "The person accepts each step into Next up; nothing is sent until then.",
+            "next": "The person opens each step on Overview and decides; nothing is sent until then.",
         ]
         return MCPToolOutcome(result: .object(result), isError: false, logLines: [MCPToolOutcome.LogLine(target: target, outcome: .proposed)])
     }

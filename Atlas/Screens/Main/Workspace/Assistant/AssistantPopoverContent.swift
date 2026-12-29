@@ -41,6 +41,8 @@ struct AssistantPopoverContent: View {
     var onAsk: () -> Void = {}
     var onSuggestEverything: () -> Void = {}
     var onSetUp: () -> Void = {}
+    /// Reconnect… or Choose Folder…, when that's what the connection needs.
+    var onConnectionAction: (AssistantConnection.Action) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
@@ -125,6 +127,11 @@ struct AssistantPopoverContent: View {
                         .foregroundStyle(Palette.label2)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("assistant.client.connection")
+                    if let action = connection.actions.first {
+                        Button(action.title) { onConnectionAction(action) }
+                            .controlSize(.small)
+                            .accessibilityIdentifier("assistant.client.action")
+                    }
                 } else if let directory = client.workingDirectory {
                     Text("Project \(directory)")
                         .font(.subheadline)

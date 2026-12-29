@@ -11,6 +11,7 @@ import SwiftUI
 /// state means: an early read while the 28 days run, too few to tell, or,
 /// for prices, the way to Pricing → Results.
 struct ChangeResultView: View {
+    let app: StoreApp
     let change: MeasuredChange
     let result: ChangeResult?
     /// What the chart is drawn from; nil draws none.
@@ -33,6 +34,14 @@ struct ChangeResultView: View {
             }
             if status == .pricing {
                 pricing
+            } else if case let .notLive(version) = status {
+                Text(
+                    "Atlas compares 28 days before and after, once \(version) is on the App Store.",
+                    comment: "kind:description · After Changes, a version not on the App Store yet"
+                )
+                .atlasTextStyle(.callout)
+                .foregroundStyle(Palette.label2)
+                .accessibilityIdentifier("analytics.changes.notLive")
             } else if let result {
                 content(result)
             } else {
@@ -88,6 +97,7 @@ struct ChangeResultView: View {
                 .accessibilityIdentifier("analytics.changes.partialBefore")
         }
         results(result)
+        ChangeDecisionCard(app: app, change: change, context: context)
         if let chart { ChangeChartView(chart: chart) }
         switch result.state {
         case let .measuring(day, ends):

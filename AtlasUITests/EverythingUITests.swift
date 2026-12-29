@@ -40,10 +40,10 @@ final class EverythingUITests: XCTestCase {
 
     func testOverviewOffersSuggestEverything() {
         app.launch(debugScene: "ev-start")
-        let ask = app.buttons["overview.assistantConnected.ask"]
+        let ask = app.buttons.matching(identifier: "autopilotBar.action").firstMatch
         XCTAssertTrue(ask.waitForExistence(timeout: 10))
         XCTAssertEqual(ask.label, "Suggest Everything…")
-        XCTAssertTrue(element("overview.waiting.row.appInformation").exists)
+        XCTAssertTrue(element("overview.later").exists)
     }
 
     func testThePromptIsCopiedAndWaitsUntilCancelled() {
@@ -59,8 +59,8 @@ final class EverythingUITests: XCTestCase {
 
         app.buttons["everything.cancel"].click()
         XCTAssertTrue(popover.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(element("everything.waiting").exists)
         XCTAssertFalse(element("everything.card").exists)
-        XCTAssertEqual(app.buttons["overview.assistantConnected.ask"].label, "Suggest Everything…")
     }
 
     func testThePopoverSaysWhenAPageAskIsStillSending() {
@@ -86,8 +86,8 @@ final class EverythingUITests: XCTestCase {
         XCTAssertTrue(text(of: element("everything.card.footer")).contains("is refused"))
 
         app.buttons["everything.done"].click()
-        XCTAssertTrue(element("overview.assistantConnected").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("everything.card").exists)
+        XCTAssertTrue(element("everything.card").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("overview.later").exists)
     }
 
     func testTheStorePageShowsTheRunAndWhatsComing() {
@@ -142,13 +142,14 @@ final class EverythingUITests: XCTestCase {
         let acceptAll = app.buttons["everything.acceptAll"]
         XCTAssertTrue(acceptAll.waitForExistence(timeout: 5))
         XCTAssertTrue(acceptAll.label.hasPrefix("Accept All, "))
-        let count = element("overview.waiting.title")
+        // Accepting queues the changes: Review & Push counts them.
+        let count = element("workspace.reviewPushButton")
         let before = text(of: count)
         acceptAll.click()
 
         XCTAssertTrue(waitFor(text(of: toast).hasPrefix("Accepted ")))
         XCTAssertTrue(text(of: toast).hasSuffix("waiting in Review & Push, top right."))
-        XCTAssertTrue(element("overview.assistantConnected").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("everything.card").waitForNonExistence(timeout: 5))
         XCTAssertNotEqual(text(of: count), before)
 
         app.buttons["toast.undo"].click()
@@ -164,14 +165,6 @@ final class EverythingUITests: XCTestCase {
     }
 
     // MARK: - Without an assistant
-
-    func testWithOnlyAKeyItGeneratesTheStorePage() {
-        app.launch(debugScene: "ev-key")
-        let ask = app.buttons["overview.assistantConnected.ask"]
-        XCTAssertTrue(ask.waitForExistence(timeout: 10))
-        XCTAssertEqual(ask.label, "Generate Store Page Suggestions…")
-        XCTAssertTrue(element("overview.assistantConnected.addOne").exists)
-    }
 
     func testSetupSaysWhyItOpened() {
         app.launch(debugScene: "ev-none")

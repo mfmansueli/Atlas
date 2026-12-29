@@ -21,7 +21,9 @@ struct DesignSceneAliasesTests {
         let known = Set(
             ConnectDebugScenes.ids + SettingsDebugScenes.ids + HelpDebugScenes.ids + MenuBarDebugScenes.ids
                 + PaywallDebugScenes.ids + InAppEventsDebugScenes.ids + ReviewsDebugScenes.ids + ReviewPushDebugScenes.ids
-                + EmptyStatesDebugScenes.ids + ["an-waiting"]
+                + EmptyStatesDebugScenes.ids + OverviewDebugScenes.ids + ChangeAppDebugScenes.ids + OfferResultsDebugScenes.ids
+                + TourDebugScenes.ids + FreeAppChoiceDebugScenes.ids + PricingDebugScenes.ids + PricesByCountryDebugScenes.ids
+                + ["an-waiting", "pr-prod-results-none"]
         )
         for (alias, target) in DesignSceneAliases.aliases {
             #expect(known.contains(target), "\(alias) → \(target)")

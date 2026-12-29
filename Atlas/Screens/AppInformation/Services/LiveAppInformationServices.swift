@@ -34,6 +34,13 @@ struct LiveAppInformationServices: AppInformationServices {
         try await AppInformationContentLoader(client: client).content(for: app, versionID: versionID)
     }
 
+    /// One PATCH with every answer, so Apple takes them all or none.
+    func saveAgeRating(_ answers: [AgeRatingQuestion: AgeRatingAnswer], declarationID: String) async throws {
+        guard !answers.isEmpty else { return }
+        let attributes = Dictionary(uniqueKeysWithValues: answers.map { ($0.key.apiKey, $0.value.apiValue) })
+        _ = try await client.send(AppInformationChangeBuilder.patch("ageRatingDeclarations", id: declarationID, attributes: attributes))
+    }
+
     func accessibility(for app: StoreApp) async throws -> AccessibilityContent {
         try await AccessibilityContentLoader(client: client).content(for: app)
     }

@@ -65,8 +65,6 @@ enum Metrics {
     /// The send and stop buttons, and the conversation's lead mark.
     static let chatButtonSize: CGFloat = 28
     static let chatLeadSize: CGFloat = 18
-    /// Overview cards wrap into as many columns as fit at this width.
-    static let overviewCardMinimumWidth: CGFloat = 270
     /// A caption's screenshot before → after in the Accept All sheet.
     static let captionShotWidth: CGFloat = 46
 }

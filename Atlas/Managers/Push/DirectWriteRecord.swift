@@ -7,10 +7,29 @@ import Foundation
 
 /// History's record of a write a button sends to App Store Connect itself,
 /// after the person confirmed it, not through Review & Push: turning on
-/// Billing Grace Period, and pausing or resuming a phased release
-/// (README-An2: "confirm first, log in History"). Nothing to restore: the
-/// record says what changed and when.
+/// Billing Grace Period, pausing or resuming a phased release (README-An2:
+/// "confirm first, log in History"), and the Overview's Age Rating
+/// answers. Nothing to restore: the record says what changed and when.
 enum DirectWriteRecord {
+    /// "Age Rating · 3 answers", one line per question.
+    static func ageRating(
+        appID: StoreApp.ID, appName: String, answers: [AgeRatingQuestion: AgeRatingAnswer], date: Date = .now
+    ) -> PushRecord {
+        let name = AppInformationPage.ageRating.title
+        let count = answers.count == 1
+            ? String(localized: "1 answer", comment: "kind:history-entry")
+            : String(localized: "\(answers.count) answers", comment: "kind:history-entry")
+        let changes = AgeRatingQuestion.allCases.compactMap { question in
+            answers[question].map { answer in
+                PendingChange(
+                    id: "ageRatingAnswer.\(appID).\(question.rawValue)", appID: appID, section: .appInformation, group: name, title: question.title,
+                    oldValue: String(localized: "Not answered"), newValue: answer.title, requests: [], createdAt: date
+                )
+            }
+        }
+        return PushRecord(date: date, appID: appID, appName: appName, title: "\(name) · \(count)", pushed: changes)
+    }
+
     /// "Billing Grace Period · On, 16 days".
     static func gracePeriod(
         appID: StoreApp.ID, appName: String, duration: GracePeriodSetting.Duration, date: Date = .now

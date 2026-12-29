@@ -20,13 +20,14 @@ import Foundation
 ///   medical 13+ / 16+, simulated gambling 13+ / 18+, contests 4+ / 9+.
 ///   Health or wellness topics (Yes/No in the API) is 9+.
 /// - Social media is 13+, unrestricted web access 16+, loot boxes 9+,
-///   real-money gambling 18+. The other capabilities (dating and
-///   relationships, shared location and age-restricted social media
-///   among them) don't change it.
+///   real-money gambling 18+, and dating and relationships 18+ (Apple's
+///   "Age ratings values and definitions", fall 2026). The other
+///   capabilities (shared location and age-restricted social media among
+///   them) don't change it.
 /// - Australia: at least 16+ with social media or loot boxes, and R 18+
 ///   with any simulated gambling. Brazil (self-rated): L (A6 with
-///   user-generated content), A10, A14, A16, A18. Korea: All, All, 12+,
-///   15+, 19+.
+///   user-generated content), A10, A14, A16, A18; at least A16 with social
+///   media or shared location. Korea: All, All, 12+, 15+, 19+.
 ///
 /// The regional ratings follow the effective rating, so an override moves
 /// them too (the prototype kept them on the calculated one).
@@ -63,7 +64,7 @@ enum AgeRatingCalculator {
         case .wellness, .lootBoxes: .ninePlus
         case .socialMedia: .thirteenPlus
         case .webAccess: .sixteenPlus
-        case .gambling: .eighteenPlus
+        case .gambling, .datingAndRelationships: .eighteenPlus
         default: nil
         }
     }
@@ -90,7 +91,8 @@ enum AgeRatingCalculator {
     }
 
     private static func brazil(_ rating: AgeRating, answers: AgeRatingAnswers) -> String {
-        switch rating {
+        let sharesWithOthers = answers[.socialMedia].isPresent || answers[.sharedLocation].isPresent
+        return switch sharesWithOthers && rating < .sixteenPlus ? .sixteenPlus : rating {
         case .fourPlus: answers[.userGeneratedContent].isPresent ? "A6" : "L"
         case .ninePlus: "A10"
         case .thirteenPlus: "A14"

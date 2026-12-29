@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// Boards 97 and 99: an accepted Grow plan step joins Next up at its own
-/// impact; suggested, dismissed and done steps don't.
+/// Board 99: an accepted Grow plan step joins the menu bar’s Next up at its
+/// own impact; suggested, dismissed and done steps don't.
 @Suite("Next up · Grow plan steps")
 struct GrowPlanNextUpSourceTests {
     private let now = Date(timeIntervalSince1970: 1_795_962_720)
@@ -35,15 +35,15 @@ struct GrowPlanNextUpSourceTests {
         let entry = try #require(entries.first)
         #expect(entries.map(\.id) == ["growPlan.a"])
         #expect(entry.impact == .revenue)
-        #expect(entry.tone == .ai)
-        #expect(entry.action.effect == .open(.subscriptionPricing, nil))
+        #expect(entry.row.tone == .ai)
+        #expect(entry.row.action == .effect(.open(.subscriptionPricing, nil)))
     }
 
     @Test func aStepForTheAppsCodeOpensThePlan() throws {
         let source = GrowPlanNextUpSource(steps: [step("a", impact: .blocksReview, area: .app, decision: .accepted)], planDate: now)
         let entry = try #require(source.entries(in: context).first)
         #expect(entry.impact == .blocksAppReview)
-        #expect(entry.action.title == "Show the Plan")
-        #expect(entry.action.effect == .open(.overview, nil))
+        #expect(entry.menuDetail == "From your plan")
+        #expect(entry.row.action == .effect(.open(.overview, nil)))
     }
 }

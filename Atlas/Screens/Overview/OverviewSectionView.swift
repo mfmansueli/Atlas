@@ -3,132 +3,175 @@
 //  Atlas
 //
 
-import AppKit
 import SwiftUI
 
-/// The landing page for the selected app (⌘1), three lists beside the App
-/// Store page: what the version still needs, the suggestions to review and
-/// After release (README — redesign, November 22). It runs Suggest
-/// Everything: Suggest Everything… starts Claude Code when its
-/// helper is saved (else copies the prompt) and waits in a popover, and
-/// once the assistant announces its plan the progress card takes the
-/// assistant card's place until Done, with the run's strip under it.
+/// The landing page for the selected app (⌘1), README-DS §19. It answers,
+/// in this order: can I submit, how is the app doing, what can I do when I
+/// have time. Rows open in place; the only filled button is the version
+/// card's.
 struct OverviewSectionView: View {
     let app: StoreApp
-    /// For the App Store page preview: the page's texts and screenshots.
     let services: any StorePageServices
-    /// For the Ratings & Reviews card.
     let reviews: any ReviewsServices
-    /// App Compliance answers an assistant suggested, for App
-    /// Information's row (the workspace's count).
+    /// App Compliance answers an assistant suggested.
     var complianceAnswers = 0
-    /// The app's counts per section, for Next up's section items.
+    /// The app's counts per section, for the lower list's section rows.
     var counts = SectionBadgeCounts()
-    /// Apps in the library, for Next up's Free footer.
-    var appCount = 1
 
-    @Environment(AppSummaryStore.self) private var summaries
-    @Environment(ChangeQueue.self) private var changes
-    @Environment(WorkspaceNavigator.self) private var navigator
-    @Environment(AppPreferences.self) private var preferences
-    @Environment(MCPServerController.self) private var assistants
-    @Environment(FieldSuggestionStore.self) private var suggestions
-    @Environment(ClaudeCodeLauncher.self) private var launcher
-    @Environment(AnalyticsStore.self) private var analytics
-    @Environment(ReviewsStore.self) private var reviewsStore
+    @Environment(AppSummaryStore.self) var summaries
+    @Environment(ChangeQueue.self) var changes
+    @Environment(WorkspaceNavigator.self) var navigator
+    @Environment(MCPServerController.self) var assistants
+    @Environment(FieldSuggestionStore.self) var suggestions
+    @Environment(ClaudeCodeLauncher.self) var launcher
+    @Environment(AnalyticsStore.self) var analytics
+    @Environment(ReviewsStore.self) var reviewsStore
+    @Environment(PushHistory.self) var history: PushHistory?
+    @Environment(ReleaseStore.self) var releases: ReleaseStore?
+    @Environment(PushController.self) var push: PushController?
     /// Nil in previews and scenes without the app's gate.
-    @Environment(ProGate.self) private var pro: ProGate?
-    /// What Suggest Everything covers, read once an assistant is connected.
-    @State private var scope: SuggestEverythingScope?
-    @State private var showsEverythingPopover = false
-    /// The page the preview shows, read when Overview opens and on Refresh.
-    @State private var content: StorePageContent?
+    @Environment(ProGate.self) var pro: ProGate?
     /// The window's kept models; nil in previews without the main window.
-    @Environment(WorkspaceSectionModels.self) private var sectionModels: WorkspaceSectionModels?
+    @Environment(WorkspaceSectionModels.self) var sectionModels: WorkspaceSectionModels?
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    @State private var content: StorePageContent?
+    /// One row is open at a time.
+    @State var openRow: OverviewRowContent.ID?
+    @State var showsEveryRow = false
+    @State private var isNarrow = false
+    @State var sheets = OverviewSheets()
+    @State private var position = ScrollPosition(edge: .top)
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.large) {
-                OverviewLoopCards(
-                    app: app, services: services, release: release, content: shownContent, counts: counts, appCount: appCount,
-                    isLoading: isLoading, failed: errorMessage != nil
-                )
-                if isLoading {
-                    OverviewSkeleton()
-                } else {
-                    if let message = errorMessage {
-                        InlineMessage.error(message)
-                            .accessibilityIdentifier("overview.error")
-                    }
-                    // The grow plan, above Next up (board 99).
-                    OverviewGrowPlanSlot(app: app)
-                    OverviewPageAndWaiting(
-                        app: app, services: services, content: shownContent, storePage: storePage, newLanguages: newLanguages,
-                        release: release, afterRelease: afterRelease, complianceAnswers: complianceAnswers
-                    ) {
-                        assistantCard
-                        if !versionCardFollowsRelease { stabilityAlert }
-                        reviewRisksCard
-                    } versionNotice: {
-                        if versionCardFollowsRelease { stabilityAlert }
-                    }
-                }
-            }
-            // The prototype's Overview: 12 pt under the toolbar, 20 at the
-            // sides, at most 1080 wide and centred.
-            .padding(EdgeInsets(top: Spacing.medium, leading: Spacing.xLarge, bottom: Spacing.xxLarge, trailing: Spacing.xLarge))
-            .frame(maxWidth: 1080 + 2 * Spacing.xLarge)
-            .frame(maxWidth: .infinity)
+            page
+                .padding(EdgeInsets(
+                    top: Spacing.xSmall, leading: Spacing.xLarge, bottom: Metrics.overviewPageBottom, trailing: Spacing.xLarge
+                ))
+                .frame(maxWidth: Metrics.overviewPageWidth + 2 * Spacing.xLarge)
+                .frame(maxWidth: .infinity)
         }
+        .scrollPosition($position)
+        .onGeometryChange(for: Bool.self) { $0.size.width < Metrics.overviewNarrowWidth } action: { isNarrow = $0 }
         .leavesChatRoom()
         .accessibilityIdentifier("workspace.overview")
+        .modifier(OverviewSheetsPresenter(sheets: sheets, performer: performer, reading: startsReading))
+        .modifier(OverviewReleaseConfirmation(release: release))
         .task(id: app.id) { await summaries.load(app) }
         .task(id: app.id) { await reviewsStore.refreshIfStale(app, services: reviews) }
-        .task(id: app.id) { await checkReviewRisksIfOld() }
+        .task(id: RiskKey(appID: app.id, refresh: navigator.refreshCount)) { await checkReviewRisksIfOld() }
         .task(id: ContentKey(appID: app.id, refresh: navigator.refreshCount)) { await loadContent() }
-        .task(id: ScopeKey(appID: app.id, isConnected: assistants.assistantStatus.isConnected)) {
-            scope = nil
-            await loadScope()
+        .task(id: navigator.versionRequest) { await answerVersionRequest() }
+        .task(id: release?.phase) { await release?.readAppInformationIfNeeded() }
+        .onChange(of: app.id) {
+            openRow = nil
+            showsEveryRow = false
         }
-        .task(id: navigator.requestsSuggestEverything) {
-            guard navigator.requestsSuggestEverything else { return }
-            navigator.requestsSuggestEverything = false
-            // The popover needs its button on screen first.
-            try? await Task.sleep(for: .milliseconds(300))
-            suggestEverything()
-        }
-        .onChange(of: suggestions.run?.phase) {
-            if suggestions.run?.phase != .waiting { showsEverythingPopover = false }
-        }
-        .onChange(of: launched?.phase) { launchedRunChanged() }
         #if DEBUG
-        .task {
-            if Self.debugRequestsSuggestEverything {
-                Self.debugRequestsSuggestEverything = false
-                navigator.requestsSuggestEverything = true
-            }
-        }
+        .task { await debugActions() }
         #endif
     }
 
-    private struct ScopeKey: Hashable {
-        var appID: StoreApp.ID
-        var isConnected: Bool
+    // MARK: - The page
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: Spacing.large) {
+            if let problem {
+                OverviewProblemBanner(problem: problem) { navigator.refresh() }
+            }
+            if isLoading {
+                OverviewSkeleton()
+            } else {
+                let version = versionContent
+                let entries = resultEntries
+                if let version { versionCard(version) }
+                if problem == nil { stabilityAlert(isNarrow: isNarrow) }
+                OverviewSuggestEverythingSlot(app: app)
+                numbers(entries)
+                later(entries, shownAbove: Set(version?.groups.flatMap(\.rows).map(\.id) ?? []))
+            }
+        }
     }
+
+    private func versionCard(_ version: OverviewVersionContent) -> some View {
+        OverviewVersionCard(
+            content: version, version: release?.versionString ?? "", isNarrow: isNarrow, isBusy: release?.busyAction != nil,
+            error: release?.actionError, openRow: $openRow,
+            onButton: { performer.perform($0) }, onRow: { performer.perform($0) }, onPutOff: { putOff($0) },
+            notice: {
+                if let release, let proposal = release.waitingProposal {
+                    ReleaseProposalBanner(viewModel: release, proposal: proposal) { navigator.isSubmitPresented = true }
+                        .padding(.top, Spacing.medium)
+                }
+            }
+        )
+        .tourTip(.startHere, arrowEdge: .top)
+    }
+
+    @ViewBuilder
+    private func numbers(_ results: [ResultEntry]) -> some View {
+        if let content = numbersContent(results) {
+            OverviewNumbersSection(
+                appName: app.name, period: content.period, tiles: content.tiles, watchLine: OverviewWatchLine.text(results), isNarrow: isNarrow
+            ) { navigator.openAnalytics($0, appID: app.id) }
+        }
+    }
+
+    @ViewBuilder
+    private func later(_ results: [ResultEntry], shownAbove: Set<OverviewRowContent.ID>) -> some View {
+        let content = laterContent(results, page: shownContent, shownAbove: shownAbove)
+        let stopped = planProblem
+        if !content.isEmpty || stopped != nil {
+            OverviewLaterSection(
+                content: content, isNarrow: isNarrow, planProblem: problem == nil ? stopped : nil, showsAll: $showsEveryRow, openRow: $openRow,
+                onPerform: { performer.perform($0) }, onPutOff: { putOff($0) }, onTryPlanAgain: { planCoordinator.start() }
+            )
+        }
+    }
+
+    private func putOff(_ row: OverviewRowContent) {
+        openRow = nil
+        performer.putOff(row)
+    }
+
+    /// The sidebar's version footer was clicked: its card shows, and once
+    /// the version is read, what the button says happens.
+    private func answerVersionRequest() async {
+        guard let request = navigator.versionRequest else { return }
+        withAnimation(reduceMotion ? nil : MotionTiming.base.animation) { position.scrollTo(edge: .top) }
+        while isLoading {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+        }
+        navigator.versionRequest = nil
+        switch request.action {
+        case .answer: performer.perform(OverviewVersionButton.Action.answerQuestions)
+        case .release: performer.perform(OverviewVersionButton.Action.release(.releaseNow))
+        case .submit, .fix, nil: break
+        }
+    }
+
+    // MARK: - The app's page
 
     private struct ContentKey: Hashable {
         var appID: StoreApp.ID
         var refresh: Int
     }
 
-    /// The page before `loadContent()` has run: the kept one, so the
-    /// preview draws from the first frame.
-    private var shownContent: StorePageContent? {
+    private struct RiskKey: Hashable {
+        var appID: StoreApp.ID
+        var refresh: Int
+    }
+
+    /// The page before `loadContent()` has run: the kept one, so nothing
+    /// jumps on the first frame.
+    var shownContent: StorePageContent? {
         content ?? sectionModels?.keptModels(for: app.id)?.overviewContent
     }
 
-    /// The page for the preview: the one the window kept from the last
-    /// time Overview showed, read again after Refresh, a push or when old.
+    /// The one the window kept from the last time Overview showed, read
+    /// again after Refresh, a push or when old.
     private func loadContent() async {
         let kept = sectionModels?.models(for: app.id)
         // Read ahead in the background: show what that read found.
@@ -141,301 +184,6 @@ struct OverviewSectionView: View {
         }
         let loaded = await Self.readContent(for: app, services: services, into: kept, refreshCount: refreshCount)
         guard !Task.isCancelled else { return }
-        content = loaded
+        content = loaded ?? content
     }
-
-    /// Before an assistant is connected or a key set up, the card
-    /// introducing them (until hidden); after, which one and what it can do;
-    /// while Suggest Everything runs and until Done, its progress.
-    @ViewBuilder
-    private var assistantCard: some View {
-        let status = assistants.assistantStatus
-        if let run, run.phase != .waiting {
-            SuggestionRunCard(
-                run: run,
-                toReviewCount: suggestions.toReview(in: run).count,
-                onReview: review,
-                onStop: {
-                    suggestions.stopRun()
-                    if let launched, launched.isActive { launcher.stop(launched.id) }
-                },
-                onDone: { suggestions.dismissRun() },
-                onAcceptAll: { acceptAll(run) }
-            )
-            if let launched, launched.isActive || launched.failure != nil || !launched.denials.isEmpty {
-                ClaudeCodeRunStatusView(run: launched)
-            }
-        } else if status.isConnected, let connection = assistants.connection(appID: app.id, appName: app.name, launcher: launcher) {
-            AssistantConnectedCard(
-                connection: connection,
-                isPopoverPresented: $showsEverythingPopover,
-                onSuggestEverything: suggestEverything,
-                onDetails: { navigator.requestsAssistantPopover = true },
-                onAction: { $0.perform(for: app, navigator: navigator, launcher: launcher) },
-                popover: {
-                    if let run, run.phase == .waiting {
-                        SuggestEverythingPopover(
-                            run: run,
-                            scope: currentScope,
-                            busyRequest: busyRequest,
-                            onCopyAgain: { Self.copy(run.prompt) },
-                            onCancel: {
-                                showsEverythingPopover = false
-                                suggestions.dismissRun()
-                                if let launched, launched.isActive { launcher.stop(launched.id) }
-                            }
-                        )
-                    }
-                }
-            )
-        } else if case let .ready(client) = status, let summary = assistants.keyAssistant?.summary {
-            AssistantConnectedCard(keyClient: client, summary: summary) {
-                navigator.open(.storePage, intent: .askForSuggestions(.storePage))
-            } onDetails: {
-                navigator.requestsAssistantPopover = true
-            } onAddAssistant: {
-                navigator.assistantSetupMethod = .assistant
-                navigator.isAssistantSetupPresented = true
-            }
-        } else if !status.canSuggest, preferences.showsAssistantIntro {
-            AssistantIntroCard(appName: app.name, status: status) {
-                navigator.isAssistantSetupPresented = true
-            } onWhatItDoes: {
-                navigator.requestsAssistantPopover = true
-            } onHide: {
-                preferences.showsAssistantIntro = false
-            }
-        }
-    }
-
-    /// The version card follows a submitted version: the crash banner goes
-    /// inside it, under the steps.
-    private var versionCardFollowsRelease: Bool {
-        guard let phase = release?.phase else { return false }
-        return phase != .prepare
-    }
-
-    /// The newest version crashes clearly more than the one before.
-    @ViewBuilder
-    private var stabilityAlert: some View {
-        if let report = StabilityReport.make(analytics.reports(for: app.id), now: AnalyticsDay(analytics.now())), report.isWorse {
-            StabilityAlertCard(
-                report: report, phase: release?.phase, isPausing: release?.busyAction == .pause,
-                onOpenStability: { navigator.openAnalytics(.stability, appID: app.id) },
-                onPause: { Task { await release?.perform(.pause) } }
-            )
-        }
-    }
-
-    /// After release: the funnel's last 28 days, the reviews waiting for a
-    /// reply and the product pages, one line each.
-    private var afterRelease: [OverviewAfterReleaseRow] {
-        let setup = analytics.setup(for: app.id)
-        let report: FunnelReport? = setup == .ready
-            ? FunnelReport.make(analytics.dataset(for: app, sellsSubscriptions: (pricing?.subscriptionCount ?? 1) > 0), days: 28)
-            : nil
-        return [
-            .analytics(setup: setup, report: report, newFindings: analytics.findings(for: app.id).open.count),
-            .reviews(archive: reviewsStore.archive(for: app.id), isPro: !(pro?.isFree ?? false)),
-            .productPages(productPagesSummary),
-        ]
-    }
-
-    /// The languages the app supports and its App Store page doesn't, once
-    /// its assistant reported the project.
-    private var newLanguages: NewLanguagesSummary? {
-        guard let storePage, let appSupport = summaries.appSupport, appSupport.profile(for: app.id) != nil else { return nil }
-        return NewLanguagesSummary(appID: app.id, storePage: storePage, appSupport: appSupport, changes: changes.changes(for: app.id))
-    }
-
-    private var isLoading: Bool {
-        let states = [summaries.pricing[app.id]?.isLoading, summaries.storePage[app.id]?.isLoading, summaries.appInformation[app.id]?.isLoading]
-        let nothingYet = pricing == nil && storePage == nil && summaries.appInformation[app.id]?.value == nil
-        return nothingYet && (states.contains(true) || states.allSatisfy { $0 == nil })
-    }
-
-    /// The first failure, so a broken section doesn't hide the others.
-    private var errorMessage: String? {
-        summaries.pricing[app.id]?.errorMessage
-            ?? summaries.storePage[app.id]?.errorMessage
-            ?? summaries.appInformation[app.id]?.errorMessage
-    }
-
-    // MARK: - Suggest Everything
-
-    /// Suggest Everything for this app, from Suggest Everything… until Done.
-    private var run: SuggestionRun? {
-        guard let run = suggestions.run, run.appID == app.id else { return nil }
-        return run
-    }
-
-    /// A per-page Ask for this app that's still sending.
-    private var busyRequest: AssistantSuggestionRequest? {
-        guard let request = suggestions.request, request.appID == app.id, request.isReceiving else { return nil }
-        return request
-    }
-
-    private var currentScope: SuggestEverythingScope {
-        scope ?? SuggestEverythingScope(appName: app.name, versionString: storePage?.versionString)
-    }
-
-    private func loadScope() async {
-        guard assistants.assistantStatus.isConnected, let workspace = assistants.workspace else { return }
-        let loaded = await SuggestEverythingScope.load(app: app, in: workspace)
-        guard !Task.isCancelled else { return }
-        scope = loaded
-    }
-
-    /// Copies the prompt and waits for the assistant (again, when it already
-    /// waits). With an API key it generates on the Store Page; with nothing
-    /// set up, setup opens and says why.
-    private func suggestEverything() {
-        let status = assistants.assistantStatus
-        guard case let .connected(client) = status else {
-            if status.isReady {
-                navigator.open(.storePage, intent: .askForSuggestions(.storePage))
-            } else {
-                navigator.setupStartsSuggestEverything = true
-                navigator.isAssistantSetupPresented = true
-            }
-            return
-        }
-        if let run, run.phase == .waiting, run.client == client {
-            // Started already: the popover shows that run.
-            if launched == nil { Self.copy(run.prompt) }
-        } else {
-            let prompt = currentScope.prompt
-            suggestions.beginRun(appID: app.id, client: client, prompt: prompt)
-            if launcher.canStart {
-                Task { await launch(prompt) }
-            } else {
-                Self.copy(prompt)
-            }
-        }
-        showsEverythingPopover = true
-        Task { await loadScope() }
-    }
-
-    /// The Claude Code run started for the current Suggest Everything.
-    private var launched: ClaudeCodeRun? {
-        guard let run = suggestions.run, run.appID == app.id else { return nil }
-        return launcher.latestRun(appID: app.id, purpose: .suggestEverything, since: run.startedAt)
-    }
-
-    /// Starts Claude Code with `prompt`. With no folder chosen nothing was
-    /// asked; if the helper went away, it's the paste after all.
-    private func launch(_ prompt: String) async {
-        guard await launcher.start(.suggestEverything, appID: app.id, appName: app.name, prompt: prompt) == nil else { return }
-        if launcher.canStart {
-            showsEverythingPopover = false
-            suggestions.dismissRun()
-        } else {
-            Self.copy(prompt)
-        }
-    }
-
-    /// The run ended: one that never announced a plan goes away (a failure
-    /// or refused steps stay for the popover to explain); one that did is
-    /// over with what arrived.
-    private func launchedRunChanged() {
-        guard let run = suggestions.run, run.appID == app.id, let launched else { return }
-        switch (launched.phase, run.phase) {
-        case (.finished, .waiting) where launched.denials.isEmpty:
-            suggestions.dismissRun()
-            navigator.toast = WorkspaceToast(message: ToastMessage(text: String(localized: "\(run.client) finished without sending suggestions.")))
-        case (.stopped, .waiting):
-            suggestions.dismissRun()
-        case (.finished, .running):
-            suggestions.endRun(id: run.id)
-        case (.stopped, .running):
-            suggestions.stopRun()
-        default:
-            break
-        }
-    }
-
-    /// Review on a row of the progress card: the first language, page or
-    /// device with suggestions.
-    private func review(_ page: SuggestionPage) {
-        if let information = page.appInformationPage {
-            navigator.open(.appInformation, intent: .reviewPageSuggestions(information))
-        } else {
-            navigator.open(.storePage, intent: .reviewFieldSuggestions(.storePage))
-        }
-    }
-
-    /// Accept All (n): every unreviewed suggestion from the run; the toast
-    /// offers Undo.
-    private func acceptAll(_ run: SuggestionRun) {
-        guard let workspace = assistants.workspace else { return }
-        let batch = suggestions.toReview(in: run)
-        Task {
-            let accepted = await SuggestionRunAcceptance.accept(batch, appID: run.appID, in: workspace, store: suggestions)
-            guard accepted.count > 0 else { return }
-            if let current = suggestions.run, current.id == run.id, suggestions.toReview(in: current).isEmpty {
-                suggestions.dismissRun()
-            }
-            navigator.toast = .accepted(accepted.count, undo: accepted.undo)
-        }
-    }
-
-    private static func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-    }
-}
-
-// MARK: - App Review risks
-
-private extension OverviewSectionView {
-    /// A report older than this is read again when Overview opens.
-    static var reviewRiskMaximumAge: TimeInterval { 24 * 3600 }
-
-    var reviewRiskCenter: ReviewRiskCenter { .shared }
-
-    @ViewBuilder
-    var reviewRisksCard: some View {
-        if assistants.workspace != nil {
-            ReviewRisksCard(
-                report: reviewRiskCenter.lastReport(for: app.id),
-                isChecking: reviewRiskCenter.checking.contains(app.id),
-                onCheck: { Task { await checkReviewRisks(refresh: true) } },
-                onShow: { risk in navigator.open(risk.check.section, intent: ReviewRiskDestination.intent(for: risk.check)) },
-                onDismiss: { risk in reviewRiskCenter.dismiss(risk.id, for: app.id) }
-            )
-        }
-    }
-
-    func checkReviewRisksIfOld() async {
-        if let checked = reviewRiskCenter.lastReport(for: app.id)?.checkedAt,
-           reviewRiskCenter.now().timeIntervalSince(checked) < Self.reviewRiskMaximumAge
-        {
-            return
-        }
-        await checkReviewRisks(refresh: true)
-    }
-
-    func checkReviewRisks(refresh: Bool) async {
-        guard let workspace = assistants.workspace, !reviewRiskCenter.checking.contains(app.id) else { return }
-        let loader = ReviewRiskFactsLoader(services: workspace.services, changes: workspace.changes, apps: workspace.apps, launcher: launcher)
-        await reviewRiskCenter.check(app, loader: loader, refresh: refresh)
-    }
-}
-
-// MARK: - What the sections read
-
-private extension OverviewSectionView {
-    /// What the Custom Product Pages section read, kept by the window (or
-    /// read ahead in the background).
-    var productPagesSummary: ProductPagesOverviewSummary? {
-        sectionModels?.keptModels(for: app.id)?.productPages.flatMap(ProductPagesOverviewSummary.make)
-    }
-
-    /// The version on its way to the App Store, read by the main window.
-    var release: ReleaseViewModel? {
-        sectionModels?.models(for: app.id).release
-    }
-
-    var pricing: PricingSummary? { summaries.pricing[app.id]?.value }
-    var storePage: StorePageSummary? { summaries.storePage[app.id]?.value }
 }

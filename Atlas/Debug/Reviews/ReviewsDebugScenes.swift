@@ -17,15 +17,14 @@ import SwiftUI
 /// - `rv-s`: the sidebar hidden, for the minimum window.
 /// - `rv-none`: an assistant hasn't suggested anything yet; `rv-empty`: no
 ///   reviews; `rv-error`, `rv-loading`, `rv-refused` (Apple refuses a
-///   reply), `rv-download` (Japanese has to be downloaded to translate),
-///   and `rv-overview`: the Overview's After release row.
+///   reply) and `rv-download` (Japanese has to be downloaded to translate).
 enum ReviewsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
     typealias Data = DebugReviewsData
 
     static let ids = [
         "rv", "rv-all", "rv-orig", "rv-edit", "rv-sent", "rv-bulk", "rv-free", "rv-s", "rv-none", "rv-empty", "rv-error", "rv-loading",
-        "rv-refused", "rv-download", "rv-overview",
+        "rv-refused", "rv-download",
     ]
 
     /// The Japanese reply as the person changed it, with the monthly price.
@@ -44,7 +43,6 @@ enum ReviewsDebugScenes {
         case "rv-s":
             NavigationDebugLaunch.hidesSidebar = true
             return scene()
-        case "rv-overview": return scene(section: .overview)
         default: return stateScene(id)
         }
     }
@@ -87,13 +85,12 @@ enum ReviewsDebugScenes {
         store: ReviewsStore? = nil,
         services reviews: DebugReviewsServices = DebugReviewsServices(),
         launch: ReviewsDebugLaunch = ReviewsDebugLaunch(),
-        section: AppWorkspaceSection = .reviews,
         isFree: Bool = false
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.reviews = reviews
         ReviewsDebugLaunch.pending = launch
-        return AnyView(DebugMainScene(services: services, selectedAppID: AppIDs.lumen, section: section, reviews: store ?? Data.store(), isFree: isFree))
+        return AnyView(DebugMainScene(services: services, selectedAppID: AppIDs.lumen, section: .reviews, reviews: store ?? Data.store(), isFree: isFree))
     }
 }
 #endif

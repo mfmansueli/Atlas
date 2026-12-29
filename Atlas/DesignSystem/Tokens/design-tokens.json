@@ -421,9 +421,6 @@
     "flagHeight": 13,
     "tileWidth": 34,
     "tileAspect": 2.16,
-    "overviewTitle": 28,
-    "overviewTitleWidth": 260,
-    "overviewCardHeight": 120,
     "storePageRowHeight": 32,
     "storePageCellWidth": 52,
     "handTileWidth": 72,
@@ -794,13 +791,10 @@
     }
   },
   "loop": {
-    "$description": "README-DS §18 (boards 95–102, proposed 29 November). color.analyticsPage and color.analyticsSearch are chart series only (Opened the page · Got it from search results), never actions; color.warnMarkLabel is the text on a blocker badge (Badge.blocker: warn-mark fill, the same capsule as §5). chartPending is the 45° hatch in label3 for the days still arriving (the newest 3). A NextUpItem's lead is 22 with a 13 symbol; a list shows at most 6 items before Show N More; a row is at least 52 tall and a dismissed one dims to 0.6; the tour's ringed item has a 3 pt focus ring. A MetricTile is at least 170 wide. FoundFileCard's key sits on a 34 tile with a 17 symbol. The Free app list's icons are 30. Change the App… is a 540 sheet whose key-value rows keep a 72 key column (board 100).",
+    "$description": "README-DS §18 (boards 95–102, proposed 29 November). color.analyticsPage and color.analyticsSearch are chart series only (Opened the page · Got it from search results), never actions; color.warnMarkLabel is the text on a blocker badge (Badge.blocker: warn-mark fill, the same capsule as §5). chartPending is the 45° hatch in label3 for the days still arriving (the newest 3). A row's lead column is 22; a row is at least 52 tall and one left out dims to 0.6. A MetricTile is at least 170 wide. FoundFileCard's key sits on a 34 tile with a 17 symbol. The Free app list's icons are 30. Change the App… is a 540 sheet whose key-value rows keep a 72 key column (board 100).",
     "leadSize": 22,
-    "leadSymbol": 13,
-    "nextUpLimit": 6,
     "rowMinHeight": 52,
     "dimmedOpacity": 0.6,
-    "focusRing": 3,
     "metricTileMinWidth": 170,
     "foundFileTile": 34,
     "foundFileSymbol": 17,
@@ -816,15 +810,8 @@
     }
   },
   "results": {
-    "$description": "README-DS §18.4 (board 98). A result's chart draws the change's line 2 wide in accent and the places without the change dashed 4–3 in label3, the same width; the live day's rule is a 1 pt hairline in label2. Restore…'s confirmation sheet is 460 wide; a result's details, 620.",
-    "chartLine": 2,
-    "chartDash": [
-      4,
-      3
-    ],
-    "chartRule": 1,
-    "restoreSheetWidth": 460,
-    "detailSheetWidth": 620
+    "$description": "README-DS §18.4 (board 98). Restore…'s confirmation sheet is 460 wide.",
+    "restoreSheetWidth": 460
   },
   "nextUp": {
     "$description": "README-DS §18.3 (board 97). The menu bar icon while Next up has items: the Atlas glyph, a 6 pt dot in warn and the count in the menu bar font with tabular digits, 3 pt apart.",
@@ -845,5 +832,29 @@
     "rowSpacing": 10,
     "chevron": 24,
     "partMinWidth": 150
+  },
+  "overview": {
+    "$description": "README-DS §19. The Overview page: at most 760 pt wide and centred; the version card's padding (18, 20 at the sides from spacing), its three 18 pt steps joined by 34 pt lines (16 on a narrow page) 1.5 pt thick; number tiles with 14 pt above and below; rows with a 26 pt lead and a 14 pt symbol whose hover reaches 8 pt past the text; an open row's text at most 600 pt wide. QuestionSheet: 560 pt, 5 pt progress parts, 48 pt choices with a 16 pt radio and a 1.5 pt accent edge when chosen.",
+    "pageWidth": 760,
+    "narrowWidth": 700,
+    "cardPadding": 18,
+    "stepSize": 18,
+    "stepLine": 34,
+    "stepLineNarrow": 16,
+    "stepLineThickness": 1.5,
+    "tilePadding": 14,
+    "leadSize": 26,
+    "leadSymbol": 14,
+    "rowInset": 8,
+    "detailWidth": 600,
+    "pageBottom": 90,
+    "questionSheetWidth": 560,
+    "questionProgressHeight": 5,
+    "questionChoiceHeight": 48,
+    "questionRadioSize": 16,
+    "questionChoiceEdge": 1.5,
+    "rejectionMessageHeight": 180,
+    "skeletonCardHeight": 148,
+    "skeletonTileHeight": 104
   }
 }

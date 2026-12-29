@@ -23,7 +23,7 @@ final class LoadingStatesUITests: XCTestCase {
     }
 
     func testOverviewShowsItsCardsLoading() {
-        expectSkeleton(scene: "overview-loading", identifier: "overview.skeleton", label: "Loading the overview")
+        expectSkeleton(scene: "ov-load", identifier: "overview.skeleton", label: "Loading the overview")
     }
 
     func testScreenshotsShowTheirSetsLoading() {

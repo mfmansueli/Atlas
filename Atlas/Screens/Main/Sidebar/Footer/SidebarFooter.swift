@@ -17,6 +17,8 @@ struct SidebarFooter: View {
     let showsTour: Bool
     /// Shorter than 600 pt: the version's card tightens.
     var isCompact = false
+    /// Overview shows: its version card has the filled button.
+    var isOnOverview = false
     /// The sections scroll under the footer.
     var sectionsScrollUnder = false
     let onSettings: () -> Void
@@ -45,7 +47,7 @@ struct SidebarFooter: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(String(localized: "Settings and Help", comment: "kind:accessibility-label")))
             if let version {
-                VersionStatusFooter(summary: version, isCompact: isCompact, action: onVersion)
+                VersionStatusFooter(summary: version, isCompact: isCompact, isNeutral: isOnOverview, action: onVersion)
             }
         }
         .padding(.horizontal, Spacing.small)

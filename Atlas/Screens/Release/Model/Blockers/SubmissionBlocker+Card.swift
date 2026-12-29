@@ -27,7 +27,7 @@ extension SubmissionBlocker {
                 detail: String(localized: "App Review needs a contact, and the demo account when sign-in is required"),
                 buttonTitle: String(localized: "Open"), destination: destination
             )
-        case let .appCompliance(toAnswer, toEnter):
+        case let .appCompliance(toAnswer, toEnter, _):
             ReleaseCheck(
                 kind: .appCompliance, isOK: false, title: Self.complianceTitle(toAnswer: toAnswer, toEnter: toEnter),
                 detail: toAnswer > 0

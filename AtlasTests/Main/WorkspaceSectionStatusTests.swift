@@ -63,10 +63,10 @@ struct WorkspaceSectionStatusTests {
         #expect(WorkspaceSectionStatus(section: .analytics, waiting: 1).stateText == "1 new finding")
     }
 
-    @Test func overviewLeadsWithTheAppAndItsVersionOnly() {
-        let status = WorkspaceSectionStatus(section: .overview, waiting: 12, notPushed: 46, lead: "Lumen Journal · Version 1.4")
-        #expect(status.leadingText == "Lumen Journal · Version 1.4")
-        #expect(status.text == "Lumen Journal · Version 1.4 · 46 not pushed")
+    @Test func overviewLeadsWithTheAppOnly() {
+        let status = WorkspaceSectionStatus(section: .overview, waiting: 12, notPushed: 46, lead: "Lumen Journal")
+        #expect(status.leadingText == "Lumen Journal")
+        #expect(status.text == "Lumen Journal · 46 not pushed")
     }
 
     @Test func nothingToSaySaysSo() {

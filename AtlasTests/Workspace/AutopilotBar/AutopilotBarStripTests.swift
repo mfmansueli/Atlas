@@ -92,6 +92,20 @@ struct AutopilotBarStripTests {
         #expect(strip.canStop)
     }
 
+    /// README-DS §19: the plan is the order of the Overview's lower list.
+    @Test func aGrowPlanSaysWhatItReadsAndWhereItGoes() throws {
+        var ask = AssistantAsk(appID: Self.appID, client: "Claude Code", subject: GrowPlanAskPrompt.subject)
+        ask.runID = UUID()
+        let strip = try #require(make {
+            $0.ask = ask
+            $0.askProgress = Self.steps
+        })
+        #expect(strip.title == "Making a grow plan")
+        #expect(strip.detail == "1 of 2")
+        #expect(strip.subtitle?.hasSuffix("it puts “When you have time” in order") == true)
+        #expect(strip.canStop)
+    }
+
     @Test func beforeItsFirstStepARequestHasNoCountAndNoBar() throws {
         let ask = AssistantAsk(appID: Self.appID, client: "Claude Code", subject: "Store Page")
         let strip = try #require(make { $0.ask = ask })
@@ -157,6 +171,11 @@ struct AutopilotBarStripTests {
         #expect(make { $0.state = .failed("Claude Code stopped with an error") }?.action == .details)
         #expect(make { $0.state = .failed("Claude Code stopped with an error"); $0.canRetryFailure = true }?.action == .tryAgain)
         #expect(make { $0.state = .failed("Claude Code stopped with an error") }?.kind == .stopped)
+    }
+
+    /// The Overview's list says its plan stopped, with its own Try Again.
+    @Test func aFailureThePageAlreadyShowsIsntSaidTwice() {
+        #expect(make { $0.state = .failed("Claude Code stopped with an error"); $0.isFailureOnPage = true } == nil)
     }
 
     // MARK: - Done
