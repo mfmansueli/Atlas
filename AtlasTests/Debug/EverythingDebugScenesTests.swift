@@ -26,15 +26,15 @@ struct EverythingDebugScenesTests {
     }
 
     @Test func theRunIsTheBoards() throws {
-        let receiving = try #require(SuggestionsDebugData.runStore(arrived: 9).run)
+        let receiving = try #require(SuggestionsSampleData.runStore(arrived: 9).run)
         #expect(receiving.phase == .running)
         #expect(receiving.progressText == "Suggesting everything · 9 of 18")
         #expect(receiving.rows.map(\.progressText) == ["3 of 5", "1 of 1", "2 of 6", "2 of 5", "1 of 1"])
         #expect(receiving.rows[0].detail == "English (U.S.) 3/3 · German 0/1 · Japanese 0/1")
         #expect(receiving.rows[3].detail == "iPhone 1/1 · Apple Watch 1/4")
 
-        let store = SuggestionsDebugData.runStore(arrived: 17)
-        SuggestionsDebugData.sendNextRunItem(to: store)
+        let store = SuggestionsSampleData.runStore(arrived: 17)
+        SuggestionsSampleData.sendNextRunItem(to: store)
         let finished = try #require(store.run)
         #expect(finished.phase == .finished)
         #expect(finished.finishedText == "Claude Code sent 18 suggestions: Store Page 5 · General 1 · Age Rating 6 · Accessibility 5 · App Review 1.")

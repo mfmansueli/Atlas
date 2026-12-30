@@ -51,7 +51,7 @@ struct AssetLibraryCleanupRow: View {
     private var title: String {
         let count = suggestion.fileIDs.count
         return count == 1
-            ? String(localized: "\(suggestion.client) suggests deleting 1 unused file from \(appName)’s Asset Library.", comment: "kind:label")
-            : String(localized: "\(suggestion.client) suggests deleting \(count) unused files from \(appName)’s Asset Library.", comment: "kind:label")
+            ? String(localized: "\(suggestion.client.asSubject) suggests deleting 1 unused file from \(appName)’s Asset Library.", comment: "kind:label")
+            : String(localized: "\(suggestion.client.asSubject) suggests deleting \(count) unused files from \(appName)’s Asset Library.", comment: "kind:label")
     }
 }

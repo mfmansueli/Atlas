@@ -17,7 +17,7 @@ struct PricingViewModelViewsTests {
         let model = await PricingModelFixtures.viewModel()
         #expect(model.productRoute == nil)
         #expect(model.pricesByCountry.display == .table)
-        #expect(model.selectedProductID == DebugPricingCatalog.lumenAnnualID)
+        #expect(model.selectedProductID == SamplePricingCatalog.lumenAnnualID)
     }
 
     @Test func offersLoadOnceAndSelectThePromotionalOne() async {
@@ -54,7 +54,7 @@ struct PricingViewModelViewsTests {
     @Test func anInAppPurchaseKeepsTheOffersTabForItsOfferCodes() async throws {
         let model = await PricingModelFixtures.viewModel()
         await model.loadOffers()
-        await model.select(productID: DebugPricingCatalog.lumenLifetimeID)
+        await model.select(productID: SamplePricingCatalog.lumenLifetimeID)
         #expect(model.offers.value == nil)
         #expect(model.selectedOfferID == nil)
         model.setup.reader = DebugSubscriptionOffersReader()
@@ -69,7 +69,7 @@ struct PricingViewModelViewsTests {
         let queue = ChangeQueue()
         let model = await PricingModelFixtures.viewModel(queue: queue)
         model.setup.reader = DebugSubscriptionOffersReader()
-        await model.select(productID: DebugPricingCatalog.lumenLifetimeID)
+        await model.select(productID: SamplePricingCatalog.lumenLifetimeID)
         await model.loadOffers()
         let purchase = try #require(model.selectedProduct)
         let code = InAppPurchaseOfferCodesSampleData.offerCode
@@ -103,10 +103,10 @@ struct PricingViewModelViewsTests {
     @Test func resultsLoadPerProductAndReloadAfterAPush() async throws {
         let model = await PricingModelFixtures.viewModel()
         model.today = { PricingSampleData.date("2026-11-23") }
-        model.pushRecords = { [DebugPricingResults.annualPush()].compactMap(\.self) }
+        model.pushRecords = { [SamplePricingResults.annualPush()].compactMap(\.self) }
         await model.loadResults()
         let first = try #require(model.results)
-        #expect(first.summary?.territoryCount == DebugPricingResults.annualPush()?.pushed.count)
+        #expect(first.summary?.territoryCount == SamplePricingResults.annualPush()?.pushed.count)
         #expect(first.results.contains { $0.territory.alpha2 == "JP" && $0.verdict == .worse })
 
         await model.loadResults()
@@ -119,7 +119,7 @@ struct PricingViewModelViewsTests {
     @Test func resultsOpenTheSelectedProductsPage() async {
         let model = await PricingModelFixtures.viewModel()
         #expect(await model.handle(.showResults))
-        #expect(model.productRoute?.productID == DebugPricingCatalog.lumenAnnualID)
+        #expect(model.productRoute?.productID == SamplePricingCatalog.lumenAnnualID)
         #expect(model.productRoute?.tab == .results)
         // Suggestions are on the cards.
         #expect(await model.handle(.reviewSuggestions))
@@ -130,14 +130,14 @@ struct PricingViewModelViewsTests {
     /// was open.
     @Test func thePromotedIntentOpensItsPage() async {
         let model = await PricingModelFixtures.viewModel()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID, tab: .results)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID, tab: .results)
         #expect(await model.handle(.showPromoted))
         #expect(model.page == .promoted)
     }
 
     @Test func thePricingMenuShowsTheMapOrTheHistogram() async {
         let model = await PricingModelFixtures.viewModel()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID, tab: .results)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID, tab: .results)
         #expect(await model.handle(.showPrices(.map)))
         #expect(model.productRoute?.tab == .pricesByCountry)
         #expect(model.pricesByCountry.display == .map)
@@ -147,8 +147,8 @@ struct PricingViewModelViewsTests {
 
     @Test func editingTheScheduleFromReviewOpensTheSheet() async {
         let model = await PricingModelFixtures.viewModel()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID, tab: .results)
-        #expect(await model.handle(.editPriceSchedule(productID: DebugPricingCatalog.lumenAnnualID)))
+        model.openProduct(SamplePricingCatalog.lumenAnnualID, tab: .results)
+        #expect(await model.handle(.editPriceSchedule(productID: SamplePricingCatalog.lumenAnnualID)))
         // Nothing queued yet: there's nothing to schedule.
         #expect(model.productRoute?.tab == .pricesByCountry)
         #expect(!model.isScheduleSheetPresented)

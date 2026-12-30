@@ -9,8 +9,8 @@ import Foundation
 /// Findings, inputs and dates for the Look for Improvements tests: Lumen
 /// Journal, Nov 16, 2026 at noon in UTC.
 enum WatchTestData {
-    static let lumen: StoreApp.ID = "6450000001"
-    static let tempo: StoreApp.ID = "6450000003"
+    static let lumen: StoreApp.ID = "0450000001"
+    static let tempo: StoreApp.ID = "0450000003"
     static let now = Date(timeIntervalSince1970: 1_794_830_400)
     static let day: TimeInterval = 86400
 

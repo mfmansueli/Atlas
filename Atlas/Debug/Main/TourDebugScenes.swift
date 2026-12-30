@@ -33,8 +33,8 @@ enum TourDebugScenes {
             NavigationDebugLaunch.tourStep = TourStep.allCases.first { Self.id(for: $0) == id }
         }
         return AnyView(DebugMainScene(
-            services: ReleaseDebugScenes.services(.prepare), section: .overview, suggestions: SuggestionsDebugData.store(),
-            release: DebugReleaseData.store(.prepare)
+            services: ReleaseDebugScenes.services(.prepare), section: .overview, suggestions: SuggestionsSampleData.store(),
+            release: SampleReleaseData.store(.prepare)
         ))
     }
 }

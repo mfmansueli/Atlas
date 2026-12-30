@@ -14,7 +14,7 @@ struct CaptureCoverageTests {
     }
 
     @Test func labelsEachLocalesCapturesAndSource() throws {
-        let coverage = coverage(ScreenshotsDebugDocuments.standard)
+        let coverage = coverage(ScreenshotsSampleDocuments.standard)
         let localized = try #require(coverage.groups.first)
         #expect(localized.title == "Localized sets")
         #expect(localized.rows.count == 12)
@@ -36,13 +36,13 @@ struct CaptureCoverageTests {
     @Test func summarizesTheImport() {
         // "imported Oct 26" in the person's own date format.
         let imported = ScreenshotsSampleData.date(month: 10, day: 26).formatted(.dateTime.month(.abbreviated).day())
-        let summary = coverage(ScreenshotsDebugDocuments.standard).summary
+        let summary = coverage(ScreenshotsSampleDocuments.standard).summary
         #expect(summary == "70 captures · fastlane · imported \(imported) · 10 locales have their own iPhone interface")
-        #expect(coverage(ScreenshotsDebugDocuments.standard, display: .iPad).summary.hasSuffix("4 locales have their own iPad interface"))
+        #expect(coverage(ScreenshotsSampleDocuments.standard, display: .iPad).summary.hasSuffix("4 locales have their own iPad interface"))
     }
 
     @Test func anIPadCaptureInAnIPhoneSlotIsTheWrongSize() throws {
-        let coverage = coverage(ScreenshotsDebugDocuments.thaiAndVietnamese)
+        let coverage = coverage(ScreenshotsSampleDocuments.thaiAndVietnamese)
         let korean = try #require(coverage.groups.first?.rows.first { $0.locale.code == "ko" })
         #expect(korean.cells[3].label == .wrongSize)
         #expect(korean.cells[3].label.title == "Wrong size")
@@ -50,7 +50,7 @@ struct CaptureCoverageTests {
     }
 
     @Test func capturedLocalesOutsideTheScopeAreListedApart() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.scope.set("ja", included: false)
         let coverage = coverage(document)
         #expect(coverage.groups.count == 2)

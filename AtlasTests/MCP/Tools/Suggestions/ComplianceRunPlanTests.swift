@@ -18,7 +18,7 @@ struct ComplianceRunPlanTests {
     private let lumen = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Information", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
 
     private func context() -> MCPToolContext {
-        var workspace = MCPTestFixtures.workspace(apps: [lumen], appInformation: DebugAppInformationServices())
+        var workspace = MCPTestFixtures.workspace(apps: [lumen], appInformation: SampleAppInformationServices())
         workspace.suggestions = store
         return MCPToolContext(workspace: workspace, clientName: "Claude Code")
     }

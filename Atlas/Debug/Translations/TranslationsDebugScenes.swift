@@ -54,9 +54,9 @@ enum TranslationsDebugScenes {
 
     @MainActor
     private static func storePage(opening: @escaping @MainActor (StorePageViewModel) async -> Void) -> AnyView {
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.appSupport = DebugAppSupport.center()
-        storePage.opening = DebugStorePageServices.Opening(opening)
+        storePage.opening = SampleStorePageServices.Opening(opening)
         var services = WorkspaceServices.debug
         services.storePage = storePage
         return SuggestionsDebugScenes.with(.connected, DebugMainScene(services: services, section: .storePage, suggestions: TranslationsDebugData.store()))
@@ -68,16 +68,16 @@ enum TranslationsDebugScenes {
     private static func captions(locale code: String) -> AnyView {
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
-        let opening = ScreenshotsDebugOpening { model in
+        let opening = ScreenshotsSampleOpening { model in
             if var document = model.document {
                 document.proposals.append(TranslationsDebugData.captionProposal)
                 await model.commit(document)
             }
             model.pageLocale = StoreLocaleCatalog.locale(code: code)
         }
-        let screenshots = DebugScreenshotsServices(scenario: .standard, opening: opening, documentCenter: center)
+        let screenshots = SampleScreenshotsServices(scenario: .standard, opening: opening, documentCenter: center)
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage

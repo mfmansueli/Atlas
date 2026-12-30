@@ -10,7 +10,7 @@ import Testing
 
 /// Board 95: the two paths to a download on Alba's numbers (Fieldnote in
 /// the DEBUG data), Nov 6–27: 837 impressions, 84 page views, 28
-/// downloads, 9 straight from search results.
+/// downloads, 9 straight from search or browse.
 @MainActor
 @Suite("Analytics · the two paths to a download")
 struct TwoPathReportTests {
@@ -36,8 +36,8 @@ struct TwoPathReportTests {
         #expect(report.pageShare == 19.0 / 28.0)
         #expect(!report.isTooFew)
         #expect(report.title == "Search: 1 in 58 impressions became a download")
-        #expect(report.why == "9 of 28 downloads came straight from search results, without opening the page.")
-        #expect(report.downloadsDetail == "19 from the page · 9 from search")
+        #expect(report.why == "9 of 28 downloads came straight from search or browse, without opening the page.")
+        #expect(report.downloadsDetail == "19 from the page · 9 without it")
         #expect(report.pageViewText == "· 10%")
         #expect(report.impressionsDetail.contains("Search"))
         #expect(report.impressionsDetail.contains("Browse"))

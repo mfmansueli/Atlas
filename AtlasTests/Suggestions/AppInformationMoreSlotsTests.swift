@@ -15,9 +15,9 @@ import Testing
 /// queue.
 @Suite("App Information: sign-in, subcategories and URLs")
 struct AppInformationMoreSlotsTests {
-    private let content = DebugAppInformationContent.lumen(versionID: nil)
-    private let accessibility = DebugAppInformationContent.accessibility(.lumen)
-    private let privacyURLs = DebugAppInformationContent.privacyURLs(
+    private let content = SampleAppInformationContent.lumen(versionID: nil)
+    private let accessibility = SampleAppInformationContent.accessibility(.lumen)
+    private let privacyURLs = SampleAppInformationContent.privacyURLs(
         for: StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
     )
     private let claude = ChangeSource.assistant(client: "Claude Code")
@@ -171,7 +171,7 @@ struct AppInformationMoreSlotsTests {
         func tvOS(_ changes: [PendingChange] = []) -> AppInformationSlotValues {
             AppInformationSlotValues(
                 content: content, accessibility: accessibility, builder: builder, changes: changes,
-                privacyURLs: DebugAppInformationContent.withTVPolicies(privacyURLs)
+                privacyURLs: SampleAppInformationContent.withTVPolicies(privacyURLs)
             )
         }
         #expect(tvOS().canSuggest(slot))

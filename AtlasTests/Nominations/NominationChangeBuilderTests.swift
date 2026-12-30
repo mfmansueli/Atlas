@@ -12,7 +12,7 @@ import Testing
 /// Submit names it by placeholder and waits for its Create.
 @Suite("Nominations · Review & Push rows")
 struct NominationChangeBuilderTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private let builder = NominationChangeBuilder(appID: Data.lumen)
 

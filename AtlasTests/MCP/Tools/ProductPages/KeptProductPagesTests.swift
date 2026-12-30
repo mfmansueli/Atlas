@@ -21,10 +21,10 @@ struct KeptProductPagesTests {
     private let tempo = MCPTestFixtures.apps[1]
 
     @Test func toolsReadTheSectionsPagesInsteadOfAppStoreConnect() async throws {
-        let base = CountingProductPagesServices(DebugProductPagesData.snapshot)
+        let base = CountingProductPagesServices(SampleProductPagesData.snapshot)
         var services = WorkspaceServices.debug
         services.productPages = base
-        let section = ProductPagesSnapshot(pages: [], defaultPage: DebugProductPagesData.defaultPage)
+        let section = ProductPagesSnapshot(pages: [], defaultPage: SampleProductPagesData.defaultPage)
         let lumenID = lumen.id
         let kept = services.keepingProductPages { $0 == lumenID ? section : nil }
 
@@ -48,14 +48,14 @@ struct KeptProductPagesTests {
         #expect(models.freshProductPages(lumen.id, refreshCount: 0) == nil)
 
         let kept = models.models(for: lumen.id)
-        let model = ProductPagesViewModel(app: lumen, services: DebugProductPagesServices(), store: ProductPagesStore(), queue: ChangeQueue())
-        model.load(snapshot: DebugProductPagesData.snapshot)
+        let model = ProductPagesViewModel(app: lumen, services: SampleProductPagesServices(), store: ProductPagesStore(), queue: ChangeQueue())
+        model.load(snapshot: SampleProductPagesData.snapshot)
         kept.productPages = model
         // Read, but the read isn't stamped as done.
         #expect(models.freshProductPages(lumen.id, refreshCount: 0) == nil)
 
         kept.didLoad(.productPages, refreshCount: 0)
-        #expect(models.freshProductPages(lumen.id, refreshCount: 0) == DebugProductPagesData.snapshot)
+        #expect(models.freshProductPages(lumen.id, refreshCount: 0) == SampleProductPagesData.snapshot)
         // A Refresh or a push since, or an old read, reads again.
         #expect(models.freshProductPages(lumen.id, refreshCount: 1) == nil)
         now += 61
@@ -66,8 +66,8 @@ struct KeptProductPagesTests {
     @Test func aDraftMadeFromASuggestionTakesItsNotOfferedTexts() throws {
         let store = ProductPagesStore()
         let appID = lumen.id
-        var suggestion = try #require(DebugProductPagesData.pageSuggestions.first)
-        let refused = DebugProductPagesData.refusedSuggestion
+        var suggestion = try #require(SampleProductPagesData.pageSuggestions.first)
+        let refused = SampleProductPagesData.refusedSuggestion
         var notOffered = refused
         notOffered.pageID = suggestion.id
         suggestion.notOfferedTexts = [notOffered]
@@ -98,10 +98,10 @@ struct KeptProductPagesTests {
     /// still read.
     @Test func suggestionsKeptBeforeTheNewFieldsStillRead() throws {
         // As they were kept before the new fields existed.
-        var suggestion = try #require(DebugProductPagesData.pageSuggestions.first)
+        var suggestion = try #require(SampleProductPagesData.pageSuggestions.first)
         suggestion.start = nil
         suggestion.notOfferedTexts = nil
-        var text = try #require(DebugProductPagesData.textSuggestions.first)
+        var text = try #require(SampleProductPagesData.textSuggestions.first)
         text.evidence = nil
         let archive = ProductPagesArchive(pageSuggestions: [suggestion], textSuggestions: [text])
         let encoder = JSONEncoder()

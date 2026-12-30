@@ -19,7 +19,7 @@ struct SentVersionDebugScenesTests {
     }
 
     @Test func screenshotsAndGeneralHaveTheSameStages() {
-        func stages(_ prefix: String) -> [String: DebugReleasePhase] {
+        func stages(_ prefix: String) -> [String: SampleReleasePhase] {
             let own = SentVersionDebugScenes.phases.filter { $0.key.hasPrefix(prefix) && !$0.key.hasPrefix("sh-video-") }
             return Dictionary(uniqueKeysWithValues: own.map { (String($0.key.dropFirst(prefix.count)), $0.value) })
         }

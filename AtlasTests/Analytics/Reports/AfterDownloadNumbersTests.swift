@@ -35,12 +35,13 @@ struct AfterDownloadNumbersTests {
         #expect(numbers.installs == 500)
         #expect(numbers.deletions == 100)
         #expect(numbers.recentDeletions == 60)
+        #expect(numbers.olderDeletions == 40)
         #expect(numbers.deletedWithin30.fraction == 60.0 / 500.0)
     }
 
-    @Test func sessionsAreCountedAWeekPerActiveDevice() {
+    @Test func sessionsAreCountedOnADayTheAppIsUsed() {
         let numbers = AfterDownloadNumbers.make(archive, period: period)
-        #expect(numbers.sessionsPerWeek == 21)
+        #expect(numbers.sessionsPerActiveDay == 3)
         #expect(numbers.widgetDevices == 25)
     }
 

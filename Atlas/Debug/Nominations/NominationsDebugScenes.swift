@@ -25,7 +25,7 @@ import SwiftUI
 ///   `ft-ap`: the gallery, for the toolbar's Autopilot menu.
 /// - `ft-gallery-s`, `ft-s`: the sidebar hidden, for 860 × 560.
 enum NominationsDebugScenes {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     static let ids = [
         "ft-empty", "ft-gallery", "ft-proposed", "ft-new", "ft-edit", "ft-suggest", "ft-events", "ft-links", "ft-markets", "ft-multi",
@@ -41,7 +41,7 @@ enum NominationsDebugScenes {
         if id.hasSuffix("-s") { NavigationDebugLaunch.hidesSidebar = true }
         switch id {
         case "ft-empty":
-            return scene(services: DebugNominationsServices(nominations: []), archive: NominationsArchive())
+            return scene(services: SampleNominationsServices(nominations: []), archive: NominationsArchive())
         case "ft-gallery", "ft-ap", "ft-gallery-s":
             return scene()
         case "ft-proposed":
@@ -75,7 +75,7 @@ enum NominationsDebugScenes {
             return scene(NominationsDebugLaunch(selection: .nomination(Data.winterID), sheet: .archive(Data.winterID)))
         case "ft-err-role":
             let forbidden = AppStoreConnectError.forbidden(detail: "The key’s role can’t read nominations.")
-            return scene(NominationsDebugLaunch(selection: draft), services: DebugNominationsServices(error: forbidden))
+            return scene(NominationsDebugLaunch(selection: draft), services: SampleNominationsServices(error: forbidden))
         case "ft-err-refused":
             var archive = Data.archive()
             archive.drafts[0].content.description += " Watch the film: lumen.app/weekly"
@@ -84,7 +84,7 @@ enum NominationsDebugScenes {
         case "ft-err-date":
             return scene(NominationsDebugLaunch(selection: draft) { $0.publishStart = Data.day(2026, 11, 20) })
         case "ft-offline":
-            return scene(services: DebugNominationsServices(error: URLError(.notConnectedToInternet)))
+            return scene(services: SampleNominationsServices(error: URLError(.notConnectedToInternet)))
         case "ft-rp":
             return scene(pendingChanges: draftRows(submit: true), presentedSheet: .review)
         case "ft-cc-acc":
@@ -108,7 +108,7 @@ enum NominationsDebugScenes {
     @MainActor
     private static func scene(
         _ launch: NominationsDebugLaunch = NominationsDebugLaunch(),
-        services nominations: DebugNominationsServices = DebugNominationsServices(),
+        services nominations: SampleNominationsServices = SampleNominationsServices(),
         archive: NominationsArchive = Data.archive(),
         accepts: Bool = false,
         pendingChanges: [PendingChange] = [],

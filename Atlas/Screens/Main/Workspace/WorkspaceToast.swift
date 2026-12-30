@@ -20,6 +20,8 @@ struct WorkspaceToast: Identifiable, Hashable, Sendable {
         case showAppChange(ChangeAppLink.ID)
         /// "Show in Activity": Review & Push's Activity, on that push.
         case showInActivity(PushRecord.ID?)
+        /// "AI Assistants…": Settings, from what the Sample App can't do.
+        case openAssistantSettings
     }
 
     var message: ToastMessage
@@ -30,6 +32,8 @@ struct WorkspaceToast: Identifiable, Hashable, Sendable {
     var putOff: OverviewPutOff?
     /// The Overview's row that says it's fixed: Undo takes it back too.
     var unfixes: OverviewRowContent.ID?
+    /// The Sample App's Start Over: Undo brings back what was changed.
+    var undoesStartOver = false
 
     var id: UUID { message.id }
 

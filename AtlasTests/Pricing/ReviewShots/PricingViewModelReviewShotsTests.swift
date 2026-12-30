@@ -62,7 +62,7 @@ final class PricingViewModelReviewShotsTests {
     }
 
     @Test func missingCardsOfferTheCapture() async throws {
-        let model = try await model(uploaded: [DebugPricingCatalog.lumenLifetimeID])
+        let model = try await model(uploaded: [SamplePricingCatalog.lumenLifetimeID])
         let products = model.reviewShotProducts
         #expect(products.count == 3)
         #expect(model.reviewShotState(for: products[0]) == .missing(capture: capture))
@@ -149,7 +149,7 @@ final class PricingViewModelReviewShotsTests {
     }
 
     @Test func makeReviewScreenshotsAsksForTheMissingOnes() async throws {
-        let model = try await model(hasCapture: false, uploaded: [DebugPricingCatalog.lumenLifetimeID])
+        let model = try await model(hasCapture: false, uploaded: [SamplePricingCatalog.lumenLifetimeID])
         var asked: (prompt: String, purpose: ClaudeCodeRunPurpose)?
         model.setup.startAsk = { prompt, purpose in
             asked = (prompt, purpose)
@@ -188,7 +188,7 @@ final class PricingViewModelReviewShotsTests {
     }
 
     @Test func nothingMissingNothingAsked() async throws {
-        let ids = Set([DebugPricingCatalog.lumenMonthlyID, DebugPricingCatalog.lumenAnnualID, DebugPricingCatalog.lumenLifetimeID])
+        let ids = Set([SamplePricingCatalog.lumenMonthlyID, SamplePricingCatalog.lumenAnnualID, SamplePricingCatalog.lumenLifetimeID])
         let model = try await model(uploaded: ids)
         var wasAsked = false
         model.setup.startAsk = { _, _ in

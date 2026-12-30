@@ -39,7 +39,7 @@ enum StoreVersionDebugScenes {
     ]
 
     /// Where the versions are when a scene starts.
-    static let phases: [String: DebugReleasePhase] = [
+    static let phases: [String: SampleReleasePhase] = [
         "sp-live": .notStarted, "sp-next": .notStarted, "sp-changed": .notStarted, "sp-live-promo": .notStarted, "sp-live-he": .notStarted,
         "sp-waiting": .waiting, "sp-review": .review, "sp-pending": .pending, "sp-pending-apple": .processing, "sp-refused": .pending,
         "sp-half-accepted": .accepted, "sp-rejected": .rejected, "sp-out": .phased, "sp-platforms": .prepareWithMac, "sp-first": .first,
@@ -48,27 +48,27 @@ enum StoreVersionDebugScenes {
 
     /// One for the launch: a scene is made again on every render, and the
     /// page and the release card have to follow the same version.
-    @MainActor private static let states = phases.mapValues { DebugReleaseState($0) }
+    @MainActor private static let states = phases.mapValues { SampleReleaseState($0) }
 
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard let phase = phases[id], let state = states[id] else { return nil }
-        var storePage = DebugStorePageServices(releaseState: state)
+        var storePage = SampleStorePageServices(releaseState: state)
         // 1.3 went out with its own; 1.4's were written before it was sent.
-        if phase != .first { storePage.whatsNew = DebugReleaseData.whatsNew }
+        if phase != .first { storePage.whatsNew = SampleReleaseData.whatsNew }
         switch id {
         case "sp-loading": storePage.delay = .seconds(24 * 60 * 60)
         case "sp-error": storePage.error = .server(statusCode: 503, detail: nil)
-        default: storePage.opening = DebugStorePageServices.Opening { open($0, for: id) }
+        default: storePage.opening = SampleStorePageServices.Opening { open($0, for: id) }
         }
         var services = WorkspaceServices.debug
         services.storePage = storePage
-        var release = DebugReleaseServices(state: state)
+        var release = SampleReleaseServices(state: state)
         release.refusesWrites = id == "sp-refused"
         services.release = release
         return SuggestionsDebugScenes.with(.connected, DebugMainScene(
-            services: services, section: .storePage, pendingChanges: [], suggestions: SuggestionsDebugData.store(),
-            release: DebugReleaseData.store(phase)
+            services: services, section: .storePage, pendingChanges: [], suggestions: SuggestionsSampleData.store(),
+            release: SampleReleaseData.store(phase)
         ))
     }
 

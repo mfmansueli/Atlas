@@ -19,6 +19,8 @@ struct PushProgressSummary: Hashable, Sendable {
     var startedAt: Date?
     /// While App Store Connect's hourly request limit is used up.
     var pausedUntil: Date?
+    /// The Sample App's push, which nobody at Apple gets.
+    var isSample = false
 
     /// The rows the counts are of.
     private var counted: [PushProgressEntry] { entries.filter { !$0.isVersionStep } }
@@ -50,7 +52,8 @@ struct PushProgressSummary: Hashable, Sendable {
     /// (with what they were), or "50 pushed · 2 failed · 1 not sent".
     var title: String {
         guard !entries.isEmpty else { return isRunning ? String(localized: "Pushing…") : String(localized: "Nothing pushed") }
-        if isRunning { return String(localized: "Pushing \(contentsTitle)") }
+        if isRunning { return isSample ? SampleText.trying(totalCount) : String(localized: "Pushing \(contentsTitle)") }
+        if isSample, doneCount == totalCount { return SampleText.nothingSent }
         if doneCount == totalCount {
             return totalCount == 1 ? String(localized: "\(contentsTitle) pushed") : String(localized: "All \(contentsTitle) pushed")
         }
@@ -64,6 +67,7 @@ struct PushProgressSummary: Hashable, Sendable {
     /// are in flight, Apple's processing included, whatever the push);
     /// once it's over, what happens to what didn't go.
     var subtitle: String {
+        if isSample, isRunning || doneCount == totalCount { return isRunning ? SampleText.skipping : SampleText.done(totalCount) }
         if isRunning {
             var parts = [String(localized: "\(finishedCount) of \(totalCount) sent")]
             if failedCount > 0 { parts.append(String(localized: "\(failedCount) failed")) }

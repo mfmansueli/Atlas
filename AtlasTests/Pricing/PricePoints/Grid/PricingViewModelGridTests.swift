@@ -17,7 +17,7 @@ import Testing
 struct PricingViewModelGridTests {
     private typealias Fixtures = PricingModelFixtures
 
-    private func model(_ services: DebugPricingServices, readAhead quota: AppStoreConnectRateLimit? = nil) -> PricingViewModel {
+    private func model(_ services: SamplePricingServices, readAhead quota: AppStoreConnectRateLimit? = nil) -> PricingViewModel {
         let modes = PricingModeStore(defaults: nil, modes: [Fixtures.appID: .showSuggestions])
         let model = PricingViewModel(app: Fixtures.app, services: services, queue: ChangeQueue(), modes: modes, commission: Fixtures.commission)
         if let quota { model.gridReadAhead = PricingGridReadAhead(quota: { quota }) }
@@ -30,7 +30,7 @@ struct PricingViewModelGridTests {
     }
 
     @Test func cardsSuggestOnceThePointsArrive() async throws {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let model = model(services)
         await loaded(model)
         let card = try #require(model.card(for: Fixtures.annual()))
@@ -41,7 +41,7 @@ struct PricingViewModelGridTests {
     }
 
     @Test func aFailedReadLeavesNoSuggestionAndSaysWhy() async throws {
-        var services = DebugPricingServices(simulatesGrid: true)
+        var services = SamplePricingServices(simulatesGrid: true)
         services.laddersError = .server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred on the server side.")
         let model = model(services)
         await loaded(model)
@@ -54,7 +54,7 @@ struct PricingViewModelGridTests {
     }
 
     @Test func readAheadWaitsWhileTheQuotaIsLow() async throws {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let model = model(services, readAhead: AppStoreConnectRateLimit(limit: 3600, remaining: 200))
         await loaded(model)
         #expect(services.calls.ladderRequests.isEmpty)
@@ -71,14 +71,14 @@ struct PricingViewModelGridTests {
     }
 
     @Test func readAheadReadsWhileTheQuotaLeavesRoom() async {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let model = model(services, readAhead: AppStoreConnectRateLimit(limit: 3600, remaining: 3000))
         await loaded(model)
         #expect(!services.calls.ladderRequests.isEmpty)
     }
 
     @Test func anOpenPageReadsWhateverTheQuota() async throws {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let model = model(services, readAhead: AppStoreConnectRateLimit(limit: 3600, remaining: 10))
         await loaded(model)
         let productID = try Fixtures.annual().id
@@ -88,19 +88,19 @@ struct PricingViewModelGridTests {
     }
 
     @Test func inAppPurchasesReadNoGridAhead() async {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let model = model(services)
         await loaded(model)
-        let lifetime = model.countriesMatrix(productID: DebugPricingCatalog.lumenLifetimeID)
+        let lifetime = model.countriesMatrix(productID: SamplePricingCatalog.lumenLifetimeID)
         #expect(lifetime?.needsGrid == false)
-        #expect(model.countriesGrid(productID: DebugPricingCatalog.lumenLifetimeID) == nil)
+        #expect(model.countriesGrid(productID: SamplePricingCatalog.lumenLifetimeID) == nil)
     }
 
     @Test func aRecentPricePushDropsTheLaddersReadBeforeIt() async throws {
-        let services = DebugPricingServices()
+        let services = SamplePricingServices()
         let model = model(services)
         let product = try Fixtures.annual()
-        let sheet = DebugPriceSheets.sheet(for: product, commission: Fixtures.commission, canReadSales: true)
+        let sheet = SamplePriceSheets.sheet(for: product, commission: Fixtures.commission, canReadSales: true)
         let territory = try PricingFixtures.territory("BRA")
         let current = try #require(sheet.prices["BRA"]?.current)
         let change = PriceChangeFactory(appID: Fixtures.appID, product: product).change(for: territory, from: current, to: current, source: .you)
@@ -116,7 +116,7 @@ struct PricingViewModelGridTests {
 
     @Test func pricedProductsAreReadFromChangeIDs() throws {
         let product = try Fixtures.annual()
-        let sheet = DebugPriceSheets.sheet(for: product, commission: Fixtures.commission, canReadSales: true)
+        let sheet = SamplePriceSheets.sheet(for: product, commission: Fixtures.commission, canReadSales: true)
         let territory = try PricingFixtures.territory("DEU")
         let current = try #require(sheet.prices["DEU"]?.current)
         let change = PriceChangeFactory(appID: Fixtures.appID, product: product).change(for: territory, from: current, to: current, source: .you)

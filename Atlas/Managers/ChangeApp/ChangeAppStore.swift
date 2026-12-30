@@ -81,6 +81,7 @@ final class ChangeAppStore {
     /// Change the App…: the change already made for the same finding or
     /// step, or a new one to start.
     func present(_ request: ChangeAppRequest) {
+        guard !SampleGuide.stops(.code) else { return }
         let existing = request.findingID.flatMap { link(forFinding: $0, appID: request.appID) }
             ?? request.planStepID.flatMap { link(forStep: $0, appID: request.appID) }
         presented = ChangeAppPresentation(request: request, linkID: existing?.id)
@@ -88,7 +89,7 @@ final class ChangeAppStore {
 
     /// Show Changes: the sheet on a change made before.
     func present(linkID: ChangeAppLink.ID) {
-        guard let link = link(linkID) else { return }
+        guard !SampleGuide.stops(.code), let link = link(linkID) else { return }
         presented = ChangeAppPresentation(request: link.request, linkID: linkID)
     }
 

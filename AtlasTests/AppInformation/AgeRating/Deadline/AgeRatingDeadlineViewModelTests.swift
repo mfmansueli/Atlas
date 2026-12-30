@@ -18,8 +18,8 @@ struct AgeRatingDeadlineViewModelTests {
     private let now = AgeRatingDeadlineTests.day(12, 30, 2026)
 
     private func loaded() async -> AppInformationViewModel {
-        var services = DebugAppInformationServices()
-        services.lumenContent = DebugAppInformationContent.ageRatingDue
+        var services = SampleAppInformationServices()
+        services.lumenContent = SampleAppInformationContent.ageRatingDue
         let viewModel = AppInformationViewModel(app: app, services: services, queue: queue)
         viewModel.now = { [now] in now }
         await viewModel.load()
@@ -41,8 +41,8 @@ struct AgeRatingDeadlineViewModelTests {
 
     @Test func theReaderUsesTheSummaryBeforeThePageIsRead() async {
         var services = WorkspaceServices.debug
-        var information = DebugAppInformationServices()
-        information.lumenContent = DebugAppInformationContent.ageRatingDue
+        var information = SampleAppInformationServices()
+        information.lumenContent = SampleAppInformationContent.ageRatingDue
         services.appInformation = information
         let summaries = AppSummaryStore(services: services)
         await summaries.load(app)
@@ -68,7 +68,7 @@ struct AgeRatingDeadlineViewModelTests {
         let viewModel = await loaded()
         let change = try #require(queue.changes.first)
         #expect(queue.changes.count == 1)
-        #expect(change.requests.first?.path == "/v1/ageRatingDeclarations/\(DebugAppInformationContent.ageRatingDeclarationID)")
+        #expect(change.requests.first?.path == "/v1/ageRatingDeclarations/\(SampleAppInformationContent.ageRatingDeclarationID)")
         #expect(viewModel.ageRating?.answers[.sharedLocation] == .affirmative)
     }
 }

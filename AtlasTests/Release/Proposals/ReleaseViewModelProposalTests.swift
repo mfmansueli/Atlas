@@ -15,18 +15,18 @@ import Testing
 @MainActor
 @Suite("Release proposals on the card")
 struct ReleaseViewModelProposalTests {
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
 
     private let release = FakeReleaseServices()
     private let queue = ChangeQueue()
     private let proposals = ReleaseProposalStore()
     private let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]
 
-    private func makeModel(_ phase: DebugReleasePhase, isWhatsNewComplete: Bool = false) async -> ReleaseViewModel {
+    private func makeModel(_ phase: SampleReleasePhase, isWhatsNewComplete: Bool = false) async -> ReleaseViewModel {
         var services = ReleaseDebugScenes.services(phase)
-        services.inAppEvents = DebugInAppEventsServices(events: nil)
+        services.inAppEvents = SampleInAppEventsServices(events: nil)
         if isWhatsNewComplete {
-            var storePage = DebugStorePageServices()
+            var storePage = SampleStorePageServices()
             storePage.whatsNew = Data.whatsNew.merging([Data.missingLocale: Data.suggestedWhatsNew]) { _, new in new }
             services.storePage = storePage
         }
@@ -86,7 +86,7 @@ struct ReleaseViewModelProposalTests {
     }
 
     @Test func aProposedSubmissionFillsTheSheetAndWaitsForSubmit() async throws {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         let model = await makeModel(.prepare, isWhatsNewComplete: true)
         let family = ReviewItem.id(.subscription, "family")
         let submission = ReleaseProposalSubmission(
@@ -115,7 +115,7 @@ struct ReleaseViewModelProposalTests {
         #expect(plan.version?.timing == .afterApproval)
         #expect(plan.version?.isPhased == false)
         #expect(plan.version?.usesNonExemptEncryption == true, "Build 211 said no; the proposal's answer is written on it")
-        #expect(plan.parts == [DebugReviewSnapshots.familyPart])
+        #expect(plan.parts == [SampleReviewSnapshots.familyPart])
         #expect(proposals.proposal(id: proposal.id)?.status == .confirmed)
     }
 

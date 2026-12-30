@@ -118,7 +118,7 @@ struct CountryPriceRowTests {
     @Test func theRowBuilderHidesDismissedAndQueuedSuggestions() async throws {
         let model = await PricingModelFixtures.viewModel()
         await model.productsTask?.value
-        let annual = DebugPricingCatalog.lumenAnnualID
+        let annual = SamplePricingCatalog.lumenAnnualID
         let rows = try #require(model.countryRows(productID: annual))
         let suggested = try #require(rows.first { $0.hasSuggestion })
 

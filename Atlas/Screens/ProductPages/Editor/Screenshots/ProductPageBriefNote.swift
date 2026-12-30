@@ -16,7 +16,7 @@ struct ProductPageBriefNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
-            Text("Brief from \(brief.source)")
+            Text("Brief from \(brief.source.inSentence)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.label2)
                 .accessibilityAddTraits(.isHeader)

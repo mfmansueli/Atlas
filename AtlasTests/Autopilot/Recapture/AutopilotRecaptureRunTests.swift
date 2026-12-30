@@ -16,7 +16,7 @@ import Testing
 @Suite("Autopilot capture-only runs")
 struct AutopilotRecaptureRunTests {
     private let center = AutopilotTestFixtures.center()
-    private let services: DebugScreenshotsServices
+    private let services: SampleScreenshotsServices
     private let context: AutopilotContext
     private let appID = AutopilotTestFixtures.appID
     /// German on iPhone: the two captures redone.

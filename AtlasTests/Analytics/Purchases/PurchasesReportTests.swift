@@ -21,14 +21,14 @@ struct PurchasesReportTests {
         _ type: String, _ name: String, _ id: String, source: String = "App Store search", purchases: String, proceeds: String, date: String = "2026-11-05"
     ) -> [String] {
         [
-            date, "Lumen Journal", "6450000001", type, name, id, "Credit card", "iPhone", "iOS 27.0", source, "Product page", "", "", "US", purchases,
+            date, "Lumen Journal", "0450000001", type, name, id, "Credit card", "iPhone", "iOS 27.0", source, "Product page", "", "", "US", purchases,
             proceeds, "9.99", "1",
         ]
     }
 
     private static func archive(_ rows: [[String]]) -> ReportsArchive {
         let table = DelimitedTable(text: ([columns] + rows).map { $0.joined(separator: "\t") }.joined(separator: "\n"))
-        return ReportsTestData.archive([.purchases: AppleReportParser.facts(table, kind: .purchases, appID: "6450000001")])
+        return ReportsTestData.archive([.purchases: AppleReportParser.facts(table, kind: .purchases, appID: "0450000001")])
     }
 
     private let period = AnalyticsPeriod(ending: AnalyticsTestData.through, length: 28)
@@ -71,7 +71,7 @@ struct PurchasesReportTests {
     }
 
     @Test func thePaidAppsPriceNeedsNoProductList() throws {
-        let archive = Self.archive([Self.row("App purchase", "Lumen Journal", "6450000001", purchases: "5", proceeds: "17.5")])
+        let archive = Self.archive([Self.row("App purchase", "Lumen Journal", "0450000001", purchases: "5", proceeds: "17.5")])
         let report = try #require(PurchasesReport.make(archive, period: period, products: nil))
         #expect(report.isPaidApp)
         #expect(!report.hasInAppPurchases)

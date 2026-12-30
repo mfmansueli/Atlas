@@ -73,6 +73,12 @@ struct EngagementFact: Hashable, Sendable, Codable {
     }
 
     /// Whether any count is above zero; a fact without one isn't kept.
+    /// Whether people from this source saw the app in the App Store before
+    /// its page. Links open the page: Apple gives them no impressions.
+    var isSeenFirst: Bool {
+        !["App Referrer", "Web Referrer", "Institutional", "App Clip", "Unavailable"].contains(source)
+    }
+
     var hasCounts: Bool {
         impressions + pageViews + downloads + redownloads + getTapsFromResults + getTapsOnPage + mediaViews > 0
     }

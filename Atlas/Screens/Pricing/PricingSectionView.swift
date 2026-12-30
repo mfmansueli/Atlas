@@ -229,7 +229,7 @@ struct PricingSectionView: View {
         guard model.promoted == nil else { return }
         let promoted = PromotedPurchasesModel(app: app, services: promotedPurchases, queue: changes)
         promoted.connect(to: model, versions: versions, launcher: launcher)
-        promoted.client = { [assistants] in assistants?.sessions.first?.displayName ?? MCPClientKind.claudeCode.title }
+        promoted.client = { [assistants] in assistants?.clientTitle ?? MCPServerController.defaultClientTitle }
         promoted.startAsk = { [launcher, askCenterOverride, reduceMotion, app, weak promoted] ask, didNotStart in
             guard let launcher, let promoted else { return nil }
             return AssistantAskStarter.start(
@@ -247,7 +247,7 @@ struct PricingSectionView: View {
     /// or copies the request to paste.
     private func attachAsk(to model: PricingViewModel) {
         model.setup.startAsk = { [launcher, assistants, askCenterOverride, reduceMotion, navigator, app] prompt, purpose in
-            let client = assistants?.sessions.first?.displayName ?? MCPClientKind.claudeCode.title
+            let client = assistants?.clientTitle ?? MCPServerController.defaultClientTitle
             guard let launcher else { return nil }
             let ask = WorkspaceAutopilotAsk(
                 purpose: purpose, prompt: prompt, subject: ReviewShotsAskPrompt.subject,

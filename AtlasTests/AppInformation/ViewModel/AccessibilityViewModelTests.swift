@@ -16,7 +16,7 @@ struct AccessibilityViewModelTests {
     private let queue = ChangeQueue()
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
-    private func loaded(_ services: DebugAppInformationServices = DebugAppInformationServices()) async -> AppInformationViewModel {
+    private func loaded(_ services: SampleAppInformationServices = SampleAppInformationServices()) async -> AppInformationViewModel {
         let viewModel = AppInformationViewModel(app: app, services: services, queue: queue)
         await viewModel.load()
         return viewModel
@@ -28,7 +28,7 @@ struct AccessibilityViewModelTests {
         #expect(vm.accessibilityCards.map(\.state) == [.published, .draft, .notDeclared, .draftCantPublish])
         #expect(!vm.isNeverDeclared)
         #expect(vm.otherFamilies.isEmpty)
-        #expect(await loaded(DebugAppInformationServices(accessibilitySample: .neverDeclared)).isNeverDeclared)
+        #expect(await loaded(SampleAppInformationServices(accessibilitySample: .neverDeclared)).isNeverDeclared)
     }
 
     @Test func savingTheEditorQueuesTheDeclarationWithThePublishSwitch() async throws {
@@ -62,7 +62,7 @@ struct AccessibilityViewModelTests {
         let vm = await loaded()
         vm.copyFromIPhone(to: .appleWatch)
         let card = try #require(vm.card(for: .appleWatch))
-        #expect(card.queued?.features == DebugAppInformationContent.iPhoneFeatures.subtracting([.voiceControl]))
+        #expect(card.queued?.features == SampleAppInformationContent.iPhoneFeatures.subtracting([.voiceControl]))
         #expect(vm.toast == """
         Copied iPhone’s answers to Apple Watch. Voice Control isn’t available there, so it was left out. Check they hold on Apple Watch before you push.
         """)
@@ -73,7 +73,7 @@ struct AccessibilityViewModelTests {
         let vm = await loaded()
         vm.openEditor(.appleWatch)
         vm.copyIntoEditor()
-        #expect(vm.editor?.features == DebugAppInformationContent.iPhoneFeatures.subtracting([.voiceControl]))
+        #expect(vm.editor?.features == SampleAppInformationContent.iPhoneFeatures.subtracting([.voiceControl]))
         #expect(vm.editorMessage?.hasPrefix("Copied iPhone’s answers to Apple Watch.") == true)
         vm.cancelEditor()
         #expect(vm.editor == nil)
@@ -102,7 +102,7 @@ struct AccessibilityViewModelTests {
 
     @Test func aFailedLoadShowsAppleCodeAndTheRequest() async {
         let error = AppStoreConnectError.server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred.")
-        let vm = await loaded(DebugAppInformationServices(accessibilityError: error))
+        let vm = await loaded(SampleAppInformationServices(accessibilityError: error))
         #expect(vm.accessibility.errorMessage == "Couldn’t load accessibility declarations.")
         #expect(vm.accessibilityErrorLine == "500 · UNEXPECTED_ERROR · GET /v1/apps/\(app.id)/accessibilityDeclarations")
         #expect(vm.status(for: .accessibility) == "Couldn’t load")
@@ -112,7 +112,7 @@ struct AccessibilityViewModelTests {
     @Test func anIOSAppCanDeclareForTheWatchFromOtherDevices() async {
         let vm = AppInformationViewModel(
             app: StoreApp(id: DebugFixtures.AppID.habitat, name: "Habitat", bundleID: "dev.example.habitat", sku: nil, primaryLocale: "en-US"),
-            services: DebugAppInformationServices(),
+            services: SampleAppInformationServices(),
             queue: queue
         )
         await vm.load()

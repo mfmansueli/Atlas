@@ -10,7 +10,7 @@ extension RetentionModel {
     /// Brings a Retention DEBUG scene to its starting state through the
     /// calls a person's clicks make. Does nothing outside those scenes.
     func applyDebugLaunch(from services: any RetentionServices, pricing: PricingViewModel) async {
-        guard let launch = (services as? DebugRetentionServices)?.launch, let catalog = pricing.catalog else { return }
+        guard let launch = (services as? SampleRetentionServices)?.launch, let catalog = pricing.catalog else { return }
         store.reset(appID: app.id)
         pricing.page = .retention
         previewEndDate = RetentionSampleData.endDate

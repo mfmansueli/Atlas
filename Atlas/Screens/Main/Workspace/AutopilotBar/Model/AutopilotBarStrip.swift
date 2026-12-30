@@ -65,7 +65,7 @@ struct AutopilotBarStrip: Equatable {
     var canDismiss = false
 
     struct Inputs: Equatable {
-        var client = MCPClientKind.claudeCode.title
+        var client = MCPServerController.defaultClientTitle
         /// The app's runs, as the menu bar icon reads them too.
         var state: WorkspaceAutopilotState = .idle
         /// The guided run's progress while it works.

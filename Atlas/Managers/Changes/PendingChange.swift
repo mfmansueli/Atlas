@@ -125,7 +125,7 @@ struct PendingChange: Identifiable, Hashable, Codable, Sendable {
         if let awaitingAcceptance { return awaitingAcceptance }
         if remoteConflict != nil { return String(localized: "Changed in App Store Connect since your last fetch.") }
         if let alternative {
-            return String(localized: "You and \(alternative.source.title) both changed this field.")
+            return String(localized: "You and \(alternative.source.title.inSentence) both changed this field.")
         }
         return nil
     }

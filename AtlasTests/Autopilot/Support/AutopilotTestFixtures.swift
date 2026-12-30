@@ -9,7 +9,7 @@ import Foundation
 @testable import Atlas
 
 /// Centers, plans, runs and captures for the Autopilot tests: Lumen
-/// Journal's sample screenshots (`DebugScreenshotsServices`), a fixed
+/// Journal's sample screenshots (`SampleScreenshotsServices`), a fixed
 /// clock and IDs counted from `id-1`.
 @MainActor
 enum AutopilotTestFixtures {
@@ -38,8 +38,8 @@ enum AutopilotTestFixtures {
     }
 
     /// The sample screenshot services, holding `center`.
-    static func services(_ center: AutopilotCenter) -> DebugScreenshotsServices {
-        let services = DebugScreenshotsServices()
+    static func services(_ center: AutopilotCenter) -> SampleScreenshotsServices {
+        let services = SampleScreenshotsServices()
         services.autopilot = center
         return services
     }

@@ -23,7 +23,7 @@ struct WaitingSuggestionsTests {
     init() {
         versions = StoreVersionStore(queue: queue)
         suggestions.follow(versions)
-        screenshots.didSave(ScreenshotsDebugDocuments.standard, appID: appID)
+        screenshots.didSave(ScreenshotsSampleDocuments.standard, appID: appID)
         let claude = SuggestionSource.assistant(client: "Claude Code")
         let targets: [SuggestionTarget] = [
             .storePage(.englishUS, .whatsNew), .storePage(.german, .keywords), .appInformation(.copyright), .appInformation(.secondaryCategory),

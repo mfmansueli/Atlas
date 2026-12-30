@@ -30,6 +30,9 @@ struct AnalyticsContext: Hashable, Sendable {
     /// Retention messages live on the App Store; nil when not read.
     var liveRetentionMessages: Int?
 
+    /// Each language's keywords field, once the store page was read.
+    var keywords: [KeywordRoom] = []
+
     static let empty = AnalyticsContext()
 
     /// Takes what the version's live sets show: the languages with

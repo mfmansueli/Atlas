@@ -12,7 +12,7 @@ import Testing
 /// and archive as their own one-attribute requests.
 @Suite("Nominations · request bodies")
 struct NominationRequestBodyTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private static func object(_ data: Foundation.Data) throws -> [String: Any] {
         let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -38,7 +38,7 @@ struct NominationRequestBodyTests {
         #expect(attributes["publishEndDate"] == nil)
         let relationships = try #require(data["relationships"] as? [String: Any])
         #expect(Self.ids(relationships["relatedApps"]) == [Data.lumen])
-        #expect(Self.ids(relationships["inAppEvents"]) == [DebugInAppEventsData.winterID])
+        #expect(Self.ids(relationships["inAppEvents"]) == [SampleInAppEventsData.winterID])
     }
 
     @Test func everyCountryOrRegionSendsNoTerritories() throws {

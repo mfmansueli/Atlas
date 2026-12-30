@@ -13,7 +13,7 @@ import Observation
 /// address.
 @MainActor
 @Observable
-final class CampaignLinkStore {
+final class CampaignLinkStore: AppKeyedStore {
     static let shared = CampaignLinkStore(directory: sharedDirectory)
 
     private static var sharedDirectory: URL? {
@@ -144,5 +144,13 @@ final class CampaignLinkStore {
         guard let data = try? encoder.encode(file) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: Self.location(in: directory), options: .atomic)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = links(for: appID)
+        update(appID) { $0 = AppCampaignLinks() }
+        return { self.update(appID) { $0 = kept } }
     }
 }

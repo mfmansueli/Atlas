@@ -27,8 +27,8 @@ enum ScreenshotPushTestFixtures {
     }
 
     static func input(
-        document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard,
-        live: LiveScreenshots = ScreenshotsDebugDocuments.live,
+        document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard,
+        live: LiveScreenshots = ScreenshotsSampleDocuments.live,
         context: ScreenshotsContext = context(),
         state: ScreenshotPushState = ScreenshotPushState()
     ) -> ScreenshotPlanInput {

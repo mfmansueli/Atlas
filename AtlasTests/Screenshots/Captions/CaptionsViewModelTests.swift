@@ -25,7 +25,7 @@ struct CaptionsViewModelTests {
         var captions: CaptionsViewModel { model.captions }
     }
 
-    private func makeScreen(_ document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard) async -> Screen {
+    private func makeScreen(_ document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard) async -> Screen {
         let (model, services) = await ScreenshotsTestFixtures.viewModel(document)
         return Screen(model: model, services: services)
     }
@@ -92,7 +92,7 @@ struct CaptionsViewModelTests {
     }
 
     @Test func missingCaptionsSayWhatToDo() async {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.captions.setCaption(nil, locale: "en-US", slot: 4)
         document.captions.setCaption(nil, locale: "fr-FR", slot: 4)
         let screen = await makeScreen(document)

@@ -18,9 +18,9 @@ struct ReleaseProposalStoreTests {
         _ action: ReleaseProposal.Action = .release, id: String = ReleaseProposal.makeID(), client: String = "Claude Code", platform: String? = "IOS"
     ) -> ReleaseProposal {
         ReleaseProposal(
-            id: id, appID: DebugFixtures.AppID.lumen, versionID: DebugReleaseData.versionID, versionString: "1.4", platform: platform, action: action,
+            id: id, appID: DebugFixtures.AppID.lumen, versionID: SampleReleaseData.versionID, versionString: "1.4", platform: platform, action: action,
             evidence: AssistantEvidence(client: client, summary: "", why: "Approved this morning.", evidence: []),
-            receivedAt: DebugReleaseData.today
+            receivedAt: SampleReleaseData.today
         )
     }
 
@@ -43,7 +43,7 @@ struct ReleaseProposalStoreTests {
         let store = ReleaseProposalStore()
         store.add(proposal(.release, id: "rp-1"))
         store.add(proposal(.cancelSubmission, id: "rp-2", client: "Codex"))
-        store.settle(.release, appID: DebugFixtures.AppID.lumen, versionID: DebugReleaseData.versionID)
+        store.settle(.release, appID: DebugFixtures.AppID.lumen, versionID: SampleReleaseData.versionID)
         #expect(store.proposal(id: "rp-1")?.status == .confirmed)
         #expect(store.proposal(id: "rp-1")?.resolvedAt != nil)
         #expect(store.proposal(id: "rp-2")?.isPending == true)
@@ -60,15 +60,15 @@ struct ReleaseProposalStoreTests {
         let store = ReleaseProposalStore(directory: directory)
         var submit = proposal(.submit, id: "rp-1")
         submit.submission = ReleaseProposalSubmission(
-            buildID: "build-211", buildNumber: "211", releaseType: "SCHEDULED", releaseDate: DebugReleaseData.date(day: 20, hour: 9), isPhased: false,
-            encryption: "exempt", itemIDs: [ReviewItem.id(.event, DebugInAppEventsData.moodID)]
+            buildID: "build-211", buildNumber: "211", releaseType: "SCHEDULED", releaseDate: SampleReleaseData.date(day: 20, hour: 9), isPhased: false,
+            encryption: "exempt", itemIDs: [ReviewItem.id(.event, SampleInAppEventsData.moodID)]
         )
         store.add(submit)
 
         let reopened = ReleaseProposalStore(directory: directory)
         let kept = try #require(reopened.proposal(id: "rp-1"))
         #expect(kept == submit)
-        #expect(kept.submission?.timing == .scheduled(DebugReleaseData.date(day: 20, hour: 9)))
+        #expect(kept.submission?.timing == .scheduled(SampleReleaseData.date(day: 20, hour: 9)))
         #expect(kept.submission?.encryptionAnswer == .exempt)
     }
 
@@ -88,7 +88,7 @@ struct ReleaseProposalStoreTests {
     @Test func theSameRequestIsRecognised() {
         let one = proposal(.release, id: "rp-1")
         var again = proposal(.release, id: "rp-2")
-        again.receivedAt = DebugReleaseData.date(day: 17)
+        again.receivedAt = SampleReleaseData.date(day: 17)
         #expect(one.asks(sameAs: again))
         again.evidence.why = "Another reason."
         #expect(!one.asks(sameAs: again))

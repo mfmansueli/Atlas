@@ -343,6 +343,7 @@ extension WorkspaceAutopilotBar {
 
     /// A typed question, a starter or an answer to the assistant's question.
     private func send(_ text: String) {
+        guard !SampleGuide.stopsWriting() else { return }
         let start = start
         let context = context
         let center = chatCenter

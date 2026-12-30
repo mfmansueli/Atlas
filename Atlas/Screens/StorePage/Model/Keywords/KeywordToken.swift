@@ -14,8 +14,8 @@ struct KeywordToken: Identifiable, Hashable, Sendable {
 
     var id: Int { index }
 
-    /// UTF-8 bytes the token costs, without its comma.
-    var byteCount: Int { ListingTextMeasure.utf8Bytes(in: text) }
+    /// Characters the token costs, without its comma.
+    var length: Int { ListingTextMeasure.codeUnits(in: text) }
 
     /// "stimmung, duplicate" or "tagebuch, already in the name or subtitle".
     var accessibilityLabel: String {

@@ -28,21 +28,21 @@ enum EverythingDebugScenes {
     static func view(for id: String) -> AnyView? {
         switch id {
         case "ev-start":
-            return overview(SuggestionsDebugData.store())
+            return overview(SuggestionsSampleData.store())
         case "ev-pop":
             WorkspaceAutopilotBar.debugShowsPopover = true
-            return overview(SuggestionsDebugData.store())
+            return overview(SuggestionsSampleData.store())
         case "ev-wait":
             OverviewSectionView.debugRequestsSuggestEverything = true
-            return overview(SuggestionsDebugData.store())
+            return overview(SuggestionsSampleData.store())
         case "ev-busy":
             OverviewSectionView.debugRequestsSuggestEverything = true
-            return overview(SuggestionsDebugData.streamingStore())
+            return overview(SuggestionsSampleData.streamingStore())
         case "ev-none":
             AssistantSetupSheet.debugReason = AssistantSetupSheet.suggestEverythingReason
             AssistantSetupSheet.debugStep = .assistant
             return AnyView(
-                DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false), presentedSheet: .assistantSetup)
+                DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store(includesAssistant: false), presentedSheet: .assistantSetup)
             )
         default:
             return runScene(id)
@@ -55,26 +55,26 @@ enum EverythingDebugScenes {
     private static func runScene(_ id: String) -> AnyView? {
         switch id {
         case "ev-run":
-            return overview(SuggestionsDebugData.runStore(arrived: 9))
+            return overview(SuggestionsSampleData.runStore(arrived: 9))
         case "ev-run-store":
-            return SuggestionsDebugScenes.storePage(.connected, store: SuggestionsDebugData.runStore(arrived: 9)) { $0.openEditor(.german) }
+            return SuggestionsDebugScenes.storePage(.connected, store: SuggestionsSampleData.runStore(arrived: 9)) { $0.openEditor(.german) }
         case "ev-run-info":
-            return SuggestionsDebugScenes.appInformationScene(page: .ageRating, store: SuggestionsDebugData.runStore(arrived: 9)) {
+            return SuggestionsDebugScenes.appInformationScene(page: .ageRating, store: SuggestionsSampleData.runStore(arrived: 9)) {
                 $0.showsOnlySuggestedFields = true
             }
         case "ev-run-pop":
             WorkspaceAutopilotBar.debugShowsPopover = true
-            return SuggestionsDebugScenes.storePage(.connected, store: SuggestionsDebugData.runStore(arrived: 9)) { $0.openEditor(.german) }
+            return SuggestionsDebugScenes.storePage(.connected, store: SuggestionsSampleData.runStore(arrived: 9)) { $0.openEditor(.german) }
         case "ev-quiet":
             let clock = Clock(offset: -3 * 60)
-            let store = SuggestionsDebugData.runStore(arrived: 12) { clock.now }
+            let store = SuggestionsSampleData.runStore(arrived: 12) { clock.now }
             clock.offset = 0
             return overview(store)
         case "ev-done":
-            let store = SuggestionsDebugData.runStore(arrived: 17)
+            let store = SuggestionsSampleData.runStore(arrived: 17)
             return AnyView(overview(store).modifier(SendsLast(store: store)))
         case "ev-stopped":
-            let store = SuggestionsDebugData.runStore(arrived: 12)
+            let store = SuggestionsSampleData.runStore(arrived: 12)
             store.stopRun()
             return overview(store)
         default:
@@ -106,7 +106,7 @@ enum EverythingDebugScenes {
         func body(content: Content) -> some View {
             content.task {
                 try? await Task.sleep(for: .seconds(1))
-                SuggestionsDebugData.sendNextRunItem(to: store)
+                SuggestionsSampleData.sendNextRunItem(to: store)
             }
         }
     }

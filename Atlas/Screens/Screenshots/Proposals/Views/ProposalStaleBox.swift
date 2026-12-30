@@ -29,7 +29,7 @@ struct ProposalStaleBox: View {
                     HStack(spacing: Spacing.xSmall) {
                         choiceButton(String(localized: "Keep yours · \(row.currentText)"), choice: .keepYours, row: row)
                             .accessibilityIdentifier("proposals.keepYours")
-                        choiceButton(String(localized: "Use \(proposal.client)’s · \(row.change.newText)"), choice: .useTheirs, row: row)
+                        choiceButton(String(localized: "Use \(proposal.client.inSentence)’s · \(row.change.newText)"), choice: .useTheirs, row: row)
                             .accessibilityIdentifier("proposals.useTheirs")
                     }
                 }

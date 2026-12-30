@@ -56,6 +56,6 @@ extension ScreenshotStudioModel {
         case (true, false): changesText
         default: screensText
         }
-        return String(localized: "For the next run: \(what) from \(client).")
+        return String(localized: "For the next run: \(what) from \(client.inSentence).")
     }
 }

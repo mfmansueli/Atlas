@@ -111,8 +111,8 @@ struct ScreenshotHandSetTests {
     }
 
     @Test func theDocumentForgetsASetBackToHowItStarts() {
-        var document = ScreenshotsDebugDocuments.standard
-        let live = ScreenshotsDebugDocuments.live
+        var document = ScreenshotsSampleDocuments.standard
+        let live = ScreenshotsSampleDocuments.live
         var set = document.handSetOrStart(locale: "ja", displayType: .iPhone, live: live)
         set.replace(set.slots[0].id, with: Files.file("a"))
         document.storeHandSet(set, live: live)
@@ -124,11 +124,11 @@ struct ScreenshotHandSetTests {
     }
 
     @Test func aLanguageOutsideTheScopeStartsFromItsLiveScreenshots() {
-        let document = ScreenshotsDebugDocuments.standard
-        let bases = document.startingHandBases(locale: "en-GB", displayType: .iPhone, live: ScreenshotsDebugDocuments.live)
+        let document = ScreenshotsSampleDocuments.standard
+        let bases = document.startingHandBases(locale: "en-GB", displayType: .iPhone, live: ScreenshotsSampleDocuments.live)
         #expect(bases.count == 5)
         #expect(bases.allSatisfy { $0.liveID != nil })
-        #expect(document.startingHandBases(locale: "pl", displayType: .iPhone, live: ScreenshotsDebugDocuments.live).isEmpty)
+        #expect(document.startingHandBases(locale: "pl", displayType: .iPhone, live: ScreenshotsSampleDocuments.live).isEmpty)
     }
 }
 #endif

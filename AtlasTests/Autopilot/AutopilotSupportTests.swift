@@ -69,7 +69,7 @@ struct AutopilotSupportTests {
     @Test func aFirstPlanCoversEveryDeviceAndTheNewLanguages() {
         let support = AutopilotSupport(devices: [.watch, .visionPro], newLocaleCodes: ["pl", "he"])
         let plan = AutopilotPlanner.plan(
-            document: ScreenshotsDebugDocuments.standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: ScreenshotsSampleDocuments.standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["en-US", "de-DE"], previous: nil, support: support
         )
         #expect(plan.displayTypes == [.iPhone, .iPhoneDuo, .iPad, .watch, .visionPro])
@@ -86,7 +86,7 @@ struct AutopilotSupportTests {
         previous.plan.newLocaleCodes = ["pl"]
         let support = AutopilotSupport(devices: [.visionPro], newLocaleCodes: ["pl"])
         let plan = AutopilotPlanner.plan(
-            document: ScreenshotsDebugDocuments.standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: ScreenshotsSampleDocuments.standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["en-US", "fr-FR"], previous: previous, support: support
         )
         #expect(plan.displayTypes == [.iPhone, .iPhoneDuo, .iPad, .visionPro])
@@ -97,7 +97,7 @@ struct AutopilotSupportTests {
         var edited = StudioDebugRuns.run(.ready, everyDevice: true)
         edited.plan.setScreens([AutopilotScreen(id: "vision-today", name: "Today", sourceScreenID: "today")], on: .visionPro)
         let again = AutopilotPlanner.plan(
-            document: ScreenshotsDebugDocuments.standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: ScreenshotsSampleDocuments.standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["en-US"], previous: edited, support: support
         )
         #expect(again.screens(on: .visionPro).count == 1, "The person's own windows are kept")

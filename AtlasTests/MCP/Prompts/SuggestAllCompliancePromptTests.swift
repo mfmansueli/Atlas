@@ -45,7 +45,7 @@ struct SuggestAllCompliancePromptTests {
     // MARK: - What It Covers
 
     @Test func whatItCoversListsComplianceAndThePromptAsksForIt() {
-        let content = DebugAppInformationContent.lumen(versionID: nil)
+        let content = SampleAppInformationContent.lumen(versionID: nil)
         let builder = AppInformationChangeBuilder(appID: DebugFixtures.AppID.lumen, ids: content.ids, versionString: content.version?.versionString)
         let slots = AppInformationSlotValues(content: content, accessibility: nil, builder: builder, changes: [])
         // Sold in the EU without a trader status, so the Digital Services Act

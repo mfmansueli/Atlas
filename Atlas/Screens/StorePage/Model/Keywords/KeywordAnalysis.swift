@@ -6,7 +6,7 @@
 import Foundation
 
 /// The keyword editor's view of a keywords string: tokens with their state,
-/// the byte counter, and what "Optimize" would save.
+/// the character counter, and what "Optimize" would save.
 ///
 /// - Tokens are split on commas and trimmed.
 /// - A duplicate repeats an earlier token, ignoring case, diacritics and
@@ -14,15 +14,15 @@ import Foundation
 /// - A token is wasted when all its words are already words of the name or
 ///   subtitle. Words come from the system's word breaker, which also splits
 ///   Japanese, Chinese and Thai.
-/// - Spaces around commas are wasted bytes.
+/// - Spaces around commas are wasted.
 /// - `optimized` drops duplicates, wasted tokens and those spaces.
 struct KeywordAnalysis: Hashable, Sendable {
-    static let limit = ListingTextLimit(100, unit: .bytes)
+    static let limit = ListingTextLimit(100, unit: .codeUnits)
 
     let keywords: String
     let tokens: [KeywordToken]
-    /// Bytes of whitespace around tokens (and in empty ones).
-    let wastedSpaceBytes: Int
+    /// Spaces around tokens (and in empty ones).
+    let wastedSpaces: Int
     /// The keywords without duplicates, wasted tokens or spaces after commas.
     let optimized: String
     /// Which comma-separated part each token came from.
@@ -34,10 +34,10 @@ struct KeywordAnalysis: Hashable, Sendable {
         var seen = Set<String>()
         var tokens: [KeywordToken] = []
         var partIndices: [Int] = []
-        var wastedSpaceBytes = 0
+        var wastedSpaces = 0
         for (partIndex, part) in keywords.split(separator: ",", omittingEmptySubsequences: false).enumerated() {
             let text = part.trimmingCharacters(in: .whitespacesAndNewlines)
-            wastedSpaceBytes += part.utf8.count - text.utf8.count
+            wastedSpaces += part.utf16.count - text.utf16.count
             guard !text.isEmpty else { continue }
             let folded = Self.fold(text)
             let words = Self.words(in: text)
@@ -54,26 +54,26 @@ struct KeywordAnalysis: Hashable, Sendable {
         }
         self.tokens = tokens
         self.partIndices = partIndices
-        self.wastedSpaceBytes = wastedSpaceBytes
+        self.wastedSpaces = wastedSpaces
         optimized = tokens.filter { $0.state == .useful }.map(\.text).joined(separator: ",")
     }
 
-    var byteCount: Int { ListingTextMeasure.utf8Bytes(in: keywords) }
+    var length: Int { ListingTextMeasure.codeUnits(in: keywords) }
     var counter: ListingFieldCounter { ListingFieldCounter(keywords, limit: Self.limit) }
-    var isOverLimit: Bool { byteCount > Self.limit.maximum }
+    var isOverLimit: Bool { length > Self.limit.maximum }
 
     var duplicateCount: Int { tokens.count(where: { $0.state == .duplicate }) }
     var inNameOrSubtitleCount: Int { tokens.count(where: { $0.state == .inNameOrSubtitle }) }
 
-    /// Bytes "Optimize" frees.
-    var bytesSaved: Int { byteCount - ListingTextMeasure.utf8Bytes(in: optimized) }
-    var canOptimize: Bool { bytesSaved > 0 }
+    /// Characters "Optimize" frees.
+    var charactersSaved: Int { length - ListingTextMeasure.codeUnits(in: optimized) }
+    var canOptimize: Bool { charactersSaved > 0 }
 
-    /// "Optimize · saves 27 bytes".
-    var optimizeTitle: String { String(localized: "Optimize · saves \(bytesSaved) bytes") }
+    /// "Optimize · saves 27 characters".
+    var optimizeTitle: String { String(localized: "Optimize · saves \(charactersSaved) characters", comment: "kind:button · the keyword editor") }
 
     /// "1 duplicate · 2 already in name or subtitle · 1 wasted space", or
-    /// "No wasted bytes".
+    /// "No wasted characters".
     var summary: String {
         var parts: [String] = []
         if duplicateCount > 0 {
@@ -82,12 +82,12 @@ struct KeywordAnalysis: Hashable, Sendable {
         if inNameOrSubtitleCount > 0 {
             parts.append(String(localized: "\(inNameOrSubtitleCount) already in name or subtitle"))
         }
-        if wastedSpaceBytes == 1 {
+        if wastedSpaces == 1 {
             parts.append(String(localized: "1 wasted space"))
-        } else if wastedSpaceBytes > 1 {
-            parts.append(String(localized: "\(wastedSpaceBytes) wasted spaces"))
+        } else if wastedSpaces > 1 {
+            parts.append(String(localized: "\(wastedSpaces) wasted spaces"))
         }
-        return parts.isEmpty ? String(localized: "No wasted bytes") : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "No wasted characters", comment: "kind:caption · the keyword editor") : parts.joined(separator: " · ")
     }
 
     /// The keywords string with one token removed (its "×"), leaving the

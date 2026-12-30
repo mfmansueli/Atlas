@@ -27,7 +27,7 @@ enum PriceTestFixtures {
         wayBack: PriceTestReturn? = .waiting
     ) -> PriceTest {
         var test = PriceTest(
-            id: id, productID: DebugPricingCatalog.lumenAnnualID, productName: "Lumen Plus Annual", region: region,
+            id: id, productID: SamplePricingCatalog.lumenAnnualID, productName: "Lumen Plus Annual", region: region,
             step: .percent(-20), control: control, keepsTestPrice: true, countries: countries, state: state,
             sample: signal(2140, 96), createdAt: startedOn ?? today, startedOn: startedOn, windows: windows
         )
@@ -52,7 +52,7 @@ enum PriceTestFixtures {
     /// The price App Store Connect has scheduled in `country`, at `point`.
     static func scheduled(_ point: String, in territoryID: String, from day: String) -> ScheduledSubscriptionPrice {
         ScheduledSubscriptionPrice(
-            id: "made-\(point)", subscriptionID: DebugPricingCatalog.lumenAnnualID, territoryID: territoryID, pricePointID: point, startDay: day
+            id: "made-\(point)", subscriptionID: SamplePricingCatalog.lumenAnnualID, territoryID: territoryID, pricePointID: point, startDay: day
         )
     }
 

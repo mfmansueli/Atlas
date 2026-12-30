@@ -21,7 +21,7 @@ struct StudioPreviewBuilderNewSetTests {
 
     @Test func withoutATemplateNewShowsLive() {
         var builder = StudioTestFixtures.builder(choice: .new)
-        builder.matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.document(for: .noTemplate))
+        builder.matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.document(for: .noTemplate))
         #expect(!builder.hasNewSet)
         #expect(builder.effectiveChoice == .live)
         #expect(builder.preview().note.hasPrefix("On the App Store · "))

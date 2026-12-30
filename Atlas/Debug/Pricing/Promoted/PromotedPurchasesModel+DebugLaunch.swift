@@ -10,7 +10,7 @@ extension PromotedPurchasesModel {
     /// Brings a DEBUG scene to its starting state. Does nothing outside
     /// DEBUG scenes.
     func applyDebugLaunch(from services: any PromotedPurchasesServices) {
-        guard let launch = (services as? DebugPromotedPurchasesServices)?.launch else { return }
+        guard let launch = (services as? SamplePromotedPurchasesServices)?.launch else { return }
         // Only the scene's word: it has no project to look in.
         scanProject = { nil }
         if launch.waitsForBuild {

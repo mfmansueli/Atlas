@@ -120,7 +120,7 @@ struct AppSectionModelsWarmingTests {
     @Test func theStorePageForTheVersionWaitsForItsReadAheadAndKeepsIt() async {
         let kept = kept()
         let gate = Gate()
-        let warmed = StorePageViewModel(app: DebugFixtures.lumen, services: DebugStorePageServices(), queue: ChangeQueue())
+        let warmed = StorePageViewModel(app: DebugFixtures.lumen, services: SampleStorePageServices(), queue: ChangeQueue())
         let read = Task {
             await kept.warm(.storePage) {
                 kept.storePage = warmed
@@ -139,7 +139,7 @@ struct AppSectionModelsWarmingTests {
     @Test func theStorePageForTheVersionIsMadeAndKeptWhenThereIsNone() async {
         let kept = kept()
         let page = await kept.loadedStorePage {
-            StorePageViewModel(app: DebugFixtures.lumen, services: DebugStorePageServices(), queue: ChangeQueue())
+            StorePageViewModel(app: DebugFixtures.lumen, services: SampleStorePageServices(), queue: ChangeQueue())
         }
         #expect(page?.isLoaded == true)
         #expect(kept.storePage === page)
@@ -148,7 +148,7 @@ struct AppSectionModelsWarmingTests {
     @Test func aStorePageThatCantLoadIsntGivenToTheVersion() async {
         let kept = kept()
         let page = await kept.loadedStorePage {
-            StorePageViewModel(app: DebugFixtures.lumen, services: DebugStorePageServices(error: .unexpectedPayload), queue: ChangeQueue())
+            StorePageViewModel(app: DebugFixtures.lumen, services: SampleStorePageServices(error: .unexpectedPayload), queue: ChangeQueue())
         }
         #expect(page == nil)
     }

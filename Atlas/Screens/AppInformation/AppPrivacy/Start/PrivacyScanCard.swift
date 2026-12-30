@@ -87,6 +87,7 @@ struct PrivacyScanCard: View {
     }
 
     private func startScan() {
+        guard !SampleGuide.stops(.privacyScan, appID: viewModel.app.id) else { return }
         let prompt = viewModel.scanPrompt
         let app = viewModel.app
         Task { await launcher.start(.privacyScan, appID: app.id, appName: app.name, prompt: prompt) }

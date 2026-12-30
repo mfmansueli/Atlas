@@ -17,7 +17,7 @@ import Testing
 @Suite("Autopilot resume after closing")
 struct AutopilotResumeTests {
     private let center = AutopilotTestFixtures.center()
-    private let services: DebugScreenshotsServices
+    private let services: SampleScreenshotsServices
     private let context: AutopilotContext
     private let appID = StudioDebugRuns.appID
 

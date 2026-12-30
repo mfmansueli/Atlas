@@ -39,7 +39,7 @@ struct EventSubmitPreflight: Hashable, Sendable {
         guard hasLink, !claim.blocksSubmit, let report else { return preflight }
         if !report.opens {
             let first = report.problems.first.map { " \($0)" } ?? ""
-            preflight.warnings.append(String(localized: "\(report.client) found that \(appName) doesn’t open its deep link yet.\(first)"))
+            preflight.warnings.append(String(localized: "\(report.client.asSubject) found that \(appName) doesn’t open its deep link yet.\(first)"))
             return preflight
         }
         let isFree = (event.purchaseRequirement ?? .noCostAssociated) == .noCostAssociated

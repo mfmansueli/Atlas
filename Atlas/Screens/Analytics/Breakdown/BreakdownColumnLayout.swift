@@ -63,7 +63,7 @@ struct BreakdownColumnLayout: Equatable {
         case .proceeds: 78
         case .trials, .paid: 64
         case .trialToPaid, .deleted30: isCompact ? 92 : 110
-        case .sessionsPerWeek: 92
+        case .sessionsPerActiveDay: 92
         }
     }
 }

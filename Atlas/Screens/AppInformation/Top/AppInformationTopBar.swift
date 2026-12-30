@@ -100,7 +100,7 @@ struct AppInformationTopBar: View {
                 Image(systemName: model.totalCount > 0 ? "sparkles" : "checkmark")
                     .imageScale(.small)
                 Text(model.acceptAllTitle)
-                if pro.isFree, model.otherPageCount > 0 { ProChip() }
+                if pro.showsMarks, model.otherPageCount > 0 { ProChip(isOnAccent: model.totalCount > 0) }
                 SuggestionBadge(count: model.totalCount)
             }
         }

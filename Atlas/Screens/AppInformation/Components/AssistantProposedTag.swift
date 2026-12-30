@@ -13,11 +13,7 @@ struct AssistantProposedTag: View {
 
     var body: some View {
         HStack(spacing: Spacing.xxSmall) {
-            Text(ChangeSource.assistant(client: client).monogram ?? "")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(Color(nsColor: .windowBackgroundColor))
-                .frame(width: 16, height: 16)
-                .background(Palette.label, in: RoundedRectangle(cornerRadius: Radius.flag, style: .continuous))
+            AssistantMonogram(letters: ChangeSource.assistant(client: client).monogram ?? "AI")
             Text(text)
                 .font(.subheadline)
                 .lineLimit(1)
@@ -27,7 +23,7 @@ struct AssistantProposedTag: View {
         .padding(.vertical, 2)
         .overlay(Capsule().strokeBorder(Palette.separator2, lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(text) by \(client)"))
+        .accessibilityLabel(Text("\(text) by \(client.inSentence)"))
     }
 }
 

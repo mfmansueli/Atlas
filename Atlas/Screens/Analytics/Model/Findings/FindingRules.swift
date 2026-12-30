@@ -19,7 +19,8 @@ enum FindingRules {
     static func findings(_ dataset: AnalyticsDataset, context: AnalyticsContext, now: Date = .now) -> [AnalyticsFinding] {
         let fromReports = reportFindings(dataset, context: context, now: now)
         let impressions = impressionFindings(dataset, now: now)
-        guard let period = dataset.period(length: 28), dataset.dayCount >= 28 else { return impressions + fromReports }
+        let keywords = keywordRoom(context, now: now)
+        guard let period = dataset.period(length: 28), dataset.dayCount >= 28 else { return impressions + keywords + fromReports }
         var findings: [AnalyticsFinding] = []
         findings += steps(dataset, now: now)
         findings += impressions
@@ -27,13 +28,16 @@ enum FindingRules {
         findings += missingLanguage(dataset, period: period, context: context, now: now)
         findings += trialPrices(dataset, period: period, context: context, now: now)
         if let early = earlyCancellations(dataset, period: period, context: context, now: now) { findings.append(early) }
-        return findings + fromReports
+        return findings + keywords + fromReports
     }
 
     /// The step that lost the most people against the previous 28 days.
     private static func steps(_ dataset: AnalyticsDataset, now: Date) -> [AnalyticsFinding] {
         guard let report = FunnelReport.make(dataset, days: 28), let worst = report.worstStep, let comparison = worst.comparison,
-              let before = report.previousTotals?.rate(worst.stage)
+              let before = report.previousTotals?.rate(worst.stage),
+              // Source by source it fell, but the plain rate didn't: "fell from
+              // 8% to 9%" would read as a mistake.
+              let old = before.fraction, let new = worst.rate.fraction, new < old
         else { return [] }
         let name = worst.stage.rateTitle
         let action: FindingAction = switch worst.stage.fixSection {

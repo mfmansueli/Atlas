@@ -15,6 +15,10 @@ struct SidebarHelpMenu: View {
     let onTour: () -> Void
     let onShortcuts: () -> Void
 
+    /// Nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
+    @Environment(AppSession.self) private var session: AppSession?
+
     var body: some View {
         Menu {
             Button(String(localized: "Atlas Help", comment: "kind:button"), systemImage: "questionmark.circle", action: onHelp)
@@ -24,6 +28,10 @@ struct SidebarHelpMenu: View {
             }
             Divider()
             Button(String(localized: "Keyboard Shortcuts", comment: "kind:menu-item"), systemImage: "keyboard", action: onShortcuts)
+            if let sample, let account = session?.account {
+                Divider()
+                SampleToggleButton(sample: sample, account: account)
+            }
         } label: {
             SidebarFooterTile(title: String(localized: "Help", comment: "kind:button"), systemImage: "questionmark.circle", opensMenu: true)
                 // A label with a hidden icon hides the menu's items too:

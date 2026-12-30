@@ -46,10 +46,10 @@ enum OfferResultsDebugScenes {
         _ sample: DebugOfferResults.Sample,
         salesState: SalesState = .ready,
         queued: [PendingChange] = [],
-        configure: (inout DebugPricingServices) -> Void = { _ in }
+        configure: (inout SamplePricingServices) -> Void = { _ in }
     ) -> AnyView {
         var workspace = WorkspaceServices.debug
-        var pricing = DebugPricingServices()
+        var pricing = SamplePricingServices()
         pricing.offerInput = DebugOfferResults.input(sample, salesState: salesState)
         pricing.launch = PricingDebugLaunch(showsProducts: true, today: DebugOfferResults.today, pricingPage: .results)
         configure(&pricing)

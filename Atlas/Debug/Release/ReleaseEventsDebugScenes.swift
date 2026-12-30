@@ -38,9 +38,9 @@ enum ReleaseEventsDebugScenes {
     static func view(for id: String) -> AnyView? {
         switch id {
         case "rel-sheet-ev-missing":
-            var mood = DebugInAppEventsData.mood
+            var mood = SampleInAppEventsData.mood
             mood.deepLink = nil
-            return scene(claims: Links.claims(declaresScheme: true), events: [DebugInAppEventsData.winter, mood, DebugInAppEventsData.gratitude])
+            return scene(claims: Links.claims(declaresScheme: true), events: [SampleInAppEventsData.winter, mood, SampleInAppEventsData.gratitude])
         case "rel-sheet-ev-unclaimed":
             return scene(claims: Links.claims(declaresScheme: false))
         case "rel-sheet-ev-unchecked":
@@ -50,11 +50,11 @@ enum ReleaseEventsDebugScenes {
         case "rel-sheet-ev-fails":
             return scene(claims: Links.claims(declaresScheme: true), report: Links.report(opens: false))
         case "rel-sheet-ev-dates":
-            var mood = DebugInAppEventsData.mood
-            mood.schedules[0].publishStart = DebugInAppEventsData.date(month: 11, day: 16, hour: 0)
-            return scene(claims: Links.claims(declaresScheme: true), events: [DebugInAppEventsData.winter, mood, DebugInAppEventsData.gratitude])
+            var mood = SampleInAppEventsData.mood
+            mood.schedules[0].publishStart = SampleInAppEventsData.date(month: 11, day: 16, hour: 0)
+            return scene(claims: Links.claims(declaresScheme: true), events: [SampleInAppEventsData.winter, mood, SampleInAppEventsData.gratitude])
         case "rel-sheet-ev-soon":
-            let events = [DebugInAppEventsData.winter, InAppEventsDatesDebugScenes.soonMood, DebugInAppEventsData.gratitude]
+            let events = [SampleInAppEventsData.winter, InAppEventsDatesDebugScenes.soonMood, SampleInAppEventsData.gratitude]
             return scene(claims: Links.claims(declaresScheme: true), events: events)
         default:
             return nil
@@ -66,17 +66,17 @@ enum ReleaseEventsDebugScenes {
         claims: ProjectLinkClaimsState, report: InAppEventDeepLinkReport? = nil, events: [InAppEvent]? = nil, buildID: ReleaseBuild.ID? = nil
     ) -> AnyView {
         ProjectLinkClaimsCenter.shared.pin(claims, for: AppIDs.lumen)
-        let store = DebugInAppEventsData.store()
+        let store = SampleInAppEventsData.store()
         if let report { store.setDeepLinkReport(report, for: AppIDs.lumen) }
         var services = ReleaseDebugScenes.services(.prepare, encryption: .exempt)
-        services.inAppEvents = DebugInAppEventsServices(events: events)
-        var storePage = DebugStorePageServices()
-        storePage.whatsNew = DebugReleaseData.whatsNew.merging([DebugReleaseData.missingLocale: DebugReleaseData.suggestedWhatsNew]) { _, new in new }
+        services.inAppEvents = SampleInAppEventsServices(events: events)
+        var storePage = SampleStorePageServices()
+        storePage.whatsNew = SampleReleaseData.whatsNew.merging([SampleReleaseData.missingLocale: SampleReleaseData.suggestedWhatsNew]) { _, new in new }
         services.storePage = storePage
         ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opens: .version, encryption: .exempt, buildID: buildID)
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .overview, pendingChanges: [], suggestions: FieldSuggestionStore(),
-            events: store, release: DebugReleaseData.store(.prepare)
+            events: store, release: SampleReleaseData.store(.prepare)
         ))
     }
 }

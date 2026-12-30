@@ -24,7 +24,7 @@ struct SuggestionRunToolsTests {
             apps: [storeApp, lumen],
             changes: changes,
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: SampleAppInformationServices()
         )
         workspace.suggestions = store
         var context = MCPToolContext(workspace: workspace, clientName: "Claude Code")

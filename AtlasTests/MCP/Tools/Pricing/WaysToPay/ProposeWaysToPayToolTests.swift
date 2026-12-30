@@ -105,7 +105,7 @@ struct ProposeWaysToPayToolTests {
     /// Paying monthly for 12 months is a yearly subscription's: the answer
     /// names it.
     @Test func aMonthlySubscriptionPointsToTheYearlyOne() async throws {
-        let outcome = try await call(["way": "monthly", "monthlyPrice": .double(3.99)], productID: DebugPricingCatalog.lumenMonthlyID)
+        let outcome = try await call(["way": "monthly", "monthlyPrice": .double(3.99)], productID: SamplePricingCatalog.lumenMonthlyID)
         #expect(
             try reason(outcome)
                 == "Only a 1-year subscription can be paid monthly for 12 months. Propose it for Lumen Plus Annual (\(Fixtures.annual))."
@@ -152,7 +152,7 @@ struct ProposeWaysToPayToolTests {
     }
 
     @Test func aChangeInReviewAndPushComesFirst() async throws {
-        let product = try #require(DebugPricingCatalog.catalog(for: Fixtures.lumen).product(id: Fixtures.annual))
+        let product = try #require(SamplePricingCatalog.catalog(for: Fixtures.lumen).product(id: Fixtures.annual))
         let factory = WaysToPayChangeFactory(appID: Fixtures.lumen, product: product, ways: DebugWaysToPay.ways(for: product, state: .off))
         let point = WaysToPayPoint(price: PricingFixtures.money("3.99"), pricePointID: "m-DEU")
         try changes.upsert(#require(factory.monthly(MonthlyPlanDraft(territoryID: "DEU", prices: ["DEU": point]))))

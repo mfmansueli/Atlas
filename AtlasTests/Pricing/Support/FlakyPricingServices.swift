@@ -7,12 +7,12 @@
 import Foundation
 @testable import Atlas
 
-/// Lumen Journal's sample prices (`DebugPricingServices`), except that a
+/// Lumen Journal's sample prices (`SamplePricingServices`), except that a
 /// product's price sheet fails its next reads with `error`, as App Store
 /// Connect's 500 did on Atlas Pro Yearly right after its push.
 @MainActor
 final class FlakyPricingServices: PricingServices {
-    private let base = DebugPricingServices()
+    private let base = SamplePricingServices()
     /// How many more reads of a product's prices fail, by product ID.
     var failures: [String: Int] = [:]
     var error: any Error = AppStoreConnectError.server(

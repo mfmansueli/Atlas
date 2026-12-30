@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Analytics MCP tools · Apple's newer reports")
 struct AnalyticsReportsToolsTests {
-    private let store = DebugAnalyticsData.store()
+    private let store = SampleAnalyticsData.store()
 
     private func call(_ tool: some MCPTool, _ arguments: [String: JSONValue]) async throws -> MCPToolOutcome {
         // The sample account's Parcel Pal and Quiet Timer too: the reports
@@ -165,11 +165,11 @@ struct AnalyticsReportsToolsTests {
 
     /// Too few people a day: Apple's month, named, and not the 28 days.
     @Test func referrersOfAQuietAppAreApplesMonth() async throws {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         store.load(
-            appID: DebugFixtures.AppID.quiet, record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.today, lastChecked: DebugAnalyticsData.today),
-            archive: DebugAnalyticsData.archive(days: 120, impressions: 13.6, views: 0.75, downloads: 0.14, seed: 9),
-            reports: DebugReportsData.quiet, periods: DebugPeriodsData.october
+            appID: DebugFixtures.AppID.quiet, record: AnalyticsAppRecord(askedOn: SampleAnalyticsData.today, lastChecked: SampleAnalyticsData.today),
+            archive: SampleAnalyticsData.archive(days: 120, impressions: 13.6, views: 0.75, downloads: 0.14, seed: 9),
+            reports: SampleReportsData.quiet, periods: DebugPeriodsData.october
         )
         let result = try await call(GetAnalyticsBreakdownTool(store: store), ["appId": "Quiet Timer", "by": "referrer"]).result
         #expect(result["periodFile"] == "October")
@@ -183,14 +183,14 @@ struct AnalyticsReportsToolsTests {
 
     /// Days an older Atlas read from the Detailed files alone.
     @Test func daysThatLeavePeopleOutAreNamed() async throws {
-        let store = DebugAnalyticsData.store()
-        var reports = DebugReportsData.lumen
+        let store = SampleAnalyticsData.store()
+        var reports = SampleReportsData.lumen
         reports.reader = nil
         reports.detailed = nil
         reports.rereadForNewerReader()
         store.load(
-            appID: DebugFixtures.AppID.lumen, record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.today, lastChecked: DebugAnalyticsData.today),
-            archive: DebugAnalyticsData.lumenArchive, reports: reports
+            appID: DebugFixtures.AppID.lumen, record: AnalyticsAppRecord(askedOn: SampleAnalyticsData.today, lastChecked: SampleAnalyticsData.today),
+            archive: SampleAnalyticsData.lumenArchive, reports: reports
         )
         let result = try await call(GetAnalyticsAfterDownloadTool(store: store), ["appId": "Lumen Journal"]).result
         #expect(result["reports"]?.arrayValue?.first?["partialDays"] != nil)

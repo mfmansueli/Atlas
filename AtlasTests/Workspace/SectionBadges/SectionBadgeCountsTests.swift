@@ -73,10 +73,10 @@ struct SectionBadgeCountsTests {
     @Test func complianceCountsTheKeptSuggestionsBeforeTheSectionReads() {
         let notes = InMemoryAppInformationNotesStore()
         var kept = notes.notes(for: "1")
-        kept.complianceSuggestions = DebugAppInformationContent.complianceSuggestions
+        kept.complianceSuggestions = SampleAppInformationContent.complianceSuggestions
         notes.setNotes(kept, for: "1")
         let count = SectionBadgeCounts.complianceCount(appID: "1", model: nil, notes: notes)
-        #expect(count == DebugAppInformationContent.complianceSuggestions.count)
+        #expect(count == SampleAppInformationContent.complianceSuggestions.count)
         #expect(SectionBadgeCounts.complianceCount(appID: "2", model: nil, notes: notes) == 0)
     }
     #endif
@@ -90,7 +90,7 @@ struct SectionBadgeCountsTests {
     #if DEBUG
     @Test func captionsAndPricesCountTowardTheirSections() {
         let center = ScreenshotsDocumentCenter(diskStore: nil)
-        center.didSave(ScreenshotsDebugDocuments.standard, appID: "1")
+        center.didSave(ScreenshotsSampleDocuments.standard, appID: "1")
         let counts = SectionBadgeCounts(appID: "1", suggestions: FieldSuggestionStore(), screenshots: center, pricing: 2)
         #expect(counts.count(for: .screenshots) == 3)
         #expect(counts.count(for: .subscriptionPricing) == 2)

@@ -26,7 +26,7 @@ struct ReleaseDebugLaunch {
     /// The review that was just sent.
     var sentReviewID: VersionSubmission.ID?
     var message: String?
-    var now = DebugReleaseData.today
+    var now = SampleReleaseData.today
 
     /// Once the selected app's version is read: the scene's choices, and
     /// its Submit sheet.

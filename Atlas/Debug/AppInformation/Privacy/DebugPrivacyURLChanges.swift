@@ -26,7 +26,7 @@ enum DebugPrivacyURLChanges {
 
     private static var table: PrivacyURLsTable {
         let app = DebugFixtures.lumen
-        return PrivacyURLsTable(appID: app.id, content: DebugAppInformationContent.privacyURLs(for: app), changes: [])
+        return PrivacyURLsTable(appID: app.id, content: SampleAppInformationContent.privacyURLs(for: app), changes: [])
     }
 
     private static func policy(_ locale: StoreLocale, _ url: String) -> PendingChange? {

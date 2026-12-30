@@ -38,15 +38,15 @@ struct DebugSceneView: View {
         case ToolbarTextChangeDebugScene.id:
             ToolbarTextChangeDebugScene()
         case "apps-badges":
-            DebugMainScene(suggestions: SuggestionsDebugData.store())
+            DebugMainScene(suggestions: SuggestionsSampleData.store())
         case "apps-empty":
-            DebugMainScene(services: services { $0.appList = DebugAppListServices(apps: []) }, selectedAppID: nil)
+            DebugMainScene(services: services { $0.appList = SampleAppListServices(apps: []) }, selectedAppID: nil)
         case "apps-error":
-            DebugMainScene(services: services { $0.appList = DebugAppListServices(error: .unauthorized) }, selectedAppID: nil)
+            DebugMainScene(services: services { $0.appList = SampleAppListServices(error: .unauthorized) }, selectedAppID: nil)
         case "lib-loading":
-            DebugMainScene(services: services { $0.appList = DebugAppListServices(delay: .seconds(3600)) })
+            DebugMainScene(services: services { $0.appList = SampleAppListServices(delay: .seconds(3600)) })
         case "apps-unnamed":
-            DebugMainScene(services: services { $0.appList = DebugAppListServices(teamName: DebugFixtures.northpier.name) }, unnamedKey: true)
+            DebugMainScene(services: services { $0.appList = SampleAppListServices(teamName: DebugFixtures.northpier.name) }, unnamedKey: true)
         default:
             if let scene = Self.madeScene(for: id) {
                 scene
@@ -147,6 +147,7 @@ struct DebugSceneView: View {
         MCPGapsDebugScenes.view(for:),
         TranslationsDebugScenes.view(for:),
         ChangeAppDebugScenes.view(for:),
+        SampleAppDebugScenes.view(for:),
     ]
 
     /// The scenes made in this launch. Once each: some fill shared stores as

@@ -57,14 +57,14 @@ extension AppInformationViewModel {
         }
         removeComplianceSuggestion(for: rule)
         toast = suggestion.answer == .stopSellingInChina
-            ? String(localized: "Accepted \(suggestion.client)’s answer. China mainland comes off sale when you push.")
-            : String(localized: "Accepted \(suggestion.client)’s answer. Enter it in App Store Connect; the API can’t.")
+            ? String(localized: "Accepted \(suggestion.client.inSentence)’s answer. China mainland comes off sale when you push.")
+            : String(localized: "Accepted \(suggestion.client.inSentence)’s answer. Enter it in App Store Connect; the API can’t.")
     }
 
     func dismissComplianceSuggestion(for rule: ComplianceRule) {
         guard let suggestion = complianceSuggestion(for: rule) else { return }
         removeComplianceSuggestion(for: rule)
-        toast = String(localized: "Dismissed \(suggestion.client)’s answer.")
+        toast = String(localized: "Dismissed \(suggestion.client.inSentence)’s answer.")
     }
 
     /// Change, under an accepted medical device answer: back to the

@@ -22,7 +22,7 @@ struct AppInformationSuggestionsTests {
     private let year = Calendar(identifier: .gregorian).component(.year, from: .now)
 
     private func loaded() async -> AppInformationViewModel {
-        var services = DebugAppInformationServices()
+        var services = SampleAppInformationServices()
         services.hasOutdatedDetails = true
         let viewModel = AppInformationViewModel(app: app, services: services, queue: queue, suggestions: store)
         await viewModel.load()
@@ -168,8 +168,8 @@ struct AppInformationSuggestionsTests {
         #expect(written.change?.newValue != nil)
 
         var locked = values
-        locked.content.versions = [DebugAppInformationContent.versions[1]]
-        locked.content.version = DebugAppInformationContent.versions[1]
+        locked.content.versions = [SampleAppInformationContent.versions[1]]
+        locked.content.version = SampleAppInformationContent.versions[1]
         #expect(AppInformationSuggestionWriter.change(.copyright, to: "© 2027", in: locked, source: .you) == nil)
         #expect(AppInformationSuggestionWriter.change(.primaryCategory, to: "BOOKS", in: locked, source: .you) != nil)
     }

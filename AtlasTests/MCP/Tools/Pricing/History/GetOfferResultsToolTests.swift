@@ -16,7 +16,7 @@ struct GetOfferResultsToolTests {
     private typealias Fixtures = MCPPricingFixtures
 
     private func read(_ sample: DebugOfferResults.Sample, state: SalesState = .ready, queued: [PendingChange] = []) async throws -> MCPToolOutcome {
-        var pricing = DebugPricingServices()
+        var pricing = SamplePricingServices()
         pricing.offerInput = DebugOfferResults.input(sample, salesState: state)
         var workspace = MCPTestFixtures.workspace(changes: ChangeQueue(changes: queued), pricing: pricing)
         let records = DebugOfferResults.records(sample)

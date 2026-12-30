@@ -106,7 +106,7 @@ struct InAppEventDeepLinkReport: Hashable, Codable, Sendable {
     var statusLine: String {
         guard opens else { return String(localized: "Doesn’t open it yet") }
         let tried = testedInSimulator ? String(localized: "tried in Simulator") : String(localized: "not tried in Simulator")
-        return String(localized: "Opens the event · checked by \(client) in build \(build), \(tried)")
+        return String(localized: "Opens the event · checked by \(client.inSentence) in build \(build), \(tried)")
     }
 
     private static func key(_ link: String) -> String {

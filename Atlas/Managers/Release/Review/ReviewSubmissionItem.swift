@@ -6,8 +6,8 @@
 import Foundation
 
 /// One thing in a review submission, as App Store Connect has it.
-struct ReviewSubmissionItem: Identifiable, Hashable, Sendable {
-    enum State: String, Hashable, Sendable {
+struct ReviewSubmissionItem: Identifiable, Hashable, Codable, Sendable {
+    enum State: String, Hashable, Codable, Sendable {
         case readyForReview = "READY_FOR_REVIEW"
         case accepted = "ACCEPTED"
         case approved = "APPROVED"

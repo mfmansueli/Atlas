@@ -18,7 +18,7 @@ struct AnalyticsLinksViewModelTests {
     private func model(_ file: CampaignLinksFile, campaigns: CampaignLinksDebugSetup.Campaigns = .board) -> AnalyticsViewModel {
         let links = CampaignLinkStore()
         links.load(file)
-        let model = AnalyticsViewModel(app: app, store: DebugCampaignLinksData.store(campaigns), services: DebugAnalyticsServices(), campaignLinks: links)
+        let model = AnalyticsViewModel(app: app, store: DebugCampaignLinksData.store(campaigns), services: SampleAnalyticsServices(), campaignLinks: links)
         model.links.account = DebugCampaignLinksData.account
         model.recompute()
         model.tab = .links

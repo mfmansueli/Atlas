@@ -36,7 +36,7 @@ extension AppInformationDebugScenes {
         let keys = EncryptionKeyStore.shared
         keys.removeReport(for: lumen)
         EncryptionKeyProjectCenter.shared.pin(.noFolder, for: lumen)
-        var appInformation = DebugAppInformationServices()
+        var appInformation = SampleAppInformationServices()
         let confirms = ["info-key-ready", "info-key-running", "info-key-added", "info-key-failed"].contains(id)
         switch id {
         case "info-key-added": keys.setReport(report(.added))
@@ -55,13 +55,13 @@ extension AppInformationDebugScenes {
             ]
         default: break
         }
-        appInformation.opening = DebugAppInformationServices.Opening { model in
+        appInformation.opening = SampleAppInformationServices.Opening { model in
             model.page = .exportCompliance
             if confirms { model.confirmExportEvidence() }
         }
         var services = WorkspaceServices.debug
         services.appInformation = appInformation
-        if id == "info-export-first" { services.release = DebugReleaseServices(state: DebugReleaseState(.first)) }
+        if id == "info-export-first" { services.release = SampleReleaseServices(state: SampleReleaseState(.first)) }
         let scene = DebugMainScene(services: services, section: .appInformation, pendingChanges: [])
         return id == "info-key-running" ? AnyView(scene.modifier(KeyRunGoing())) : AnyView(scene)
     }
@@ -76,19 +76,19 @@ extension AppInformationDebugScenes {
             ? EncryptionKeyReport(
                 appID: lumen, status: .couldNotAdd,
                 reason: "No target in Lumen.xcodeproj builds com.northpier.lumen: the project folder may be another app’s.",
-                client: "Claude Code", date: DebugReleaseData.today
+                client: "Claude Code", date: SampleReleaseData.today
             )
             : EncryptionKeyReport(
                 appID: lumen, status: status, value: .no, places: [place], commit: "4f2a9c1e7b", notes: nil,
-                client: "Claude Code", date: DebugReleaseData.today
+                client: "Claude Code", date: SampleReleaseData.today
             )
     }
 
     /// Lumen 1.0 in Prepare for Submission, never on the App Store, with
     /// build 3 attached, which only says exempt.
     static var firstVersion: AppInformationContent {
-        var content = DebugAppInformationContent.lumen(versionID: nil)
-        let version = DebugStorePageContent.firstVersion
+        var content = SampleAppInformationContent.lumen(versionID: nil)
+        let version = SampleStorePageContent.firstVersion
         content.versions = [version]
         content.version = version
         content.ids.versionID = version.id

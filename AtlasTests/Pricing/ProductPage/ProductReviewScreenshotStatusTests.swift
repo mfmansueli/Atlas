@@ -46,11 +46,11 @@ struct ProductReviewScreenshotStatusTests {
         model.setup.runs = ReviewShotsRunCenter()
         model.setup.findPaywallCapture = { _ in nil }
         model.setup.reader = DebugPurchaseExtrasReader(states: [
-            DebugPricingCatalog.lumenLifetimeID: .uploaded(fileName: "lifetime.png", checksum: nil),
+            SamplePricingCatalog.lumenLifetimeID: .uploaded(fileName: "lifetime.png", checksum: nil),
         ])
         let catalog = try #require(model.catalog)
-        let annual = try #require(catalog.product(id: DebugPricingCatalog.lumenAnnualID))
-        let lifetime = try #require(catalog.product(id: DebugPricingCatalog.lumenLifetimeID))
+        let annual = try #require(catalog.product(id: SamplePricingCatalog.lumenAnnualID))
+        let lifetime = try #require(catalog.product(id: SamplePricingCatalog.lumenLifetimeID))
         #expect(model.reviewScreenshotStatus(for: annual) == .notRead)
 
         await model.loadReviewScreenshot(for: annual)

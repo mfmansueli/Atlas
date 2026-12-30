@@ -20,6 +20,8 @@ final class MainWindowKeeper {
     var preferences: AppPreferences?
     /// Whether something runs that should finish before quitting.
     var isBusy: @MainActor () -> Bool = { false }
+    /// Whether closing the window closes it, whatever the setting.
+    var closesForGood: @MainActor () -> Bool = { false }
     /// Called each time closing hid the window.
     var onHidden: @MainActor () -> Void = {}
     /// Opened at login: the window hides as soon as it's there.
@@ -81,7 +83,7 @@ final class MainWindowKeeper {
     var canShow: Bool { window != nil }
 
     private func shouldClose(_: NSWindow) -> Bool {
-        guard let preferences else { return true }
+        guard let preferences, !closesForGood() else { return true }
         if preferences.staysOpenWhenClosed {
             hide()
             onHidden()

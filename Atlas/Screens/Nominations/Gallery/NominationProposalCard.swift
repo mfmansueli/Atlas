@@ -48,7 +48,7 @@ struct NominationProposalCard: View {
         .padding(Spacing.medium)
         .suggestionSurface(isSettling: false, arrivalKey: arrivalKey, arrivedAt: proposal.receivedAt, cornerRadius: Radius.card)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Suggested by \(proposal.client): \(proposal.content.trimmedName)"))
+        .accessibilityLabel(Text("Suggested by \(proposal.client.inSentence): \(proposal.content.trimmedName)"))
         .accessibilityIdentifier("nominations.proposal")
     }
 

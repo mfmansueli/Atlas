@@ -24,7 +24,7 @@ struct GetPricesToolTests {
         #expect(outcome.result["pricingMode"] == "showSuggestions")
         #expect(outcome.result["hint"]?.stringValue?.isEmpty == false)
         let products = try #require(outcome.result["products"]?.arrayValue)
-        #expect(products.map { $0["productId"]?.stringValue } == [DebugPricingCatalog.lumenMonthlyID, Fixtures.annual, Fixtures.lifetime])
+        #expect(products.map { $0["productId"]?.stringValue } == [SamplePricingCatalog.lumenMonthlyID, Fixtures.annual, Fixtures.lifetime])
         #expect(products.map { $0["inAppPurchase"]?.boolValue } == [false, false, true])
         #expect(products.allSatisfy { $0["territories"]?.arrayValue?.count == 175 })
         #expect(outcome.logLines == [.init(target: "Lumen Journal · prices", outcome: .read)])

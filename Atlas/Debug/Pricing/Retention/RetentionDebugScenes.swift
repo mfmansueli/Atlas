@@ -27,7 +27,7 @@ enum RetentionDebugScenes {
     static func view(for id: String) -> AnyView? {
         guard let launch = launch(for: id) else { return nil }
         var services = WorkspaceServices.debug
-        services.retention = DebugRetentionServices(launch: launch)
+        services.retention = SampleRetentionServices(launch: launch)
         let scene = DebugMainScene(services: services, section: .subscriptionPricing, pendingChanges: [])
         return launch.isDark ? AnyView(scene.preferredColorScheme(.dark)) : AnyView(scene)
     }

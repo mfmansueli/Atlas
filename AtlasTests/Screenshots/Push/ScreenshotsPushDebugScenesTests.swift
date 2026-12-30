@@ -26,10 +26,10 @@ struct ScreenshotsPushDebugScenesTests {
         #expect(Set(ScreenshotsPushDebugScenes.ids).isDisjoint(with: ScreenshotsDebugScenes.ids))
     }
 
-    private func controller(script: DebugScreenshotUploadScript = DebugScreenshotUploadScript(), autoPush: Bool = false) -> ScreenshotPushController {
-        let base = DebugScreenshotsServices()
+    private func controller(script: SampleScreenshotUploadScript = SampleScreenshotUploadScript(), autoPush: Bool = false) -> ScreenshotPushController {
+        let base = SampleScreenshotsServices()
         let push = DebugScreenshotPushServices(script: script, images: DebugScreenshotImages(fonts: base.fonts), autoPush: autoPush)
-        let storePage = DebugStorePageServices(screenshots: DebugPushingScreenshotsServices(base: base, push: push))
+        let storePage = SampleStorePageServices(screenshots: DebugPushingScreenshotsServices(base: base, push: push))
         var services = WorkspaceServices.debug
         services.storePage = storePage
         let controller = ScreenshotPushController(history: PushHistory(), rate: RequestRateTracker())
@@ -48,7 +48,7 @@ struct ScreenshotsPushDebugScenesTests {
     }
 
     @Test func thePartialPushEndsWithTheDesignsTwoFailures() async throws {
-        var script = DebugScreenshotUploadScript()
+        var script = SampleScreenshotUploadScript()
         script.delay = .zero
         script.timeouts = ["zh-Hans_iPhone_1_"]
         script.processingFailures = ["es-MX_iPhone_2_"]
@@ -71,7 +71,7 @@ struct ScreenshotsPushDebugScenesTests {
     }
 
     @Test func theOctober12PushKeptThreeLocalesSets() throws {
-        let base = DebugScreenshotsServices()
+        let base = SampleScreenshotsServices()
         let push = DebugScreenshotPushServices(images: DebugScreenshotImages(fonts: base.fonts))
         let record = ScreenshotsPushDebugData.screenshotRecord
         let backupID = try #require(record.screenshots?.backupID)
@@ -84,7 +84,7 @@ struct ScreenshotsPushDebugScenesTests {
     }
 
     @Test func theRestoreSceneOpensOnGermanOnce() {
-        let base = DebugScreenshotsServices()
+        let base = SampleScreenshotsServices()
         let restore = ScreenshotRestorePresentation(recordID: ScreenshotsPushDebugData.recordID, locale: "de-DE")
         let push = DebugScreenshotPushServices(images: DebugScreenshotImages(fonts: base.fonts), restoreOnOpen: restore)
         #expect(push.consumeRestoreOnOpen() == restore)

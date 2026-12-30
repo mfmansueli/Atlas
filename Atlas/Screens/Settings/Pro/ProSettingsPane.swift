@@ -11,6 +11,9 @@ import SwiftUI
 /// Restore Purchases / Redeem a Code….
 struct ProSettingsPane: View {
     @Environment(ProGate.self) private var pro
+    @Environment(AppSession.self) private var session: AppSession?
+    /// The Sample App (README-DS §29); nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
     @State private var isRedeeming = false
     @State private var restoreMessage: String?
 
@@ -18,7 +21,10 @@ struct ProSettingsPane: View {
         Form {
             SettingsPaneHeader(pane: .pro)
             Section {
-                ProPlanRow(status: pro.entitlements.status, isPro: pro.entitlements.isPro, offers: pro.entitlements.offers) {
+                ProPlanRow(
+                    status: pro.entitlements.status, isPro: pro.entitlements.isPro, offers: pro.entitlements.offers,
+                    isInSample: sample?.isOpen == true && session?.keys.isEmpty == true
+                ) {
                     pro.showPlansInSettings()
                 }
                 if pro.isFree, pro.freeAppID != nil {

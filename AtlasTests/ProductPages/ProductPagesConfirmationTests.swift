@@ -13,8 +13,8 @@ import Testing
 @MainActor
 @Suite("Custom Product Pages confirmations")
 struct ProductPagesConfirmationTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     @Test func hidingSaysTheLinkKeepsWorkingAndQueuesVisibleOff() async throws {
         let model = await ProductPagesTestModel.make()

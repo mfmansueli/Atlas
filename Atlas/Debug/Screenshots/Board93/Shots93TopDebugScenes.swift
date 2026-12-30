@@ -63,10 +63,10 @@ enum Shots93TopDebugScenes {
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
         LiveArtworkMemo.shared.forget(appID: DebugFixtures.AppID.lumen)
-        let screenshots = DebugScreenshotsServices(opening: ScreenshotsDebugOpening(opening), documentCenter: center)
-        screenshots.storeArtwork = DebugStoreArtwork.live
+        let screenshots = SampleScreenshotsServices(opening: ScreenshotsSampleOpening(opening), documentCenter: center)
+        screenshots.storeArtwork = SampleStoreArtwork.live
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage

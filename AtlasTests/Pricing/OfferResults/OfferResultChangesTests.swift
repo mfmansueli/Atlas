@@ -14,12 +14,12 @@ import Testing
 struct OfferResultChangesTests {
     private let appID = DebugFixtures.AppID.lumen
     private let today = PricingSampleData.date("2026-11-29")
-    private var catalog: PricingCatalog { DebugPricingCatalog.catalog(for: appID) }
+    private var catalog: PricingCatalog { SamplePricingCatalog.catalog(for: appID) }
     private var builder: IntroductoryOfferChangeBuilder { IntroductoryOfferChangeBuilder(app: DebugFixtures.lumen) }
     private var week: NewIntroductoryOffer { NewIntroductoryOffer(mode: .freeTrial, duration: .oneWeek) }
 
     private func annual() throws -> PricingProduct {
-        try #require(catalog.product(id: DebugPricingCatalog.lumenAnnualID))
+        try #require(catalog.product(id: SamplePricingCatalog.lumenAnnualID))
     }
 
     private func record(_ changes: [PendingChange], on day: String) -> PushRecord {
@@ -37,7 +37,7 @@ struct OfferResultChangesTests {
         #expect(read.kind == .introductoryOffer)
         #expect(!read.hadOfferBefore)
         #expect(read.hasOfferAfter)
-        #expect(read.product?.id == DebugPricingCatalog.lumenAnnualID)
+        #expect(read.product?.id == SamplePricingCatalog.lumenAnnualID)
         #expect(read.windows?.firstAfter == AnalyticsDay(PricingSampleData.date("2026-11-06")))
         #expect(try read.title.hasPrefix(annual().name))
     }
@@ -75,7 +75,7 @@ struct OfferResultChangesTests {
     func pricesTogether() throws {
         let price = { (territory: String) in
             PendingChange(
-                id: PriceChangeFactory.changeID(productID: DebugPricingCatalog.lumenAnnualID, territoryID: territory), appID: appID,
+                id: PriceChangeFactory.changeID(productID: SamplePricingCatalog.lumenAnnualID, territoryID: territory), appID: appID,
                 section: .subscriptionPricing, group: "Subscription Pricing", title: territory, oldValue: "$39.99", newValue: "$34.99", requests: []
             )
         }

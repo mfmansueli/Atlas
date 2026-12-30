@@ -86,11 +86,11 @@ struct PageShotsLookTests {
     }
 
     @Test func choosingANewLookAsksClaudeCodeOnceAndStartWaitsForOne() async throws {
-        let queue = ChangeQueue(changes: DebugProductPagesData.pendingChanges)
+        let queue = ChangeQueue(changes: SampleProductPagesData.pendingChanges)
         let model = await ProductPagesTestModel.make(queue: queue)
         let page = try ProductPagesTestModel.page(model, Test.pageID)
         let flow = PageShotsFlow(
-            app: Test.app, page: page, studio: PageShotsStudio(), queue: queue, screenshots: DebugScreenshotsServices(),
+            app: Test.app, page: page, studio: PageShotsStudio(), queue: queue, screenshots: SampleScreenshotsServices(),
             languages: Test.languages, ownLocales: [], note: "Private."
         )
         var prompts: [String] = []

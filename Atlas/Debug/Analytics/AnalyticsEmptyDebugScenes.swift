@@ -16,7 +16,7 @@ import SwiftUI
 /// `an-crash-none` (Lumen: sessions, App Crashes sent empty).
 enum AnalyticsEmptyDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugAnalyticsData
+    typealias Data = SampleAnalyticsData
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -67,7 +67,7 @@ enum AnalyticsEmptyDebugScenes {
         let store = Data.store()
         store.load(
             appID: AppIDs.lumen, record: AnalyticsAppRecord(askedOn: Data.date(month: 5, day: 10), lastChecked: Data.today, announcedArrival: true),
-            archive: Data.lumenArchive, reports: reports, gracePeriod: DebugReportsData.lumenGracePeriod
+            archive: Data.lumenArchive, reports: reports, gracePeriod: SampleReportsData.lumenGracePeriod
         )
         return store
     }
@@ -75,13 +75,13 @@ enum AnalyticsEmptyDebugScenes {
     /// 1.3 at about 2.1 crashes per 1,000 sessions; 1.4 went live on the
     /// newest day, used by 3 people who share analytics, with no crashes.
     private static var versionTooNew: ReportsArchive {
-        var builder = DebugReportsData.Builder()
+        var builder = SampleReportsData.Builder()
         for back in 0..<30 {
-            let day = DebugReportsData.last.adding(-back)
+            let day = SampleReportsData.last.adding(-back)
             builder.add(.sessions, day: day, values: ["1.3", "iPhone", "App Store Search", "", "", "", "", "US"], counts: [2900, 2900 * 240, 960])
             builder.add(.crashes, day: day, values: ["1.3", "iPhone"], counts: [6, 0])
         }
-        builder.add(.sessions, day: DebugReportsData.last, values: ["1.4", "iPhone", "App Store Search", "", "", "", "", "US"], counts: [9, 9 * 230, 3])
+        builder.add(.sessions, day: SampleReportsData.last, values: ["1.4", "iPhone", "App Store Search", "", "", "", "", "US"], counts: [9, 9 * 230, 3])
         return builder.archive(firstChecked: Data.date(month: 11, day: 1))
     }
 
@@ -90,12 +90,12 @@ enum AnalyticsEmptyDebugScenes {
         var facts: [ReportFact] = []
         for back in 0..<30 {
             let values = ["1.4", "iPhone", "App Store Search", "", "", "", "", "US"]
-            facts.append(ReportFact(day: DebugReportsData.last.adding(-back), values: values, counts: [300, 300 * 240, 110]))
+            facts.append(ReportFact(day: SampleReportsData.last.adding(-back), values: values, counts: [300, 300 * 240, 110]))
         }
         var download = ReportsDownload()
         download.listed = [.crashes: 3, .sessions: 30]
         download.batches = [
-            ReportBatch(instanceID: "debug-sessions", kind: .sessions, processing: DebugReportsData.last, facts: ReportFact.merged(facts)),
+            ReportBatch(instanceID: "debug-sessions", kind: .sessions, processing: SampleReportsData.last, facts: ReportFact.merged(facts)),
         ]
         var archive = ReportsArchive()
         archive.apply(download, now: Data.date(month: 11, day: 1))
@@ -105,12 +105,12 @@ enum AnalyticsEmptyDebugScenes {
     @MainActor
     private static func scene(app: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore? = nil, tab: AnalyticsTab) -> AnyView {
         var services = WorkspaceServices.debug
-        services.analytics = DebugAnalyticsServices()
-        services.release = DebugReleaseServices(state: DebugAnalyticsData.release)
+        services.analytics = SampleAnalyticsServices()
+        services.release = SampleReleaseServices(state: SampleAnalyticsData.release)
         AnalyticsDebugLaunch.pending = AnalyticsDebugLaunch(tab: tab)
         return AnyView(DebugMainScene(
             services: services, selectedAppID: app, section: .analytics, pendingChanges: [], pushRecords: Data.pushRecords,
-            analytics: store ?? Data.store(), release: DebugReleaseData.store(.phased)
+            analytics: store ?? Data.store(), release: SampleReleaseData.store(.phased)
         ))
     }
 }

@@ -68,8 +68,8 @@ final class AssetLibraryModel: Identifiable {
         guard let suggestion = cleanupSuggestion else { return nil }
         let count = suggestion.fileIDs.count { id in files.contains { $0.id == id } }
         return count == 1
-            ? String(localized: "\(suggestion.client) suggests deleting 1 file no page uses.", comment: "kind:label")
-            : String(localized: "\(suggestion.client) suggests deleting \(count) files no page uses.", comment: "kind:label")
+            ? String(localized: "\(suggestion.client.asSubject) suggests deleting 1 file no page uses.", comment: "kind:label")
+            : String(localized: "\(suggestion.client.asSubject) suggests deleting \(count) files no page uses.", comment: "kind:label")
     }
 
     /// Picks the suggested files a page doesn't show (Apple refuses the

@@ -77,9 +77,11 @@ extension TwoPathReport {
         }
         // From the first day of data, so a new app's chart isn't half empty.
         let first = max(period.first, dataset.firstDay ?? period.first)
+        // Once: finding the newest day reads every fact.
+        let arriving = dataset.arriving
         return AnalyticsPeriod(first: first, last: period.last).days.map { day in
             let direct = straight[day] ?? 0
-            return TwoPathDay(day: day, fromPage: max(0, (downloads[day] ?? 0) - direct), straight: direct, isArriving: dataset.isArriving(day))
+            return TwoPathDay(day: day, fromPage: max(0, (downloads[day] ?? 0) - direct), straight: direct, isArriving: arriving?.contains(day) ?? false)
         }
     }
 }

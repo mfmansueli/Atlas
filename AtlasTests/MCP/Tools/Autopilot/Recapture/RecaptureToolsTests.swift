@@ -141,10 +141,10 @@ struct RecaptureToolsTests {
     ) async throws -> (MCPToolOutcome, AutopilotCenter) {
         let center = AutopilotTestFixtures.center()
         center.opensCaptureRuns = { opens }
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = AutopilotTestFixtures.services(center)
         var workspace = MCPTestFixtures.workspace(storePage: storePage)
-        workspace.services.productPages = DebugProductPagesServices()
+        workspace.services.productPages = SampleProductPagesServices()
         let pages = MCPProductPagesFixtures()
         let tool = RequestPageRecaptureTool(studio: studio, store: pages.store, analytics: pages.analytics)
         var all = arguments

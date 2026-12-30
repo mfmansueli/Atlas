@@ -19,7 +19,7 @@ struct AppComplianceViewModelTests {
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
     private var stopSellingID: String { "appAvailability.\(app.id).CHN" }
 
-    private func loaded(_ services: DebugAppInformationServices = DebugAppInformationServices(), app: StoreApp? = nil) async -> AppInformationViewModel {
+    private func loaded(_ services: SampleAppInformationServices = SampleAppInformationServices(), app: StoreApp? = nil) async -> AppInformationViewModel {
         let viewModel = AppInformationViewModel(app: app ?? self.app, services: services, queue: queue)
         await viewModel.load()
         return viewModel
@@ -70,7 +70,7 @@ struct AppComplianceViewModelTests {
     }
 
     @Test func countriesThatCannotBeReadSayWhyAndLeaveTheOtherPagesAlone() async {
-        var services = DebugAppInformationServices()
+        var services = SampleAppInformationServices()
         services.complianceError = .server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: nil)
         let vm = await loaded(services)
         #expect(vm.isLoaded)
@@ -148,7 +148,7 @@ struct AppComplianceViewModelTests {
         #expect(vm.complianceReport?.answers.hasMalformedICPNumber == true)
         #expect(vm.complianceReport?.state(of: .icpFilingNumber) == .needsAnswer)
 
-        vm.setICPNumber(DebugAppInformationContent.icpNumber)
+        vm.setICPNumber(SampleAppInformationContent.icpNumber)
         #expect(vm.complianceReport?.state(of: .icpFilingNumber) == .toEnter)
         #expect(queue.changes.isEmpty)
     }
@@ -204,7 +204,7 @@ struct AppComplianceViewModelTests {
         let vm = await loaded()
         vm.decideTrader(.trader)
         vm.chooseICP(.addNumber)
-        vm.setICPNumber(DebugAppInformationContent.icpNumber)
+        vm.setICPNumber(SampleAppInformationContent.icpNumber)
         vm.setDeclared(true, for: .medicalDevice)
         vm.chooseChina(.no, for: .securityAssessment)
         vm.chooseChina(.no, for: .aiGeneratedContent)

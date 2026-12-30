@@ -13,7 +13,7 @@ import Testing
 @Suite("FieldSuggestionStore to review")
 struct FieldSuggestionToReviewTests {
     private let clock = TestClock()
-    private let appID = "6450000001"
+    private let appID = "0450000001"
     private let whatsNew = SuggestionTarget.storePage(.englishUS, .whatsNew)
     private let support = SuggestionTarget.storePage(.englishUS, .supportURL)
     private let claude = SuggestionSource.assistant(client: "Claude Code")

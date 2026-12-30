@@ -14,6 +14,10 @@ import SwiftUI
 /// (board 80), and the window's toasts (Suggest Everything's total when it
 /// finishes).
 struct AppWorkspaceView: View {
+    @Environment(\.isSampleApp) private var isSampleApp
+    /// The Sample App; nil in previews and DEBUG scenes.
+    @Environment(SampleSession.self) var sample: SampleSession?
+    @Environment(\.openSettings) var openSettings
     let app: StoreApp
     /// Every app in the library.
     let library: [StoreApp.ID]
@@ -23,12 +27,12 @@ struct AppWorkspaceView: View {
     /// The app's version, for the toolbar's title.
     let version: VersionStatusSummary?
 
-    @Environment(WorkspaceNavigator.self) private var navigator
-    @Environment(ChangeQueue.self) private var changes
+    @Environment(WorkspaceNavigator.self) var navigator
+    @Environment(ChangeQueue.self) var changes
     @Environment(PushController.self) private var push
     @Environment(MCPServerController.self) private var assistants
     @Environment(ClaudeCodeLauncher.self) private var launcher
-    @Environment(FieldSuggestionStore.self) private var suggestions
+    @Environment(FieldSuggestionStore.self) var suggestions
     @Environment(ProGate.self) private var pro: ProGate?
     @Environment(ReviewsStore.self) private var reviewsStore: ReviewsStore?
     @Environment(AnalyticsStore.self) private var analytics: AnalyticsStore?
@@ -138,7 +142,7 @@ struct AppWorkspaceView: View {
         .changeAppPresenter(app: app, release: services.release)
         // The menu bar's Translate Missing… is off while Apple has it.
         .focusedSceneValue(\.versionLockReason, versionLockReason)
-        .navigationTitle(app.name)
+        .navigationTitle(isSampleApp ? SampleText.windowTitle(app.name) : app.name)
         .navigationSubtitle(app.bundleID)
         .toolbar(removing: .title)
         .toolbar {
@@ -160,7 +164,8 @@ struct AppWorkspaceView: View {
                     WorkspaceToolbarTitle(
                         title: navigator.section.toolbarTitle, status: sectionStatus, maxWidth: toolbarLayout.titleRoom,
                         refresh: titleRefresh, onRefreshDetails: { navigator.isRefreshDetailsPresented = true },
-                        onNotPushed: { navigator.review(section: navigator.section) }
+                        onNotPushed: { navigator.review(section: navigator.section) },
+                        showsSampleMark: isSampleApp && !navigator.isSidebarShown
                     )
                     // Off the sidebar's edge; after the section menu it has its gap.
                     .padding(.leading, navigator.isSidebarShown ? WorkspaceToolbarLayout.titleInset : 0)
@@ -170,6 +175,13 @@ struct AppWorkspaceView: View {
             // Keeps the actions at the trailing edge.
             ToolbarSpacer(.flexible)
             pageActionItem
+            // The way out of the Sample App, on its Overview.
+            if isSampleApp, navigator.section == .overview {
+                ToolbarItem(placement: .primaryAction) {
+                    SampleLeaveButton()
+                        .reportsToolbarRoom(.sampleButton)
+                }
+            }
             // Pro, while the person is on Free.
             if pro.isFree {
                 ToolbarItem(placement: .primaryAction) {
@@ -215,7 +227,7 @@ struct AppWorkspaceView: View {
                 action: action,
                 title: action.title(version: nextVersionNumber, sourceLanguage: language, detail: detail),
                 systemImage: action.systemImage,
-                isPro: pro.isFree && action.paywall != nil,
+                isPro: pro.showsMarks && action.paywall != nil,
                 isEnabled: action == .makeReviewScreenshots ? reviewShotsNote.isEnabled : true,
                 note: action == .makeReviewScreenshots ? reviewShotsNote.text : nil
             )
@@ -283,6 +295,7 @@ struct AppWorkspaceView: View {
     }
 
     private func perform(_ action: WorkspaceAutopilotAction) {
+        guard !SampleGuide.stops(action) else { return }
         switch action {
         case .suggestEverything: suggestEverything()
         case .suggestTexts: navigator.open(.storePage, intent: .askForSuggestions(.storePage), appID: app.id)
@@ -301,7 +314,7 @@ struct AppWorkspaceView: View {
 
     /// The assistant's name, for the requests' words.
     private var clientName: String {
-        assistants.sessions.first?.displayName ?? MCPClientKind.claudeCode.title
+        assistants.clientTitle
     }
 
     /// Asks Claude Code from the Autopilot bar, or copies the request to
@@ -515,34 +528,6 @@ extension AppWorkspaceView {
     }
 }
 
-// MARK: - Toast
-
-extension AppWorkspaceView {
-    private func undo(_ toast: WorkspaceToast) {
-        guard toast.undo != nil || toast.putOff != nil else { return }
-        if let undo = toast.undo { SuggestionRunAcceptance.undo(undo, queue: changes, store: suggestions) }
-        if let row = toast.unfixes { OverviewFixedStore.shared.remove(row, for: app.id) }
-        switch toast.putOff {
-        case let .row(id, appID): OverviewPutOffStore.shared.bringBack(id, appID: appID)
-        case let .planStep(id, appID): GrowPlanStore.shared.undo(id, appID: appID)
-        case nil: break
-        }
-        navigator.toast = nil
-    }
-
-    private func act(on toast: WorkspaceToast) {
-        navigator.toast = nil
-        switch toast.action {
-        case let .openAnalytics(appID): navigator.open(.analytics, appID: appID)
-        case let .openOverview(appID): navigator.open(.overview, appID: appID)
-        case .suggestEverything: navigator.suggestEverything()
-        case let .showAppChange(linkID): ChangeAppStore.shared.present(linkID: linkID)
-        case let .showInActivity(pushID): navigator.openActivity(highlighting: pushID)
-        case nil: break
-        }
-    }
-}
-
 // MARK: - Debug
 
 extension AppWorkspaceView {
@@ -605,6 +590,7 @@ extension AppWorkspaceView {
     /// “Alba”, or “Reading Alba from Apple…” before its version is read:
     /// the version itself is in the page's card and in the sidebar.
     private var overviewLead: String {
+        if isSampleApp { return SampleText.overviewSubtitle }
         guard sectionModels?.keptModels(for: app.id)?.release?.isReadingFirst == true else { return app.name }
         return LoadingCopy.reading(appName: app.name)
     }

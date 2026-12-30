@@ -21,10 +21,25 @@ struct AnalyticsFindingsState: Hashable, Sendable, Codable {
     /// there afterwards is its result.
     var actedOn: [String: Date] = [:]
 
-    /// Everything not dismissed, assistants' first, then newest first.
+    /// An assistant's finding is about its 28 days: after as many more, none
+    /// of the days it counted is in the numbers any longer.
+    static let assistantDays = 28
+
+    /// The newest day of data the findings were last worked out with.
+    var newestDay: Date?
+
+    /// Everything not dismissed or outdated, assistants' first, then newest
+    /// first.
     var open: [AnalyticsFinding] {
         let hidden = Set(dismissed.map(\.id))
-        return (fromAssistants + builtIn).filter { !hidden.contains($0.id) }
+        return (fromAssistants.filter { !isOutdated($0) } + builtIn).filter { !hidden.contains($0.id) }
+    }
+
+    /// Whether every day an assistant's finding counted has left the
+    /// numbers. It stays saved: the assistant can add it again.
+    func isOutdated(_ finding: AnalyticsFinding) -> Bool {
+        guard let newestDay else { return false }
+        return finding.date.addingTimeInterval(Double(Self.assistantDays) * 86400) < newestDay
     }
 
     var newCount: Int {
@@ -38,7 +53,8 @@ struct AnalyticsFindingsState: Hashable, Sendable, Codable {
     /// Replaces the built-in findings with freshly computed ones, keeping
     /// each one's first date and letting a dismissed one back in when its
     /// numbers changed a lot.
-    mutating func update(builtIn fresh: [AnalyticsFinding]) {
+    mutating func update(builtIn fresh: [AnalyticsFinding], newestDay: Date? = nil) {
+        self.newestDay = newestDay ?? self.newestDay
         builtIn = fresh.map { finding in
             var finding = finding
             if let first = firstSeen[finding.id] {

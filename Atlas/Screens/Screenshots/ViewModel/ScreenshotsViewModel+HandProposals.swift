@@ -39,8 +39,8 @@ extension ScreenshotsViewModel {
         document.storeHandSet(set, live: live)
         decide(proposal.id, status: .accepted, in: &document)
         let text = isReplace
-            ? String(localized: "Screenshot \(proposal.position.map { $0 + 1 } ?? 0) replaced with \(proposal.client)’s file. In Review & Push.")
-            : String(localized: "\(proposal.client)’s screenshot added. In Review & Push.")
+            ? String(localized: "Screenshot \(proposal.position.map { $0 + 1 } ?? 0) replaced with \(proposal.client.inSentence)’s file. In Review & Push.")
+            : String(localized: "\(proposal.client.asSubject)’s screenshot added. In Review & Push.")
         let started = await commit(document)
         handRevision += 1
         captionUndo = { [weak self] in
@@ -56,7 +56,7 @@ extension ScreenshotsViewModel {
         decide(proposal.id, status: .rejected, in: &document)
         await commit(document)
         captionUndo = { [weak self] in await self?.commit(before) }
-        captionToast = ToastMessage(text: String(localized: "\(proposal.client)’s screenshot dismissed."), canUndo: true)
+        captionToast = ToastMessage(text: String(localized: "\(proposal.client.asSubject)’s screenshot dismissed."), canUndo: true)
     }
 
     private func decide(_ id: String, status: ScreenshotProposalStatus, in document: inout ScreenshotsDocument) {

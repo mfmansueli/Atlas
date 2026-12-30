@@ -115,12 +115,12 @@ struct ListingImportPreviewTests {
 
     @Test func invalidValuesAreSkippedAsErrors() {
         let preview = Fixtures.listing().importPreview(for: document(
-            entry("de-DE", "keywords", String(repeating: "ü", count: 51)),
+            entry("de-DE", "keywords", String(repeating: "ü", count: 101)),
             entry("de-DE", "privacyPolicyUrl", "lumen.example/de/privacy")
         ))
         #expect(preview.changes.isEmpty)
         #expect(preview.problems.map(\.message) == [
-            "German keywords: 102 of 100 bytes. Skipped.",
+            "German keywords: 101 of 100 characters. Skipped.",
             "German privacy policy URL isn’t a full web address. Skipped.",
         ])
         let allErrors = preview.problems.allSatisfy(\.isError)

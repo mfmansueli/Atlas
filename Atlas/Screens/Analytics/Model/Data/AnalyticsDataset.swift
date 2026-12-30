@@ -46,7 +46,8 @@ struct AnalyticsDataset: Hashable, Sendable {
     /// The newest day of store-page data, else of sales. It and the two
     /// before it are still arriving (`arriving`).
     var through: AnalyticsDay? {
-        engagement.map(\.day).max() ?? events.map(\.day).max()
+        // By index: copying tens of thousands of facts to compare a day is slow.
+        engagement.indices.lazy.map { engagement[$0].day }.max() ?? events.indices.lazy.map { events[$0].day }.max()
     }
 
     /// The newest days, whose numbers Apple may still add to; nil without
@@ -65,7 +66,7 @@ struct AnalyticsDataset: Hashable, Sendable {
     }
 
     var firstDay: AnalyticsDay? {
-        engagement.map(\.day).min() ?? events.map(\.day).min()
+        engagement.indices.lazy.map { engagement[$0].day }.min() ?? events.indices.lazy.map { events[$0].day }.min()
     }
 
     /// Days of data so far, for an app that has less than a period.

@@ -73,7 +73,7 @@ struct ReleaseToolsTests {
 
     @Test func aSubmissionListsWhatIsInItAndARejectionWhereItsMessageIs() async throws {
         let fixtures = MCPReleaseFixtures(.waiting)
-        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
+        fixtures.release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [SampleReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
         let waiting = try await fixtures.get()
         let submission = try #require(waiting["platforms"]?.arrayValue?.first?["submissions"]?.arrayValue?.first)
         #expect(submission["hasVersion"] == true)
@@ -104,7 +104,7 @@ struct ReleaseToolsTests {
         #expect(kept.client == "Claude Code")
         #expect(kept.evidence.why == "Approved this morning; the event starts Friday.")
         #expect(kept.evidence.evidence == ["get_in_app_events — Mood Calendar starts Nov 20"])
-        #expect(kept.versionID == DebugReleaseData.versionID)
+        #expect(kept.versionID == SampleReleaseData.versionID)
         #expect(fixtures.release.actions.isEmpty, "Nothing reaches App Store Connect")
 
         let again = try await fixtures.propose("release", ["evidence": ["get_in_app_events — Mood Calendar starts Nov 20"]])
@@ -167,7 +167,7 @@ struct ReleaseToolsTests {
     @Test func aProposalTheVersionMovedPastIsOutdated() async throws {
         let fixtures = MCPReleaseFixtures(.pending)
         _ = try await fixtures.propose("release")
-        fixtures.release.status = DebugReleaseData.status(.phased)
+        fixtures.release.status = SampleReleaseData.status(.phased)
         let listed = try #require(try await fixtures.get()["proposals"]?.arrayValue?.first)
         #expect(listed["status"] == "outdated")
         #expect(listed["whyOutdated"]?.stringValue?.contains("Possible now: pause_phased_release or complete_phased_release.") == true)

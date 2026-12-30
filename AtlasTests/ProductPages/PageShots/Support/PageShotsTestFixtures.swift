@@ -14,12 +14,12 @@ import Foundation
 enum PageShotsTestFixtures {
     static let app = DebugFixtures.lumen
     static let pageName = "Private diary"
-    static let pageID = DebugProductPagesData.PageID.privateDiary
+    static let pageID = SampleProductPagesData.PageID.privateDiary
     static let languages = ["en-US", "de-DE", "ja", "ar-SA"]
     static let key = PageShotsRun.Key(appID: app.id, pageName: pageName)
 
     static func source() async throws -> PageShotsSource {
-        try await PageShotsSource.load(app: app, services: DebugScreenshotsServices())
+        try await PageShotsSource.load(app: app, services: SampleScreenshotsServices())
     }
 
     static func run(

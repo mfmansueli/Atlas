@@ -184,7 +184,8 @@ extension ReleaseViewModel {
     }
 
     private func send(_ plan: SubmissionPlan, count: Int, write: () async throws -> Void) async -> Bool {
-        submitProgress = count == 1
+        let sampleText = SampleStage.isOpen ? sampleSentText(plan, count: count) : nil
+        submitProgress = sampleText != nil ? SampleText.submitting : count == 1
             ? String(localized: "Sending 1 thing to Apple…", comment: "kind:loading · Submit sheet")
             : String(localized: "Sending \(count) things to Apple…", comment: "kind:loading · Submit sheet")
         let sent = reviewItems.filter { !Set($0.parts).isDisjoint(with: plan.parts) }
@@ -202,7 +203,7 @@ extension ReleaseViewModel {
             proposals.settle(.resubmit, appID: app.id, versionID: version.id)
         }
         ReleaseNotifier.shared.requestAuthorization()
-        onMessage(Self.sentText(count, version: count == 1 && plan.version != nil ? versionString : nil))
+        onMessage(sampleText ?? Self.sentText(count, version: count == 1 && plan.version != nil ? versionString : nil))
         await load()
         await readReview(force: true)
         justSentID = plan.orderedParts.first.flatMap { review?.submission(containing: $0)?.id }
@@ -212,6 +213,7 @@ extension ReleaseViewModel {
 
     /// "Sent 5 things to Apple."; the version alone by its number.
     static func sentText(_ count: Int, version: String? = nil) -> String {
+        if SampleStage.isOpen { return SampleText.submitted(count) }
         if let version { return String(localized: "Sent \(version) to Apple.", comment: "kind:toast · after Submit, only the version") }
         return count == 1
             ? String(localized: "Sent 1 thing to Apple.", comment: "kind:toast · after Submit")

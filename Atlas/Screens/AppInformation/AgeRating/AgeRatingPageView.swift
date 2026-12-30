@@ -44,7 +44,7 @@ struct AgeRatingPageView: View {
                 AssistantAnswersBanner(client: banner.client, text: banner.text) {
                     if banner.unconfirmed > 0 {
                         Button(String(localized: "Confirm All")) { viewModel.confirmAllAnswers() }
-                            .help(String(localized: "Confirms every answer \(banner.client) suggested on this page."))
+                            .help(String(localized: "Confirms every answer \(banner.client.inSentence) suggested on this page."))
                             .accessibilityIdentifier("appInformation.age.confirmAll")
                     }
                 }

@@ -9,7 +9,7 @@ import Testing
 
 /// Risks and checks for the core's tests.
 enum ReviewRiskTestData {
-    static let appID = "6450000001"
+    static let appID = "0450000001"
     static let now = Date(timeIntervalSince1970: 1_790_000_000)
 
     static func facts() -> ReviewRiskFacts {

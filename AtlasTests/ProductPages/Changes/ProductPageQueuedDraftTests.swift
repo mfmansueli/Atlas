@@ -11,7 +11,7 @@ import Testing
 /// draft at the next read, so it sends what App Store Connect takes now.
 @MainActor
 struct ProductPageQueuedDraftTests {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     @Test func anOlderCreateRequestIsMadeAgainFromTheDraft() async throws {
         let store = Sample.store()

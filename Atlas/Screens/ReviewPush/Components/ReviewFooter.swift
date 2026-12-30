@@ -22,6 +22,7 @@ struct ReviewFooter: View {
                 .disabled(!viewModel.canDiscardAll)
                 .accessibilityIdentifier("review.discardAll")
         } sentence: {
+            SampleFooterLine()
             ForEach(viewModel.optionFootnotes, id: \.self) { footnote in
                 Text(footnote)
                     .font(.subheadline)

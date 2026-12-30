@@ -18,8 +18,8 @@ struct MacPlatformVersionTests {
     private typealias Fixtures = ScreenshotPushTestFixtures
 
     private static var document: ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
-        DebugEveryDevice.addMac(to: &document)
+        var document = ScreenshotsSampleDocuments.standard
+        SampleEveryDevice.addMac(to: &document)
         return document
     }
 
@@ -91,7 +91,7 @@ struct MacPlatformVersionTests {
     }
 
     @Test func theContextKnowsTheAppHasAMacOSVersion() {
-        var content = DebugStorePageContent.lumen(versionID: nil)
+        var content = SampleStorePageContent.lumen(versionID: nil)
         #expect(!ScreenshotsContext(content: content).hasMacVersion)
         content.versions.append(Self.version("mac-14", content.version.versionString, platform: "MAC_OS", editable: true, day: 2))
         let context = ScreenshotsContext(content: content)
@@ -104,7 +104,7 @@ struct MacPlatformVersionTests {
     }
 
     @Test func theMacOSVersionMatchingTheVersionIsRead() async {
-        var content = DebugStorePageContent.lumen(versionID: nil)
+        var content = SampleStorePageContent.lumen(versionID: nil)
         let iOS = content.version
         content.versions = [
             iOS,
@@ -118,7 +118,7 @@ struct MacPlatformVersionTests {
         var asked: [String] = []
         await context.readPlatformLocalizations(in: content) { id in
             asked.append(id)
-            var other = DebugStorePageContent.lumen(versionID: nil)
+            var other = SampleStorePageContent.lumen(versionID: nil)
             other.ids.versionLocalizations = [.german: id == "mac-14" ? "mac-loc-de" : "vision-loc-de"]
             return other
         }
@@ -128,7 +128,7 @@ struct MacPlatformVersionTests {
     }
 
     @Test func withTheMacOSVersionOpenNothingMoreIsRead() async {
-        var content = DebugStorePageContent.lumen(versionID: nil)
+        var content = SampleStorePageContent.lumen(versionID: nil)
         content.version = Self.version("mac-14", "1.4", platform: "MAC_OS", editable: true, day: 2)
         content.versions = [content.version]
         var context = ScreenshotsContext(content: content)
@@ -228,7 +228,7 @@ struct MacPlatformVersionTests {
     // MARK: - The macOS version that goes with the iOS one
 
     private static func content(mac versions: [StorePageVersion]) -> StorePageContent {
-        var content = DebugStorePageContent.lumen(versionID: "ios-14")
+        var content = SampleStorePageContent.lumen(versionID: "ios-14")
         let iOS = version("ios-14", "1.4", platform: "IOS", editable: true, day: 9)
         content.version = iOS
         content.versions = [iOS] + versions

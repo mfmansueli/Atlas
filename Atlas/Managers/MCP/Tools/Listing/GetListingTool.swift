@@ -23,7 +23,7 @@ struct GetListingTool: MCPTool {
         `states` says which fields are missing, over the limit, machine-translated, already proposed or would be \
         rejected by App Review (rewrite those). `storeTextRules` lists App Review's rules to follow in every text. \
         `fields` gives each field's level and limit: name, subtitle and privacyPolicyUrl belong to the app; \
-        promotionalText, description, keywords (comma-separated, counted in bytes), whatsNew, supportUrl and \
+        promotionalText, description, keywords (comma-separated, 100 characters), whatsNew, supportUrl and \
         marketingUrl belong to the version. `glossary.keepUntranslated` lists terms to leave as they are, and \
         `glossary.tone` the tone to write in. Pass `locales` to read only some, and `fields` to read only some \
         fields (name, subtitle, description, keywords, promotionalText, whatsNew, privacyPolicyUrl, supportUrl, \

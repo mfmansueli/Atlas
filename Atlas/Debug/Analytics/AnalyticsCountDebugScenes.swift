@@ -16,7 +16,7 @@ import SwiftUI
 ///   counted everyone.
 enum AnalyticsCountDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugAnalyticsData
+    typealias Data = SampleAnalyticsData
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -24,7 +24,7 @@ enum AnalyticsCountDebugScenes {
         case "an-month":
             AnalyticsDebugScenes.scene(app: AppIDs.quiet, store: monthStore, launch: AnalyticsDebugLaunch(tab: .breakDown, dimension: .referrer))
         case "an-once":
-            AnalyticsDebugScenes.scene(app: AppIDs.tempo, store: purchasesStore, services: DebugAnalyticsServices(fixedContext: purchasesContext))
+            AnalyticsDebugScenes.scene(app: AppIDs.tempo, store: purchasesStore, services: SampleAnalyticsServices(fixedContext: purchasesContext))
         case "an-reports-old":
             AnalyticsDebugScenes.scene(store: olderReaderStore, launch: AnalyticsDebugLaunch(opensReports: true))
         default:
@@ -38,7 +38,7 @@ enum AnalyticsCountDebugScenes {
         let store = Data.store()
         store.load(
             appID: AppIDs.quiet, record: record, archive: Data.archive(days: 120, impressions: 38, views: 2.4, downloads: 0.9, seed: 9),
-            reports: DebugReportsData.quiet, periods: DebugPeriodsData.october
+            reports: SampleReportsData.quiet, periods: DebugPeriodsData.october
         )
         return store
     }()
@@ -53,7 +53,7 @@ enum AnalyticsCountDebugScenes {
 
     @MainActor private static let purchasesStore: AnalyticsStore = {
         let store = Data.store()
-        var builder = DebugReportsData.Builder()
+        var builder = SampleReportsData.Builder()
         for (back, source, cents) in [(2, "App Store Search", 2124), (5, "App Store Search", 2124), (9, "Web Referrer", 1890), (16, "App Store Search", 2124)] {
             builder.add(.purchases, day: Data.through.adding(-back), values: [
                 "In-app purchases", "Tempo Lifetime", lifetimeID, source, "", "", "Product page", "", "iPhone", "US",
@@ -68,11 +68,11 @@ enum AnalyticsCountDebugScenes {
 
     @MainActor private static let olderReaderStore: AnalyticsStore = {
         let store = Data.store()
-        var reports = DebugReportsData.lumen
+        var reports = SampleReportsData.lumen
         reports.reader = nil
         reports.detailed = nil
         reports.rereadForNewerReader()
-        store.load(appID: AppIDs.lumen, record: record, archive: Data.lumenArchive, reports: reports, gracePeriod: DebugReportsData.lumenGracePeriod)
+        store.load(appID: AppIDs.lumen, record: record, archive: Data.lumenArchive, reports: reports, gracePeriod: SampleReportsData.lumenGracePeriod)
         return store
     }()
 }

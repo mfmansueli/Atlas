@@ -145,7 +145,9 @@ struct NewProductPageSheet: View {
     private var footer: some View {
         HStack(alignment: .center, spacing: Spacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(summary) Nothing is in App Store Connect until you push.")
+                Text(SampleStage.isOpen
+                    ? "\(summary) \(SampleText.nothingHereReachesApple)"
+                    : String(localized: "\(summary) Nothing is in App Store Connect until you push."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)

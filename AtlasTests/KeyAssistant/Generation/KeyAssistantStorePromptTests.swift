@@ -25,7 +25,7 @@ struct KeyAssistantStorePromptTests {
         #expect(plan.title == "Store Page · English (U.S.), German")
         #expect(plan.user.contains("## en-US · English (U.S.) (primary language)"))
         #expect(plan.user.contains(#"subtitle (max 30 characters): "Private notes, gentle prompts""#))
-        #expect(plan.user.contains("keywords (max 100 bytes)"))
+        #expect(plan.user.contains("keywords (max 100 characters)"))
         #expect(plan.user.contains("whatsNew (max 4000 characters): (empty)"))
         #expect(!plan.user.contains("description"))
         #expect(plan.system.contains(#"{"suggestions": []}"#))

@@ -16,9 +16,9 @@ struct AnalyticsOverviewModelTests {
 
     private func model(_ appID: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore? = nil) -> AnalyticsViewModel {
         let app = DebugFixtures.apps.first { $0.id == appID } ?? DebugFixtures.lumen
-        let model = AnalyticsViewModel(app: app, store: store ?? DebugAnalyticsData.store(), services: DebugAnalyticsServices())
-        model.configure(sellsSubscriptions: appID != AppIDs.tempo, changes: ChangeLog.changes(for: appID, in: DebugAnalyticsData.pushRecords))
-        model.setContext(DebugAnalyticsData.context)
+        let model = AnalyticsViewModel(app: app, store: store ?? SampleAnalyticsData.store(), services: SampleAnalyticsServices())
+        model.configure(sellsSubscriptions: appID != AppIDs.tempo, changes: ChangeLog.changes(for: appID, in: SampleAnalyticsData.pushRecords))
+        model.setContext(SampleAnalyticsData.context)
         return model
     }
 
@@ -66,7 +66,7 @@ struct AnalyticsOverviewModelTests {
     }
 
     @Test func withoutTheVendorNumberTheNoticeAsksForIt() async {
-        let model = model(store: DebugAnalyticsData.store(vendorNumber: "", hasSales: false))
+        let model = model(store: SampleAnalyticsData.store(vendorNumber: "", hasSales: false))
         #expect(model.notice == .missingVendorNumber)
         #expect(model.funnelNote == nil)
         let proceeds = model.kpis(rating: nil, isRatingLoading: false).first { $0.kind == .proceeds }
@@ -77,14 +77,14 @@ struct AnalyticsOverviewModelTests {
     }
 
     @Test func theStoreKnowsTheSameAvailabilityWithoutTheViewModel() {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         let model = model(store: store)
         #expect(store.availability(for: AppIDs.lumen) == model.availability)
         #expect(store.findingsBadgeCount(for: AppIDs.lumen) == store.newFindingCount(for: AppIDs.lumen))
     }
 
     @Test func beforeTheFirstReportsThereIsNoBadge() {
-        let store = DebugAnalyticsData.store(hasSales: false)
+        let store = SampleAnalyticsData.store(hasSales: false)
         store.load(appID: AppIDs.lumen, record: AnalyticsAppRecord())
         #expect(store.availability(for: AppIDs.lumen) == .notSetUp)
         #expect(store.findingsBadgeCount(for: AppIDs.lumen) == 0)

@@ -53,7 +53,7 @@ enum AppInformationCannedResponses {
     """#)
 
     static let app = single(#"""
-    {"type":"apps","id":"6450000001","attributes":{"contentRightsDeclaration":"DOES_NOT_USE_THIRD_PARTY_CONTENT",\#
+    {"type":"apps","id":"0450000001","attributes":{"contentRightsDeclaration":"DOES_NOT_USE_THIRD_PARTY_CONTENT",\#
     "accessibilityUrl":"https://lumen.example/accessibility"}}
     """#)
 

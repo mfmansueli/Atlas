@@ -59,7 +59,7 @@ struct LocalDataRemovalTests {
             key: "sk-ant-api03-test-key-4f2Q"
         )
         // An App Review demo account's password, and a token nobody lists.
-        try secrets.setSecret("demo password", named: "appReview.6450000001")
+        try secrets.setSecret("demo password", named: "appReview.0450000001")
         try secrets.setSecret("left behind", named: "mcp.client.gone")
         return LocalDataOwners(
             session: AppSession(store: credentials), translation: translation, server: server, keyAssistant: keyAssistant, secrets: secrets,
@@ -91,7 +91,7 @@ struct LocalDataRemovalTests {
         #expect(owners.session.keys.isEmpty)
         #expect(!owners.keyAssistant.isReady, "The AI Assistants key goes too")
         #expect(owners.server.pairedClients.isEmpty)
-        for name in ["appReview.6450000001", "mcp.client.gone"] {
+        for name in ["appReview.0450000001", "mcp.client.gone"] {
             #expect(try secrets.secret(named: name) == nil, "\(name)")
         }
         #expect(config.token(of: .cursor) == nil)

@@ -30,34 +30,34 @@ struct AppStoreConnectClientNominationsTests {
 
     @Test func oneReadAsksForTheFullQuery() async throws {
         let transport = FakeHTTPTransport([Self.page])
-        let pages = try await client(transport).nominations(state: "SUBMITTED", appID: "6450000001")
+        let pages = try await client(transport).nominations(state: "SUBMITTED", appID: "0450000001")
         #expect(pages.count == 1)
         let request = try #require(transport.requests.first)
         #expect(transport.requests.count == 1)
         #expect(request.url?.path() == "/v1/nominations")
-        let expected = AppStoreConnectClient.nominationsQuery(state: "SUBMITTED", appID: "6450000001")
+        let expected = AppStoreConnectClient.nominationsQuery(state: "SUBMITTED", appID: "0450000001")
         #expect(query(request) == Dictionary(expected.map { ($0.name, $0.value ?? "") }) { first, _ in first })
         #expect(query(request)["fields[actors]"] == nil)
     }
 
     @Test func aRefusedParameterIsReadAgainPlain() async throws {
         let transport = FakeHTTPTransport([Self.refused, Self.page])
-        let pages = try await client(transport).nominations(state: "SUBMITTED", appID: "6450000001")
+        let pages = try await client(transport).nominations(state: "SUBMITTED", appID: "0450000001")
         #expect(transport.requests.count == 2)
         let second = try query(#require(transport.requests.last))
         #expect(second["include"] == "relatedApps,inAppEvents,supportedTerritories")
         #expect(second["filter[state]"] == "SUBMITTED")
-        #expect(second["filter[relatedApps]"] == "6450000001")
+        #expect(second["filter[relatedApps]"] == "0450000001")
         #expect(!second.keys.contains { $0.hasPrefix("fields[") })
         let nomination = try #require(pages.first.flatMap { LiveNominationsServices.nominations(in: $0).first })
-        #expect(nomination.content.appIDs == ["6450000001", "6450000006"])
+        #expect(nomination.content.appIDs == ["0450000001", "0450000006"])
     }
 
     @Test func otherRefusalsAreNotReadAgain() async {
         let forbidden = CannedHTTPResponse(statusCode: 403, body: #"{"errors":[{"status":"403","code":"FORBIDDEN_ERROR"}]}"#)
         let transport = FakeHTTPTransport([forbidden, Self.page])
         await #expect(throws: AppStoreConnectError.self) {
-            try await client(transport).nominations(state: "DRAFT", appID: "6450000001")
+            try await client(transport).nominations(state: "DRAFT", appID: "0450000001")
         }
         #expect(transport.requests.count == 1)
     }
@@ -65,7 +65,7 @@ struct AppStoreConnectClientNominationsTests {
     @Test func aPlainReadThatFailsToo() async {
         let transport = FakeHTTPTransport([Self.refused, Self.refused])
         await #expect(throws: AppStoreConnectError.self) {
-            try await client(transport).nominations(state: "DRAFT", appID: "6450000001")
+            try await client(transport).nominations(state: "DRAFT", appID: "0450000001")
         }
         #expect(transport.requests.count == 2)
     }

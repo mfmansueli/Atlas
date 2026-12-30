@@ -16,7 +16,7 @@ import Testing
 @Suite("Autopilot · watch the App Preview", .serialized)
 struct AutopilotCenterPreviewReviewTests {
     private let center = AutopilotTestFixtures.center()
-    private let services: DebugScreenshotsServices
+    private let services: SampleScreenshotsServices
     private let context: AutopilotContext
     private let appID = StudioDebugRuns.appID
 

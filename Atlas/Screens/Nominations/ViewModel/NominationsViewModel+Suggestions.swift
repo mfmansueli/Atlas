@@ -115,7 +115,7 @@ extension NominationsViewModel {
         let archive = store.archive(for: app.id)
         guard let proposal = store.removeProposal(id, for: app.id) else { return }
         if selection == .proposal(id) { selection = nil }
-        show(String(localized: "Dismissed \(proposal.client)’s nomination.", comment: "kind:toast")) { [weak self] in
+        show(String(localized: "Dismissed \(proposal.client.inSentence)’s nomination.", comment: "kind:toast")) { [weak self] in
             guard let self else { return }
             store.load(archive, for: app.id)
         }
@@ -136,7 +136,7 @@ extension NominationsViewModel {
 
     func dismissActionRequest(_ request: NominationActionRequest) {
         store.removeActionRequest(request.id, for: app.id)
-        show(String(localized: "Dismissed \(request.client)’s suggestion.", comment: "kind:toast")) { [weak self] in
+        show(String(localized: "Dismissed \(request.client.inSentence)’s suggestion.", comment: "kind:toast")) { [weak self] in
             guard let self else { return }
             store.add(request, for: app.id)
         }

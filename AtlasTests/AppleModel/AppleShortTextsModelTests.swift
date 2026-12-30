@@ -17,7 +17,7 @@ struct AppleShortTextsModelTests {
     private func model(_ apple: DebugAppleTextModel) -> AppleShortTextsModel {
         let center = AppleModelCenter(model: apple)
         center.isChosen = true
-        return AppleShortTextsModel(center: center, page: page, suggestions: suggestions, appID: "6450000001", area: .storePage)
+        return AppleShortTextsModel(center: center, page: page, suggestions: suggestions, appID: "0450000001", area: .storePage)
     }
 
     @Test func itWritesEachLanguageAsASuggestion() async {
@@ -72,7 +72,7 @@ struct AppleShortTextsModelTests {
 
     @Test func theToastSaysAppleWroteThem() {
         var request = AssistantSuggestionRequest(
-            appID: "6450000001", area: .storePage, client: AppleModelSource.client, prompt: "", startedAt: .now
+            appID: "0450000001", area: .storePage, client: AppleModelSource.client, prompt: "", startedAt: .now
         )
         request.received = 3
         #expect(request.finishedText.hasPrefix("Apple’s model wrote 3 suggestions."))

@@ -101,7 +101,7 @@ struct ScreenshotAppPreviewsSection: View {
             ForEach(Array(content.slots.enumerated()), id: \.offset) { index, slot in
                 ScreenshotAppPreviewTile(
                     slot: slot, live: live.first { $0.id == slot.liveID }, place: viewModel.shotsPlace, position: index,
-                    count: content.slots.count, displayType: display,
+                    count: content.slots.count, displayType: display, services: viewModel.services,
                     onReplace: { choose(room: 1, replacing: index) },
                     onMove: { offset in viewModel.moveAppPreview(at: index, by: offset, locale: locale.code, displayType: display, queue: queue) },
                     onDelete: { viewModel.deleteAppPreview(at: index, locale: locale.code, displayType: display, queue: queue) }

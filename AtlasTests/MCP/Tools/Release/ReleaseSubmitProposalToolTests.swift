@@ -18,7 +18,7 @@ struct ReleaseSubmitProposalToolTests {
     @Test func aSubmissionIsKeptWithItsChoices() async throws {
         let fixtures = MCPReleaseFixtures(.prepare)
         let result = try await fixtures.propose("submit", [
-            "buildNumber": "211", "releaseType": "AFTER_APPROVAL", "phasedRelease": false, "itemIds": [.string(DebugInAppEventsData.moodID), "family"],
+            "buildNumber": "211", "releaseType": "AFTER_APPROVAL", "phasedRelease": false, "itemIds": [.string(SampleInAppEventsData.moodID), "family"],
         ])
         #expect(result["status"] == "queued")
         let notes = try #require(MCPReleaseFixtures.strings(result["notes"]))
@@ -30,7 +30,7 @@ struct ReleaseSubmitProposalToolTests {
         #expect(submission.timing == .afterApproval)
         #expect(!submission.isPhased)
         #expect(submission.encryption == nil, "Build 211 carries its answer")
-        #expect(submission.itemIDs == [ReviewItem.id(.event, DebugInAppEventsData.moodID), ReviewItem.id(.subscription, "family")])
+        #expect(submission.itemIDs == [ReviewItem.id(.event, SampleInAppEventsData.moodID), ReviewItem.id(.subscription, "family")])
         #expect(fixtures.release.plans.isEmpty, "Nothing goes to App Review")
 
         let read = try await fixtures.get()
@@ -118,7 +118,7 @@ struct ReleaseSubmitProposalToolTests {
         #expect(reason.contains("event-404 isn’t ready"))
         #expect(reason.contains("Mood Calendar"))
 
-        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(purchases: [DebugReviewSnapshots.family(hasScreenshot: false)])
+        fixtures.release.reviewSnapshot = SampleReviewSnapshots.snapshot(purchases: [SampleReviewSnapshots.family(hasScreenshot: false)])
         let missing = try await fixtures.propose("submit", ["itemIds": ["family"]])
         #expect(missing["reasons"]?.arrayValue?.first?.stringValue?.contains("Lumen Plus Family can’t go yet") == true)
     }

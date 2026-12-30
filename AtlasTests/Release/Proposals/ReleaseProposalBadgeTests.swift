@@ -19,10 +19,10 @@ struct ReleaseProposalBadgeTests {
 
     private func proposal(id: String, client: String = "Claude Code", platform: String = "IOS") -> ReleaseProposal {
         ReleaseProposal(
-            id: id, appID: DebugFixtures.AppID.lumen, versionID: DebugReleaseData.versionID, versionString: "1.4", platform: platform,
+            id: id, appID: DebugFixtures.AppID.lumen, versionID: SampleReleaseData.versionID, versionString: "1.4", platform: platform,
             action: .release,
             evidence: AssistantEvidence(client: client, summary: "", why: "Approved this morning.", evidence: []),
-            receivedAt: DebugReleaseData.today
+            receivedAt: SampleReleaseData.today
         )
     }
 
@@ -71,7 +71,7 @@ struct ReleaseProposalBadgeTests {
             artwork: EventArtworkStudio(),
             pageShots: PageShotsStudio(),
             defaults: nil,
-            now: { DebugReleaseData.today }
+            now: { SampleReleaseData.today }
         )
         work.library = [lumen]
         let lines = work.needs.filter { $0.id.hasPrefix("release-proposal-") }

@@ -6,7 +6,7 @@
 import Foundation
 
 /// The live counter at a field's trailing edge: "15 / 30", "456 / 4,000",
-/// or "114 / 100 bytes" for keywords. Over the limit, it turns into a red
+/// or "4,120 / 4,000 bytes" for App Review's notes. Over the limit, it turns into a red
 /// pill and the change can't be pushed.
 struct ListingFieldCounter: Hashable, Sendable {
     let count: Int
@@ -26,7 +26,7 @@ struct ListingFieldCounter: Hashable, Sendable {
         let current = count.formatted()
         let maximum = limit.maximum.formatted()
         switch limit.unit {
-        case .characters: return "\(current) / \(maximum)"
+        case .characters, .codeUnits: return "\(current) / \(maximum)"
         case .bytes: return String(localized: "\(current) / \(maximum) bytes")
         }
     }

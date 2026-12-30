@@ -27,7 +27,7 @@ struct ChangeAppNextUpSource: NextUpSource {
                         next: link.phase == .waitingForBuild
                             ? String(localized: "Atlas checks App Store Connect every 5 minutes for it.", comment: "kind:description · an open Overview row")
                             : nil,
-                        source: OverviewRowSource(assistant: MCPClientKind.claudeCode.title),
+                        source: OverviewRowSource(assistant: SampleStage.client),
                         actionTitle: String(localized: "Show Changes", comment: "kind:button · a toast"), action: .showChange(link.id)
                     )
                 ),

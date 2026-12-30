@@ -7,7 +7,7 @@ import Testing
 @testable import Atlas
 
 /// Whether a word joins the keywords, counted as App Store Connect counts
-/// the field (100 bytes, the comma too).
+/// the field (100 characters, the comma too).
 @Suite("WordFit")
 struct WordFitTests {
     private func fit(_ word: String, keywords: String = "diary,mood", name: String = "Lumen Journal", subtitle: String = "") -> WordFit {
@@ -21,8 +21,8 @@ struct WordFitTests {
         #expect(fit("prompts").text == "Fits: 18 of 100 with the comma.")
     }
 
-    @Test func bytesAreCountedNotLetters() {
-        #expect(fit("日記", keywords: "") == .fits(count: 6))
+    @Test func everyScriptCountsByCharacter() {
+        #expect(fit("日記", keywords: "") == .fits(count: 2))
     }
 
     @Test func aWordThatGoesOverSaysByHowMuch() {

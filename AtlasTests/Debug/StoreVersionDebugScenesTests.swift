@@ -27,13 +27,13 @@ struct StoreVersionDebugScenesTests {
     }
 
     @Test(arguments: [
-        (DebugReleasePhase.notStarted, StoreVersionStage.notStarted), (.prepare, .writing), (.prepareWithMac, .writing),
+        (SampleReleasePhase.notStarted, StoreVersionStage.notStarted), (.prepare, .writing), (.prepareWithMac, .writing),
         (.waiting, .waitingForApple), (.review, .inReview),
         (.pending, .approvedWaitingForPerson), (.processing, .approvedWaitingForApple), (.accepted, .approvedWaitingForApple),
         (.rejected, .rejected), (.phased, .notStarted), (.first, .writing),
     ])
-    func eachPhaseReachesItsStage(phase: DebugReleasePhase, stage: StoreVersionStage) async throws {
-        let services = DebugStorePageServices(releaseState: DebugReleaseState(phase))
+    func eachPhaseReachesItsStage(phase: SampleReleasePhase, stage: StoreVersionStage) async throws {
+        let services = SampleStorePageServices(releaseState: SampleReleaseState(phase))
         let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
         let model = StorePageViewModel(app: app, services: services, queue: ChangeQueue())
         await model.load()
@@ -46,10 +46,10 @@ struct StoreVersionDebugScenesTests {
     /// The three pages of a scene read one state: taking 1.4 back on the
     /// release card opens it on the Store Page and App Information too.
     @Test func aScenesPagesFollowOneVersion() async throws {
-        let state = DebugReleaseState(.review)
+        let state = SampleReleaseState(.review)
         var services = WorkspaceServices.debug
-        services.storePage = DebugStorePageServices(releaseState: state)
-        services.release = DebugReleaseServices(state: state)
+        services.storePage = SampleStorePageServices(releaseState: state)
+        services.release = SampleReleaseServices(state: state)
         services = services.followingOneVersion()
         let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
         #expect(try await services.appInformation.content(for: app, versionID: nil).version?.state == .inReview)

@@ -40,7 +40,7 @@ struct ProposeCaptionsAutopilotTests {
         let saved = document.captions.caption(locale: "de-DE", slot: 2)
         #expect(saved?.headline == "Einträge aus Jahren finden")
         #expect(saved?.subhead == "In Sekunden")
-        #expect(document.proposals == ScreenshotsDebugDocuments.standard.proposals, "Nothing is queued")
+        #expect(document.proposals == ScreenshotsSampleDocuments.standard.proposals, "Nothing is queued")
         #expect(fixtures.run?.shortenings.map(\.after) == ["Einträge aus Jahren finden"])
     }
 
@@ -76,7 +76,7 @@ struct ProposeCaptionsAutopilotTests {
         #expect(outcome.result == ["status": "refused", "reason": "Each item needs a locale of the plan, a slot from 1 to 5 and a headline."])
         #expect(fixtures.run == start)
         let document = try await fixtures.services.document(for: AutopilotTestFixtures.app, primaryLocale: .englishUS)
-        #expect(document.captions == ScreenshotsDebugDocuments.standard.captions, "Nothing is saved")
+        #expect(document.captions == ScreenshotsSampleDocuments.standard.captions, "Nothing is saved")
     }
 
     @Test func outsideLocalizeTheCaptionsAreRefused() async throws {

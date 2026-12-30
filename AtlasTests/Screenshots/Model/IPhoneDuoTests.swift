@@ -190,7 +190,7 @@ struct IPhoneDuoTests {
     /// orientation. None is the wrong size, and the render key says it's
     /// turned, so no portrait render made before comes back.
     @Test func landscapeDuoCapturesArentTheWrongSize() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         for slot in 0..<document.slotCount {
             document.captures.add(ScreenshotsSampleData.capture(locale: "en-US", display: .iPhoneDuo, slot: slot, pixelSize: Self.inner.rotated))
         }
@@ -240,7 +240,7 @@ struct IPhoneDuoTests {
     // MARK: - Set
 
     @Test func withoutCapturesTheDuoRowHasNothingToPush() {
-        let document = ScreenshotsDebugDocuments.standard
+        let document = ScreenshotsSampleDocuments.standard
         let matrix = ScreenshotsTestFixtures.matrix(document)
         #expect(matrix.displays.contains(.iPhoneDuo))
         let row = matrix.row(locale: "en-US", displayType: .iPhoneDuo)
@@ -251,7 +251,7 @@ struct IPhoneDuoTests {
     }
 
     @Test func withInnerDisplayCapturesTheDuoRowRendersFromTheTemplate() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         for slot in 0..<document.slotCount {
             document.captures.add(ScreenshotsSampleData.capture(locale: "en-US", display: .iPhoneDuo, slot: slot))
         }

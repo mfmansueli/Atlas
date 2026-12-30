@@ -97,6 +97,19 @@ final class ProGate {
 
     var isFree: Bool { !entitlements.isPro }
 
+    /// The person's own plan, for the Sample App's gate: everything runs
+    /// there, and what Free doesn't have still says it's Pro's.
+    var ownPlan: ProGate?
+
+    /// Whether Pro's actions carry their mark: in Free, and in the Sample
+    /// App until Pro is bought.
+    var showsMarks: Bool { isFree || ownPlan?.isFree == true }
+
+    /// Whether the gallery marks `starter` as Pro's.
+    func marks(_ starter: TemplateStarter) -> Bool {
+        showsMarks && !FreePlanLimits.includes(starter)
+    }
+
     /// Whether `appID` needs Pro: in Free, every app but the free one once
     /// it's chosen. Only asks; `mayOpen` is what picks the free app.
     func isLocked(appID: String) -> Bool {
@@ -182,6 +195,9 @@ final class ProGate {
 @MainActor
 extension ProGate? {
     var isFree: Bool { self?.isFree ?? false }
+    var showsMarks: Bool { self?.showsMarks ?? false }
+
+    func marks(_ starter: TemplateStarter) -> Bool { self?.marks(starter) ?? false }
 
     func require(_ context: PaywallContext, then action: @escaping () -> Void) {
         if let self { self.require(context, then: action) } else { action() }

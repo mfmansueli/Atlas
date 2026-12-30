@@ -12,6 +12,8 @@ import SwiftUI
 struct ProductPagesListView: View {
     @Bindable var viewModel: ProductPagesViewModel
     let isCompact: Bool
+    /// Room for the subscriber columns beside the others.
+    let hasSubscriberRoom: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
@@ -60,7 +62,7 @@ struct ProductPagesListView: View {
                         if !viewModel.pageSuggestions.isEmpty {
                             ProductPageSuggestionsGroup(viewModel: viewModel, isCompact: isCompact)
                         }
-                        ProductPagesTable(viewModel: viewModel, isCompact: isCompact)
+                        ProductPagesTable(viewModel: viewModel, isCompact: isCompact, hasSubscriberRoom: hasSubscriberRoom)
                     }
                 }
                 .padding(.horizontal, Spacing.xLarge)

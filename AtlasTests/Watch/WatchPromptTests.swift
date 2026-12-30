@@ -49,7 +49,7 @@ struct WatchPromptTests {
     @Test func thePromptListsEachFindingWithItsSubject() throws {
         let text = try #require(WatchPrompt.text(appID: Data.lumen, appName: "Lumen Journal", signals: sent))
         #expect(text.contains("Lumen Journal"))
-        #expect(text.contains("appId 6450000001"))
+        #expect(text.contains("appId 0450000001"))
         #expect(text.contains("1. eventDeadline 6740000001"))
         #expect(text.contains("eventId \"6740000001\""))
         #expect(text.contains("4. reviewsAfterRelease 1.4"))

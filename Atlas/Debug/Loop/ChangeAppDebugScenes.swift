@@ -61,7 +61,7 @@ enum ChangeAppDebugScenes {
         if id != "change-app-wait", id != "change-app-run" {
             store.presented = ChangeAppPresentation(request: request, linkID: store.link(forStep: "step-2", appID: LoopDebugData.appID)?.id)
         }
-        let scene = DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store())
+        let scene = DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store())
         return AnyView(scene.modifier(Apply(id: id)))
     }
 

@@ -17,7 +17,7 @@ struct FileScreenshotsDocumentStoreTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = FileScreenshotsDocumentStore(root: root)
         #expect(try store.load(appID: "lumen") == nil)
-        let document = ScreenshotsDebugDocuments.standard
+        let document = ScreenshotsSampleDocuments.standard
         try store.save(document, appID: "lumen")
         let loaded = try #require(try store.load(appID: "lumen"))
         #expect(loaded == document)

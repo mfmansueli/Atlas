@@ -18,7 +18,7 @@ struct GuidedTemplatePreviewTests {
     private let data = ScreenshotsSampleData.self
 
     private func builder(
-        _ document: ScreenshotsDocument = ScreenshotsDebugDocuments.document(for: .standard),
+        _ document: ScreenshotsDocument = ScreenshotsSampleDocuments.document(for: .standard),
         plan: AutopilotPlan = StudioDebugRuns.plan
     ) -> GuidedTemplatePreviewBuilder {
         GuidedTemplatePreviewBuilder(
@@ -29,8 +29,8 @@ struct GuidedTemplatePreviewTests {
 
     /// Lumen on every device, its Mac app captured too.
     private var withMac: ScreenshotsDocument {
-        var document = DebugEveryDevice.document
-        DebugEveryDevice.addMac(to: &document)
+        var document = SampleEveryDevice.document
+        SampleEveryDevice.addMac(to: &document)
         return document
     }
 
@@ -154,9 +154,9 @@ struct GuidedTemplatePreviewTests {
     }
 
     @Test func visionProShowsItsOwnWindowsWhenCaptured() {
-        let preview = builder(DebugEveryDevice.document, plan: StudioDebugRuns.everyDevicePlan).preview(.arcade, on: .visionPro, locale: .englishUS)
-        #expect(preview.items.count == DebugEveryDevice.visionWindows.count)
-        #expect(preview.items.map(\.name) == DebugEveryDevice.visionWindows.map { data.slotNames[$0.slot] })
+        let preview = builder(SampleEveryDevice.document, plan: StudioDebugRuns.everyDevicePlan).preview(.arcade, on: .visionPro, locale: .englishUS)
+        #expect(preview.items.count == SampleEveryDevice.visionWindows.count)
+        #expect(preview.items.map(\.name) == SampleEveryDevice.visionWindows.map { data.slotNames[$0.slot] })
         #expect(preview.items.allSatisfy { $0.hasCapture && !$0.borrowsIPad })
         #expect(preview.items.allSatisfy { $0.job.layout.canvas.pixelSize == ScreenshotDisplayType.visionPro.defaultPixelSize })
         #expect(!preview.items[0].job.layout.lines.isEmpty, "The template's caption over the window")
@@ -174,16 +174,16 @@ struct GuidedTemplatePreviewTests {
     // MARK: - Apple Watch
 
     @Test func appleWatchShowsTheBareScreens() {
-        let preview = builder(DebugEveryDevice.document, plan: StudioDebugRuns.everyDevicePlan).preview(.arcade, on: .watch, locale: .englishUS)
+        let preview = builder(SampleEveryDevice.document, plan: StudioDebugRuns.everyDevicePlan).preview(.arcade, on: .watch, locale: .englishUS)
         #expect(preview.isWatch)
-        #expect(preview.items.map(\.name) == DebugEveryDevice.watchScreens.map(\.name))
+        #expect(preview.items.map(\.name) == SampleEveryDevice.watchScreens.map(\.name))
         #expect(preview.items.allSatisfy { $0.job.layout.isFullBleed && $0.job.layout.lines.isEmpty })
         #expect(preview.note.contains("no template applies. People see this with any template"))
     }
 
     @Test func appleWatchWithoutCapturesSaysWhenTheyCome() {
         let preview = builder(plan: StudioDebugRuns.everyDevicePlan).preview(.arcade, on: .watch, locale: .englishUS)
-        #expect(preview.items.count == DebugEveryDevice.watchScreens.count, "The plan's watch screens")
+        #expect(preview.items.count == SampleEveryDevice.watchScreens.count, "The plan's watch screens")
         #expect(!preview.items.contains { $0.hasCapture })
         #expect(preview.note.contains("watch screens show here once captured"))
     }
@@ -191,7 +191,7 @@ struct GuidedTemplatePreviewTests {
     // MARK: - Without captures
 
     @Test func aSetWithoutCapturesStillPreviewsFiveScreens() {
-        var document = ScreenshotsDebugDocuments.document(for: .standard)
+        var document = ScreenshotsSampleDocuments.document(for: .standard)
         document.captures = CaptureIndex()
         let preview = builder(document).preview(.cinema, on: .iPhone, locale: .englishUS)
         #expect(preview.items.count == 5)

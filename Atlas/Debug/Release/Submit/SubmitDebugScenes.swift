@@ -21,7 +21,7 @@ import SwiftUI
 /// - `su-draft`, `su-draft-list`: 1.4 is out and 1.5 is only in Atlas.
 @MainActor
 enum SubmitDebugScenes {
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
     typealias Links = InAppEventsDeepLinkDebugScenes
 
     static let ids = [
@@ -36,7 +36,7 @@ enum SubmitDebugScenes {
     static func view(for id: String) -> AnyView? {
         guard ids.contains(id) else { return nil }
         ProjectLinkClaimsCenter.shared.pin(Links.claims(declaresScheme: true), for: DebugFixtures.AppID.lumen)
-        let events = DebugInAppEventsData.store()
+        let events = SampleInAppEventsData.store()
         events.setDeepLinkReport(Links.report(opens: true), for: DebugFixtures.AppID.lumen)
         if id == "su-risks" { SubmitDebugStage.setRisks() }
         let launch = SubmitDebugStage.launch(for: id)
@@ -60,19 +60,19 @@ enum SubmitDebugScenes {
     private static func services(for id: String, encryption: EncryptionAnswer?) -> WorkspaceServices {
         let state = SubmitDebugStage.state(for: id)
         var services = ReleaseDebugScenes.services(state.phase, encryption: encryption)
-        services.release = DebugReleaseServices(state: state)
+        services.release = SampleReleaseServices(state: state)
         // App Compliance has every answer: the card says what the sheet does.
-        if var information = services.appInformation as? DebugAppInformationServices {
-            information.lumenCompliance = DebugAppInformationContent.settledCompliance
+        if var information = services.appInformation as? SampleAppInformationServices {
+            information.lumenCompliance = SampleAppInformationContent.settledCompliance
             services.appInformation = information
         }
         let notes = services.appInformation.notes
         var kept = notes.notes(for: DebugFixtures.AppID.lumen)
         kept.compliance.regulatedMedicalDevice = false
         notes.setNotes(kept, for: DebugFixtures.AppID.lumen)
-        services.inAppEvents = DebugInAppEventsServices(events: id == "su-none" ? [] : [DebugInAppEventsData.mood])
+        services.inAppEvents = SampleInAppEventsServices(events: id == "su-none" ? [] : [SampleInAppEventsData.mood])
         if !missesText.contains(id) {
-            var storePage = DebugStorePageServices(releaseState: state)
+            var storePage = SampleStorePageServices(releaseState: state)
             storePage.whatsNew = Data.whatsNew.merging([Data.missingLocale: Data.suggestedWhatsNew]) { _, new in new }
             services.storePage = storePage
         }

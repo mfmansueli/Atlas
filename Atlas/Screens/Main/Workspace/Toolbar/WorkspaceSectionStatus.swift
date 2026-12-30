@@ -71,6 +71,7 @@ struct WorkspaceSectionStatus: Equatable {
     /// reply”; nil when there's nothing to say.
     var stateText: String? {
         if let sent = facts.sentWith {
+            if SampleStage.isOpen { return SampleText.submittedWith(sent) }
             return String(localized: "Sent to Apple with \(sent)", comment: "kind:status · toolbar, Store Page and Screenshots while Apple has the version")
         }
         let parts: [String] = switch section {

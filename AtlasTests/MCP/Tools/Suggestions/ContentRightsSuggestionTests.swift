@@ -23,8 +23,8 @@ struct ContentRightsSuggestionTests {
     private let lumen = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
 
     private func context(editsDrafts: Bool = false) -> MCPToolContext {
-        var information = DebugAppInformationServices()
-        if nothingPrepared.isOn { information.releaseState = DebugReleaseState(.notStarted) }
+        var information = SampleAppInformationServices()
+        if nothingPrepared.isOn { information.releaseState = SampleReleaseState(.notStarted) }
         var workspace = MCPTestFixtures.workspace(
             apps: [lumen],
             changes: changes,

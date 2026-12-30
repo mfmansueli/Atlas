@@ -17,8 +17,8 @@ struct StoreRatingLookupTests {
     }
 
     @Test func theURLAsksForTheAppInTheCountry() throws {
-        let url = try #require(StoreRatingLookup.url(appID: "6450000001", country: "DE"))
-        #expect(url.absoluteString == "https://itunes.apple.com/lookup?id=6450000001&country=de")
+        let url = try #require(StoreRatingLookup.url(appID: "0450000001", country: "DE"))
+        #expect(url.absoluteString == "https://itunes.apple.com/lookup?id=0450000001&country=de")
     }
 
     @Test func theAnswerGivesTheAverageOrNone() {
@@ -38,7 +38,7 @@ struct StoreRatingLookupTests {
             default: throw URLError(.notConnectedToInternet)
             }
         }, cache: nil, pace: StoreRatingPace())
-        let ratings = await lookup.ratings(appID: "6450000001", countries: ["US", "DE", "JP"])
+        let ratings = await lookup.ratings(appID: "0450000001", countries: ["US", "DE", "JP"])
         #expect(ratings.status(inCountry: "US") == .rated(4.8))
         #expect(ratings.count(inCountry: "US") == 1200)
         #expect(ratings.status(inCountry: "de") == .unrated)

@@ -11,7 +11,7 @@ enum DebugPeriodsData {
     /// Quiet Timer's October: a site and an app each sent somebody every
     /// few days, so no daily file names them.
     static var october: PeriodArchive {
-        let first = AnalyticsDay(DebugAnalyticsData.date(month: 10, day: 1))
+        let first = AnalyticsDay(SampleAnalyticsData.date(month: 10, day: 1))
         func fact(_ source: String, _ referrer: String?, _ views: Int, _ downloads: Int) -> EngagementFact {
             var fact = EngagementFact(day: first, territory: "", source: source, device: "", page: "Default product page", referrer: referrer)
             fact.pageViews = views
@@ -31,7 +31,7 @@ enum DebugPeriodsData {
                 .engagement("debug-month-views", kind: .engagement, granularity: .monthly, processing: processing, facts: views),
                 .engagement("debug-month-downloads", kind: .downloads, granularity: .monthly, processing: processing, facts: downloads),
             ]),
-            looking: [.monthly, .weekly], now: DebugAnalyticsData.today
+            looking: [.monthly, .weekly], now: SampleAnalyticsData.today
         )
         return archive
     }

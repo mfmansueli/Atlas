@@ -47,7 +47,7 @@ struct AnalyticsTabSummaryTests {
     }
 
     @Test func fewerNamesTheStep() {
-        #expect(AnalyticsTabSummary.fewer(.pageViews) == "Fewer page views")
-        #expect(AnalyticsTabSummary.fewer(.paid) == "Fewer paid starts")
+        #expect(AnalyticsTabSummary.fewer(.pageViews) == "Fewer open the page")
+        #expect(AnalyticsTabSummary.fewer(.paid) == "Fewer pay after a trial")
     }
 }

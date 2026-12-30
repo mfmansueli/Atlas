@@ -16,7 +16,7 @@ import Testing
 struct InAppEventsSuggestionDebugScenesTests {
     typealias Scenes = InAppEventsSuggestionDebugScenes
 
-    private static let now = DebugReviewsData.today
+    private static let now = SampleReviewsData.today
 
     @Test func thePersonsDatesHoldClaudesBesideThem() throws {
         let change = try #require(Scenes.datesBesideThePersons().first)

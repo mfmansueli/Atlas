@@ -12,7 +12,7 @@ import Foundation
 enum DebugPrivacyDraft {
     @MainActor
     static func stream(into model: AppPrivacyViewModel, every interval: Duration = .milliseconds(1200)) async {
-        for (type, suggestion) in DebugPrivacySuggestions.first.dropFirst(5) {
+        for (type, suggestion) in SamplePrivacySuggestions.first.dropFirst(5) {
             try? await Task.sleep(for: interval)
             guard !Task.isCancelled else { return }
             model.update { $0.propose(suggestion, for: type, at: .now) }
@@ -20,8 +20,8 @@ enum DebugPrivacyDraft {
         try? await Task.sleep(for: interval)
         guard !Task.isCancelled else { return }
         model.update { worksheet in
-            worksheet.recordScanDetails(DebugPrivacyScan.first, at: .now)
-            for question in DebugPrivacySuggestions.questions {
+            worksheet.recordScanDetails(SamplePrivacyScan.first, at: .now)
+            for question in SamplePrivacySuggestions.questions {
                 worksheet.ask(question, at: .now)
             }
             worksheet.finishScan(at: .now)

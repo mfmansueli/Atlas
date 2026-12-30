@@ -169,9 +169,9 @@ struct SuggestEverythingPopover: View {
     static func busyText(_ request: AssistantSuggestionRequest) -> String {
         let area = request.area.title
         guard let total = request.total else {
-            return String(localized: "\(request.client) is still sending \(area) suggestions. This run skips those fields.")
+            return String(localized: "\(request.client.asSubject) is still sending \(area) suggestions. This run skips those fields.")
         }
-        return String(localized: "\(request.client) is still sending \(area) suggestions (\(request.received) of \(total)). This run skips those fields.")
+        return String(localized: "\(request.client.asSubject) is still sending \(area) suggestions (\(request.received) of \(total)). This run skips those fields.")
     }
 }
 

@@ -15,7 +15,7 @@ struct ComplianceContentLoaderTests {
     private typealias Canned = AppInformationCannedResponses
     private let app = AppInformationTestSupport.app
 
-    private static let availability = Canned.single(#"{"type":"appAvailabilities","id":"6450000001","attributes":{"availableInNewTerritories":true}}"#)
+    private static let availability = Canned.single(#"{"type":"appAvailabilities","id":"0450000001","attributes":{"availableInNewTerritories":true}}"#)
 
     private static func territory(_ id: String, _ territory: String?, available: Bool, statuses: [String]) -> String {
         let list = statuses.map { "\"\($0)\"" }.joined(separator: ",")
@@ -54,7 +54,7 @@ struct ComplianceContentLoaderTests {
         #expect(ICPCheck(content) == .missing)
 
         let paths = transport.requests.compactMap(\.url?.path)
-        #expect(paths == ["/v1/apps/6450000001/appAvailabilityV2", "/v2/appAvailabilities/6450000001/territoryAvailabilities"])
+        #expect(paths == ["/v1/apps/0450000001/appAvailabilityV2", "/v2/appAvailabilities/0450000001/territoryAvailabilities"])
         #expect(transport.requests.allSatisfy { $0.httpMethod == "GET" })
         let query = try #require(transport.requests.last?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems)
         #expect(query.contains(URLQueryItem(name: "include", value: "territory")))
@@ -65,7 +65,7 @@ struct ComplianceContentLoaderTests {
     @Test func followsThePagesOfCountries() async throws {
         let first = CannedHTTPResponse(body: #"""
         {"data":[\#(Self.territory("a-usa", "USA", available: true, statuses: ["AVAILABLE"]))],\#
-        "links":{"next":"https://api.appstoreconnect.apple.com/v2/appAvailabilities/6450000001/territoryAvailabilities?cursor=2"}}
+        "links":{"next":"https://api.appstoreconnect.apple.com/v2/appAvailabilities/0450000001/territoryAvailabilities?cursor=2"}}
         """#)
         let second = Canned.page([Self.territory("a-bra", "BRA", available: true, statuses: ["AVAILABLE"])])
         let transport = FakeHTTPTransport([Self.availability, first, second])
@@ -83,7 +83,7 @@ struct ComplianceContentLoaderTests {
     }
 
     @Test func aCountryWithoutItsLinkageIsReadFromTheID() async throws {
-        // base64url of {"s":"6450000001","t":"CHN"}
+        // base64url of {"s":"0450000001","t":"CHN"}
         let id = "eyJzIjoiNjQ1MDAwMDAwMSIsInQiOiJDSE4ifQ"
         let transport = FakeHTTPTransport([
             Self.availability,

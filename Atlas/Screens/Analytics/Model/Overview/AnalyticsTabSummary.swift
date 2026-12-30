@@ -70,14 +70,14 @@ struct AnalyticsTabSummary: Hashable, Sendable {
         return AnalyticsTabSummary(text: String(localized: "No step worse than before", comment: "kind:card-summary · Analytics strip, Overview"))
     }
 
-    /// "Fewer page views": the step whose rate fell most surely.
+    /// "Fewer open the page": the step whose rate fell most surely.
     static func fewer(_ stage: FunnelStage) -> String {
         switch stage {
         case .impressions: String(localized: "Fewer impressions", comment: "kind:card-summary · Analytics strip")
-        case .pageViews: String(localized: "Fewer page views", comment: "kind:card-summary · Analytics strip")
-        case .downloads: String(localized: "Fewer downloads", comment: "kind:card-summary · Analytics strip")
-        case .trials: String(localized: "Fewer trials", comment: "kind:card-summary · Analytics strip")
-        case .paid: String(localized: "Fewer paid starts", comment: "kind:card-summary · Analytics strip")
+        case .pageViews: String(localized: "Fewer open the page", comment: "kind:card-summary · Analytics strip: the share fell, not the count")
+        case .downloads: String(localized: "Fewer download it", comment: "kind:card-summary · Analytics strip: the share fell, not the count")
+        case .trials: String(localized: "Fewer start a trial", comment: "kind:card-summary · Analytics strip: the share fell, not the count")
+        case .paid: String(localized: "Fewer pay after a trial", comment: "kind:card-summary · Analytics strip: the share fell, not the count")
         }
     }
 
@@ -124,6 +124,9 @@ struct AnalyticsTabSummary: Hashable, Sendable {
         }
         if report.hasSessions, report.comparison.isLower {
             return AnalyticsTabSummary(text: String(localized: "Fewer crashes on \(version)", comment: "kind:card-summary · Analytics strip, Stability"))
+        }
+        if report.comparison == .tooFew {
+            return AnalyticsTabSummary(text: String(localized: "Too few to compare", comment: "kind:card-summary · Analytics strip, Stability"))
         }
         return AnalyticsTabSummary(text: String(localized: "Steady on \(version)", comment: "kind:card-summary · Analytics strip, Stability"))
     }

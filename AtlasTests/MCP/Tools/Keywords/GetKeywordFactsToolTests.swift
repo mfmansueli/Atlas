@@ -31,7 +31,7 @@ struct GetKeywordFactsToolTests {
         #expect(outcome.result["locale"] == "en-US")
         #expect(outcome.result["country"] == "US")
         #expect(outcome.result["keywords"]?["text"] == "diary,mood,memories")
-        #expect(outcome.result["keywords"]?["limit"] == ["max": 100, "unit": "bytes"])
+        #expect(outcome.result["keywords"]?["limit"] == ["max": 100, "unit": "characters"])
         #expect(words(outcome).map { $0["word"]?.stringValue } == ["diary", "mood", "memories"])
         let mood = try #require(words(outcome).dropFirst().first)
         #expect(mood["isKeyword"] == true)

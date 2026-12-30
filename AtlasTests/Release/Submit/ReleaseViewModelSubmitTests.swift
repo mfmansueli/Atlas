@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("ReleaseViewModel · Submit")
 struct ReleaseViewModelSubmitTests {
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
 
     private let fixtures = ReleaseModelFixtures()
     private var release: FakeReleaseServices { fixtures.release }
@@ -22,7 +22,7 @@ struct ReleaseViewModelSubmitTests {
     private var claims: ProjectLinkClaimsCenter { fixtures.claims }
 
     private func makeModel(
-        _ phase: DebugReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
+        _ phase: SampleReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
         suggestions: FieldSuggestionStore = FieldSuggestionStore(), inAppEvents: [InAppEvent]? = nil
     ) async -> (model: ReleaseViewModel, services: WorkspaceServices) {
         await fixtures.model(
@@ -31,7 +31,7 @@ struct ReleaseViewModelSubmitTests {
     }
 
     @Test func submittingSendsOneReviewAndKeepsTheEncryptionAnswer() async throws {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         let (model, services) = await makeModel(isWhatsNewComplete: true)
         model.options.encryption = .exempt
         var messages: [String] = []
@@ -50,7 +50,7 @@ struct ReleaseViewModelSubmitTests {
         #expect(plan.version?.timing == .manual)
         #expect(plan.version?.isPhased == true)
         #expect(Set(plan.parts) == [
-            DebugReviewSnapshots.familyPart, DebugReviewSnapshots.monthlyPart, DebugReviewSnapshots.diaryPart, DebugReviewSnapshots.moodPart,
+            SampleReviewSnapshots.familyPart, SampleReviewSnapshots.monthlyPart, SampleReviewSnapshots.diaryPart, SampleReviewSnapshots.moodPart,
         ])
         #expect(messages == ["Sent 5 things to Apple."])
         #expect(services.appInformation.notes.notes(for: app.id).exportAnswers == EncryptionAnswer.exempt.answers)
@@ -59,7 +59,7 @@ struct ReleaseViewModelSubmitTests {
 
     @Test func whatIsUncheckedStaysBehind() async throws {
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
-        let mood = ReviewItem.id(.event, DebugInAppEventsData.moodID)
+        let mood = ReviewItem.id(.event, SampleInAppEventsData.moodID)
         model.toggleItem(mood)
         model.options.isPhased = false
         model.options.timing = .afterApproval
@@ -69,7 +69,7 @@ struct ReleaseViewModelSubmitTests {
         let plan = try #require(release.plans.first)
         #expect(plan.parts.isEmpty)
         // Seen and left out: it leaves a draft it's in.
-        #expect(plan.leavesOut(DebugReviewSnapshots.moodPart))
+        #expect(plan.leavesOut(SampleReviewSnapshots.moodPart))
         #expect(plan.version?.isPhased == false)
         #expect(plan.version?.timing == .afterApproval)
         #expect(messages == ["Sent 1.4 to Apple."])
@@ -77,7 +77,7 @@ struct ReleaseViewModelSubmitTests {
 
     /// Everything ready can go without the version, too.
     @Test func withoutTheVersionTheRestGoesAlone() async throws {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         let (model, _) = await makeModel()
         #expect(model.submitFacts.place == .withoutVersion)
         #expect(await model.submit())
@@ -89,7 +89,7 @@ struct ReleaseViewModelSubmitTests {
     /// With 1.4 out for everyone, the sheet and the Overview count the same
     /// things: the events are read then too.
     @Test func eventsAreReadWithNoVersionToSubmit() async {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(liveVersion: "1.4")
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(liveVersion: "1.4")
         let (model, _) = await makeModel(.live, isWhatsNewComplete: true, encryption: .exempt)
         #expect(model.submitFacts.version == nil)
         #expect(model.submitFacts.readyWithoutVersion.contains { $0.kind == .event })
@@ -99,7 +99,7 @@ struct ReleaseViewModelSubmitTests {
     /// The Store Page's changes are the version's: they stay in Review &
     /// Push while it does.
     @Test func theVersionsChangesStayWithIt() async {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         fixtures.queue.upsert(ReleaseDebugScenes.acceptedWhatsNew)
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
         #expect(model.submitFacts.sentFirst?.count == 1)
@@ -114,7 +114,7 @@ struct ReleaseViewModelSubmitTests {
     /// refuse the whole submission. Now it waits on top, unchecked, and the
     /// rest goes.
     @Test func anEventAppReviewWouldRefuseStaysBehind() async throws {
-        var mood = DebugInAppEventsData.mood
+        var mood = SampleInAppEventsData.mood
         mood.deepLink = nil
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt, inAppEvents: [mood])
         let item = try #require(model.reviewItems.first)
@@ -130,7 +130,7 @@ struct ReleaseViewModelSubmitTests {
     /// and the link was checked in build 212, picking 211 warns on its row.
     @Test func theDeepLinkCheckWarnsAboutAnOlderBuild() async throws {
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
-        let mood = try #require(model.events.first { $0.id == DebugInAppEventsData.moodID })
+        let mood = try #require(model.events.first { $0.id == SampleInAppEventsData.moodID })
         func row() -> ReviewItem? { model.reviewItems.first { $0.ownerID == mood.id } }
         claims.pin(.read(folder: "/Lumen", claims: ProjectLinkClaims(targets: ["Lumen"])), for: app.id)
         #expect(row()?.problem?.text == "Lumen Journal doesn’t open lumen:// links yet")
@@ -138,7 +138,7 @@ struct ReleaseViewModelSubmitTests {
         claims.pin(.read(folder: "/Lumen", claims: ProjectLinkClaims(schemes: ["lumen"], targets: ["Lumen"])), for: app.id)
         #expect(row()?.problem == nil)
         events.setDeepLinkReport(InAppEventDeepLinkReport(
-            eventID: mood.id, deepLink: DebugInAppEventsData.moodDeepLink, opens: true, shows: "The Mood Calendar", beforeStart: "Starts Nov 24",
+            eventID: mood.id, deepLink: SampleInAppEventsData.moodDeepLink, opens: true, shows: "The Mood Calendar", beforeStart: "Starts Nov 24",
             needsPremium: false, location: "Lumen/LumenApp.swift:48", build: "1.4 (212)", testedInSimulator: true, problems: [],
             client: "Claude Code", date: Data.today
         ), for: app.id)
@@ -152,15 +152,15 @@ struct ReleaseViewModelSubmitTests {
     /// What App Store Connect refused is named, goes on top unchecked, and
     /// can be checked to try it again.
     @Test func aRefusedItemMovesOnTopAndTheRestStaysChecked() async {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
         release.failure = SubmissionFailure(
-            step: .add(DebugReviewSnapshots.diaryPart), message: "No.",
+            step: .add(SampleReviewSnapshots.diaryPart), message: "No.",
             underlying: .rejected(statusCode: 409, code: "STATE_ERROR", detail: "The page has no screenshot.")
         )
         #expect(await !model.submit())
         #expect(model.submitError?.summary == "App Store Connect didn’t take Private diary. Nothing went to App Review.")
-        let diary = ReviewItem.id(.productPage, DebugReviewSnapshots.diary.id)
+        let diary = ReviewItem.id(.productPage, SampleReviewSnapshots.diary.id)
         #expect(Set(model.refusals.keys) == [diary])
         #expect(model.submitFacts.goingCount == 4)
         #expect(SubmitListBuilder(facts: model.submitFacts).content.groups.first?.rows.first?.title == "Private diary")
@@ -169,7 +169,7 @@ struct ReleaseViewModelSubmitTests {
         model.toggleItem(diary)
         #expect(model.submitFacts.goingCount == 5)
         #expect(await model.submit())
-        #expect(release.plans.last?.parts.contains(DebugReviewSnapshots.diaryPart) == true)
+        #expect(release.plans.last?.parts.contains(SampleReviewSnapshots.diaryPart) == true)
     }
 
     @Test func aRefusedSubmissionSaysWhyAndChangesNothing() async {
@@ -206,26 +206,26 @@ struct ReleaseViewModelSubmitTests {
     /// A page sent from here is followed from now, and an assistant's
     /// "submit it" is done; taken back, neither waits.
     @Test func whatWentIsFollowedAndItsSuggestionsAreDone() async {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         fixtures.pageSuggestions.suggest(ProductPageReviewSuggestion(
-            appID: app.id, pageID: DebugReviewSnapshots.diary.id, action: .submit, why: "Ready since Monday.", client: "Claude Code"
+            appID: app.id, pageID: SampleReviewSnapshots.diary.id, action: .submit, why: "Ready since Monday.", client: "Claude Code"
         ))
         fixtures.eventSuggestions.suggest(InAppEventSubmitSuggestion(
-            appID: app.id, eventID: DebugInAppEventsData.moodID, why: "It starts in 8 days.", client: "Claude Code"
+            appID: app.id, eventID: SampleInAppEventsData.moodID, why: "It starts in 8 days.", client: "Claude Code"
         ))
         let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
         #expect(await model.submit())
-        #expect(fixtures.pages.archive(for: app.id).reviewStates?[DebugReviewSnapshots.diaryPart.resourceID] == .waitingForReview)
-        #expect(fixtures.pageSuggestions.suggestion(for: app.id, pageID: DebugReviewSnapshots.diary.id) == nil)
-        #expect(fixtures.eventSuggestions.suggestion(for: app.id, eventID: DebugInAppEventsData.moodID) == nil)
+        #expect(fixtures.pages.archive(for: app.id).reviewStates?[SampleReviewSnapshots.diaryPart.resourceID] == .waitingForReview)
+        #expect(fixtures.pageSuggestions.suggestion(for: app.id, pageID: SampleReviewSnapshots.diary.id) == nil)
+        #expect(fixtures.eventSuggestions.suggestion(for: app.id, eventID: SampleInAppEventsData.moodID) == nil)
 
         release.status = Data.status(.waiting)
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [SampleReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
         await model.load()
         await model.readReview(force: true)
-        model.askCancel(DebugReviewSnapshots.withVersionID)
+        model.askCancel(SampleReviewSnapshots.withVersionID)
         await model.perform(.cancelSubmission)
-        #expect(release.actions == ["cancel \(DebugReviewSnapshots.withVersionID)"])
+        #expect(release.actions == ["cancel \(SampleReviewSnapshots.withVersionID)"])
         #expect(!fixtures.pages.followsReview(for: app.id))
     }
 }

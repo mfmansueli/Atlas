@@ -27,7 +27,7 @@ enum PricingProductPageDebugScenes {
         "pr-prod-details-error",
     ] + PricesByCountryPageDebugScenes.ids
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -45,11 +45,11 @@ enum PricingProductPageDebugScenes {
         case "pr-prod-details":
             scene(PricingProductRoute(productID: annual, tab: .details))
         case "pr-prod-life-offers":
-            scene(PricingProductRoute(productID: DebugPricingCatalog.lumenLifetimeID, tab: .offers), hasSampleOffers: true)
+            scene(PricingProductRoute(productID: SamplePricingCatalog.lumenLifetimeID, tab: .offers), hasSampleOffers: true)
         case "pr-prod-loading":
             scene(
-                PricingProductRoute(productID: DebugPricingCatalog.lumenMonthlyID, tab: .offers),
-                services: DebugPricingServices(sheetDelay: .seconds(3600), delaysRefreshOnly: true)
+                PricingProductRoute(productID: SamplePricingCatalog.lumenMonthlyID, tab: .offers),
+                services: SamplePricingServices(sheetDelay: .seconds(3600), delaysRefreshOnly: true)
             )
         case "pr-prod-details-error":
             scene(PricingProductRoute(productID: annual, tab: .details), failsFacts: true)
@@ -61,7 +61,7 @@ enum PricingProductPageDebugScenes {
     @MainActor
     private static func scene(
         _ route: PricingProductRoute,
-        services: DebugPricingServices = DebugPricingServices(),
+        services: SamplePricingServices = SamplePricingServices(),
         reviewShots: ReviewShotsDebugState? = nil,
         hasSampleOffers: Bool = false,
         failsFacts: Bool = false

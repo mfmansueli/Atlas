@@ -15,7 +15,7 @@ import Testing
 @Suite("Template gallery")
 struct TemplateGalleryTests {
     @Test func everyTemplateIsPreviewedOnFiveSlots() async {
-        let (model, _) = await ScreenshotsTestFixtures.viewModel(ScreenshotsDebugDocuments.document(for: .noTemplate))
+        let (model, _) = await ScreenshotsTestFixtures.viewModel(ScreenshotsSampleDocuments.document(for: .noTemplate))
         #expect(model.starterPreviews.map(\.starter) == TemplateStarter.allCases)
         #expect(model.starterPreviews.allSatisfy { $0.jobs.count == StarterPreview.slotCount })
         #expect(StarterPreview.slotCount == 5)

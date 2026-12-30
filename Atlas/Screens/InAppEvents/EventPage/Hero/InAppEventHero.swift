@@ -38,7 +38,7 @@ struct InAppEventHero: View {
         let panel = EventArtworkPanel(
             state: state, event: event, card: viewModel.artSource(.card, of: event, locale: locale),
             details: viewModel.artSource(.details, of: event, locale: locale), locale: flow?.run.primaryLocale,
-            isFree: pro.isFree, isWorking: flow?.isWorking ?? false, problem: flow?.problem, copiedPrompt: flow?.copiedPrompt,
+            isFree: pro.showsMarks, isWorking: flow?.isWorking ?? false, problem: flow?.problem, copiedPrompt: flow?.copiedPrompt,
             onCopyAgain: { if let prompt = flow?.copiedPrompt { flow?.copy(prompt) } },
             actions: actions
         )

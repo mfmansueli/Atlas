@@ -15,7 +15,7 @@ import Testing
 struct PricingViewModelNewSubscriptionTests {
     private let queue = ChangeQueue()
 
-    private func model(for app: StoreApp, services: DebugPricingServices = DebugPricingServices()) async -> PricingViewModel {
+    private func model(for app: StoreApp, services: SamplePricingServices = SamplePricingServices()) async -> PricingViewModel {
         let model = PricingViewModel(app: app, services: services, queue: queue, modes: PricingModeStore(defaults: nil), commission: .smallBusiness)
         await model.load()
         return model
@@ -83,7 +83,7 @@ struct PricingViewModelNewSubscriptionTests {
     }
 
     @Test func aSubscriptionWithoutAPriceOffersAStartingPrice() async throws {
-        var services = DebugPricingServices()
+        var services = SamplePricingServices()
         services.sheetError = PricingSheetError.noStartingPrice(productName: "Lumen Plus Monthly")
         let model = await model(for: PricingModelFixtures.app, services: services)
         #expect(model.needsStartingPrice)

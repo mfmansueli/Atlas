@@ -9,7 +9,7 @@ import Foundation
 /// Shared fixtures for App Information's tests: a builder for one app and
 /// version, and readers for the JSON a request sends.
 enum AppInformationTestSupport {
-    static let appID = "6450000001"
+    static let appID = "0450000001"
     static let app = StoreApp(id: appID, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     static let ids = AppInformationResourceIDs(

@@ -23,7 +23,7 @@ struct PricingTerritoryPreviewTests {
     @Test func showTerritoryPriceOpensTheCardsOnThatCountry() async {
         let model = await loaded()
         model.page = .retention
-        model.openProduct(DebugPricingCatalog.lumenAnnualID)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID)
         #expect(await model.handle(.showTerritoryPrice("BR")))
         #expect(model.page == .prices)
         #expect(model.productRoute == nil)
@@ -32,7 +32,7 @@ struct PricingTerritoryPreviewTests {
 
     @Test func itLeavesAnOpenProductPage() async {
         let model = await loaded()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID)
         #expect(model.productRoute != nil)
         model.showTerritoryPreview(alpha2: "JP")
         #expect(model.productRoute == nil)

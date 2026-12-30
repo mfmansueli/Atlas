@@ -23,9 +23,9 @@ struct AppInformationVersionTests {
         suggestions.follow(versions)
     }
 
-    private func model(_ phase: DebugReleasePhase, state: DebugReleaseState? = nil) async -> AppInformationViewModel {
-        var services = DebugAppInformationServices()
-        services.releaseState = state ?? DebugReleaseState(phase)
+    private func model(_ phase: SampleReleasePhase, state: SampleReleaseState? = nil) async -> AppInformationViewModel {
+        var services = SampleAppInformationServices()
+        services.releaseState = state ?? SampleReleaseState(phase)
         let model = AppInformationViewModel(app: app, services: services, queue: queue, versions: versions, suggestions: suggestions)
         await model.load()
         return model
@@ -34,8 +34,8 @@ struct AppInformationVersionTests {
     // MARK: - General
 
     /// Apple takes the copyright at any time, whatever the design says.
-    @Test(arguments: [DebugReleasePhase.waiting, .review, .accepted, .pending, .processing])
-    func whileAppleHasItOnlyCopyrightChanges(phase: DebugReleasePhase) async throws {
+    @Test(arguments: [SampleReleasePhase.waiting, .review, .accepted, .pending, .processing])
+    func whileAppleHasItOnlyCopyrightChanges(phase: SampleReleasePhase) async throws {
         let model = await model(phase)
         let context = try #require(model.sentContext(on: .general))
         #expect(context.nextNumber == "1.4")
@@ -59,10 +59,10 @@ struct AppInformationVersionTests {
         )
         // The field already says this one: it counts nowhere.
         suggestions.add(
-            appID: app.id, target: .appInformation(.copyright), value: DebugAppInformationContent.general.copyright, reason: "",
+            appID: app.id, target: .appInformation(.copyright), value: SampleAppInformationContent.general.copyright, reason: "",
             source: .assistant(client: "Claude Code")
         )
-        let state = DebugReleaseState(.review)
+        let state = SampleReleaseState(.review)
         let model = await model(.review, state: state)
         #expect(model.waitingSuggestionCount(on: .general) == 1)
         #expect(model.waitingSuggestionCount(on: .appReview) == 0)
@@ -75,8 +75,8 @@ struct AppInformationVersionTests {
 
     // MARK: - App Review
 
-    @Test(arguments: [DebugReleasePhase.prepare, .waiting, .review, .pending, .notStarted, .phased])
-    func appReviewsDetailsChangeAtAnyTime(phase: DebugReleasePhase) async throws {
+    @Test(arguments: [SampleReleasePhase.prepare, .waiting, .review, .pending, .notStarted, .phased])
+    func appReviewsDetailsChangeAtAnyTime(phase: SampleReleasePhase) async throws {
         let model = await model(phase)
         #expect(model.isReviewEditable)
         model.setReviewText("Sign in as demo.", for: .notes)

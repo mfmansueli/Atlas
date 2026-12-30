@@ -30,7 +30,7 @@ struct ListingFieldTests {
         #expect(ListingField.promotionalText.limit == ListingTextLimit(170))
         #expect(ListingField.description.limit == ListingTextLimit(4000))
         #expect(ListingField.whatsNew.limit == ListingTextLimit(4000))
-        #expect(ListingField.keywords.limit == ListingTextLimit(100, unit: .bytes))
+        #expect(ListingField.keywords.limit == ListingTextLimit(100, unit: .codeUnits))
         #expect(ListingField.supportURL.limit == nil)
         #expect(ListingField.allCases.filter(\.isURL) == [.privacyPolicyURL, .supportURL, .marketingURL])
     }

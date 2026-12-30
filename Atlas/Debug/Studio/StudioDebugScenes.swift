@@ -248,14 +248,14 @@ enum StudioDebugScenes {
         center.now = { StudioDebugRuns.date(day: 31, month: 10, hour: 14, minute: 32) }
         if let project { center.setDesignProject(project, for: StudioDebugRuns.appID) }
         if let run { center.install(run) }
-        let screenshots = DebugScreenshotsServices(scenario: everyDevice ? .everyDevice : .standard, opening: ScreenshotsDebugOpening { model in
+        let screenshots = SampleScreenshotsServices(scenario: everyDevice ? .everyDevice : .standard, opening: ScreenshotsSampleOpening { model in
             setUp?(model)
             model.studio.isAutopilotPresented = sheet
         })
         screenshots.initialTab = .preview
         screenshots.autopilot = center
         screenshots.documentChange = documentChange
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.buildHasWatchApp = buildHasWatchApp
         if everyDevice {
             let support = DebugAppSupport.center()

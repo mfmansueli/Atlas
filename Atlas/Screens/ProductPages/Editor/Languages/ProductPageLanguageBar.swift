@@ -17,7 +17,7 @@ struct ProductPageLanguageBar: View {
 
     var body: some View {
         if let model = viewModel.languageBarModel(of: page) {
-            LanguageBar(model: model, showsProChip: pro.isFree && model.withSuggestions.count > 1) { locale in
+            LanguageBar(model: model, showsProChip: pro.showsMarks && model.withSuggestions.count > 1) { locale in
                 viewModel.localeCode = locale.code
             } onAcceptAll: {
                 let suggested = viewModel.acceptableTextSuggestions(of: page)

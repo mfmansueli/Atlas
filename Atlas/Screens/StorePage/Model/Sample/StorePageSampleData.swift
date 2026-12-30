@@ -3,11 +3,10 @@
 //  Atlas
 //
 
-#if DEBUG
 import Foundation
 
-/// DEBUG-only: the designer's "Lumen Journal" store page, for DEBUG scenes,
-/// previews and tests. The texts are the prototype's, verbatim (the
+/// The designer's "Lumen Journal" store page, for the Sample App, DEBUG
+/// scenes, previews and tests. The texts are the prototype's, verbatim (the
 /// `+Texts`, `+MachineTranslations`, `+InAppTexts` and `+Import` files are
 /// generated from it).
 ///
@@ -86,4 +85,3 @@ enum StorePageSampleData {
         return item.method == .copy ? item.sourceText : nil
     }
 }
-#endif

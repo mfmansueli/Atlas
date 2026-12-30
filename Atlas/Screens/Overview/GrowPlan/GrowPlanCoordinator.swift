@@ -13,7 +13,7 @@ struct GrowPlanCoordinator {
     let app: StoreApp
     let navigator: WorkspaceNavigator
     let launcher: ClaudeCodeLauncher
-    var client = MCPClientKind.claudeCode.title
+    var client = MCPServerController.defaultClientTitle
     var reduceMotion = false
     var store = GrowPlanStore.shared
     var changeApp = ChangeAppStore.shared

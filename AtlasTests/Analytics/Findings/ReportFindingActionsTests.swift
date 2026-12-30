@@ -18,9 +18,9 @@ struct ReportFindingActionsTests {
 
     private var lumen: [AnalyticsFinding] {
         var dataset = AnalyticsTestData.lumen
-        dataset.reports = DebugReportsData.lumen
-        dataset.gracePeriod = DebugReportsData.lumenGracePeriod
-        return FindingRules.reportFindings(dataset, now: DebugAnalyticsData.today)
+        dataset.reports = SampleReportsData.lumen
+        dataset.gracePeriod = SampleReportsData.lumenGracePeriod
+        return FindingRules.reportFindings(dataset, now: SampleAnalyticsData.today)
     }
 
     // MARK: - The findings

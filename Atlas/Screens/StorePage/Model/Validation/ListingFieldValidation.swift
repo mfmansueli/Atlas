@@ -30,7 +30,7 @@ enum ListingFieldValidation: Hashable, Sendable {
         case let .overLimit(count, limit):
             let over = count - limit.maximum
             switch limit.unit {
-            case .characters:
+            case .characters, .codeUnits:
                 return over == 1
                     ? String(localized: "1 character over the limit.")
                     : String(localized: "\(over) characters over the limit.")

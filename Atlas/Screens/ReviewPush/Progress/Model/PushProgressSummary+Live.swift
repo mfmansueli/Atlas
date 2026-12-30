@@ -33,7 +33,8 @@ extension PushProgressSummary {
             isRunning: push.isRunning || shots?.isRunning == true || extras?.isRunning == true,
             isCancelling: shots?.isCancelling == true || extras?.isCancelling == true,
             startedAt: starts.compactMap(\.self).min(),
-            pausedUntil: shots?.pausedUntil ?? extras?.pausedUntil
+            pausedUntil: shots?.pausedUntil ?? extras?.pausedUntil,
+            isSample: push.isSample
         )
     }
 

@@ -30,7 +30,8 @@ struct PrivacyPageStatus: Hashable, Sendable {
         switch status {
         case let .published(date):
             let day = date.formatted(.dateTime.month(.abbreviated).day())
-            text = String(localized: "Published in App Store Connect · \(day)", comment: "kind:pill")
+            text = SampleStage.isOpen ? String(localized: "Marked as published", comment: "kind:pill")
+                : String(localized: "Published in App Store Connect · \(day)", comment: "kind:pill")
             tone = .published
         case .outOfDate:
             text = status.title

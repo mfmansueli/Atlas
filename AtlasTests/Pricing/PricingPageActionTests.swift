@@ -15,7 +15,7 @@ import Testing
 struct PricingPageActionTests {
     private func model(load: Bool = true) async -> PricingViewModel {
         let model = PricingViewModel(
-            app: PricingModelFixtures.app, services: DebugPricingServices(), queue: ChangeQueue(),
+            app: PricingModelFixtures.app, services: SamplePricingServices(), queue: ChangeQueue(),
             modes: PricingModeStore(defaults: nil), commission: .smallBusiness
         )
         if load { await model.load() }

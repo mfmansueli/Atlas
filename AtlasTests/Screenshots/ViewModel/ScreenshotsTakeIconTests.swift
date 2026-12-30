@@ -52,7 +52,7 @@ struct ScreenshotsTakeIconTests {
     }
 
     @Test func takingTheIconKeepsTheRestOfTheApp() {
-        let services = FakeScreenshotsServices(document: ScreenshotsDebugDocuments.standard, live: ScreenshotsDebugDocuments.live)
+        let services = FakeScreenshotsServices(document: ScreenshotsSampleDocuments.standard, live: ScreenshotsSampleDocuments.live)
         let context = ScreenshotsContext(primaryLocale: .englishUS, version: ScreenshotsTestFixtures.editableVersion)
         let model = ScreenshotsViewModel(app: ScreenshotsTestFixtures.app, services: services, context: context)
         model.takeIcon(icon)

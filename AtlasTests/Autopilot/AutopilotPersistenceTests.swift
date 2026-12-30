@@ -59,7 +59,7 @@ struct AutopilotPersistenceTests {
 
         let other = AutopilotTestFixtures.run(.capture)
         let given = AutopilotRun(
-            id: "run-tempo", appID: "6450000003", versionString: "2.0", stage: .plan, plan: AutopilotTestFixtures.singlePlan(),
+            id: "run-tempo", appID: "0450000003", versionString: "2.0", stage: .plan, plan: AutopilotTestFixtures.singlePlan(),
             designKind: .none, uploadToken: "token-tempo", createdAt: AutopilotTestFixtures.now
         )
         let merged = AutopilotCenter(persistence: persistence, runs: [other.appID: other, given.appID: given])

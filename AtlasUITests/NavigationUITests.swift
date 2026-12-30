@@ -14,7 +14,7 @@ final class NavigationUITests: XCTestCase {
     private var app: XCUIApplication!
 
     private enum AppID {
-        static let habitat = "6450000002"
+        static let habitat = "0450000002"
     }
 
     override func setUp() async throws {

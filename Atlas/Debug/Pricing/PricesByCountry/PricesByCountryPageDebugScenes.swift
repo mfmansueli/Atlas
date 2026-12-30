@@ -44,7 +44,7 @@ enum PricesByCountryPageDebugScenes {
         "pr-prod-cards-checking",
     ]
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -109,7 +109,7 @@ enum PricesByCountryPageDebugScenes {
         case "pr-prod-results":
             PricingDebugScenes.scene(
                 launch: launch(PricingDebugLaunch(productTab: .results, today: PricingSampleData.date("2026-11-23"))),
-                pushRecords: [DebugPricingResults.annualPush()].compactMap(\.self) + DebugWorkspace.pushRecords
+                pushRecords: [SamplePricingResults.annualPush()].compactMap(\.self) + DebugWorkspace.pushRecords
             )
         case "pr-prod-results-none":
             PricingDebugScenes.scene(launch: launch(PricingDebugLaunch(productTab: .results)), pushRecords: [])
@@ -121,7 +121,7 @@ enum PricesByCountryPageDebugScenes {
     /// Apple's price points still being read, or failed.
     @MainActor
     private static func gridScene(_ id: String) -> AnyView? {
-        var services = DebugPricingServices(simulatesGrid: true)
+        var services = SamplePricingServices(simulatesGrid: true)
         switch id {
         case "pr-prod-checking":
             services.laddersDelay = .seconds(3600)

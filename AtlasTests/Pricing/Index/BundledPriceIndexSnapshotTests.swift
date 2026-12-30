@@ -96,6 +96,6 @@ struct BundledPriceIndexSnapshotTests {
         let snapshot = try bundled()
         #expect(!snapshot.isApproximate)
         #expect(PricingSampleData.shared.snapshot.isApproximate)
-        #expect(DebugPricingServices().indexSnapshot().isApproximate)
+        #expect(SamplePricingServices().indexSnapshot().isApproximate)
     }
 }

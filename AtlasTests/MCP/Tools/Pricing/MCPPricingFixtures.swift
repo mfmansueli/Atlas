@@ -12,10 +12,10 @@ import Testing
 /// prototype prices, Tempo Metronome for Keep my prices.
 @MainActor
 enum MCPPricingFixtures {
-    static let lumen = "6450000001"
-    static let tempo = "6450000003"
-    static let annual = DebugPricingCatalog.lumenAnnualID
-    static let lifetime = DebugPricingCatalog.lumenLifetimeID
+    static let lumen = "0450000001"
+    static let tempo = "0450000003"
+    static let annual = SamplePricingCatalog.lumenAnnualID
+    static let lifetime = SamplePricingCatalog.lumenLifetimeID
     static let client = "Claude Code"
 
     static func call(
@@ -38,8 +38,8 @@ enum MCPPricingFixtures {
 
     /// The change the person's own edit of one Annual price queues.
     static func personsChange(_ territoryID: String, to price: String, source: ChangeSource = .you) throws -> PendingChange {
-        let product = try #require(DebugPricingCatalog.catalog(for: lumen).product(id: annual))
-        let sheet = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let product = try #require(SamplePricingCatalog.catalog(for: lumen).product(id: annual))
+        let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
         let territory = try #require(TerritoryCatalog.standard.territory(alpha3: territoryID))
         let current = try #require(sheet.prices[territoryID]?.current)
         let point = try #require(sheet.ladders[territoryID]?.point(at: PricingFixtures.money(price)))
@@ -48,8 +48,8 @@ enum MCPPricingFixtures {
 
     /// Lumen's DEBUG price sheet for one product.
     static func sheet(_ productID: String) throws -> ProductPriceSheet {
-        let product = try #require(DebugPricingCatalog.catalog(for: lumen).product(id: productID))
-        return DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let product = try #require(SamplePricingCatalog.catalog(for: lumen).product(id: productID))
+        return SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
     }
 
     /// The results of a batch call, by territory.

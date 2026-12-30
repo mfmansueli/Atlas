@@ -55,7 +55,7 @@ struct CatalogWordsSection: View {
     }
 
     private static func reading(_ word: String) -> WordReading {
-        let counts = KeywordsDebugData.word(word, in: "US")
+        let counts = KeywordsSampleData.word(word, in: "US")
         let apps = (0..<StoreSearchQuery.appCount).map { index in
             StoreSearchApp(
                 id: index, name: index < counts.withWordInName ? word : "Quiet Pages",

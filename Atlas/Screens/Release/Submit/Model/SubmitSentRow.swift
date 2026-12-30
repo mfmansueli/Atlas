@@ -62,6 +62,7 @@ struct SubmitSentRow {
 
     /// "Sent Nov 16", "Sent today", "Sent".
     static func sent(_ submission: VersionSubmission, now: Date, calendar: Calendar = .current) -> String {
+        if SampleStage.isOpen { return SampleText.submittedOn(submission.submitted, now: now, calendar: calendar) }
         guard let date = submission.submitted else { return String(localized: "Sent", comment: "kind:description · Submit sheet, a review without its day") }
         if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Sent today", comment: "kind:description · Submit sheet, a review’s day") }
         return String(localized: "Sent \(ReviewText.day(date))", comment: "kind:description · Submit sheet, a review’s day, Nov 16")

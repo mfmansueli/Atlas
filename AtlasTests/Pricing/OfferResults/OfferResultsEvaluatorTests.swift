@@ -18,7 +18,7 @@ struct OfferResultsEvaluatorTests {
 
     private func outcome(_ sample: DebugOfferResults.Sample, queued: [PendingChange] = [], state: SalesState = .ready) -> OfferResultsOutcome {
         let changes = OfferResultChanges.make(
-            appID: appID, catalog: DebugPricingCatalog.catalog(for: appID), records: DebugOfferResults.records(sample),
+            appID: appID, catalog: SamplePricingCatalog.catalog(for: appID), records: DebugOfferResults.records(sample),
             queued: queued, today: today
         )
         return OfferResultsOutcome.make(changes: changes, input: DebugOfferResults.input(sample, salesState: state), today: today)
@@ -120,7 +120,7 @@ struct OfferResultsEvaluatorTests {
     func noInput() {
         #expect(OfferResultsOutcome.make(changes: [], input: nil, today: today) == .empty)
         let changes = OfferResultChanges.make(
-            appID: appID, catalog: DebugPricingCatalog.catalog(for: appID), records: DebugOfferResults.records(.small), queued: [], today: today
+            appID: appID, catalog: SamplePricingCatalog.catalog(for: appID), records: DebugOfferResults.records(.small), queued: [], today: today
         )
         #expect(OfferResultsOutcome.make(changes: changes, input: nil, today: today) == .needsData)
     }

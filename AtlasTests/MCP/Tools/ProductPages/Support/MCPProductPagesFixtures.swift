@@ -14,17 +14,17 @@ import Testing
 /// suggested for Private diary, the last 28 days' numbers and the reviews.
 @MainActor
 struct MCPProductPagesFixtures {
-    typealias Data = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Data = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
-    static let appID = DebugProductPagesData.appID
+    static let appID = SampleProductPagesData.appID
     static let client = "Claude Code"
 
-    var store = DebugProductPagesData.store()
-    var analytics = DebugProductPagesData.analytics()
-    var reviews = DebugReviewsData.store()
-    var changes = ChangeQueue(changes: DebugProductPagesData.pendingChanges)
-    var services: any ProductPagesServices = DebugProductPagesServices()
+    var store = SampleProductPagesData.store()
+    var analytics = SampleProductPagesData.analytics()
+    var reviews = SampleReviewsData.store()
+    var changes = ChangeQueue(changes: SampleProductPagesData.pendingChanges)
+    var services: any ProductPagesServices = SampleProductPagesServices()
 
     var getTool: GetProductPagesTool { GetProductPagesTool(store: store, analytics: analytics) }
     var pageTool: ProposeProductPageTool { ProposeProductPageTool(store: store, analytics: analytics, reviews: reviews) }

@@ -164,7 +164,7 @@ struct PriceTestReturnTests {
     @Test func countriesAreNotedUntilTheOldPricesAreBack() {
         keep(Fixtures.test(wayBack: .scheduled(day: PricingSampleData.date("2026-12-15"))))
         let model = PriceTestsModel(appID: "app", queue: queue, store: store)
-        let productID = DebugPricingCatalog.lumenAnnualID
+        let productID = SamplePricingCatalog.lumenAnnualID
         #expect(model.notes(productID: productID, on: Fixtures.today)["DEU"]?.returnsOn == PricingSampleData.date("2026-12-15"))
         #expect(model.notes(productID: productID, on: PricingSampleData.date("2026-12-16")).isEmpty)
     }

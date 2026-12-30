@@ -55,7 +55,7 @@ struct CampaignLinkSuggestionLine: View {
     private var title: String {
         let page = suggestion.page?.name ?? defaultPage
         return String(
-            localized: "\(suggestion.client) suggests a link: “\(suggestion.name)”, to \(page).",
+            localized: "\(suggestion.client.asSubject) suggests a link: “\(suggestion.name)”, to \(page).",
             comment: "kind:label · Analytics, Links: the assistant, the link's name and the page it opens"
         )
     }

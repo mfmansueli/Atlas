@@ -10,11 +10,11 @@ import Foundation
 /// their downloads over 28 days, and two campaigns made in App Store
 /// Connect that only the reports know.
 enum DebugCampaignLinksData {
-    typealias Data = DebugAnalyticsData
+    typealias Data = SampleAnalyticsData
 
     static let account = CampaignLinkAccount(id: DebugFixtures.issuerID, name: DebugFixtures.northpier.name)
     static let provider = "118834"
-    static let diary = CampaignLinkPage(id: DebugProductPagesData.PageID.privateDiaryPushed, name: "Private diary")
+    static let diary = CampaignLinkPage(id: SampleProductPagesData.PageID.privateDiaryPushed, name: "Private diary")
 
     /// One campaign of the reports: page views and downloads per 28 days.
     private struct Campaign {
@@ -62,7 +62,7 @@ enum DebugCampaignLinksData {
         store.load(
             appID: DebugFixtures.AppID.lumen,
             record: AnalyticsAppRecord(askedOn: Data.date(month: 5, day: 10), lastChecked: Data.today, announcedArrival: true),
-            archive: archive(campaigns), reports: DebugReportsData.lumen, gracePeriod: DebugReportsData.lumenGracePeriod
+            archive: archive(campaigns), reports: SampleReportsData.lumen, gracePeriod: SampleReportsData.lumenGracePeriod
         )
         return store
     }

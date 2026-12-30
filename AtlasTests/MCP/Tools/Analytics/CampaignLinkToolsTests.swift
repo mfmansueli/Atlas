@@ -92,7 +92,7 @@ struct CampaignLinkToolsTests {
 
     @Test func aPageHasToExist() async throws {
         await #expect(throws: MCPToolError.self) { _ = try await propose(["name": "Reddit AMA", "pageId": "nope"]) }
-        let outcome = try await propose(["name": "Reddit AMA", "pageId": .string(DebugProductPagesData.PageID.prompts)])
+        let outcome = try await propose(["name": "Reddit AMA", "pageId": .string(SampleProductPagesData.PageID.prompts)])
         #expect(outcome.result["status"] == "suggested")
         #expect(links.links(for: DebugFixtures.AppID.lumen).suggestions.first?.page?.name == "Prompts")
     }

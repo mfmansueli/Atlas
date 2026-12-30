@@ -22,8 +22,8 @@ enum BreakdownColumn: String, Hashable, Sendable, CaseIterable, Identifiable, Co
     case trialToPaid
     /// Deleted within 30 days of the download, per install (a sample).
     case deleted30
-    /// Sessions a week per active device (a sample).
-    case sessionsPerWeek
+    /// Sessions on a day the app is used (a sample).
+    case sessionsPerActiveDay
 
     var id: String { rawValue }
 
@@ -42,7 +42,7 @@ enum BreakdownColumn: String, Hashable, Sendable, CaseIterable, Identifiable, Co
         case .paid: String(localized: "Paid")
         case .trialToPaid: String(localized: "Trial → paid")
         case .deleted30: String(localized: "Deleted in 30 days")
-        case .sessionsPerWeek: String(localized: "Sessions / week")
+        case .sessionsPerActiveDay: String(localized: "Sessions / day used", comment: "kind:label · Break It Down column: sessions on a day the app is opened")
         }
     }
 
@@ -51,7 +51,7 @@ enum BreakdownColumn: String, Hashable, Sendable, CaseIterable, Identifiable, Co
         switch self {
         case .name, .downloads: true
         case .impressions, .pageViews, .viewRate, .downloadRate, .starts, .startRate, .proceeds: group == .funnel
-        case .trials, .paid, .trialToPaid, .deleted30, .sessionsPerWeek: group == .afterDownload
+        case .trials, .paid, .trialToPaid, .deleted30, .sessionsPerActiveDay: group == .afterDownload
         }
     }
 

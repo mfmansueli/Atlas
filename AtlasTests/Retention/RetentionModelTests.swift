@@ -20,7 +20,7 @@ struct RetentionModelTests {
     private let store = RetentionDraftStore()
 
     private func model(store: RetentionDraftStore? = nil) async -> RetentionModel {
-        let model = RetentionModel(app: Fixtures.app, services: DebugRetentionServices(), queue: queue, store: store ?? self.store)
+        let model = RetentionModel(app: Fixtures.app, services: SampleRetentionServices(), queue: queue, store: store ?? self.store)
         await model.load(subscriptions: [Fixtures.monthly, Fixtures.annual])
         return model
     }

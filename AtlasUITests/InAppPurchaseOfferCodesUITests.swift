@@ -41,7 +41,7 @@ final class InAppPurchaseOfferCodesUITests: XCTestCase {
 
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
         XCTAssertEqual(reviewCount(), before + 1)
-        XCTAssertTrue(element("pricing.offers.queued.iapOfferCode.6450000001.lumen.lifetime.press").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("pricing.offers.queued.iapOfferCode.0450000001.lumen.lifetime.press").waitForExistence(timeout: 5))
     }
 
     func testALowerPriceWithACustomCodeIsQueued() {

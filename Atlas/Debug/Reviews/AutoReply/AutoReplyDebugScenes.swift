@@ -16,7 +16,7 @@ import SwiftUI
 ///   open with Save and Turn Off; `ar-free`: Free, open with Upgrade….
 /// - `ar-history`: History open, with Undo.
 enum AutoReplyDebugScenes {
-    typealias Data = DebugReviewsData
+    typealias Data = SampleReviewsData
 
     @MainActor private static var loadedScene: String?
 

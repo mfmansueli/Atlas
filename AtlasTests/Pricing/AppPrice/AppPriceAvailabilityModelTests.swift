@@ -23,7 +23,9 @@ struct AppPriceAvailabilityModelTests {
         try #require(requests.first)
     }
 
-    private func model(_ app: StoreApp, services: DebugAppPriceAvailabilityServices = DebugAppPriceAvailabilityServices()) async -> AppPriceAvailabilityModel {
+    private func model(
+        _ app: StoreApp, services: SampleAppPriceAvailabilityServices = SampleAppPriceAvailabilityServices()
+    ) async -> AppPriceAvailabilityModel {
         let model = AppPriceAvailabilityModel(app: app, services: services, queue: queue)
         await model.load()
         return model
@@ -103,7 +105,7 @@ struct AppPriceAvailabilityModelTests {
     }
 
     @Test func aFailedReadSaysWhy() async {
-        let model = await model(Self.tempo, services: DebugAppPriceAvailabilityServices(error: .server(statusCode: 500, detail: nil)))
+        let model = await model(Self.tempo, services: SampleAppPriceAvailabilityServices(error: .server(statusCode: 500, detail: nil)))
         #expect(model.price.errorMessage?.hasPrefix("The price didn’t load. Apple didn’t answer. Try again in a minute.") == true)
         #expect(model.availability.errorMessage?.hasPrefix("Availability didn’t load. Apple didn’t answer.") == true)
         #expect(model.price.errorMessage?.contains("Details: HTTP 500") == true)
@@ -111,9 +113,9 @@ struct AppPriceAvailabilityModelTests {
 
     @Test func keepMyPricesLeavesTheAppsPriceQueued() async {
         let model = await model(Self.quiet)
-        model.queuePrice(DebugAppPriceAvailabilityServices.ladder(territoryID: "USA").points[0], in: .unitedStates)
+        model.queuePrice(SampleAppPriceAvailabilityServices.ladder(territoryID: "USA").points[0], in: .unitedStates)
         let pricing = PricingViewModel(
-            app: Self.quiet, services: DebugPricingServices(), queue: queue, modes: PricingModeStore(defaults: nil), commission: .smallBusiness
+            app: Self.quiet, services: SamplePricingServices(), queue: queue, modes: PricingModeStore(defaults: nil), commission: .smallBusiness
         )
         #expect(pricing.pendingPriceChangeCount == 0)
         pricing.confirmKeepPrices()

@@ -41,28 +41,28 @@ enum NavigationDebugScenes {
         case "nav-accounts-free":
             NavigationDebugLaunch.opensMenuSheet = "accounts"
             return AnyView(DebugMainScene(
-                services: ReleaseDebugScenes.services(.prepare), section: .overview, suggestions: SuggestionsDebugData.store(),
-                release: DebugReleaseData.store(.prepare), isFree: true
+                services: ReleaseDebugScenes.services(.prepare), section: .overview, suggestions: SuggestionsSampleData.store(),
+                release: SampleReleaseData.store(.prepare), isFree: true
             ))
         case "nav-addapp":
             NavigationDebugLaunch.opensMenuSheet = "addApp"
             var services = ReleaseDebugScenes.services(.prepare)
-            services.appList = DebugAppListServices(madeLater: madeLater)
+            services.appList = SampleAppListServices(madeLater: madeLater)
             return AnyView(DebugMainScene(
-                services: services, section: .overview, suggestions: SuggestionsDebugData.store(), release: DebugReleaseData.store(.prepare)
+                services: services, section: .overview, suggestions: SuggestionsSampleData.store(), release: SampleReleaseData.store(.prepare)
             ))
         case "nav-ph":
             return AnyView(DebugMainScene(
-                services: ReleaseDebugScenes.services(.phased), section: .reviews, pendingChanges: [], release: DebugReleaseData.store(.phased)
+                services: ReleaseDebugScenes.services(.phased), section: .reviews, pendingChanges: [], release: SampleReleaseData.store(.phased)
             ))
         case "nav-free":
-            return AnyView(DebugMainScene(section: .storePage, suggestions: SuggestionsDebugData.store(), isFree: true))
+            return AnyView(DebugMainScene(section: .storePage, suggestions: SuggestionsSampleData.store(), isFree: true))
         case "nav-prefetch":
             var services = WorkspaceServices.debug
-            var storePage = DebugStorePageServices()
+            var storePage = SampleStorePageServices()
             storePage.delay = prefetchDelay
             services.storePage = storePage
-            services.appInformation = DebugAppInformationServices(delay: prefetchDelay)
+            services.appInformation = SampleAppInformationServices(delay: prefetchDelay)
             return AnyView(DebugMainScene(services: services, section: .overview, prefetchesSections: true))
         case "nav-s", "nav-s-menu":
             NavigationDebugLaunch.hidesSidebar = true
@@ -97,8 +97,8 @@ enum NavigationDebugScenes {
     @MainActor
     private static func overview() -> AnyView {
         AnyView(DebugMainScene(
-            services: ReleaseDebugScenes.services(.prepare), section: .overview, suggestions: SuggestionsDebugData.store(),
-            release: DebugReleaseData.store(.prepare)
+            services: ReleaseDebugScenes.services(.prepare), section: .overview, suggestions: SuggestionsSampleData.store(),
+            release: SampleReleaseData.store(.prepare)
         ))
     }
 }

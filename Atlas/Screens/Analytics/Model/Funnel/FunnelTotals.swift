@@ -11,6 +11,10 @@ struct FunnelTotals: Hashable, Sendable {
     var impressions: Int?
     var pageViews: Int?
     var downloads: Int?
+    /// The page views and downloads of people who saw the app in search or
+    /// browse first: what a rate of impressions counts. nil when unknown.
+    var seenPageViews: Int?
+    var seenDownloads: Int?
     var trials: Int?
     /// Paid starts: trials that converted, direct purchases, and offers
     /// (codes, promotional, win-back) that became the standard price.
@@ -47,10 +51,19 @@ struct FunnelTotals: Hashable, Sendable {
     }
 
     /// What a step's rate counts: the step itself, but only trials that
-    /// converted for Paid.
+    /// converted for Paid, and only page views with an impression before
+    /// them for Page views.
     func rateCount(_ stage: FunnelStage) -> Int? {
-        stage == .paid ? paidFromTrial : count(stage)
+        switch stage {
+        case .paid: paidFromTrial
+        case .pageViews: seenPageViews ?? pageViews
+        case .impressions, .downloads, .trials: count(stage)
+        }
     }
+
+    /// Downloads and page views that started from a link.
+    var linkDownloads: Int { max(0, (downloads ?? 0) - (seenDownloads ?? downloads ?? 0)) }
+    var linkPageViews: Int { max(0, (pageViews ?? 0) - (seenPageViews ?? pageViews ?? 0)) }
 
     /// What a step's rate divides by: the step before, but the trials that
     /// ended for Paid (one definition with Subscriptions' trial → paid).

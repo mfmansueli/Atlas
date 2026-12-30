@@ -18,7 +18,7 @@ import SwiftUI
 ///   (English) waiting in Images and video, in English.
 enum InAppEventsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugInAppEventsData
+    typealias Data = SampleInAppEventsData
 
     static let ids = ["ev", "ev-br", "ev-mood", "ev-ended", "ev-new", "ev-empty", "ev-error", "ev-art"]
 
@@ -36,11 +36,11 @@ enum InAppEventsDebugScenes {
         if let launch = launches[id] { return scene(launch, phase: id == "ev-mood" ? .waiting : .prepare) }
         switch id {
         case "ev-empty":
-            return scene(services: DebugInAppEventsServices(isEmpty: true), store: InAppEventsStore())
+            return scene(services: SampleInAppEventsServices(isEmpty: true), store: InAppEventsStore())
         case "ev-art":
             return scene(InAppEventsDebugLaunch(locale: "en-US"), pendingChanges: DebugInAppEventArtwork.changes())
         case "ev-error":
-            let failing = DebugInAppEventsServices(error: .server(statusCode: 500, detail: "The events couldn’t be read."))
+            let failing = SampleInAppEventsServices(error: .server(statusCode: 500, detail: "The events couldn’t be read."))
             return scene(services: failing, store: InAppEventsStore())
         default:
             return nil
@@ -50,18 +50,18 @@ enum InAppEventsDebugScenes {
     @MainActor
     private static func scene(
         _ launch: InAppEventsDebugLaunch = InAppEventsDebugLaunch(),
-        services events: DebugInAppEventsServices = DebugInAppEventsServices(),
+        services events: SampleInAppEventsServices = SampleInAppEventsServices(),
         store: InAppEventsStore? = nil,
         pendingChanges: [PendingChange] = [],
-        phase: DebugReleasePhase = .prepare
+        phase: SampleReleasePhase = .prepare
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.inAppEvents = events
-        services.release = DebugReleaseServices(state: DebugReleaseState(phase))
+        services.release = SampleReleaseServices(state: SampleReleaseState(phase))
         InAppEventsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .inAppEvents, pendingChanges: pendingChanges, events: store ?? Data.store(),
-            release: DebugReleaseData.store(phase)
+            release: SampleReleaseData.store(phase)
         ))
     }
 }

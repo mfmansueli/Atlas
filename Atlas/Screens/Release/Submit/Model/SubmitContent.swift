@@ -26,7 +26,8 @@ struct SubmitContent: Hashable, Sendable {
     func row(_ id: String) -> SubmitRow? { rows.first { $0.id == id } }
 
     static var usualAnswer: String {
-        String(localized: "Apple usually answers in a day.", comment: "kind:description · Submit sheet’s footer")
+        guard !SampleStage.isOpen else { return SampleText.nothingReachesApple }
+        return String(localized: "Apple usually answers in a day.", comment: "kind:description · Submit sheet’s footer")
     }
 
     static func closeButton(_ title: String, isPrimary: Bool) -> SubmitButton {

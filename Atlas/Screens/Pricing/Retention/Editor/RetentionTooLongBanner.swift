@@ -57,7 +57,7 @@ struct RetentionTooLongBanner: View {
             parts.append(String(localized: "\(language): the message is \(text.bodyCount) characters, and Apple allows \(RetentionLimits.bodyLength)."))
         }
         if let suggestion = model.suggestion {
-            parts.append(String(localized: "\(suggestion.client) suggests: “\(suggestion.body)”"))
+            parts.append(String(localized: "\(suggestion.client.asSubject) suggests: “\(suggestion.body)”"))
         }
         return parts.joined(separator: " ")
     }

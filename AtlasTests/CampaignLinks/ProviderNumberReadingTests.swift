@@ -30,7 +30,7 @@ struct ProviderNumberReadingTests {
     }
 
     @Test func otherNumbersFromAppStoreConnectAreCaught() {
-        #expect(ProviderNumberReading.read("6450000001", appIDs: ["6450000001"]).number == nil)
+        #expect(ProviderNumberReading.read("0450000001", appIDs: ["0450000001"]).number == nil)
         #expect(ProviderNumberReading.read("85012345", vendorNumber: "85012345").number == nil)
         #expect(ProviderNumberReading.read("85012345").number == "85012345")
     }

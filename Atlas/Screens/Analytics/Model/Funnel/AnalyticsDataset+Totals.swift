@@ -10,17 +10,23 @@ extension AnalyticsDataset {
     func totals(in period: AnalyticsPeriod, filter: FactFilter = .all) -> FunnelTotals {
         var totals = FunnelTotals()
         if engagementState == .ready {
-            var impressions = 0, pageViews = 0, downloads = 0
+            var impressions = 0, pageViews = 0, downloads = 0, seenPageViews = 0, seenDownloads = 0
             var inputs = EngagementInputs()
             for fact in engagement where period.contains(fact.day) && filter.matches(fact) {
                 impressions += fact.impressions
                 pageViews += fact.pageViews
                 downloads += fact.downloads
+                if fact.isSeenFirst {
+                    seenPageViews += fact.pageViews
+                    seenDownloads += fact.downloads
+                }
                 inputs.add(fact)
             }
             totals.impressions = impressions
             totals.pageViews = pageViews
             totals.downloads = downloads
+            totals.seenPageViews = seenPageViews
+            totals.seenDownloads = seenDownloads
             inputs.isComplete = !daysWithoutInputs.contains { period.contains($0) }
             totals.inputs = inputs
         }

@@ -12,12 +12,12 @@ import Testing
 @MainActor
 @Suite("Custom Product Pages screenshots")
 struct ProductPagesScreenshotsTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     private func model() async -> ProductPagesViewModel {
         let model = ProductPagesViewModel(
-            app: DebugFixtures.lumen, services: DebugProductPagesServices(), store: Sample.store(),
+            app: DebugFixtures.lumen, services: SampleProductPagesServices(), store: Sample.store(),
             queue: ChangeQueue(changes: Sample.pendingChanges)
         )
         await model.load()

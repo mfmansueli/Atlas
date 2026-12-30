@@ -15,7 +15,7 @@ import Testing
 @MainActor
 @Suite("Device screens · rendering")
 struct DeviceScreensRenderingTests {
-    private static let document = DebugEveryDevice.document
+    private static let document = SampleEveryDevice.document
     private static var matrix: ScreenshotMatrix {
         ScreenshotsTestFixtures.matrix(document)
     }

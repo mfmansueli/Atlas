@@ -18,8 +18,8 @@ struct SuggestedPreviewShotsTests {
 
     private func shots(
         _ locale: StoreLocale,
-        document: ScreenshotsDocument? = ScreenshotsDebugDocuments.standard,
-        live: LiveScreenshots = ScreenshotsDebugDocuments.live
+        document: ScreenshotsDocument? = ScreenshotsSampleDocuments.standard,
+        live: LiveScreenshots = ScreenshotsSampleDocuments.live
     ) -> SuggestedPreviewShots {
         SuggestedPreviewShots.make(document: document, live: live, locale: locale, primary: .englishUS, engine: engine)
     }
@@ -41,7 +41,7 @@ struct SuggestedPreviewShotsTests {
     }
 
     @Test func aLanguageWithoutItsOwnSetShowsThePrimarysSuggestions() {
-        var live = ScreenshotsDebugDocuments.live
+        var live = ScreenshotsSampleDocuments.live
         live.screenshotSets.removeAll { $0.locale == "de-DE" }
         let german = shots(.german, live: live)
         #expect(german.locale == "en-US")
@@ -49,7 +49,7 @@ struct SuggestedPreviewShotsTests {
     }
 
     @Test func noTemplateOrDocumentDrawsNothing() {
-        var bare = ScreenshotsDebugDocuments.standard
+        var bare = ScreenshotsSampleDocuments.standard
         bare.history = nil
         #expect(shots(.german, document: bare) == .none)
         #expect(shots(.german, document: nil) == .none)
@@ -57,7 +57,7 @@ struct SuggestedPreviewShotsTests {
     }
 
     @Test func neverMoreThanTheSetHasScreenshots() {
-        var live = ScreenshotsDebugDocuments.live
+        var live = ScreenshotsSampleDocuments.live
         if let index = live.screenshotSets.firstIndex(where: { $0.locale == "de-DE" && $0.displayType == .iPhone }) {
             live.screenshotSets[index].screenshots = Array(live.screenshotSets[index].screenshots.prefix(2))
         }

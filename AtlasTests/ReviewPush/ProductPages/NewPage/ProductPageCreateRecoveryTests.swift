@@ -15,7 +15,7 @@ import Testing
 @MainActor
 @Suite("A new page Apple failed on")
 struct ProductPageCreateRecoveryTests {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     static let unexpected = AppStoreConnectError.server(
         statusCode: 500, code: "UNEXPECTED_ERROR",

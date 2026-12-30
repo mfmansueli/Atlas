@@ -49,10 +49,10 @@ struct StorePageWordsTests {
     }
 
     @Test func whileAppleHasTheVersionTheWordsAreOnlyRead() async throws {
-        let state = DebugReleaseState(.review)
+        let state = SampleReleaseState(.review)
         let queue = ChangeQueue()
         let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
-        let page = StorePageViewModel(app: app, services: DebugStorePageServices(releaseState: state), queue: queue)
+        let page = StorePageViewModel(app: app, services: SampleStorePageServices(releaseState: state), queue: queue)
         await page.load()
         let words = WordsViewModel(page: page, place: WordsPlace(locale: .englishUS))
         #expect(!words.canEdit)

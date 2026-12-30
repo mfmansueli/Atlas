@@ -156,7 +156,7 @@ struct PromotedPurchaseRowView: View {
                 .accessibilityLabel(Text("Keep promoting \(row.name)", comment: "kind:accessibility-label"))
                 .accessibilityIdentifier("pricing.promoted.row.\(row.owner.id).undo")
         } else if row.isRejected {
-            Button { pro.require(.promotedPicture) { model.sheet = .edit(row.owner) } } label: { MakePictureLabel(isFree: pro.isFree) }
+            Button { pro.require(.promotedPicture) { model.sheet = .edit(row.owner) } } label: { MakePictureLabel(isFree: pro.showsMarks) }
                 .buttonStyle(.bordered)
                 .controlSize(.regular)
                 .accessibilityIdentifier("pricing.promoted.row.\(row.owner.id).make")

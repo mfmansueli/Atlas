@@ -16,18 +16,9 @@ struct ProductPageStatusBanner: View {
 
     var body: some View {
         if let note = viewModel.statusNote(of: page) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                Image(systemName: symbol(note.tone))
-                    .foregroundStyle(tint(note.tone))
-                    .accessibilityHidden(true)
-                Text("\(Text(note.title).fontWeight(.semibold)) \(note.message)")
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("pages.status.text")
-                if let action = note.action {
-                    button(action)
-                }
+            VStack(alignment: .leading, spacing: Spacing.small) {
+                line(note)
+                if note.action == .sampleAnswer { sampleAnswers }
             }
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, 10)
@@ -35,6 +26,35 @@ struct ProductPageStatusBanner: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("pages.status")
         }
+    }
+
+    private func line(_ note: ProductPageStatusNote) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+            Image(systemName: symbol(note.tone))
+                .foregroundStyle(tint(note.tone))
+                .accessibilityHidden(true)
+            Text("\(Text(note.title).fontWeight(.semibold)) \(note.message)")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("pages.status.text")
+            if let action = note.action, action != .sampleAnswer {
+                button(action)
+            }
+        }
+    }
+
+    /// The Sample App has no App Review: the person picks its answer.
+    private var sampleAnswers: some View {
+        HStack(spacing: Spacing.small) {
+            button(.cancelSubmission)
+            Spacer(minLength: Spacing.small)
+            Button(SampleText.showRejection) { Task { await viewModel.showSampleAnswer(.rejection, to: page) } }
+                .accessibilityIdentifier("pages.status.showRejection")
+            Button(SampleText.showApproval) { Task { await viewModel.showSampleAnswer(.approval, to: page) } }
+                .accessibilityIdentifier("pages.status.showApproval")
+        }
+        .controlSize(.regular)
     }
 
     @ViewBuilder
@@ -52,6 +72,8 @@ struct ProductPageStatusBanner: View {
             Button("Edit…") { viewModel.startNewVersion(of: page) }
                 .controlSize(.regular)
                 .accessibilityIdentifier("pages.status.edit")
+        case .sampleAnswer:
+            EmptyView()
         case .openAppStoreConnect:
             Button("Open in App Store Connect") { openURL(viewModel.appStoreConnectURL) }
                 .controlSize(.regular)

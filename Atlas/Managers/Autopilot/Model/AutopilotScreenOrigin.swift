@@ -15,7 +15,7 @@ enum AutopilotScreenOrigin: Codable, Hashable, Sendable {
     var tag: String {
         switch self {
         case .person: String(localized: "Added by you")
-        case let .suggestion(client): String(localized: "Suggested by \(client)")
+        case let .suggestion(client): String(localized: "Suggested by \(client.inSentence)")
         }
     }
 }

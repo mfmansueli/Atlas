@@ -12,10 +12,10 @@ import Foundation
 enum OverviewDebugData {
     static let appID = DebugFixtures.AppID.lumen
     static let appName = "Lumen Journal"
-    static let version = DebugReleaseData.versionString
+    static let version = SampleReleaseData.versionString
     static let liveVersion = "1.3"
     /// The release scenes' day: Nov 16, 2026.
-    static let now = DebugReleaseData.today
+    static let now = SampleReleaseData.today
 
     static func day(_ offset: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: offset, to: now) ?? now
@@ -26,8 +26,8 @@ enum OverviewDebugData {
     /// What’s New: English (U.S.) names this version, and the other 9
     /// languages the last one until they're fixed.
     static func whatsNew(isFixed: Bool) -> [StoreLocale: String] {
-        var texts = DebugReleaseData.whatsNew
-        texts[DebugReleaseData.missingLocale] = DebugReleaseData.suggestedWhatsNew
+        var texts = SampleReleaseData.whatsNew
+        texts[SampleReleaseData.missingLocale] = SampleReleaseData.suggestedWhatsNew
         return texts.reduce(into: [:]) { all, entry in
             all[entry.key] = "\(appName) \(isFixed || entry.key == .englishUS ? version : liveVersion): \(entry.value)"
         }

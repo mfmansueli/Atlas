@@ -146,6 +146,7 @@ extension ScreenshotsViewModel {
     /// Make with Autopilot… and Make a New One…: Autopilot's guided run on
     /// the artwork, with Claude Design, as the toolbar's Make Artwork….
     func makeStoreArtworkWithAutopilot() {
+        guard !SampleGuide.stopsPictures() else { return }
         tab = .preview
         studio.openGuidedAutopilot(making: .artwork)
     }

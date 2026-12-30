@@ -35,7 +35,7 @@ enum OverviewDebugStage {
 
     /// `ov-due-past` is eight days after Apple's date.
     static func today(for id: String) -> Date {
-        guard id == "ov-due-past" else { return DebugReleaseData.today }
+        guard id == "ov-due-past" else { return SampleReleaseData.today }
         return Calendar.gregorianHere.date(byAdding: .day, value: 8, to: AgeRatingDeadline.lastDay()) ?? .now
     }
 
@@ -78,29 +78,29 @@ enum OverviewDebugStage {
 
     static func services(for id: String) -> WorkspaceServices {
         var services = ReleaseDebugScenes.services(phase(for: id), encryption: .exempt)
-        if var information = services.appInformation as? DebugAppInformationServices {
+        if var information = services.appInformation as? SampleAppInformationServices {
             let isDue = id == "ov-due" || id == "ov-due-past"
             // Out on the App Store, only those two scenes still wait on
             // Apple's questions.
             let asks = isDue || (phase(for: id) == .prepare && !["ov-risks", "ov-ready"].contains(id))
-            var content = information.lumenContent ?? DebugAppInformationContent.lumen(versionID: nil)
+            var content = information.lumenContent ?? SampleAppInformationContent.lumen(versionID: nil)
             if asks {
                 for question in isDue ? AgeRatingDeadline.questions : unanswered { content.ageRating.apiValues[question.apiKey] = nil }
             }
             content.ageRating.answers = AgeRatingAnswers(attributes: content.ageRating.apiValues)
             information.lumenContent = content
-            information.lumenCompliance = asks && !isDue ? DebugAppInformationContent.traderAsked : DebugAppInformationContent.settledCompliance
+            information.lumenCompliance = asks && !isDue ? SampleAppInformationContent.traderAsked : SampleAppInformationContent.settledCompliance
             services.appInformation = information
         }
         let notes = services.appInformation.notes
         var kept = notes.notes(for: Data.appID)
         kept.compliance.regulatedMedicalDevice = false
         notes.setNotes(kept, for: Data.appID)
-        if var storePage = services.storePage as? DebugStorePageServices {
+        if var storePage = services.storePage as? SampleStorePageServices {
             storePage.whatsNew = Data.whatsNew(isFixed: risks(for: id).isEmpty)
             services.storePage = storePage
         }
-        if var release = services.release as? DebugReleaseServices {
+        if var release = services.release as? SampleReleaseServices {
             switch id {
             case "ov-err": release.laterError = .server(statusCode: 503, detail: nil)
             case "ov-err-first": release.error = .server(statusCode: 503, detail: nil)
@@ -113,7 +113,7 @@ enum OverviewDebugStage {
         return services
     }
 
-    static func phase(for id: String) -> DebugReleasePhase {
+    static func phase(for id: String) -> SampleReleasePhase {
         switch id {
         case "ov-waiting": .waiting
         case "ov-review": .review

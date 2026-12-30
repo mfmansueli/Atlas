@@ -12,7 +12,7 @@ import Testing
 @MainActor
 @Suite("Analytics · New Link")
 struct NewCampaignLinkTests {
-    private let app = StoreApp(id: "6450000001", name: "Lumen", bundleID: "com.northpier.lumen")
+    private let app = StoreApp(id: "0450000001", name: "Lumen", bundleID: "com.northpier.lumen")
     private let account = CampaignLinkAccount(id: "issuer-1", name: "Northpier Studio")
     private let store = CampaignLinkStore()
     private let diary = CampaignLinkPage(id: "page-1", name: "Private diary")
@@ -35,7 +35,7 @@ struct NewCampaignLinkTests {
         #expect(link.counter == "19 / 30")
         #expect(link.problem == nil)
         #expect(link.copyLink())
-        #expect(copied == ["https://apps.apple.com/app/apple-store/id6450000001?pt=118834&ct=Newsletter%20December&mt=8"])
+        #expect(copied == ["https://apps.apple.com/app/apple-store/id0450000001?pt=118834&ct=Newsletter%20December&mt=8"])
         #expect(store.links(for: app.id).links.map(\.name) == ["Newsletter December"])
     }
 
@@ -106,7 +106,7 @@ struct NewCampaignLinkTests {
     }
 
     @Test func onlyPagesWithAnAddressCanBeOpened() {
-        let snapshot = DebugProductPagesData.pages
+        let snapshot = SampleProductPagesData.pages
         let options = snapshot.compactMap { CampaignLinkPageOption($0) }
         #expect(!options.isEmpty)
         #expect(options.count == snapshot.count { !$0.isDraft && $0.url != nil })

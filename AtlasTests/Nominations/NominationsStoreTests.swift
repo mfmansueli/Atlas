@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("Nominations · store")
 struct NominationsStoreTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     @Test func draftsAreKeptPerAppAndOnDisk() {
         let folder = FileManager.default.temporaryDirectory.appending(path: "nominations-\(UUID().uuidString)")

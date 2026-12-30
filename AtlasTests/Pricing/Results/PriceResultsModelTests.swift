@@ -8,18 +8,18 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// Results of Lumen Plus Annual's Oct 26, 2026 push (`DebugPricingResults`).
+/// Results of Lumen Plus Annual's Oct 26, 2026 push (`SamplePricingResults`).
 @MainActor
 @Suite("PriceResultsModel")
 struct PriceResultsModelTests {
     private let queue = ChangeQueue()
 
-    private func model(services: DebugPricingServices = DebugPricingServices()) throws -> PriceResultsModel {
+    private func model(services: SamplePricingServices = SamplePricingServices()) throws -> PriceResultsModel {
         try PriceResultsModel(appID: PricingModelFixtures.appID, product: PricingModelFixtures.annual(), services: services, queue: queue)
     }
 
     private var records: [PushRecord] {
-        [DebugPricingResults.annualPush()].compactMap(\.self) + DebugWorkspace.pushRecords
+        [SamplePricingResults.annualPush()].compactMap(\.self) + DebugWorkspace.pushRecords
     }
 
     @Test func noPushMeansNothingToCompare() async throws {
@@ -43,7 +43,7 @@ struct PriceResultsModelTests {
     @Test func fourWeeksLaterTheTerritoriesCompare() async throws {
         let results = try model()
         await results.load(records: records, today: PricingSampleData.date("2026-11-23"))
-        #expect(try results.state == .ready(changedOn: #require(DebugPricingResults.annualPush()).date))
+        #expect(try results.state == .ready(changedOn: #require(SamplePricingResults.annualPush()).date))
         let summary = try #require(results.summary)
         // Only territories with 30 starts or more on each side count.
         #expect(results.results.count == summary.countedCount)
@@ -63,7 +63,7 @@ struct PriceResultsModelTests {
     }
 
     @Test func aKeyWithoutSalesCantCompare() async throws {
-        let results = try model(services: DebugPricingServices(canReadSales: false))
+        let results = try model(services: SamplePricingServices(canReadSales: false))
         await results.load(records: records, today: PricingSampleData.date("2026-11-23"))
         guard case .salesUnavailable = results.state else {
             Issue.record("Expected sales unavailable, got \(results.state)")
@@ -72,7 +72,7 @@ struct PriceResultsModelTests {
     }
 
     @Test func aFailedReadSaysWhy() async throws {
-        let results = try model(services: DebugPricingServices(error: .rateLimited))
+        let results = try model(services: SamplePricingServices(error: .rateLimited))
         await results.load(records: records, today: PricingSampleData.date("2026-11-23"))
         guard case .failed = results.state else {
             Issue.record("Expected failure, got \(results.state)")
@@ -91,7 +91,7 @@ struct PriceResultsModelTests {
 
         results.restore("JPN")
 
-        let change = try #require(queue.change(id: "price.\(DebugPricingCatalog.lumenAnnualID).JPN"))
+        let change = try #require(queue.change(id: "price.\(SamplePricingCatalog.lumenAnnualID).JPN"))
         #expect(change.source == .restore)
         // The Oct 26 push's price, on the real grid since 267b0d28.
         #expect(change.oldValue == "¥4,750")

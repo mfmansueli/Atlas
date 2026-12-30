@@ -16,8 +16,8 @@ import Testing
 struct PricingCardGridErrorTests {
     private typealias Fixtures = PricingModelFixtures
 
-    private func failingModel() -> (PricingViewModel, DebugPricingServices) {
-        var services = DebugPricingServices(simulatesGrid: true)
+    private func failingModel() -> (PricingViewModel, SamplePricingServices) {
+        var services = SamplePricingServices(simulatesGrid: true)
         services.laddersError = .server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred on the server side.")
         let modes = PricingModeStore(defaults: nil, modes: [Fixtures.appID: .showSuggestions])
         let model = PricingViewModel(app: Fixtures.app, services: services, queue: ChangeQueue(), modes: modes, commission: Fixtures.commission)

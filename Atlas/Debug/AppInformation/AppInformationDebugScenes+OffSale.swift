@@ -15,7 +15,7 @@ extension AppInformationDebugScenes {
     @MainActor
     static func offSaleScene(_ id: String) -> AnyView? {
         guard id == "info-comp-offsale" else { return nil }
-        return scene(lumenCompliance: DebugAppInformationContent.complianceOffSale) { $0.page = .appCompliance }
+        return scene(lumenCompliance: SampleAppInformationContent.complianceOffSale) { $0.page = .appCompliance }
     }
 }
 #endif

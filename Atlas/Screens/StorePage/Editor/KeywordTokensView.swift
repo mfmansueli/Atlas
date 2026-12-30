@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Under the keywords field: each keyword as a token (duplicates yellow,
 /// words already in the name or subtitle struck through), what's wasted,
-/// "Optimize · saves n bytes", and a legend.
+/// "Optimize · saves n characters", and a legend.
 struct KeywordTokensView: View {
     let analysis: KeywordAnalysis
     let isEditable: Bool
@@ -54,7 +54,7 @@ struct KeywordTokensView: View {
                 KeywordTokenChip.sample(state: .inNameOrSubtitle)
                 Text("already in the name or subtitle")
             }
-            Text("Commas only, no spaces: each space costs a byte.")
+            Text("Commas only, no spaces: each space costs a character.")
         }
         .font(.footnote)
         .foregroundStyle(Palette.label2)

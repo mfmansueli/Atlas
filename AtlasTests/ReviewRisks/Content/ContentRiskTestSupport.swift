@@ -10,7 +10,7 @@ import Foundation
 /// review notes, age rating answers, App Compliance and the project, built
 /// by hand.
 enum ContentRiskTestSupport {
-    static let appID = "6450000002"
+    static let appID = "0450000002"
 
     static func text(_ field: ListingField, _ text: String, locale: String = "en-US") -> ReviewRiskText {
         ReviewRiskText(

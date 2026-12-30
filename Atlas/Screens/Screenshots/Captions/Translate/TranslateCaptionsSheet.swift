@@ -209,6 +209,7 @@ struct TranslateCaptionsSheet: View {
 
     /// Start Claude Code: the request in words, in the app's project folder.
     private func startClaudeCode() {
+        guard !SampleGuide.stopsWriting() else { return dismiss() }
         let prompt = assistantPrompt.text
         Task {
             launchedRunID = await launcher.start(.captions, appID: viewModel.app.id, appName: viewModel.app.name, prompt: prompt)

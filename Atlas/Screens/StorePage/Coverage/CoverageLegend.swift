@@ -9,7 +9,7 @@ import SwiftUI
 /// since every cell says its state.
 struct CoverageLegend: View {
     /// The design's example monogram, "CC".
-    private static let exampleClient = "Claude Code"
+    private static var exampleClient: String { SampleStage.client }
 
     var body: some View {
         HStack(spacing: Spacing.medium) {

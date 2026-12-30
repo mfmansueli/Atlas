@@ -12,7 +12,7 @@ import Testing
 @Suite("ScreenshotsEmptyCheck")
 struct ScreenshotsEmptyCheckTests {
     @Test func nothingAnywhereIsEmpty() {
-        let document = ScreenshotsDebugDocuments.document(for: .noCaptures)
+        let document = ScreenshotsSampleDocuments.document(for: .noCaptures)
         #expect(ScreenshotsEmptyCheck.isEmpty(live: LiveScreenshots(), document: document))
     }
 
@@ -21,13 +21,13 @@ struct ScreenshotsEmptyCheckTests {
     }
 
     @Test func screenshotsOnTheAppStoreAreSomething() {
-        let document = ScreenshotsDebugDocuments.document(for: .noCaptures)
-        #expect(!ScreenshotsEmptyCheck.isEmpty(live: ScreenshotsDebugDocuments.live, document: document))
+        let document = ScreenshotsSampleDocuments.document(for: .noCaptures)
+        #expect(!ScreenshotsEmptyCheck.isEmpty(live: ScreenshotsSampleDocuments.live, document: document))
     }
 
     @Test func liveSetsWithoutAScreenshotStillCountAsEmpty() {
-        let document = ScreenshotsDebugDocuments.document(for: .noCaptures)
-        var live = ScreenshotsDebugDocuments.live
+        let document = ScreenshotsSampleDocuments.document(for: .noCaptures)
+        var live = ScreenshotsSampleDocuments.live
         live.screenshotSets = live.screenshotSets.map { set in
             var empty = set
             empty.screenshots = []
@@ -38,7 +38,7 @@ struct ScreenshotsEmptyCheckTests {
     }
 
     @Test func capturesAreSomething() {
-        let document = ScreenshotsDebugDocuments.document(for: .standard)
+        let document = ScreenshotsSampleDocuments.document(for: .standard)
         #expect(!document.captures.isEmpty)
         #expect(!ScreenshotsEmptyCheck.isEmpty(live: LiveScreenshots(), document: document))
     }

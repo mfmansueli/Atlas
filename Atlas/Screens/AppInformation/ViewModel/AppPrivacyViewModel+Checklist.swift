@@ -71,6 +71,7 @@ extension AppPrivacyViewModel {
     /// "Tile with Safari": App Store Connect opens in Safari, and this
     /// window takes the left half of its screen, as the checklist suggests.
     func tileWithSafari() {
+        guard !SampleGuide.stops(appStoreConnectURL) else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         if let safari = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari") {
             NSWorkspace.shared.open([appStoreConnectURL], withApplicationAt: safari, configuration: configuration)

@@ -10,8 +10,8 @@ import Foundation
 /// stream lines Claude Code prints.
 enum ClaudeCodeTestFixtures {
     static let helperURL = URL(fileURLWithPath: "/Users/sam/Library/Application Scripts/com.lima.atlas/Start Claude Code.zsh")
-    static let lumenID: StoreApp.ID = "6450000001"
-    static let tempoID: StoreApp.ID = "6450000003"
+    static let lumenID: StoreApp.ID = "0450000001"
+    static let tempoID: StoreApp.ID = "0450000003"
     static let lumenFolder = "/Users/sam/Developer/Lumen"
 
     /// A launcher whose Open panel answers `chosenFolder` (nil: cancelled),

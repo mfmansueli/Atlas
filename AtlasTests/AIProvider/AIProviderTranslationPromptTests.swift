@@ -14,10 +14,10 @@ struct AIProviderTranslationPromptTests {
         AIProviderTranslationPrompt(text: text, field: field, source: .englishUS, target: .german, tone: .warmAndSimple)
     }
 
-    @Test func keywordsAreChosenForSearchWithinTheirBytes() {
+    @Test func keywordsAreChosenForSearchWithinTheirLimit() {
         let system = prompt(.keywords).system
         #expect(system.contains("Choose the words people searching in this language would type"))
-        #expect(system.contains("It must fit in 100 bytes in UTF-8."))
+        #expect(system.contains("It must fit in 100 characters."))
     }
 
     @Test func longFieldsKeepTheirLayout() {

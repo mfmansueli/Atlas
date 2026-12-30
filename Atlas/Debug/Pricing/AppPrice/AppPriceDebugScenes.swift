@@ -38,7 +38,7 @@ enum AppPriceDebugScenes {
         case "app-price-set": pricedApp()
         case "app-price-change": pricedApp(opens: .price)
         case "app-availability-edit": pricedApp(opens: .availability)
-        case "app-price-error": pricedApp(services: DebugAppPriceAvailabilityServices(error: .server(statusCode: 500, detail: nil)))
+        case "app-price-error": pricedApp(services: SampleAppPriceAvailabilityServices(error: .server(statusCode: 500, detail: nil)))
         default: nil
         }
     }
@@ -47,7 +47,7 @@ enum AppPriceDebugScenes {
     @MainActor
     private static func newApp(opens: AppPriceDebugSheet? = nil, pendingChanges: [PendingChange] = DebugWorkspace.pendingChanges) -> AnyView {
         var services = WorkspaceServices.debug
-        services.appPriceAvailability = DebugAppPriceAvailabilityServices(opens: opens)
+        services.appPriceAvailability = SampleAppPriceAvailabilityServices(opens: opens)
         return AnyView(DebugMainScene(
             services: services,
             selectedAppID: AppIDs.quiet,
@@ -59,12 +59,12 @@ enum AppPriceDebugScenes {
 
     /// Tempo Metronome on the Prices page's cards.
     @MainActor
-    private static func pricedApp(opens: AppPriceDebugSheet? = nil, services appServices: DebugAppPriceAvailabilityServices? = nil) -> AnyView {
+    private static func pricedApp(opens: AppPriceDebugSheet? = nil, services appServices: SampleAppPriceAvailabilityServices? = nil) -> AnyView {
         var services = WorkspaceServices.debug
-        var appPrice = appServices ?? DebugAppPriceAvailabilityServices()
+        var appPrice = appServices ?? SampleAppPriceAvailabilityServices()
         appPrice.opens = opens
         services.appPriceAvailability = appPrice
-        services.pricing = DebugPricingServices(launch: PricingDebugLaunch(showsProducts: true))
+        services.pricing = SamplePricingServices(launch: PricingDebugLaunch(showsProducts: true))
         return AnyView(DebugMainScene(services: services, selectedAppID: AppIDs.tempo, section: .subscriptionPricing))
     }
 
@@ -72,7 +72,7 @@ enum AppPriceDebugScenes {
     @MainActor
     private static func queuedChanges() -> [PendingChange] {
         guard let app = DebugFixtures.apps.first(where: { $0.id == AppIDs.quiet }) else { return DebugWorkspace.pendingChanges }
-        let ladder = DebugAppPriceAvailabilityServices.ladder(territoryID: "USA")
+        let ladder = SampleAppPriceAvailabilityServices.ladder(territoryID: "USA")
         let point = ladder.points.first { $0.customerPrice == Decimal(string: "2.99") } ?? ladder.points[0]
         let price = AppPriceChangeBuilder(app: app).change(point: point, in: .unitedStates, replacing: .notSet)
         let ids = TerritoryCatalog.standard.territories.map(\.id)

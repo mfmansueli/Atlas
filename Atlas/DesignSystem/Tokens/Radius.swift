@@ -13,6 +13,8 @@ enum Radius {
     static let badge: CGFloat = 4
     /// The Submit sheet's checkbox (README-DS §21).
     static let checkbox: CGFloat = 5
+    /// The Sample App's mark (README-DS §29).
+    static let sampleMark: CGFloat = 5
     /// Menu rows and small tiles.
     static let menuRow: CGFloat = 6
     /// Text fields, keyword tokens and sidebar rows.

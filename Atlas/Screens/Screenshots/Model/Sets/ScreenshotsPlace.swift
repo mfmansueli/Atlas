@@ -21,6 +21,7 @@ enum ScreenshotsPlace: Hashable, Sendable {
             String(localized: "On the App Store", comment: "kind:status · a screenshot, App Preview or language as people see it now")
         case let .inVersion(number):
             String(localized: "In \(number)", comment: "kind:status · a screenshot App Store Connect has in the next version, not out yet")
+        case .sent where SampleStage.isOpen: SampleText.submittedShort
         case .sent:
             String(localized: "Sent", comment: "kind:badge · a screenshot that went to Apple with the version")
         }

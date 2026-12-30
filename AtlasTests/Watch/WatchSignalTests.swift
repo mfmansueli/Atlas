@@ -13,12 +13,12 @@ struct WatchSignalTests {
 
     @Test func identityIsKindAppAndSubject() {
         let signal = Data.signal(.crashesWorse, subject: "1.4", value: 3.2)
-        #expect(signal.identity == "crashesWorse.6450000001.1.4")
+        #expect(signal.identity == "crashesWorse.0450000001.1.4")
     }
 
     @Test func fingerprintRoundsToTwoSignificantDigitsInNameOrder() {
         let signal = Data.signal(.reviewsAfterRelease, subject: "1.4", value: 8, numbers: ["low": 1234, "average": 3.24])
-        #expect(signal.fingerprint == "reviewsAfterRelease.6450000001.1.4|average=3.2|low=1200")
+        #expect(signal.fingerprint == "reviewsAfterRelease.0450000001.1.4|average=3.2|low=1200")
         #expect(signal.id == signal.fingerprint)
     }
 

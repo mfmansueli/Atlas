@@ -18,8 +18,8 @@ struct ScreenshotHandMatrixTests {
 
     /// Japanese is live as Atlas pushed it on Oct 12.
     private func document(_ change: (inout ScreenshotHandSet) -> Void) -> ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
-        var set = document.handSetOrStart(locale: "ja", displayType: .iPhone, live: ScreenshotsDebugDocuments.live)
+        var document = ScreenshotsSampleDocuments.standard
+        var set = document.handSetOrStart(locale: "ja", displayType: .iPhone, live: ScreenshotsSampleDocuments.live)
         change(&set)
         document.setHandSet(set, locale: "ja", displayType: .iPhone)
         return document
@@ -54,7 +54,7 @@ struct ScreenshotHandMatrixTests {
     @Test func aMovedRenderKeepsBeingLive() {
         let matrix = ScreenshotsTestFixtures.matrix(document { set in set.swap(set.slots[0].id, set.slots[1].id) })
         let row = matrix.row(locale: "ja", displayType: .iPhone)
-        let plain = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard).row(locale: "ja", displayType: .iPhone)
+        let plain = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard).row(locale: "ja", displayType: .iPhone)
         #expect(row.allSatisfy { $0.state == .live })
         #expect(row[0].image == plain[1].image)
         #expect(row[1].image == plain[0].image)

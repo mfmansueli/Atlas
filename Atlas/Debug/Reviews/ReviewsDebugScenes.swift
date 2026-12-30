@@ -23,7 +23,7 @@ import SwiftUI
 ///   languages it doesn't write.
 enum ReviewsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugReviewsData
+    typealias Data = SampleReviewsData
 
     static let ids = [
         "rv", "rv-all", "rv-orig", "rv-edit", "rv-sent", "rv-bulk", "rv-free", "rv-s", "rv-none", "rv-empty", "rv-error", "rv-loading",
@@ -61,9 +61,9 @@ enum ReviewsDebugScenes {
         case "rv-empty":
             return scene(store: Data.store(archive: ReviewsArchive(fetchedAt: Data.today)))
         case "rv-error":
-            return scene(store: emptyStore, services: DebugReviewsServices(error: .server(statusCode: 500, detail: "The reviews couldn’t be read.")))
+            return scene(store: emptyStore, services: SampleReviewsServices(error: .server(statusCode: 500, detail: "The reviews couldn’t be read.")))
         case "rv-loading":
-            return scene(store: emptyStore, services: DebugReviewsServices(neverFinishes: true))
+            return scene(store: emptyStore, services: SampleReviewsServices(neverFinishes: true))
         case "rv-apple":
             return scene(store: Data.store(archive: Data.archive.written(by: AppleModelSource.client)))
         case "rv-apple-wait", "rv-apple-lang":
@@ -72,11 +72,11 @@ enum ReviewsDebugScenes {
             archive.themes = []
             return scene(store: Data.store(archive: archive))
         case "rv-refused":
-            return scene(services: DebugReviewsServices(refusesReplies: true))
+            return scene(services: SampleReviewsServices(refusesReplies: true))
         case "rv-download":
             var archive = Data.archive
             archive.translations = archive.translations.filter { id, _ in archive.review(id: id)?.languageCode != "ja" }
-            return scene(store: Data.store(archive: archive), services: DebugReviewsServices(translator: DebugReviewTranslator(needsDownload: ["ja"])))
+            return scene(store: Data.store(archive: archive), services: SampleReviewsServices(translator: SampleReviewTranslator(needsDownload: ["ja"])))
         default:
             return nil
         }
@@ -93,7 +93,7 @@ enum ReviewsDebugScenes {
     @MainActor
     static func scene(
         store: ReviewsStore? = nil,
-        services reviews: DebugReviewsServices = DebugReviewsServices(),
+        services reviews: SampleReviewsServices = SampleReviewsServices(),
         launch: ReviewsDebugLaunch = ReviewsDebugLaunch(),
         isFree: Bool = false
     ) -> AnyView {

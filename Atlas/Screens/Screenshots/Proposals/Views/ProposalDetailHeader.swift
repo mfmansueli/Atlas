@@ -24,7 +24,7 @@ struct ProposalDetailHeader: View {
             }
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 HStack(spacing: Spacing.xSmall) {
-                    Text("Why · from \(proposal.client)")
+                    Text("Why · from \(proposal.client.inSentence)")
                         .font(.footnote.weight(.semibold))
                         .textCase(.uppercase)
                         .foregroundStyle(Palette.label2)

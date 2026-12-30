@@ -20,7 +20,7 @@ struct SecondaryGamesSubcategoriesToolTests {
     private let lumen = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
 
     private var builder: AppInformationChangeBuilder {
-        let content = DebugAppInformationContent.lumen(versionID: nil)
+        let content = SampleAppInformationContent.lumen(versionID: nil)
         return AppInformationChangeBuilder(appID: lumen.id, ids: content.ids, versionString: content.version?.versionString)
     }
 
@@ -29,7 +29,7 @@ struct SecondaryGamesSubcategoriesToolTests {
             apps: [lumen],
             changes: changes,
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: SampleAppInformationServices()
         )
         workspace.suggestions = store
         var context = MCPToolContext(workspace: workspace, clientName: "Claude Code")

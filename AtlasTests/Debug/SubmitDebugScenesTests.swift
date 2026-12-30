@@ -17,14 +17,14 @@ struct SubmitDebugScenesTests {
         let queue = ChangeQueue()
         let state = SubmitDebugStage.state(for: id)
         var services = ReleaseDebugScenes.services(state.phase, encryption: .exempt)
-        services.release = DebugReleaseServices(state: state)
-        services.inAppEvents = DebugInAppEventsServices(events: [DebugInAppEventsData.mood])
+        services.release = SampleReleaseServices(state: state)
+        services.inAppEvents = SampleInAppEventsServices(events: [SampleInAppEventsData.mood])
         let push = PushController(queue: queue, history: PushHistory(), transport: FakePushTransport())
         let model = ReleaseViewModel(
-            app: DebugFixtures.lumen, services: services, store: DebugReleaseData.store(state.phase), queue: queue, suggestions: FieldSuggestionStore(),
+            app: DebugFixtures.lumen, services: services, store: SampleReleaseData.store(state.phase), queue: queue, suggestions: FieldSuggestionStore(),
             push: push, events: InAppEventsStore()
         )
-        model.now = { DebugReleaseData.today }
+        model.now = { SampleReleaseData.today }
         model.linkClaims = ProjectLinkClaimsCenter()
         await model.load()
         await model.readReview(force: true)
@@ -43,7 +43,7 @@ struct SubmitDebugScenesTests {
     @Test func aSheetOpensOnItsPage() {
         #expect(SubmitDebugStage.launch(for: "su-ready").opens == .version)
         #expect(SubmitDebugStage.launch(for: "su-nover").opens == .list)
-        #expect(SubmitDebugStage.launch(for: "su-in").opens == .inside(DebugReviewSnapshots.withVersionID))
+        #expect(SubmitDebugStage.launch(for: "su-in").opens == .inside(SampleReviewSnapshots.withVersionID))
         #expect(SubmitDebugStage.launch(for: "su-ov").opens == nil)
         #expect(SubmitDebugStage.launch(for: "su-enc").encryption == nil)
         #expect(SubmitDebugStage.launch(for: "su-bld").sheetActions == [.changeBuild])
@@ -61,7 +61,7 @@ struct SubmitDebugScenesTests {
         let facts = await model("su-reject").submitFacts
         let submission = try #require(facts.withVersion)
         #expect(submission.hasUnresolvedIssues)
-        #expect(submission.rejectedItems.map(\.part) == [DebugReviewSnapshots.moodPart])
+        #expect(submission.rejectedItems.map(\.part) == [SampleReviewSnapshots.moodPart])
     }
 
     @Test func aPurchaseWithoutItsPictureWaits() async {

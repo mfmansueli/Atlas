@@ -16,10 +16,10 @@ enum NewLanguagesDebugData {
     static var appID: StoreApp.ID { DebugFixtures.AppID.lumen }
     static let languages: [StoreLocale] = [.polish, .turkish, .hebrew]
 
-    /// The design's suggestions (`SuggestionsDebugData.store()`) with
+    /// The design's suggestions (`SuggestionsSampleData.store()`) with
     /// Claude Code's drafts of the three new pages.
     static func store() -> FieldSuggestionStore {
-        let store = SuggestionsDebugData.store()
+        let store = SuggestionsSampleData.store()
         for locale in languages {
             for (field, value) in drafts(for: locale) {
                 store.add(
@@ -27,7 +27,7 @@ enum NewLanguagesDebugData {
                     target: .storePage(locale, field),
                     value: value,
                     reason: reason(for: field, in: locale),
-                    source: .assistant(client: SuggestionsDebugData.client)
+                    source: .assistant(client: SuggestionsSampleData.client)
                 )
             }
         }
@@ -37,11 +37,11 @@ enum NewLanguagesDebugData {
     /// The pending changes of Polish added with every draft accepted, and
     /// the URLs English (U.S.) has.
     static func polishChanges() -> [PendingChange] {
-        let content = DebugStorePageContent.lumen(versionID: DebugStorePageContent.editableVersionID)
+        let content = SampleStorePageContent.lumen(versionID: SampleStorePageContent.editableVersionID)
         var listing = content.listing()
         listing.addLocale(.polish)
         for (field, value) in drafts(for: .polish) {
-            listing.update(field, in: .polish) { $0.acceptSuggestion(value, from: .assistant(client: SuggestionsDebugData.client)) }
+            listing.update(field, in: .polish) { $0.acceptSuggestion(value, from: .assistant(client: SuggestionsSampleData.client)) }
         }
         for field in [ListingField.supportURL, .marketingURL] {
             let value = listing.value(field, in: .englishUS)

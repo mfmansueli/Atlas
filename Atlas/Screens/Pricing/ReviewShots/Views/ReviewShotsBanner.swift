@@ -76,7 +76,7 @@ struct ReviewShotsBanner: View {
             Image(systemName: "sparkles")
                 .foregroundStyle(Palette.ai)
                 .accessibilityHidden(true)
-            let maker = client ?? MCPClientKind.claudeCode.title
+            let maker = client ?? MCPServerController.defaultClientTitle
             Text("\(maker) made review screenshots for \(products.count) products. Check each below; nothing is sent until you push.")
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,7 +108,7 @@ struct ReviewShotsBanner: View {
 
     private func paywallNotFound(tried: String) -> some View {
         let count = viewModel.setup.runs.run(for: viewModel.app.id)?.products.count ?? viewModel.productsMissingReviewShot.count
-        let client = viewModel.setup.runs.run(for: viewModel.app.id)?.client ?? MCPClientKind.claudeCode.title
+        let client = viewModel.setup.runs.run(for: viewModel.app.id)?.client ?? MCPServerController.defaultClientTitle
         return stopped(title: String(localized: "\(client) couldn’t find the paywall")) {
             Text(notFoundText(tried: tried, count: count))
                 .font(.callout)
@@ -158,7 +158,7 @@ struct ReviewShotsBanner: View {
 
     private func noPrices(saw: String) -> some View {
         let run = viewModel.setup.runs.run(for: viewModel.app.id)
-        let client = run?.client ?? MCPClientKind.claudeCode.title
+        let client = run?.client ?? MCPServerController.defaultClientTitle
         let app = ReviewShotsAskPrompt.shortName(viewModel.app.name)
         let count = run?.products.count ?? viewModel.productsMissingReviewShot.count
         let plans = viewModel.reviewShotsAskProducts.map(\.plan)

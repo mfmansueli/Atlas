@@ -100,7 +100,7 @@ final class AnalyticsOverviewUITests: XCTestCase {
         let overview = element("analytics.tab.overview")
         XCTAssertTrue(overview.waitForExistence(timeout: 15))
         XCTAssertTrue(overview.isSelected)
-        XCTAssertTrue(overview.label.contains("Fewer page views"), overview.label)
+        XCTAssertTrue(overview.label.contains("Fewer open the page"), overview.label)
         XCTAssertTrue(element("analytics.tab.breakDown").label.contains("Country, language, source"))
         XCTAssertTrue(element("analytics.tab.afterChanges").label.contains("pushes"))
     }

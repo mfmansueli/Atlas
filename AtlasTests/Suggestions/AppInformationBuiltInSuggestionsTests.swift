@@ -11,7 +11,7 @@ import Testing
 /// details the previous version had, only on an editable version.
 @Suite("AppInformationBuiltInSuggestions")
 struct AppInformationBuiltInSuggestionsTests {
-    private let appID = "6450000001"
+    private let appID = "0450000001"
     private let now = Date(timeIntervalSince1970: 1_792_000_000) // October 2026
     private let editable = StorePageVersion(id: "v14", listingVersion: ListingVersion("1.4", state: .prepareForSubmission), platform: "IOS")
     private let live = StorePageVersion(id: "v13", listingVersion: ListingVersion("1.3", state: .readyForDistribution), platform: "IOS")

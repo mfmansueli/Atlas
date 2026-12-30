@@ -17,7 +17,7 @@ struct ScreenshotStudioViewerTests {
     /// The new set, after a run whose extras were saved with it.
     private func newSet(_ run: AutopilotRun) async -> (ScreenshotsViewModel, AutopilotCenter) {
         let center = StudioTestFixtures.center(run)
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.extras = StudioDebugExtras.extras(for: run)
         let model = await StudioTestFixtures.screenshots(center: center, document: document)
         model.studio.choice = .new

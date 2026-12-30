@@ -15,7 +15,7 @@ import Testing
 @MainActor
 @Suite("Nominations · MCP tools")
 struct NominationsToolsTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private let changes = ChangeQueue()
     private let store = NominationsStore()
@@ -48,7 +48,7 @@ struct NominationsToolsTests {
     }
 
     @Test func getNominationsListsWhatTheSectionShows() async throws {
-        let outcome = try await call(GetNominationsTool(store: store, now: { Data.now }), ["appId": "6450000001"])
+        let outcome = try await call(GetNominationsTool(store: store, now: { Data.now }), ["appId": "0450000001"])
         let nominations = try #require(outcome.result["nominations"]?.arrayValue)
         #expect(nominations.count == 3)
         let draft = try #require(nominations.first { $0["id"] == .string(Data.draftID) })

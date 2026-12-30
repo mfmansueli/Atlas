@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("History · writes outside Review & Push")
 struct DirectWriteRecordTests {
-    private let date = DebugAnalyticsData.today
+    private let date = SampleAnalyticsData.today
 
     @Test func theGracePeriodRecordSaysWhatChanged() throws {
         let record = DirectWriteRecord.gracePeriod(appID: "app", appName: "Lumen Journal", duration: .sixteenDays, date: date)
@@ -42,7 +42,7 @@ struct DirectWriteRecordTests {
 
     @Test func turningOnTheGracePeriodLogsIt() async throws {
         let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.lumen
-        let model = AnalyticsViewModel(app: app, store: DebugAnalyticsData.store(), services: DebugAnalyticsServices())
+        let model = AnalyticsViewModel(app: app, store: SampleAnalyticsData.store(), services: SampleAnalyticsServices())
         var records: [PushRecord] = []
         model.onWrite = { records.append($0) }
         try await model.turnOnGracePeriod(.twentyEightDays)
@@ -53,7 +53,7 @@ struct DirectWriteRecordTests {
 
     @Test func pausingAndResumingAPhasedReleaseLogsBoth() async {
         let release = FakeReleaseServices()
-        release.status = DebugReleaseData.status(.phased)
+        release.status = SampleReleaseData.status(.phased)
         var services = ReleaseDebugScenes.services(.phased)
         services.release = release
         let queue = ChangeQueue()
@@ -61,16 +61,16 @@ struct DirectWriteRecordTests {
         let push = PushController(queue: queue, history: history, transport: FakePushTransport())
         let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]
         let model = ReleaseViewModel(
-            app: app, services: services, store: DebugReleaseData.store(.phased), queue: queue, suggestions: FieldSuggestionStore(), push: push
+            app: app, services: services, store: SampleReleaseData.store(.phased), queue: queue, suggestions: FieldSuggestionStore(), push: push
         )
-        model.now = { DebugReleaseData.today }
+        model.now = { SampleReleaseData.today }
         model.eventsStore = InAppEventsStore()
         model.linkClaims = ProjectLinkClaimsCenter()
         await model.load()
 
         await model.perform(.pause)
         #expect(history.records.map(\.title) == ["Version 1.4 · Phased release paused"])
-        release.status = DebugReleaseData.status(.paused)
+        release.status = SampleReleaseData.status(.paused)
         await model.load()
         await model.perform(.resume)
         #expect(history.records.count == 2)
@@ -79,7 +79,7 @@ struct DirectWriteRecordTests {
 
     @Test func aRefusedPauseIsNotLogged() async {
         let release = FakeReleaseServices()
-        release.status = DebugReleaseData.status(.phased)
+        release.status = SampleReleaseData.status(.phased)
         release.refuses = true
         var services = ReleaseDebugScenes.services(.phased)
         services.release = release
@@ -88,7 +88,7 @@ struct DirectWriteRecordTests {
         let push = PushController(queue: queue, history: history, transport: FakePushTransport())
         let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]
         let model = ReleaseViewModel(
-            app: app, services: services, store: DebugReleaseData.store(.phased), queue: queue, suggestions: FieldSuggestionStore(), push: push
+            app: app, services: services, store: SampleReleaseData.store(.phased), queue: queue, suggestions: FieldSuggestionStore(), push: push
         )
         model.eventsStore = InAppEventsStore()
         model.linkClaims = ProjectLinkClaimsCenter()

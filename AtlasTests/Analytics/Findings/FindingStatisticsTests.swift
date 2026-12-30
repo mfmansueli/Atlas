@@ -22,9 +22,11 @@ struct FindingStatisticsTests {
     /// `searchLastWeek` a day of search and `browseLastWeek` of browse.
     private func impressions(searchLastWeek: Int, browseLastWeek: Int = 50, browseNoise: Bool = false) -> AnalyticsDataset {
         var dataset = AnalyticsDataset(appID: Data.appID, appName: "Lumen Journal")
-        for back in 0..<35 {
-            let search = back < 7 ? searchLastWeek : 50
-            let browse = back < 7 ? browseLastWeek : browseNoise ? (back.isMultiple(of: 2) ? 5 : 95) : 50
+        // The newest three days are still arriving: Apple's finished week ends
+        // before them, and what they say changes nothing.
+        for back in 0..<38 {
+            let search = back < 3 ? 0 : back < 10 ? searchLastWeek : 50
+            let browse = back < 3 ? 0 : back < 10 ? browseLastWeek : browseNoise ? (back.isMultiple(of: 2) ? 5 : 95) : 50
             dataset.engagement.append(Data.fact(back: back, source: "App Store Search", impressions: search, downloads: 2))
             dataset.engagement.append(Data.fact(back: back, source: "App Store Browse", impressions: browse, downloads: 1))
         }
@@ -35,7 +37,7 @@ struct FindingStatisticsTests {
         // 30 a day against 50: 210 against 350 a week.
         let findings = FindingRules.impressionFindings(impressions(searchLastWeek: 30), now: .now)
         let search = try #require(findings.first { $0.id == "impressions.App Store Search" })
-        let day = AnalyticsText.day(Data.through.adding(-7).date)
+        let day = AnalyticsText.day(Data.through.adding(-10).date)
         #expect(search.title == "Search impressions fell 40% after \(day)")
         #expect(search.why.hasPrefix("210 against 350 a week."))
         #expect(search.numbers.map(\.value) == ["210", "350", "−40%"])
@@ -56,7 +58,7 @@ struct FindingStatisticsTests {
 
     @Test func impressionsNeedFiveWeeksOfDays() {
         var dataset = impressions(searchLastWeek: 10)
-        dataset.engagement.removeAll { $0.day < Data.through.adding(-20) }
+        dataset.engagement.removeAll { $0.day < Data.through.adding(-23) }
         #expect(FindingRules.impressionFindings(dataset, now: .now).isEmpty)
     }
 

@@ -43,7 +43,7 @@ struct ClaudeCodeAskButton: View {
     @State private var copied = false
 
     private var client: String {
-        assistants.sessions.first?.displayName ?? MCPClientKind.claudeCode.title
+        assistants.clientTitle
     }
 
     /// The run this button started, once it did.
@@ -85,6 +85,7 @@ struct ClaudeCodeAskButton: View {
     /// Sends the request to the toolbar and starts Claude Code; without its
     /// helper, copies the prompt and shows it.
     private func ask() {
+        guard !SampleGuide.stops(purpose, appID: app.id) else { return }
         if let run, run.isActive { return }
         askedAt = .now
         copied = false

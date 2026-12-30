@@ -85,7 +85,7 @@ struct AppInformationSectionView: View {
         handleIntent()
         await load(model)
         #if DEBUG
-        if let opening = (services as? DebugAppInformationServices)?.opening {
+        if let opening = (services as? SampleAppInformationServices)?.opening {
             await opening.run(on: model)
         }
         #endif

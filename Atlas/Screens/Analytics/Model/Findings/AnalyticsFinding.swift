@@ -34,6 +34,9 @@ struct AnalyticsFinding: Hashable, Sendable, Identifiable, Codable {
     /// For a fix in the app's own code: the change, as a short title
     /// (“Show the free week in onboarding”), for Change the App….
     var codeChange: String?
+    /// Downloads a period it could bring at the app's usual rate, when the
+    /// numbers can say: Next up shows the largest first.
+    var gain: Double?
 
     var area: AnalyticsArea { action.area }
 }
@@ -61,6 +64,7 @@ extension AnalyticsFinding {
         read = try container.decodeIfPresent([String].self, forKey: .read)
         details = try container.decodeIfPresent(String.self, forKey: .details)
         codeChange = try container.decodeIfPresent(String.self, forKey: .codeChange)
+        gain = try container.decodeIfPresent(Double.self, forKey: .gain)
     }
 
     /// The old words, or MCP's codes, on the fixed scale; anything else is

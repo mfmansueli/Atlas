@@ -17,7 +17,7 @@ import Observation
 /// Store. An assistant never turns it on, changes its rule or sends.
 @MainActor
 @Observable
-final class AutoReplyCenter {
+final class AutoReplyCenter: AppKeyedStore {
     static let shared = AutoReplyCenter(directory: sharedDirectory)
 
     private static var sharedDirectory: URL? {
@@ -235,5 +235,13 @@ final class AutoReplyCenter {
         encoder.dateEncodingStrategy = .iso8601
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(archive).write(to: url, options: .atomic)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = archive(for: appID)
+        update(appID) { $0 = AutoReplyArchive() }
+        return { self.update(appID) { $0 = kept } }
     }
 }

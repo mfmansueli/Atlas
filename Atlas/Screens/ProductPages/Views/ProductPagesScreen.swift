@@ -22,7 +22,7 @@ struct ProductPagesScreen: View {
             if let page = viewModel.selectedPage, viewModel.state.value != nil {
                 ProductPageEditor(viewModel: viewModel, page: page, isCompact: isCompact, onReviewPush: onReviewPush)
             } else {
-                ProductPagesListView(viewModel: viewModel, isCompact: isCompact)
+                ProductPagesListView(viewModel: viewModel, isCompact: isCompact, hasSubscriberRoom: hasSubscriberRoom)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -31,4 +31,8 @@ struct ProductPagesScreen: View {
     }
 
     private var isCompact: Bool { width < Self.compactWidth }
+
+    /// The subscriber columns only when they fit beside the others: they
+    /// pushed the table past the window's edge.
+    private var hasSubscriberRoom: Bool { width >= Self.compactWidth + ProductPageRow.subscriberColumnsWidth }
 }

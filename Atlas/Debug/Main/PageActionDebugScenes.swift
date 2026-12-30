@@ -36,12 +36,12 @@ enum PageActionDebugScenes {
     private static func screenshots() -> AnyView {
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
-        let screenshots = DebugScreenshotsServices(opening: ScreenshotsDebugOpening { model in
+        let screenshots = SampleScreenshotsServices(opening: ScreenshotsSampleOpening { model in
             model.pageLocale = StoreLocaleCatalog.locale(code: "en-US")
             model.displayType = .iPhone
         }, documentCenter: center)
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage

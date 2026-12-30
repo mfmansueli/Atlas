@@ -26,9 +26,9 @@ struct FindingTitleWordsTests {
 
     @Test func theNewerReportsTitlesAreShortAndResultFirst() {
         var dataset = AnalyticsTestData.lumen
-        dataset.reports = DebugReportsData.lumen
-        dataset.gracePeriod = DebugReportsData.lumenGracePeriod
-        let findings = FindingRules.reportFindings(dataset, now: DebugAnalyticsData.today)
+        dataset.reports = SampleReportsData.lumen
+        dataset.gracePeriod = SampleReportsData.lumenGracePeriod
+        let findings = FindingRules.reportFindings(dataset, now: SampleAnalyticsData.today)
         #expect(!findings.isEmpty)
         for finding in findings {
             // A quoted page name counts as one word.

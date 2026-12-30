@@ -30,6 +30,7 @@ extension ProductPagesViewModel {
 
     /// Make Screenshots for This Page…, or Show on a run under way.
     func openPageShots(_ page: ProductPage) async {
+        guard !SampleGuide.stopsPictures() else { return }
         await pageShotsFlow(for: page)?.open()
     }
 

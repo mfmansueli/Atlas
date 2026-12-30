@@ -17,15 +17,15 @@ extension PricingViewModel {
         let root = FileManager.default.temporaryDirectory.appending(path: "AtlasDebugReviewShots")
         setup.capturesRoot = root
         var states: [String: PurchaseReviewScreenshotState] = [:]
-        if state == .accepted { states[DebugPricingCatalog.lumenLifetimeID] = .uploaded(fileName: "lifetime.png", checksum: nil) }
+        if state == .accepted { states[SamplePricingCatalog.lumenLifetimeID] = .uploaded(fileName: "lifetime.png", checksum: nil) }
         if state == .live {
-            for id in [DebugPricingCatalog.lumenMonthlyID, DebugPricingCatalog.lumenAnnualID, DebugPricingCatalog.lumenLifetimeID] {
+            for id in [SamplePricingCatalog.lumenMonthlyID, SamplePricingCatalog.lumenAnnualID, SamplePricingCatalog.lumenLifetimeID] {
                 states[id] = .uploaded(fileName: "\(id).png", checksum: nil)
             }
         }
         setup.reader = DebugPurchaseExtrasReader(states: states)
         setup.stateReader = DebugReviewShotProductStateReader(states: [
-            DebugPricingCatalog.lumenAnnualID: ReviewShotProductState(code: ReviewShotProductState.missingMetadata, gaps: [.groupLocalization]),
+            SamplePricingCatalog.lumenAnnualID: ReviewShotProductState(code: ReviewShotProductState.missingMetadata, gaps: [.groupLocalization]),
         ])
         let capture = ReviewShotsCapture(
             captureID: "debug-paywall", number: 14, screenName: "Paywall",

@@ -22,7 +22,7 @@ struct WithdrawSuggestionToolTests {
     private let lumen = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Information", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
 
     private func context(_ client: String = "Claude Code") -> MCPToolContext {
-        var services = DebugAppInformationServices()
+        var services = SampleAppInformationServices()
         // Lumen's version releases manually here.
         services.hasOutdatedDetails = true
         var workspace = MCPTestFixtures.workspace(apps: [lumen], changes: changes, storePage: FakeStorePageServices(), appInformation: services)

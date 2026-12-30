@@ -15,12 +15,12 @@ struct PrivacyConflictBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
-            Text("**\(theirs.client)’s answer differs from yours.** Pick one.")
+            Text("**\(theirs.client.asSubject)’s answer differs from yours.** Pick one.")
                 .font(.subheadline)
             FlowLayout(spacing: Spacing.xSmall) {
                 Button(String(localized: "Keep Yours · \(yours.summary)"), action: onKeepYours)
                     .accessibilityIdentifier("appInformation.appPrivacy.conflict.keepYours")
-                Button(String(localized: "Use \(theirs.client)’s · \(theirs.answer.summary)"), action: onUseTheirs)
+                Button(String(localized: "Use \(theirs.client.inSentence)’s · \(theirs.answer.summary)"), action: onUseTheirs)
                     .accessibilityIdentifier("appInformation.appPrivacy.conflict.useTheirs")
             }
             .controlSize(.regular)

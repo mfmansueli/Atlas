@@ -14,7 +14,7 @@ import Testing
 @Suite("SuggestionRun")
 struct SuggestionRunTests {
     private let clock = TestClock()
-    private let appID = "6450000001"
+    private let appID = "0450000001"
     private let claude = SuggestionSource.assistant(client: "Claude Code")
     private let whatsNew = SuggestionTarget.storePage(.englishUS, .whatsNew)
     private let subtitle = SuggestionTarget.storePage(.englishUS, .subtitle)

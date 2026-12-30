@@ -11,6 +11,8 @@ struct ProPlanRow: View {
     let status: ProStatus
     let isPro: Bool
     let offers: [ProOffer]
+    /// The Sample App is open and there's no account yet.
+    var isInSample = false
     let showPlans: () -> Void
 
     var body: some View {
@@ -51,6 +53,8 @@ struct ProPlanRow: View {
 
     var title: String {
         switch status {
+        case .free where isInSample && !isPro:
+            SampleText.everythingOpen
         case let .subscribed(plan, _, isTrial) where isTrial:
             String(localized: "Atlas Pro · \(plan.title) · free trial")
         case let .subscribed(plan, _, _):
@@ -66,6 +70,8 @@ struct ProPlanRow: View {
 
     var detail: String {
         switch status {
+        case .free where isInSample && !isPro:
+            SampleText.everythingOpenDetail
         case let .subscribed(plan, until, _):
             ProPlanRow.renewalLine(plan: plan, until: until, price: offers.first { $0.plan == plan }?.displayPrice)
         case .lifetime:

@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("ProductPageChangeBuilder")
 struct ProductPageChangeBuilderTests {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     private let builder = ProductPageChangeBuilder(appID: Sample.appID)
 

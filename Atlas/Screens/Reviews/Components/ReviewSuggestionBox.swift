@@ -147,7 +147,8 @@ struct ReviewSuggestionBox: View {
     }
 
     private var footnote: String {
-        replacing == nil
+        if SampleStage.isOpen { return SampleText.replyNote }
+        return replacing == nil
             ? String(localized: "Public on the App Store. You can edit or delete it later.")
             : String(localized: "Replaces your reply on the App Store. You can edit or delete it later.", comment: "kind:label")
     }

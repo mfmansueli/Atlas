@@ -166,12 +166,10 @@ final class ReviewsStore {
         update(appID) { $0.translations.merge(translations) { _, new in new } }
     }
 
-    #if DEBUG
-    /// DEBUG scenes and tests: an app's whole state at once.
+    /// The Sample App, DEBUG scenes and tests: an app's whole state at once.
     func load(_ archive: ReviewsArchive, for appID: StoreApp.ID) {
         archives[appID] = archive
     }
-    #endif
 
     // MARK: - Files
 

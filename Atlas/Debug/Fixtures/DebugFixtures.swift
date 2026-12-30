@@ -27,46 +27,10 @@ enum DebugFixtures {
 
     // MARK: - Apps
 
-    enum AppID {
-        static let lumen = "6450000001"
-        static let habitat = "6450000002"
-        static let tempo = "6450000003"
-        static let fieldnote = "6450000004"
-        static let parcel = "6450000005"
-        static let quiet = "6450000006"
-    }
+    typealias AppID = SampleApps.AppID
 
-    /// Sorted by name, as `GET /v1/apps?sort=name` returns them.
-    static let apps: [StoreApp] = [
-        StoreApp(id: AppID.fieldnote, name: "Fieldnote Scanner", bundleID: "dev.northpier.fieldnote", sku: "FNOTE", primaryLocale: "en-US"),
-        StoreApp(
-            id: AppID.habitat,
-            name: "Habitat — Plant Care",
-            bundleID: "dev.northpier.habitat",
-            sku: "HABITAT",
-            primaryLocale: "en-US",
-            icon: .symbol("leaf.fill", top: 0x63D891, bottom: 0x1E8C4E)
-        ),
-        StoreApp(
-            id: AppID.lumen,
-            name: "Lumen Journal",
-            bundleID: "dev.northpier.lumen",
-            sku: "LUMEN-01",
-            primaryLocale: "en-US",
-            icon: .symbol("moon.fill", top: 0x7C86FF, bottom: 0x3A2FB8)
-        ),
-        StoreApp(id: AppID.parcel, name: "Parcel Pal", bundleID: "dev.northpier.parcel", sku: "PARCEL", primaryLocale: "en-US"),
-        StoreApp(id: AppID.quiet, name: "Quiet Timer", bundleID: "dev.northpier.quiet", sku: "QUIET", primaryLocale: "en-US"),
-        StoreApp(
-            id: AppID.tempo,
-            name: "Tempo Metronome",
-            bundleID: "dev.northpier.tempo",
-            sku: "TEMPO-2",
-            primaryLocale: "en-US",
-            icon: .symbol("metronome.fill", top: 0xFFB65E, bottom: 0xE0602A)
-        ),
-    ]
+    static let apps = SampleApps.apps
 
-    static var lumen: StoreApp { apps.first { $0.id == AppID.lumen }! }
+    static var lumen: StoreApp { SampleApps.lumen }
 }
 #endif

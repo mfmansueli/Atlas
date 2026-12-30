@@ -10,7 +10,7 @@ import Foundation
 /// English and German (German incomplete), a live update and an ended
 /// week. "Now" is Nov 16, 2026.
 enum InAppEventsTestData {
-    static let app = StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen", sku: "LUMEN-01", primaryLocale: "en-US")
+    static let app = StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen", sku: "LUMEN-01", primaryLocale: "en-US")
     static let now = Date(timeIntervalSince1970: 1_794_830_400)
 
     static func day(_ offset: Double) -> Date {

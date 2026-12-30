@@ -191,6 +191,7 @@ struct SuggestionAskButton: View {
     /// Asks the connected assistant, opens Generate Suggestions…, Apple's
     /// model where the page has short texts for it, or setup.
     private func startAsking() {
+        guard !SampleGuide.stopsWriting() else { return }
         if status.isConnected {
             ask()
         } else if status.isReady {
@@ -258,10 +259,10 @@ struct SuggestionAskButton: View {
         switch run.phase {
         case .finished where run.denials.isEmpty:
             suggestions.cancelRequest()
-            return String(localized: "\(request.client) finished without sending suggestions.")
+            return String(localized: "\(request.client.asSubject) finished without sending suggestions.")
         case .finished:
             // Kept for the popover, which lists the refused steps.
-            return String(localized: "\(request.client) finished without sending suggestions: some of its steps weren’t allowed.")
+            return String(localized: "\(request.client.asSubject) finished without sending suggestions: some of its steps weren’t allowed.")
         case .failed:
             // Kept for the popover, which says how to get past it.
             return AssistantAskCenter.endingText(run, client: request.client, done: "")

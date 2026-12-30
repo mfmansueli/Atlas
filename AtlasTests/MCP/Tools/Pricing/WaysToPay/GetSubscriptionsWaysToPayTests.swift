@@ -73,7 +73,7 @@ struct GetSubscriptionsWaysToPayTests {
     }
 
     @Test func whatCantBe() async throws {
-        #expect(try await ways(DebugPricingCatalog.lumenMonthlyID, state: .off)["monthly"]?["state"] == "notPossible")
+        #expect(try await ways(SamplePricingCatalog.lumenMonthlyID, state: .off)["monthly"]?["state"] == "notPossible")
         let family = try await ways(state: .familySharing)["groups"]
         #expect(family?["state"] == "notPossible")
         #expect(family?["familySharing"] == true)
@@ -81,7 +81,7 @@ struct GetSubscriptionsWaysToPayTests {
 
     @Test func whatWaitsForThePerson() async throws {
         store.add(DebugWaysToPay.suggestion(.groups, productID: Fixtures.annual), for: Fixtures.lumen)
-        let product = try #require(DebugPricingCatalog.catalog(for: Fixtures.lumen).product(id: Fixtures.annual))
+        let product = try #require(SamplePricingCatalog.catalog(for: Fixtures.lumen).product(id: Fixtures.annual))
         let factory = WaysToPayChangeFactory(appID: Fixtures.lumen, product: product, ways: DebugWaysToPay.ways(for: product, state: .off))
         let point = WaysToPayPoint(price: PricingFixtures.money("3.99"), pricePointID: "m-DEU")
         try changes.upsert(#require(factory.monthly(MonthlyPlanDraft(territoryID: "DEU", prices: ["DEU": point]))))

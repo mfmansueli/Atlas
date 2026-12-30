@@ -45,22 +45,24 @@ enum AnalyticsLoopDebugScenes {
         case "an-paths-det":
             return scene(loop: AnalyticsLoopDebugSetup(opensDetails: true))
         case "an-paths-big":
-            let store = DebugAnalyticsData.store()
+            let store = SampleAnalyticsData.store()
             store.load(
                 appID: AppIDs.lumen,
-                record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.date(month: 5, day: 10), lastChecked: DebugAnalyticsData.today, announcedArrival: true),
-                archive: Data.lumenArchive, reports: DebugReportsData.lumen, gracePeriod: DebugReportsData.lumenGracePeriod
+                record: AnalyticsAppRecord(
+                    askedOn: SampleAnalyticsData.date(month: 5, day: 10), lastChecked: SampleAnalyticsData.today, announcedArrival: true
+                ),
+                archive: Data.lumenArchive, reports: SampleReportsData.lumen, gracePeriod: SampleReportsData.lumenGracePeriod
             )
             return scene(app: AppIDs.lumen, store: store, loop: AnalyticsLoopDebugSetup())
         case "an-paths-load":
             // Lumen's sales are in; its store-page reports are being read.
-            let store = DebugAnalyticsData.store()
+            let store = SampleAnalyticsData.store()
             store.load(
                 appID: AppIDs.lumen,
-                record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.date(month: 5, day: 10), lastChecked: DebugAnalyticsData.today, announcedArrival: true)
+                record: AnalyticsAppRecord(askedOn: SampleAnalyticsData.date(month: 5, day: 10), lastChecked: SampleAnalyticsData.today, announcedArrival: true)
             )
             store.setActivity(.loading(finished: 0), for: AppIDs.lumen)
-            return scene(app: AppIDs.lumen, store: store, services: DebugAnalyticsServices(neverFinishes: true), loop: AnalyticsLoopDebugSetup())
+            return scene(app: AppIDs.lumen, store: store, services: SampleAnalyticsServices(neverFinishes: true), loop: AnalyticsLoopDebugSetup())
         case "an-paths-empty":
             return scene(store: Data.store(archive: Data.fewArchive), loop: AnalyticsLoopDebugSetup())
         case "an-paths-err":
@@ -107,17 +109,17 @@ enum AnalyticsLoopDebugScenes {
     private static func scene(
         app: StoreApp.ID = AppIDs.fieldnote,
         store: AnalyticsStore? = nil,
-        services analytics: DebugAnalyticsServices = DebugAnalyticsServices(),
+        services analytics: SampleAnalyticsServices = SampleAnalyticsServices(),
         tab: AnalyticsTab = .overview,
         loop: AnalyticsLoopDebugSetup
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.analytics = analytics
-        services.release = DebugReleaseServices(state: DebugAnalyticsData.release)
+        services.release = SampleReleaseServices(state: SampleAnalyticsData.release)
         AnalyticsDebugLaunch.pending = AnalyticsDebugLaunch(tab: tab, loop: loop)
         return AnyView(DebugMainScene(
-            services: services, selectedAppID: app, section: .analytics, pendingChanges: [], pushRecords: DebugAnalyticsData.pushRecords,
-            analytics: store ?? Data.store(), release: DebugReleaseData.store(.phased)
+            services: services, selectedAppID: app, section: .analytics, pendingChanges: [], pushRecords: SampleAnalyticsData.pushRecords,
+            analytics: store ?? Data.store(), release: SampleReleaseData.store(.phased)
         ))
     }
 }

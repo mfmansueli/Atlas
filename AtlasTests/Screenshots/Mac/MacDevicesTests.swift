@@ -16,21 +16,21 @@ import Testing
 @Suite("Mac devices")
 struct MacDevicesTests {
     private static var withMac: ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
-        DebugEveryDevice.addMac(to: &document)
+        var document = ScreenshotsSampleDocuments.standard
+        SampleEveryDevice.addMac(to: &document)
         return document
     }
 
     // MARK: - The set
 
     @Test func theSetHasAMacRowOnlyWithMacCaptures() {
-        #expect(ScreenshotsDebugDocuments.standard.renderedDisplays == [.iPhone, .iPhoneDuo, .iPad])
+        #expect(ScreenshotsSampleDocuments.standard.renderedDisplays == [.iPhone, .iPhoneDuo, .iPad])
         #expect(Self.withMac.renderedDisplays == [.iPhone, .iPhoneDuo, .iPad, .mac])
-        var everyDevice = DebugEveryDevice.document
-        DebugEveryDevice.addMac(to: &everyDevice)
+        var everyDevice = SampleEveryDevice.document
+        SampleEveryDevice.addMac(to: &everyDevice)
         #expect(everyDevice.displays == [.iPhone, .iPhoneDuo, .iPad, .mac, .watch, .visionPro])
         #expect(Self.withMac.captures.hasCaptures(on: .mac))
-        #expect(!ScreenshotsDebugDocuments.standard.captures.hasCaptures(on: .mac))
+        #expect(!ScreenshotsSampleDocuments.standard.captures.hasCaptures(on: .mac))
     }
 
     @Test func theMatrixListsMacAfterIPad() {
@@ -38,7 +38,7 @@ struct MacDevicesTests {
         #expect(matrix.hasMac)
         #expect(matrix.displays == [.iPhone, .iPhoneDuo, .iPad, .mac])
         #expect(matrix.cell(locale: "en-US", displayType: .mac, slot: 0) != nil)
-        let plain = ScreenshotMatrixBuilder().build(ScreenshotsTestFixtures.snapshot(ScreenshotsDebugDocuments.standard))
+        let plain = ScreenshotMatrixBuilder().build(ScreenshotsTestFixtures.snapshot(ScreenshotsSampleDocuments.standard))
         #expect(!plain.hasMac)
         #expect(!plain.displays.contains(.mac))
     }

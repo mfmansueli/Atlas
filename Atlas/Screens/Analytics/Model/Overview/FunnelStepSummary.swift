@@ -24,6 +24,9 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
     /// period yet", "Fewer than 1 in 10".
     var plainWord: String?
     var howSure: HowSure?
+    /// "Links brought 31 more, from 145 page views.": downloads the share of
+    /// impressions leaves out.
+    var links: String?
 
     var id: FunnelStage { stage }
     var title: String { stage.title }
@@ -37,8 +40,19 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
             var headline = step
             headline.rate = report.impressionRate
             headline.comparison = report.impressionComparison
-            return make(headline, isNew: report.isNew, base: .impressions)
+            var summary = make(headline, isNew: report.isNew, base: .impressions)
+            summary.links = links(report.totals)
+            return summary
         }
+    }
+
+    private static func links(_ totals: FunnelTotals) -> String? {
+        guard totals.linkDownloads > 0 else { return nil }
+        let (downloads, views) = (AnalyticsText.count(totals.linkDownloads), AnalyticsText.count(totals.linkPageViews))
+        return String(
+            localized: "Links brought \(downloads) more, from \(views) page views.",
+            comment: "kind:tooltip · Analytics funnel, downloads from links in apps and websites, which have no impressions"
+        )
     }
 
     /// `base`: what the step's rate divides by, when it isn't the step
@@ -151,8 +165,9 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
 
     /// The tooltip: what the count means, then how sure.
     var tooltip: String {
-        guard let howSure else { return stage.hint }
-        return stage.hint + "\n" + String(localized: "How sure: \(howSure.word)", comment: "kind:tooltip · Analytics funnel step")
+        let hint = [stage.hint, links].compactMap(\.self).joined(separator: "\n")
+        guard let howSure else { return hint }
+        return hint + "\n" + String(localized: "How sure: \(howSure.word)", comment: "kind:tooltip · Analytics funnel step")
     }
 
     /// "Product page views: 9,870. 5.4% of impressions opened the page.
@@ -165,6 +180,7 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
         } else if let plainWord {
             parts.append([plainWord, howSure?.word].compactMap(\.self).joined(separator: ", "))
         }
+        if let links { parts.append(links) }
         return parts.joined(separator: ". ")
     }
 }

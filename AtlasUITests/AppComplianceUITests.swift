@@ -12,7 +12,7 @@ import XCTest
 @MainActor
 final class AppComplianceUITests: XCTestCase {
     private var app: XCUIApplication!
-    private let lumen = "6450000001"
+    private let lumen = "0450000001"
 
     override func setUp() async throws {
         continueAfterFailure = false

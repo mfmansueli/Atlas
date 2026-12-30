@@ -12,7 +12,7 @@ import Observation
 /// read keeps its 28 days for the verdict (`LivePricingSales`).
 @MainActor
 @Observable
-final class PriceTestStore {
+final class PriceTestStore: AppKeyedStore {
     static let shared = PriceTestStore(directory: sharedDirectory)
 
     private static var sharedDirectory: URL? {
@@ -108,5 +108,13 @@ final class PriceTestStore {
         encoder.dateEncodingStrategy = .iso8601
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(book).write(to: url, options: .atomic)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = book(for: appID)
+        update(appID) { $0 = PriceTestBook() }
+        return { self.update(appID) { $0 = kept } }
     }
 }

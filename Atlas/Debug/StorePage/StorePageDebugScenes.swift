@@ -45,13 +45,13 @@ enum StorePageDebugScenes {
     static func view(for id: String) -> AnyView? {
         switch id {
         case "store-translate", "store-translating", "store-suggestions": translationScene(id)
-        case "store-noversion": scene(DebugStorePageServices(hasEditableVersion: false))
-        case "store-newversion": scene(DebugStorePageServices(hasEditableVersion: false)) { $0.openNewVersion() }
+        case "store-noversion": scene(SampleStorePageServices(hasEditableVersion: false))
+        case "store-newversion": scene(SampleStorePageServices(hasEditableVersion: false)) { $0.openNewVersion() }
         case "store-newversion-queued":
-            scene(DebugStorePageServices(hasEditableVersion: false)) { $0.queueNewVersion($0.newVersionStart) }
+            scene(SampleStorePageServices(hasEditableVersion: false)) { $0.queueNewVersion($0.newVersionStart) }
         case "store-inreview": inReviewScene
-        case "store-loading": scene(DebugStorePageServices(delay: .seconds(24 * 60 * 60)))
-        case "store-ratelimited": scene(DebugStorePageServices(error: .rateLimited))
+        case "store-loading": scene(SampleStorePageServices(delay: .seconds(24 * 60 * 60)))
+        case "store-ratelimited": scene(SampleStorePageServices(error: .rateLimited))
         default: editingScene(id)
         }
     }
@@ -62,15 +62,15 @@ enum StorePageDebugScenes {
         switch id {
         case "store-coverage":
             // Coverage is in ⋯ More now; the scene opens on it.
-            scene(pending: DebugStorePageContent.pendingChanges(for: StorePageSampleData.listing)) { $0.mode = .coverage }
+            scene(pending: SampleStorePageContent.pendingChanges(for: StorePageSampleData.listing)) { $0.mode = .coverage }
         case "store-editor":
-            scene(pending: DebugStorePageContent.pendingChanges(for: arabicEdits)) { $0.openEditor(.arabic) }
+            scene(pending: SampleStorePageContent.pendingChanges(for: arabicEdits)) { $0.openEditor(.arabic) }
         case "store-keywords":
-            scene(pending: DebugStorePageContent.pendingChanges(for: germanKeywords)) { $0.openEditor(.german, field: .keywords) }
+            scene(pending: SampleStorePageContent.pendingChanges(for: germanKeywords)) { $0.openEditor(.german, field: .keywords) }
         case "store-iap":
             scene { $0.mode = .inAppTexts }
         case "store-iap-groups":
-            scene(DebugStorePageServices(hasTwoSubscriptionGroups: true)) { $0.mode = .inAppTexts }
+            scene(SampleStorePageServices(hasTwoSubscriptionGroups: true)) { $0.mode = .inAppTexts }
         case "store-import":
             scene { $0.showImport(Data(StorePageSampleData.translatorXLIFF.utf8), fileName: StorePageSampleData.translatorFileName) }
         case "store-find":
@@ -89,22 +89,22 @@ enum StorePageDebugScenes {
 
     /// One for the launch: the scene is made again on every render, and the
     /// page and the release have to follow the same version.
-    @MainActor private static let inReviewState = DebugReleaseState(.review)
+    @MainActor private static let inReviewState = SampleReleaseState(.review)
 
     @MainActor
     private static var inReviewScene: AnyView {
-        scene(DebugStorePageServices(releaseState: inReviewState), release: DebugReleaseServices(state: inReviewState))
+        scene(SampleStorePageServices(releaseState: inReviewState), release: SampleReleaseServices(state: inReviewState))
     }
 
     @MainActor
     static func scene(
-        _ storePage: DebugStorePageServices = DebugStorePageServices(),
-        release: DebugReleaseServices? = nil,
+        _ storePage: SampleStorePageServices = SampleStorePageServices(),
+        release: SampleReleaseServices? = nil,
         pending: [PendingChange] = [],
         opening: (@MainActor (StorePageViewModel) async -> Void)? = nil
     ) -> AnyView {
         var storePage = storePage
-        if let opening { storePage.opening = DebugStorePageServices.Opening(opening) }
+        if let opening { storePage.opening = SampleStorePageServices.Opening(opening) }
         var services = WorkspaceServices.debug
         services.storePage = storePage
         if let release { services.release = release }
@@ -115,13 +115,13 @@ enum StorePageDebugScenes {
     /// then the sheet, the running batch or the finished suggestions.
     @MainActor
     private static func translationScene(_ id: String) -> AnyView {
-        var translator = DebugListingTranslator()
+        var translator = SampleListingTranslator()
         switch id {
         case "store-translating": translator.holdsAt = ListingFieldKey(.korean, .description)
         case "store-suggestions": translator.delay = .zero
         default: break
         }
-        return scene(DebugStorePageServices(translator: translator)) { model in
+        return scene(SampleStorePageServices(translator: translator)) { model in
             for locale in StorePageSampleData.addedLocales {
                 model.addLocale(locale)
             }

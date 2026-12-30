@@ -26,7 +26,7 @@ struct ScreenshotPushDevicesTests {
     }
 
     private static func plan(vision: Bool) -> ScreenshotPushPlan {
-        ScreenshotPushPlanner().plan(Fixtures.input(document: DebugEveryDevice.document, live: DebugEveryDevice.live, context: context(vision: vision)))
+        ScreenshotPushPlanner().plan(Fixtures.input(document: SampleEveryDevice.document, live: SampleEveryDevice.live, context: context(vision: vision)))
     }
 
     @Test func watchScreenshotsGoInTheIOSLocalizations() throws {
@@ -64,11 +64,11 @@ struct ScreenshotPushDevicesTests {
     @Test func imagesAreNamedAfterTheirDevicesOwnScreens() throws {
         let plan = Self.plan(vision: true)
         let watch = try #require(plan.groups.first { $0.displayType == .watch && $0.locale.code == "de-DE" })
-        #expect(watch.items.map(\.slotName) == DebugEveryDevice.watchScreens.map(\.name))
+        #expect(watch.items.map(\.slotName) == SampleEveryDevice.watchScreens.map(\.name))
         let iPhone = try #require(plan.groups.first { $0.displayType == .iPhone })
         #expect(iPhone.items.allSatisfy { ScreenshotsSampleData.slotNames.contains($0.slotName) })
 
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.setScreens([DeviceScreen(name: "Today · inner", captionSlot: 0), DeviceScreen(name: "Today · cover", captionSlot: 0)], on: .iPhoneDuo)
         #expect(document.slotName(1, on: .iPhoneDuo) == "Today · cover")
         #expect(document.slotName(1, on: .iPhone) == "Week")
@@ -93,7 +93,7 @@ struct ScreenshotPushDevicesTests {
     }
 
     @Test func theVisionOSVersionMatchingTheVersionIsRead() async {
-        var content = DebugStorePageContent.lumen(versionID: nil)
+        var content = SampleStorePageContent.lumen(versionID: nil)
         let iOS = content.version
         content.versions = [
             iOS,
@@ -108,7 +108,7 @@ struct ScreenshotPushDevicesTests {
         var asked: [String] = []
         await context.readVisionLocalizations(in: content) { id in
             asked.append(id)
-            var vision = DebugStorePageContent.lumen(versionID: nil)
+            var vision = SampleStorePageContent.lumen(versionID: nil)
             vision.ids.versionLocalizations = [.german: "vision-loc-de"]
             return vision
         }
@@ -117,7 +117,7 @@ struct ScreenshotPushDevicesTests {
     }
 
     @Test func withoutAVisionOSVersionNothingMoreIsRead() async {
-        let content = DebugStorePageContent.lumen(versionID: nil)
+        let content = SampleStorePageContent.lumen(versionID: nil)
         #expect(ScreenshotsContext.visionVersionID(in: content) == nil)
         var context = ScreenshotsContext(content: content)
         await context.readVisionLocalizations(in: content) { _ in

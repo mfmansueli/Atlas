@@ -29,8 +29,8 @@ struct KeywordsDebugScenesTests {
 
     @Test(arguments: ["US", "GB"])
     func theCountsAreTheDesigns(country: String) async {
-        let lookup = KeywordsDebugData.lookup()
-        let table = country == "GB" ? KeywordsDebugData.unitedKingdom : KeywordsDebugData.unitedStates
+        let lookup = KeywordsSampleData.lookup()
+        let table = country == "GB" ? KeywordsSampleData.unitedKingdom : KeywordsSampleData.unitedStates
         for (word, expected) in table {
             let query = StoreSearchQuery(word, country: country, kind: .iPhone)
             guard case let .found(answer) = await lookup.outcome(for: query) else {
@@ -46,8 +46,8 @@ struct KeywordsDebugScenesTests {
 
     @Test func theSampleKeywordsAreTheDesignsWords() {
         let words = Set(WordSwap.words(in: StorePageSampleData.remoteTexts[.englishUS]?[.keywords] ?? ""))
-        #expect(words.union(["prompts"]) == Set(KeywordsDebugData.unitedStates.keys))
-        #expect(WordSwap(from: words.joined(separator: ","), to: KeywordsDebugData.swappedKeywords) == WordSwap(removed: ["memories"], added: ["prompts"]))
+        #expect(words.union(["prompts"]) == Set(KeywordsSampleData.unitedStates.keys))
+        #expect(WordSwap(from: words.joined(separator: ","), to: KeywordsSampleData.swappedKeywords) == WordSwap(removed: ["memories"], added: ["prompts"]))
     }
 }
 #endif

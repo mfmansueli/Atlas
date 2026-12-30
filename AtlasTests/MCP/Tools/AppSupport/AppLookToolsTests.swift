@@ -35,7 +35,7 @@ struct AppLookToolsTests {
     ]
 
     private static func report(_ look: JSONValue, to center: AppSupportCenter) async throws {
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.appSupport = center
         let context = MCPToolContext(workspace: MCPTestFixtures.workspace(storePage: storePage), clientName: "Claude Code")
         _ = try await ReportAppSupportTool().call(

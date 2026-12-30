@@ -37,7 +37,7 @@ enum AppleReportParser {
         case .page: EngagementReportParser.pageName(value)
         case .referrer, .campaign, .offerName, .suggested, .messageName, .messageID, .planChange, .cancelReason, .offerType:
             EngagementReportParser.named(value) ?? ""
-        case .recentDownload: EngagementReportParser.named(value) == nil ? "" : "1"
+        case .recentDownload: EngagementReportParser.named(value).map { String($0.prefix(10)) } ?? ""
         default: value.trimmingCharacters(in: .whitespaces)
         }
     }

@@ -6,7 +6,7 @@
 #if DEBUG
 import Foundation
 
-/// Apple Ads for DEBUG scenes and UI tests: `KeywordsDebugData`'s scores
+/// Apple Ads for DEBUG scenes and UI tests: `KeywordsSampleData`'s scores
 /// for the newest month, from an account that doesn't exist. Any IDs work,
 /// except ones with `wrong` in the client ID, which are refused as Apple
 /// refuses them.
@@ -26,7 +26,7 @@ struct DebugAppleAdsService: AppleAdsService {
         if let problem { throw problem }
         var scores: [String: Int] = [:]
         for word in words {
-            scores[word] = KeywordsDebugData.word(word, in: country).score
+            scores[word] = KeywordsSampleData.word(word, in: country).score
         }
         return AppleAdsPopularity(country: country, month: AppleAdsMonth.latest(at: .now), scores: scores)
     }

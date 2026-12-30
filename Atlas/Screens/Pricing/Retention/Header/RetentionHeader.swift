@@ -33,7 +33,7 @@ struct RetentionHeader: View {
                 } label: {
                     HStack(spacing: Spacing.xSmall) {
                         Label("New Message", systemImage: "plus")
-                        if pro.isFree { ProChip() }
+                        if pro.showsMarks { ProChip(isOnAccent: true) }
                     }
                 }
                 .buttonStyle(.borderedProminent)

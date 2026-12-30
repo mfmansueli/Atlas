@@ -14,7 +14,7 @@ import Testing
 @Suite("Template restore, starters and caption kickers over MCP")
 struct TemplateRestoreAndKickerToolTests {
     private func call(
-        _ tool: some MCPTool, _ arguments: [String: JSONValue], document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard
+        _ tool: some MCPTool, _ arguments: [String: JSONValue], document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard
     ) async throws -> (MCPToolOutcome, CenteredScreenshotsServices) {
         let (workspace, services) = MCPScreenshotsFixtures.workspace(document)
         return try await (MCPScreenshotsFixtures.call(tool, arguments, in: workspace), services)
@@ -23,7 +23,7 @@ struct TemplateRestoreAndKickerToolTests {
     // MARK: - Template
 
     @Test func goingBackToAnOlderVersionIsQueuedAsTheOperationsThatMakeIt() async throws {
-        let document = ScreenshotsDebugDocuments.standard
+        let document = ScreenshotsSampleDocuments.standard
         let current = try #require(document.template)
         let history = try #require(document.history)
         let older = try #require(history.versions.first { !TemplateDiff.changes(from: current, to: $0.template).isEmpty })
@@ -44,7 +44,7 @@ struct TemplateRestoreAndKickerToolTests {
     }
 
     @Test func aWholeTemplateOnAnOlderVersionWaitsForARebase() throws {
-        var history = try #require(ScreenshotsDebugDocuments.standard.history)
+        var history = try #require(ScreenshotsSampleDocuments.standard.history)
         let template = try #require(history.currentTemplate)
         let stale = history.acceptWhole(template, basedOn: history.currentNumber - 1, from: "Claude Code", reason: "Old.", date: .now)
         guard case .failure = stale else {
@@ -61,7 +61,7 @@ struct TemplateRestoreAndKickerToolTests {
     }
 
     @Test func goingBackToTheCurrentVersionIsRefused() async throws {
-        let current = try #require(ScreenshotsDebugDocuments.standard.history?.currentNumber)
+        let current = try #require(ScreenshotsSampleDocuments.standard.history?.currentNumber)
         let (outcome, _) = try await call(ProposeTemplateTool(), ["restoreVersion": .int(current), "reason": "Same."])
         #expect(outcome.result["status"] == "refused")
     }
@@ -79,7 +79,7 @@ struct TemplateRestoreAndKickerToolTests {
     }
 
     @Test func anotherStarterIsQueuedKeepingTheCaptions() async throws {
-        let document = ScreenshotsDebugDocuments.standard
+        let document = ScreenshotsSampleDocuments.standard
         let template = try #require(document.template)
         let starter = try #require(TemplateStarter.allCases.first { $0 != template.starter })
         let (outcome, services) = try await call(ProposeTemplateTool(), ["starter": .string(starter.rawValue), "reason": "A band reads better."])

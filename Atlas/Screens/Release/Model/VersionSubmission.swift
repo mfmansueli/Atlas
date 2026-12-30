@@ -7,7 +7,7 @@ import Foundation
 
 /// A review submission of the app: what goes to App Review together, with
 /// a version or without one. Apple takes one of each, for each platform.
-struct VersionSubmission: Identifiable, Hashable, Sendable {
+struct VersionSubmission: Identifiable, Hashable, Codable, Sendable {
     var id: String
     /// `READY_FOR_REVIEW`, `WAITING_FOR_REVIEW`, `IN_REVIEW`,
     /// `UNRESOLVED_ISSUES`, `CANCELING`, …

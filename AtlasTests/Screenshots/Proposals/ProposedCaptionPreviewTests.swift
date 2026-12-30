@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Proposed caption preview")
 struct ProposedCaptionPreviewTests {
-    private let document = ScreenshotsDebugDocuments.standard
+    private let document = ScreenshotsSampleDocuments.standard
 
     private var previews: ProposedCaptionPreview {
         ProposedCaptionPreview(document: document, primaryLocale: .englishUS, engine: ScreenshotLayoutEngine(catalog: ScreenshotsTestFixtures.fonts))

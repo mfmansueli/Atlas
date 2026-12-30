@@ -169,7 +169,7 @@ struct BreakdownTableView: View {
         case .paid: subscribers.map { AnalyticsText.count($0.paid) } ?? "—"
         case .trialToPaid: subscribers?.trialToPaidFraction.map(AnalyticsText.percent) ?? "—"
         case .deleted30: after?.deletedWithin30.fraction.map(AnalyticsText.percent) ?? "—"
-        case .sessionsPerWeek: after?.sessionsPerWeek.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—"
+        case .sessionsPerActiveDay: after?.sessionsPerActiveDay.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—"
         default: totalText(column, totals)
         }
     }
@@ -185,7 +185,7 @@ struct BreakdownTableView: View {
         case .starts: totals.starts.map(AnalyticsText.count) ?? "—"
         case .startRate: totals.startFraction.map(AnalyticsText.percent) ?? "—"
         case .proceeds: totals.proceeds.map(AnalyticsText.dollars) ?? "—"
-        case .trials, .paid, .trialToPaid, .deleted30, .sessionsPerWeek: "—"
+        case .trials, .paid, .trialToPaid, .deleted30, .sessionsPerActiveDay: "—"
         }
     }
 }

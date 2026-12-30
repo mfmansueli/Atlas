@@ -19,7 +19,7 @@ struct PricingRowBuilderQueuedBaseTests {
         var builder = try PricingRowBuilder(
             catalog: .standard,
             calculator: PriceCalculator(snapshot: PricingSampleData.shared.snapshot, commission: Fixtures.commission),
-            sheet: DebugPriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true),
+            sheet: SamplePriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true),
             strategy: .recommended,
             showsSuggestions: true
         )

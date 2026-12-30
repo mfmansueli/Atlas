@@ -18,8 +18,8 @@ struct ScreenshotHandPlannerTests {
     private typealias Files = ScreenshotHandTestFiles
 
     private func plan(state: ScreenshotPushState = ScreenshotPushState(), _ change: (inout ScreenshotHandSet) -> Void) -> ScreenshotPushPlan {
-        var document = ScreenshotsDebugDocuments.standard
-        var set = document.handSetOrStart(locale: "ja", displayType: .iPhone, live: ScreenshotsDebugDocuments.live)
+        var document = ScreenshotsSampleDocuments.standard
+        var set = document.handSetOrStart(locale: "ja", displayType: .iPhone, live: ScreenshotsSampleDocuments.live)
         change(&set)
         document.setHandSet(set, locale: "ja", displayType: .iPhone)
         return ScreenshotPushPlanner().plan(Fixtures.input(document: document, state: state))

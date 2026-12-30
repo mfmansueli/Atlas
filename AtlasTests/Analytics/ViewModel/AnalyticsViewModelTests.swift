@@ -14,12 +14,12 @@ struct AnalyticsViewModelTests {
     private typealias AppIDs = DebugFixtures.AppID
 
     private func model(
-        _ appID: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore? = nil, services: any AnalyticsServices = DebugAnalyticsServices()
+        _ appID: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore? = nil, services: any AnalyticsServices = SampleAnalyticsServices()
     ) -> AnalyticsViewModel {
         let app = DebugFixtures.apps.first { $0.id == appID } ?? DebugFixtures.lumen
-        let model = AnalyticsViewModel(app: app, store: store ?? DebugAnalyticsData.store(), services: services)
-        model.configure(sellsSubscriptions: appID != AppIDs.tempo, changes: ChangeLog.changes(for: appID, in: DebugAnalyticsData.pushRecords))
-        model.setContext(DebugAnalyticsData.context)
+        let model = AnalyticsViewModel(app: app, store: store ?? SampleAnalyticsData.store(), services: services)
+        model.configure(sellsSubscriptions: appID != AppIDs.tempo, changes: ChangeLog.changes(for: appID, in: SampleAnalyticsData.pushRecords))
+        model.setContext(SampleAnalyticsData.context)
         return model
     }
 
@@ -29,7 +29,7 @@ struct AnalyticsViewModelTests {
         #expect(model.tabs == AnalyticsTab.allCases)
         let funnel = try #require(model.funnel)
         #expect(funnel.days == 28)
-        #expect(funnel.period.last == DebugAnalyticsData.through)
+        #expect(funnel.period.last == SampleAnalyticsData.through)
         // The new screenshots on Oct 21 cost tap-through.
         #expect(funnel.callout.kind == .loss(.pageViews))
         #expect(funnel.callout.actions.contains(.breakDown(.source)))
@@ -74,7 +74,7 @@ struct AnalyticsViewModelTests {
     }
 
     @Test func findingsAreWorkedOutAndReadingThemClearsTheCount() throws {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         let model = model(store: store)
         let ids = model.openFindings.map(\.id)
         #expect(ids.first == "assistant.search-tap-through")
@@ -93,12 +93,12 @@ struct AnalyticsViewModelTests {
     }
 
     @Test func aFindingFollowedToItsSectionMovesToActedOnOnceSomethingWasPushedThere() throws {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         let model = model(store: store)
         let germany = try #require(model.openFindings.first { $0.id == "territory.downloads.DE" })
         #expect(model.actedFindings.isEmpty)
         // Followed on Sep 30; the subtitle went out on Oct 2.
-        store.updateFindings({ $0.actedOn[germany.id] = DebugAnalyticsData.date(month: 9, day: 30) }, for: AppIDs.lumen)
+        store.updateFindings({ $0.actedOn[germany.id] = SampleAnalyticsData.date(month: 9, day: 30) }, for: AppIDs.lumen)
         #expect(model.actedFindings.map(\.id) == [germany.id])
         #expect(model.actedChange(for: germany)?.kind == .searchText)
         #expect(model.actedResult(for: germany)?.state == .final)
@@ -114,7 +114,7 @@ struct AnalyticsViewModelTests {
         let kinds = model.changes.map(\.kind)
         #expect(kinds == [.inAppTexts, .prices, .screenshots, .searchText, .searchText])
         let screenshots = try #require(model.changes.first { $0.kind == .screenshots })
-        #expect(model.results[screenshots.id]?.state == .measuring(day: 17, ends: DebugAnalyticsData.date(month: 11, day: 20, hour: 0)))
+        #expect(model.results[screenshots.id]?.state == .measuring(day: 17, ends: SampleAnalyticsData.date(month: 11, day: 20, hour: 0)))
         let prices = try #require(model.changes.first { $0.kind == .prices })
         #expect(model.results[prices.id] == nil)
         model.show(screenshots.id)
@@ -140,20 +140,20 @@ struct AnalyticsViewModelTests {
     }
 
     @Test func askingAndTheSetupStates() async {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         let fieldnote = model(AppIDs.fieldnote, store: store)
         #expect(fieldnote.setup == .off)
         #expect(fieldnote.funnel == nil)
         await fieldnote.ask()
-        #expect(fieldnote.setup == .waiting(asked: DebugAnalyticsData.today))
+        #expect(fieldnote.setup == .waiting(asked: SampleAnalyticsData.today))
 
-        let refused = model(AppIDs.fieldnote, store: DebugAnalyticsData.store(), services: DebugAnalyticsServices(keyCannotAsk: true))
+        let refused = model(AppIDs.fieldnote, store: SampleAnalyticsData.store(), services: SampleAnalyticsServices(keyCannotAsk: true))
         await refused.ask()
         #expect(refused.setup == .keyCannotAsk)
     }
 
     @Test func withoutTheVendorNumberTheFunnelStopsAtDownloadsAndSaysWhy() {
-        let model = model(store: DebugAnalyticsData.store(vendorNumber: "", hasSales: false))
+        let model = model(store: SampleAnalyticsData.store(vendorNumber: "", hasSales: false))
         #expect(model.funnel?.step(.trials)?.gap == .needsVendorNumber)
         #expect(model.funnel?.noteIsWarning == true)
         #expect(model.subscriptions == nil)
@@ -164,7 +164,7 @@ struct AnalyticsViewModelTests {
 
     @Test func refreshOnlyDownloadsWhenTodaysCheckHasntHappened() async {
         let services = FakeAnalyticsServices()
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         let model = model(store: store, services: services)
         await model.refresh()
         #expect(services.knownInstances.isEmpty)

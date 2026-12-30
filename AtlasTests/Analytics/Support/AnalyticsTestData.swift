@@ -9,7 +9,7 @@ import Foundation
 /// Small datasets for the Analytics tests: a few facts on chosen days.
 enum AnalyticsTestData {
     static let through = AnalyticsDay(number: 20767)
-    static let appID = "6450000001"
+    static let appID = "0450000001"
 
     /// One fact with these counts.
     static func fact(

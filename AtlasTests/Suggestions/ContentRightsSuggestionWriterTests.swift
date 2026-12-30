@@ -15,7 +15,7 @@ import Testing
 /// sample says No.
 @Suite("Content rights suggestion field and writer")
 struct ContentRightsSuggestionWriterTests {
-    private let content = DebugAppInformationContent.lumen(versionID: nil)
+    private let content = SampleAppInformationContent.lumen(versionID: nil)
     private let claude = ChangeSource.assistant(client: "Claude Code")
     private let field = AppInformationSuggestionField.contentRights
     private let yesID = ContentRights.usesThirdPartyContent.rawValue

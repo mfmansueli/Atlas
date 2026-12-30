@@ -30,7 +30,7 @@ struct SuggestFieldsToolTests {
             apps: [storeApp, lumen],
             changes: changes,
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: SampleAppInformationServices()
         )
         workspace.suggestions = hasStore ? store : nil
         var context = MCPToolContext(workspace: workspace, clientName: "Claude Code")
@@ -258,7 +258,7 @@ struct SuggestFieldsToolTests {
             editsDrafts: true
         )
         #expect(results(outcome).first?["status"] == "applied")
-        let builder = AppInformationChangeBuilder(appID: lumen.id, ids: DebugAppInformationContent.lumen(versionID: nil).ids, versionString: nil)
+        let builder = AppInformationChangeBuilder(appID: lumen.id, ids: SampleAppInformationContent.lumen(versionID: nil).ids, versionString: nil)
         #expect(builder.assistantAnswers(in: changes.changes)[.wellness]?.confirmed == false)
     }
 }

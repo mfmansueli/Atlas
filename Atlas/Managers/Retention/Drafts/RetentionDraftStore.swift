@@ -13,7 +13,7 @@ import Observation
 /// such). Assistants' shorter wordings wait here too.
 @MainActor
 @Observable
-final class RetentionDraftStore {
+final class RetentionDraftStore: AppKeyedStore {
     static let shared = RetentionDraftStore(url: defaultURL)
 
     /// `RetentionDrafts.json`, beside the Retention images.
@@ -161,6 +161,25 @@ final class RetentionDraftStore {
             try JSONEncoder().encode(archive).write(to: url, options: .atomic)
         } catch {
             NSLog("Retention: couldn’t save the drafts: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let prefix = "\(appID)|"
+        let kept = Archive(
+            messages: messages.filter { $0.key.hasPrefix(prefix) }, queued: queued.filter { $0.hasPrefix(prefix) },
+            suggestions: suggestions.filter { $0.key.hasPrefix(prefix) }, sourceEdited: sourceEdited.filter { $0.hasPrefix(prefix) }
+        )
+        reset(appID: appID)
+        return {
+            self.reset(appID: appID)
+            self.messages.merge(kept.messages) { $1 }
+            self.queued.formUnion(kept.queued)
+            self.suggestions.merge(kept.suggestions) { $1 }
+            self.sourceEdited.formUnion(kept.sourceEdited)
+            self.scheduleSave()
         }
     }
 }

@@ -13,7 +13,7 @@ import Observation
 /// (tests, DEBUG scenes).
 @MainActor
 @Observable
-final class GrowPlanStore {
+final class GrowPlanStore: AppKeyedStore {
     static let shared = GrowPlanStore(directory: sharedDirectory)
 
     static var defaultDirectory: URL {
@@ -135,5 +135,19 @@ final class GrowPlanStore {
 
     private static func file(in directory: URL) -> URL {
         directory.appending(path: "plans.json")
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = plans[appID]
+        put(nil, for: appID)
+        return { self.put(kept, for: appID) }
+    }
+
+    private func put(_ plan: GrowPlan?, for appID: StoreApp.ID) {
+        guard plans[appID] != plan else { return }
+        plans[appID] = plan
+        changed()
     }
 }

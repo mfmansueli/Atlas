@@ -18,8 +18,8 @@ struct ComplianceSuggestionTests {
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
     private var stopSellingID: String { "appAvailability.\(app.id).CHN" }
 
-    private func loaded(with suggestions: [ComplianceSuggestion] = DebugAppInformationContent.complianceSuggestions) async -> AppInformationViewModel {
-        let viewModel = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue)
+    private func loaded(with suggestions: [ComplianceSuggestion] = SampleAppInformationContent.complianceSuggestions) async -> AppInformationViewModel {
+        let viewModel = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue)
         await viewModel.load()
         viewModel.notes.complianceSuggestions = suggestions
         return viewModel
@@ -44,7 +44,7 @@ struct ComplianceSuggestionTests {
         let vm = await loaded()
         vm.acceptComplianceSuggestion(for: .traderStatus)
         #expect(vm.notes.compliance.trader == .trader)
-        #expect(vm.traderDetails == DebugAppInformationContent.traderDetails)
+        #expect(vm.traderDetails == SampleAppInformationContent.traderDetails)
         #expect(try #require(vm.complianceReport).state(of: .traderStatus) == .toEnter)
         #expect(vm.complianceSuggestion(for: .traderStatus) == nil)
         #expect(vm.notes.complianceSuggestions.map(\.rule) == [.icpFilingNumber, .securityAssessment, .aiGeneratedContent, .medicalDevice])
@@ -61,7 +61,7 @@ struct ComplianceSuggestionTests {
     }
 
     @Test func acceptingAnICPNumberChoosesItAndDropsAQueuedStop() async throws {
-        let vm = await loaded(with: [suggestion(.icpNumber(DebugAppInformationContent.icpNumber))])
+        let vm = await loaded(with: [suggestion(.icpNumber(SampleAppInformationContent.icpNumber))])
         vm.chooseICP(.stopSelling)
         #expect(queue.change(id: stopSellingID) != nil)
         vm.acceptComplianceSuggestion(for: .icpFilingNumber)
@@ -121,7 +121,7 @@ struct ComplianceSuggestionTests {
 
     @Test func suggestionsRoundTripThroughTheNotes() throws {
         var notes = AppInformationNotes()
-        notes.complianceSuggestions = DebugAppInformationContent.complianceSuggestions
+        notes.complianceSuggestions = SampleAppInformationContent.complianceSuggestions
         notes.compliance.regulatedMedicalDevice = false
         let decoded = try JSONDecoder().decode(AppInformationNotes.self, from: JSONEncoder().encode(notes))
         #expect(decoded == notes)

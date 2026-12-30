@@ -35,6 +35,9 @@ enum EngagementReportParser {
         let unique = table.int("Unique Counts", in: row)
         let pageType = table.value("Page Type", in: row).lowercased()
         switch table.value("Event", in: row).lowercased() {
+        // An event's card isn't the app's result: Apple's page counts it apart.
+        case "impression" where pageType == eventPageType:
+            return nil
         case "impression":
             fact.impressions = count
             fact.uniqueImpressions = unique

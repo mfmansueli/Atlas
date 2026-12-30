@@ -56,7 +56,7 @@ struct StorePageVersionTests {
     }
 
     @Test func appStoreConnectOpensOnTheAppsDistributionPage() {
-        #expect(AppStoreConnectWebPage.distribution(appID: "6450000001").absoluteString
-            == "https://appstoreconnect.apple.com/apps/6450000001/distribution")
+        #expect(AppStoreConnectWebPage.distribution(appID: "0450000001").absoluteString
+            == "https://appstoreconnect.apple.com/apps/0450000001/distribution")
     }
 }

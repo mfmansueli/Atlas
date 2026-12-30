@@ -9,7 +9,7 @@ import Foundation
 /// four weeks before it (the same weekdays on both sides), with a test
 /// widened by how much the days vary, so a quiet Sunday isn't a finding.
 extension FindingRules {
-    /// The days compared: the last week…
+    /// The days compared: the newest week Apple has finished…
     static let impressionDays = 7
     /// …against this many days before it, four of each weekday.
     static let impressionBaselineDays = 28
@@ -21,7 +21,7 @@ extension FindingRules {
     static let impressionSourceLimit = 2
 
     static func impressionFindings(_ dataset: AnalyticsDataset, now: Date) -> [AnalyticsFinding] {
-        guard dataset.hasEngagement, let through = dataset.through, let first = dataset.firstDay else { return [] }
+        guard dataset.hasEngagement, let through = dataset.settledThrough, let first = dataset.firstDay else { return [] }
         let recent = AnalyticsPeriod(ending: through, length: impressionDays)
         let baseline = AnalyticsPeriod(ending: recent.first.adding(-1), length: impressionBaselineDays)
         guard baseline.first >= first else { return [] }
@@ -81,14 +81,16 @@ extension FindingRules {
                     comment: "kind:description · why impressions from a source fell"
                 ),
             numbers: [
-                FindingNumber(label: String(localized: "Last 7 days", comment: "kind:label · a finding's number"), value: thisWeek),
+                FindingNumber(label: String(
+                    localized: "7 days to \(AnalyticsText.day(recent.last.date))", comment: "kind:label · a finding's number, the newest complete week"
+                ), value: thisWeek),
                 FindingNumber(label: String(localized: "A week, 4 weeks before", comment: "kind:label · a finding's number"), value: weekly),
                 FindingNumber(label: String(localized: "Difference", comment: "kind:label · a finding's number"), value: "−\(fall)"),
             ],
             sureness: comparison.howSure ?? .notVerySure,
             surenessDetail: String(
                 localized: """
-                \(thisWeek) impressions in the last 7 days against \(AnalyticsText.count(comparison.previous)) in the 28 \
+                \(thisWeek) impressions in the newest 7 complete days against \(AnalyticsText.count(comparison.previous)) in the 28 \
                 before, the same weekdays. Tested against how much the days vary.
                 """,
                 comment: "kind:tooltip · how sure impressions fell"

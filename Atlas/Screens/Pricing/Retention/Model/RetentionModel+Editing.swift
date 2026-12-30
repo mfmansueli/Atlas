@@ -146,7 +146,7 @@ extension RetentionModel {
         case .translated:
             return String(localized: "Translated from \(sourceLocale.name) · edit it here")
         case let .assistant(client):
-            return String(localized: "Written by \(client) · edit it here")
+            return String(localized: "Written by \(client.inSentence) · edit it here")
         }
     }
 

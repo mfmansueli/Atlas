@@ -24,7 +24,7 @@ struct AskAssistantPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Ask \(request.client)")
+            Text("Ask \(request.client.inSentence)")
                 .font(.body.weight(.semibold))
             if let run {
                 started(run)
@@ -91,7 +91,7 @@ struct AskAssistantPopover: View {
 
     private func activeNote(_ run: ClaudeCodeRun) -> some View {
         Text("""
-        \(request.client) is suggesting \(request.area.title) fields for \(run.appName). They appear here; nothing changes \
+        \(request.client.inSentence) is suggesting \(request.area.title) fields for \(run.appName). They appear here; nothing changes \
         until you accept.
         """)
         .font(.callout)
@@ -103,7 +103,7 @@ struct AskAssistantPopover: View {
 
     private var copied: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Atlas can’t start your assistant. Paste this into \(request.client); its suggestions appear here.")
+            Text("Atlas can’t start your assistant. Paste this into \(request.client.inSentence); its suggestions appear here.")
                 .font(.callout)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -126,7 +126,7 @@ struct AskAssistantPopover: View {
             HStack(spacing: Spacing.small) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Waiting for \(request.client)…")
+                Text("Waiting for \(request.client.inSentence)…")
                     .font(.subheadline)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Cancel", action: onCancel)

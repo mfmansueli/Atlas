@@ -25,7 +25,7 @@ struct PricingConfidenceDebugScenesTests {
 
     private func sheet(_ scenario: DebugPricingConfidenceSales.Scenario) throws -> ProductPriceSheet {
         let product = try PricingModelFixtures.annual()
-        let sheet = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
         return DebugPricingConfidenceSales.sheet(sheet, scenario: scenario, commission: .smallBusiness)
     }
 

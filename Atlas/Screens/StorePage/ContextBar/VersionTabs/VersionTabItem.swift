@@ -54,6 +54,8 @@ struct VersionTabItem: Identifiable, Hashable, Sendable {
     /// then what waits for it.
     private static func state(of context: StoreVersionContext, changes: Int, suggestions: Int) -> String {
         switch context.stage {
+        case .waitingForApple where SampleStage.isOpen:
+            return SampleText.waitingShort
         case .waitingForApple:
             return String(localized: "waiting for Apple", comment: "kind:tab · Store Page, after the version’s number")
         case .inReview:

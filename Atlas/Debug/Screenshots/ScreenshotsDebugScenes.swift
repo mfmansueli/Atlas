@@ -201,7 +201,7 @@ enum ScreenshotsDebugScenes {
                 model.captions.isTranslateSheetPresented = true
             }
         case "cap-translating":
-            scene(translator: DebugCaptionTranslator(holdsAt: LocaleSlot(locale: "pl", slot: 2))) { model in
+            scene(translator: SampleCaptionTranslator(holdsAt: LocaleSlot(locale: "pl", slot: 2))) { model in
                 await addLocalesWithoutCaptions(to: model)
                 model.tab = .captions
                 model.captions.translation.prepare(provider: .appleTranslation, glossary: glossary)
@@ -241,20 +241,20 @@ enum ScreenshotsDebugScenes {
 
     @MainActor
     private static func scene(
-        _ scenario: ScreenshotsDebugScenario = .standard,
+        _ scenario: ScreenshotsSampleScenario = .standard,
         renderHoldCount: Int? = nil,
         hasEditableVersion: Bool = true,
-        translator: DebugCaptionTranslator? = nil,
+        translator: SampleCaptionTranslator? = nil,
         isFree: Bool = false,
         opening: (@MainActor (ScreenshotsViewModel) async -> Void)? = nil
     ) -> AnyView {
-        let screenshots = DebugScreenshotsServices(
+        let screenshots = SampleScreenshotsServices(
             scenario: scenario,
             renderHoldCount: renderHoldCount,
-            opening: opening.map(ScreenshotsDebugOpening.init)
+            opening: opening.map(ScreenshotsSampleOpening.init)
         )
         if let translator { screenshots.translator = translator }
-        var storePage = DebugStorePageServices(hasEditableVersion: hasEditableVersion)
+        var storePage = SampleStorePageServices(hasEditableVersion: hasEditableVersion)
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage

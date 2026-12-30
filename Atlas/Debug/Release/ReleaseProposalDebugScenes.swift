@@ -20,7 +20,7 @@ import SwiftUI
 /// - `rel-proposed-outdated`: waiting for review, with a proposal to
 ///   release that no longer fits: it says why, with Dismiss only.
 enum ReleaseProposalDebugScenes {
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
 
     static let ids = ["rel-proposed-submit", "rel-proposed-release", "rel-proposed-pause", "rel-proposed-outdated"]
 
@@ -30,7 +30,7 @@ enum ReleaseProposalDebugScenes {
         case "rel-proposed-submit":
             let submission = ReleaseProposalSubmission(
                 buildID: "build-211", buildNumber: "211", releaseType: ReleaseTiming.afterApproval.releaseType, isPhased: true,
-                encryption: EncryptionAnswer.exempt.rawValue, itemIDs: [ReviewItem.id(.event, DebugInAppEventsData.moodID)]
+                encryption: EncryptionAnswer.exempt.rawValue, itemIDs: [ReviewItem.id(.event, SampleInAppEventsData.moodID)]
             )
             return scene(.prepare, proposal: proposal(
                 .submit, submission: submission,
@@ -65,14 +65,14 @@ enum ReleaseProposalDebugScenes {
             id: "rp-debug-\(action.rawValue)", appID: DebugFixtures.AppID.lumen, versionID: Data.versionID, versionString: Data.versionString,
             platform: "IOS", action: action, submission: submission,
             evidence: AssistantEvidence(
-                client: DebugReviewsData.client, summary: action.title(version: Data.versionString), why: why, evidence: evidence
+                client: SampleReviewsData.client, summary: action.title(version: Data.versionString), why: why, evidence: evidence
             ),
             receivedAt: Data.date(day: 16, hour: 10)
         )
     }
 
     @MainActor
-    private static func scene(_ phase: DebugReleasePhase, proposal: ReleaseProposal) -> AnyView {
+    private static func scene(_ phase: SampleReleasePhase, proposal: ReleaseProposal) -> AnyView {
         // Once: a view built again mustn't bring back a dismissed one.
         let store = ReleaseProposalStore.shared
         if store.proposal(id: proposal.id) == nil { store.add(proposal) }

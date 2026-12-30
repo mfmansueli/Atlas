@@ -39,7 +39,7 @@ struct ProposeIntroductoryOfferToolTests {
         let change = try #require(changes.change(id: id))
         #expect(change.source == .assistant(client: "Claude Code"))
         let step = try #require(change.requests.first.flatMap(IntroductoryOfferEverywhere.init))
-        #expect(step.subscriptionID == DebugPricingCatalog.lumenMonthlyID)
+        #expect(step.subscriptionID == SamplePricingCatalog.lumenMonthlyID)
         #expect(step.offer == NewIntroductoryOffer(mode: .freeTrial, duration: .oneWeek))
         #expect(change.creation?.fields.first { $0.id == "evidence" }?.newValue == "The paywall promises a week free")
     }
@@ -80,7 +80,7 @@ struct ProposeIntroductoryOfferToolTests {
             #"{"id":"\#(id)","attributes":{"offerMode":"FREE_TRIAL","duration":"ONE_WEEK","numberOfPeriods":1},"#
                 + #""relationships":{"territory":{"data":{"type":"territories","id":"\#(territory)"}}}}"#
         }
-        let path = PurchaseExtrasReader.introductoryOffersPath(subscriptionID: DebugPricingCatalog.lumenMonthlyID)
+        let path = PurchaseExtrasReader.introductoryOffersPath(subscriptionID: SamplePricingCatalog.lumenMonthlyID)
         return FakePushTransport(remote: [path: Data(#"{"data":[\#(offer("o1", "USA")),\#(offer("o2", "BRA"))]}"#.utf8)])
     }
 
@@ -108,7 +108,7 @@ struct ProposeIntroductoryOfferToolTests {
 
     @Test func paidOffersAreRefusedForAppsThatKeepTheirPrices() async throws {
         let modes = PricingModeStore(defaults: nil)
-        modes.setMode(.keepPrices, for: "6450000003")
+        modes.setMode(.keepPrices, for: "0450000003")
         let paid = try await call(ProposeIntroductoryOfferTool(), [
             "appId": "Tempo Metronome", "productId": "tempo.pro.monthly", "mode": "PAY_AS_YOU_GO", "duration": "ONE_MONTH",
             "numberOfPeriods": 2, "price": .double(0.99),

@@ -16,13 +16,13 @@ struct KeywordAnalysisTests {
     )
 
     @Test func germanExampleCounts() {
-        #expect(german.byteCount == 114)
+        #expect(german.length == 113)
         #expect(german.isOverLimit)
-        #expect(german.counter.text == "114 / 100 bytes")
+        #expect(german.counter.text == "113 / 100")
         #expect(german.tokens.count == 11)
         #expect(german.duplicateCount == 1)
         #expect(german.inNameOrSubtitleCount == 2)
-        #expect(german.wastedSpaceBytes == 1)
+        #expect(german.wastedSpaces == 1)
         #expect(german.summary == "1 duplicate · 2 already in name or subtitle · 1 wasted space")
     }
 
@@ -33,7 +33,7 @@ struct KeywordAnalysisTests {
         #expect(states[9] == .inNameOrSubtitle)
         #expect(states[10] == .duplicate)
         #expect(german.tokens[1].text == "stimmung")
-        #expect(german.tokens[8].byteCount == 10)
+        #expect(german.tokens[8].length == 9)
         #expect(german.tokens[9].accessibilityLabel == "notizen, already in the name or subtitle")
         #expect(german.tokens[10].accessibilityLabel == "stimmung, duplicate")
         #expect(german.tokens[1].accessibilityLabel == "stimmung")
@@ -41,10 +41,10 @@ struct KeywordAnalysisTests {
 
     @Test func optimizingTheGermanExample() {
         #expect(german.optimized == "stimmung,dankbarkeit,reflexion,schreiben,achtsamkeit,gewohnheit,erinnerungen,rückblick")
-        #expect(ListingTextMeasure.utf8Bytes(in: german.optimized) == 87)
-        #expect(german.bytesSaved == 27)
+        #expect(KeywordAnalysis.limit.count(german.optimized) == 86)
+        #expect(german.charactersSaved == 27)
         #expect(german.canOptimize)
-        #expect(german.optimizeTitle == "Optimize · saves 27 bytes")
+        #expect(german.optimizeTitle == "Optimize · saves 27 characters")
     }
 
     @Test func duplicatesIgnoreCaseDiacriticsAndWidth() {
@@ -62,7 +62,7 @@ struct KeywordAnalysisTests {
         let analysis = KeywordAnalysis(keywords: "journal,diary,mood", name: "Lumen: Daily Journal", subtitle: "Private notes")
         #expect(analysis.tokens.map(\.state) == [.inNameOrSubtitle, .useful, .useful])
         let clean = KeywordAnalysis(keywords: "diary,mood", name: "Lumen: Daily Journal", subtitle: "Private notes")
-        #expect(clean.summary == "No wasted bytes")
+        #expect(clean.summary == "No wasted characters")
         #expect(!clean.canOptimize)
         #expect(clean.optimized == clean.keywords)
     }
@@ -70,7 +70,7 @@ struct KeywordAnalysisTests {
     @Test func spacesAroundTokensAreWasted() {
         let analysis = KeywordAnalysis(keywords: " diary , mood,  , gratitude", name: "", subtitle: "")
         #expect(analysis.tokens.map(\.text) == ["diary", "mood", "gratitude"])
-        #expect(analysis.wastedSpaceBytes == 6)
+        #expect(analysis.wastedSpaces == 6)
         #expect(analysis.summary == "6 wasted spaces")
         #expect(analysis.optimized == "diary,mood,gratitude")
     }
@@ -82,10 +82,19 @@ struct KeywordAnalysisTests {
         #expect(analysis.removingToken(at: 9) == "a, b,,c ")
     }
 
+    /// As App Store Connect's counter shows them: a Japanese character is
+    /// one, a Thai vowel or tone sign is one more than its letter.
+    @Test func everyScriptGetsOneHundredCharacters() {
+        #expect(KeywordAnalysis(keywords: "日記,気分", name: "", subtitle: "").length == 5)
+        #expect(KeywordAnalysis(keywords: "ที่", name: "", subtitle: "").length == 3)
+        #expect(!KeywordAnalysis(keywords: String(repeating: "日", count: 100), name: "", subtitle: "").isOverLimit)
+        #expect(KeywordAnalysis(keywords: String(repeating: "日", count: 101), name: "", subtitle: "").isOverLimit)
+    }
+
     @Test func emptyKeywords() {
         let analysis = KeywordAnalysis(keywords: "", name: "Lumen", subtitle: "")
         #expect(analysis.tokens.isEmpty)
-        #expect(analysis.byteCount == 0)
-        #expect(analysis.summary == "No wasted bytes")
+        #expect(analysis.length == 0)
+        #expect(analysis.summary == "No wasted characters")
     }
 }

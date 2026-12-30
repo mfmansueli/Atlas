@@ -56,7 +56,7 @@ struct ReviewReplyEditor: View {
                 Text(ReviewText.replyCounter(text))
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(isOverLimit ? Palette.err : Palette.label2)
-                Text("Public on the App Store.")
+                Text(SampleStage.isOpen ? SampleText.replyNote : String(localized: "Public on the App Store."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .frame(maxWidth: .infinity, alignment: .leading)

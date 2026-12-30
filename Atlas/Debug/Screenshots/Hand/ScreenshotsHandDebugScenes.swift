@@ -159,9 +159,9 @@ enum ScreenshotsHandDebugScenes {
     private static func scene(opening: @escaping @MainActor (ScreenshotsViewModel) async -> Void) -> AnyView {
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
-        let screenshots = DebugScreenshotsServices(opening: ScreenshotsDebugOpening(opening), documentCenter: center)
+        let screenshots = SampleScreenshotsServices(opening: ScreenshotsSampleOpening(opening), documentCenter: center)
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage

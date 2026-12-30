@@ -7,7 +7,7 @@
 import SwiftUI
 
 // App Privacy's scenes, named after the design's screenshots. Each puts
-// Lumen Journal's worksheet in one state (`DebugPrivacyWorksheets`):
+// Lumen Journal's worksheet in one state (`SamplePrivacyWorksheets`):
 //
 // - `priv-empty`, `priv-noconn`: not started, with Claude Code connected,
 //   or with the server on and no assistant.
@@ -52,20 +52,20 @@ extension AppInformationDebugScenes {
     private static let privacyWorksheets: [String: @MainActor () -> PrivacyWorksheet] = [
         "priv-empty": { PrivacyWorksheet() },
         "priv-noconn": { PrivacyWorksheet() },
-        "priv-scanning": { DebugPrivacyWorksheets.scanning() },
-        "priv-review": { DebugPrivacyWorksheets.review },
-        "priv-evidence": { DebugPrivacyWorksheets.review },
-        "priv-questions": { DebugPrivacyWorksheets.review },
-        "priv-conflict": { DebugPrivacyWorksheets.conflict },
-        "priv-mismatch": { DebugPrivacyWorksheets.mismatch },
-        "priv-not-collected": { DebugPrivacyWorksheets.notCollected },
-        "priv-no-waiting": { DebugPrivacyWorksheets.noWaiting },
-        "priv-done": { DebugPrivacyWorksheets.done },
-        "priv-checklist": { DebugPrivacyWorksheets.checklist },
-        "priv-published": { DebugPrivacyWorksheets.published },
-        "priv-fill-blocked": { DebugPrivacyWorksheets.review },
-        "priv-rescan": { DebugPrivacyWorksheets.rescan },
-        "priv-export": { DebugPrivacyWorksheets.done },
+        "priv-scanning": { SamplePrivacyWorksheets.scanning() },
+        "priv-review": { SamplePrivacyWorksheets.review },
+        "priv-evidence": { SamplePrivacyWorksheets.review },
+        "priv-questions": { SamplePrivacyWorksheets.review },
+        "priv-conflict": { SamplePrivacyWorksheets.conflict },
+        "priv-mismatch": { SamplePrivacyWorksheets.mismatch },
+        "priv-not-collected": { SamplePrivacyWorksheets.notCollected },
+        "priv-no-waiting": { SamplePrivacyWorksheets.noWaiting },
+        "priv-done": { SamplePrivacyWorksheets.done },
+        "priv-checklist": { SamplePrivacyWorksheets.checklist },
+        "priv-published": { SamplePrivacyWorksheets.published },
+        "priv-fill-blocked": { SamplePrivacyWorksheets.review },
+        "priv-rescan": { SamplePrivacyWorksheets.rescan },
+        "priv-export": { SamplePrivacyWorksheets.done },
         "priv-import": { PrivacyWorksheet() },
     ]
 
@@ -80,7 +80,7 @@ extension AppInformationDebugScenes {
         "priv-export": { $0.isExportSheetPresented = true },
         "priv-import": { model in
             model.showImport(
-                DebugPrivacyWorksheets.fastlaneFile,
+                SamplePrivacyWorksheets.fastlaneFile,
                 fileName: "app_privacy_details.json",
                 path: "~/Developer/Lumen/fastlane/app_privacy_details.json"
             )
@@ -91,22 +91,22 @@ extension AppInformationDebugScenes {
     private static func otherPrivacyScene(_ id: String) -> AnyView? {
         switch id {
         case "priv-urls":
-            return privacy(DebugPrivacyWorksheets.review, pending: [DebugPrivacyURLChanges.frenchCanadaPolicy]) { $0.tab = .urls }
+            return privacy(SamplePrivacyWorksheets.review, pending: [DebugPrivacyURLChanges.frenchCanadaPolicy]) { $0.tab = .urls }
         case "priv-urls-tv":
-            return privacy(DebugPrivacyWorksheets.review, hasTVOS: true) { $0.tab = .urls }
+            return privacy(SamplePrivacyWorksheets.review, hasTVOS: true) { $0.tab = .urls }
         case "priv-review-urls":
             let pending = [
                 DebugPrivacyURLChanges.frenchCanadaPolicy,
                 DebugPrivacyURLChanges.hebrewPolicy,
                 DebugAppInformationChanges.iPhoneAddsReducedMotion,
             ]
-            return privacy(DebugPrivacyWorksheets.review, pending: pending, sheet: .review) { $0.tab = .urls }
+            return privacy(SamplePrivacyWorksheets.review, pending: pending, sheet: .review) { $0.tab = .urls }
         case "priv-overview":
             var services = WorkspaceServices.debug
-            services.appInformation = DebugAppInformationServices(privacy: DebugPrivacyWorksheets.overview)
+            services.appInformation = SampleAppInformationServices(privacy: SamplePrivacyWorksheets.overview)
             return AnyView(DebugMainScene(services: services, section: .overview, pendingChanges: []))
         case "info-privacy-draft":
-            return privacy(DebugPrivacyWorksheets.scanning()) { model in
+            return privacy(SamplePrivacyWorksheets.scanning()) { model in
                 await DebugPrivacyDraft.stream(into: model)
             }
         default:
@@ -126,9 +126,9 @@ extension AppInformationDebugScenes {
         hasTVOS: Bool = false,
         opening: (@MainActor (AppPrivacyViewModel) async -> Void)? = nil
     ) -> AnyView {
-        var appInformation = DebugAppInformationServices(privacy: worksheet)
+        var appInformation = SampleAppInformationServices(privacy: worksheet)
         appInformation.hasTVOS = hasTVOS
-        appInformation.opening = DebugAppInformationServices.Opening { model in
+        appInformation.opening = SampleAppInformationServices.Opening { model in
             model.page = .appPrivacy
             await opening?(model.privacy)
         }

@@ -20,7 +20,7 @@ struct AppTagsToolsTests {
     private let why = "Lumen has no meditations, so people who tap this tag won’t find what they expect."
 
     private func context(_ tags: [AppTag], editsDrafts: Bool = false, error: AppStoreConnectError? = nil) -> MCPToolContext {
-        var services = DebugAppInformationServices()
+        var services = SampleAppInformationServices()
         services.lumenTags = tags
         services.tagsError = error
         var workspace = MCPTestFixtures.workspace(changes: changes, appInformation: services)
@@ -31,12 +31,12 @@ struct AppTagsToolsTests {
         return context
     }
 
-    private func read(_ tags: [AppTag] = DebugAppInformationContent.tags) async throws -> JSONValue {
+    private func read(_ tags: [AppTag] = SampleAppInformationContent.tags) async throws -> JSONValue {
         try await GetAppTagsTool().call(MCPToolArguments(["appId": .string(lumen)]), in: context(tags)).result
     }
 
     private func propose(
-        _ tag: String, _ action: String = "hide", why: String? = nil, tags: [AppTag] = DebugAppInformationContent.tags, extra: [String: JSONValue] = [:]
+        _ tag: String, _ action: String = "hide", why: String? = nil, tags: [AppTag] = SampleAppInformationContent.tags, extra: [String: JSONValue] = [:]
     ) async throws -> JSONValue {
         let arguments: [String: JSONValue] = [
             "appId": .string(lumen), "tag": .string(tag), "action": .string(action), "why": .string(why ?? self.why),
@@ -52,17 +52,17 @@ struct AppTagsToolsTests {
         #expect(result["shown"] == 5)
         #expect(result["storefront"] == "United States")
         let tags = try #require(result["tags"]?.arrayValue)
-        #expect(tags.compactMap { $0["name"]?.stringValue } == DebugAppInformationContent.tags.map(\.name))
+        #expect(tags.compactMap { $0["name"]?.stringValue } == SampleAppInformationContent.tags.map(\.name))
         #expect(tags.allSatisfy { $0["shown"] == true && $0["canHide"] == true && $0["queued"] == false })
     }
 
     @Test func theLastOneCantBeHidden() async throws {
-        let tags = try #require(try await read(DebugAppInformationContent.oneShownTag)["tags"]?.arrayValue)
+        let tags = try #require(try await read(SampleAppInformationContent.oneShownTag)["tags"]?.arrayValue)
         #expect(tags.map { $0["canHide"] == true } == [false, false, false])
     }
 
     @Test func aQueuedChangeSaysWhatIsLive() async throws {
-        try changes.upsert(#require(DebugAppInformationContent.hidesMeditation))
+        try changes.upsert(#require(SampleAppInformationContent.hidesMeditation))
         let meditation = try #require(try await read()["tags"]?.arrayValue?.first)
         #expect(meditation["shown"] == false)
         #expect(meditation["live"] == true)
@@ -88,7 +88,7 @@ struct AppTagsToolsTests {
     }
 
     @Test func showingAHiddenOneIsAProposalToo() async throws {
-        let result = try await propose("Mood Tracking", "show", why: "Lumen charts moods since 1.2.", tags: DebugAppInformationContent.oneShownTag)
+        let result = try await propose("Mood Tracking", "show", why: "Lumen charts moods since 1.2.", tags: SampleAppInformationContent.oneShownTag)
         #expect(result["status"] == "queued")
         #expect(store.all(for: lumen).first?.value == AppInformationSuggestionSlot.shown)
     }
@@ -99,7 +99,7 @@ struct AppTagsToolsTests {
     }
 
     @Test func theLastOneShownIsRefused() async throws {
-        let result = try await propose("Journaling", tags: DebugAppInformationContent.oneShownTag)
+        let result = try await propose("Journaling", tags: SampleAppInformationContent.oneShownTag)
         #expect(result["status"] == "refused")
         #expect(result["code"] == "invalid_value")
         #expect(store.all(for: lumen).isEmpty)
@@ -107,7 +107,7 @@ struct AppTagsToolsTests {
 
     /// Each one alone would be fine: together they'd leave none.
     @Test func proposalsTogetherNeverHideThemAll() async throws {
-        let names = DebugAppInformationContent.tags.map(\.name)
+        let names = SampleAppInformationContent.tags.map(\.name)
         for name in names.dropLast() {
             #expect(try await propose(name)["status"] == "queued", "\(name)")
         }
@@ -137,18 +137,18 @@ struct AppTagsToolsTests {
             ["area": "info", "page": "appTags", "field": "Journaling", "value": "hidden", "reason": "It ranks below the others."],
         ]
         let arguments: [String: JSONValue] = ["appId": .string(lumen), "items": items]
-        let context = context(DebugAppInformationContent.tags)
+        let context = context(SampleAppInformationContent.tags)
         let results = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: context).result["results"]?.arrayValue
         #expect(results?.map { $0["status"] } == ["queued", "refused"])
     }
 
     /// "Suggest and edit drafts": applied values are held to the rule too.
     @Test func appliedHidesLeaveOneShown() async throws {
-        let items = DebugAppInformationContent.tags.map { tag -> JSONValue in
+        let items = SampleAppInformationContent.tags.map { tag -> JSONValue in
             ["area": "info", "page": "appTags", "field": .string(tag.name), "value": "hidden", "reason": "Lumen has none of it."]
         }
         let arguments: [String: JSONValue] = ["appId": .string(lumen), "items": .array(items), "apply": true]
-        let context = context(DebugAppInformationContent.tags, editsDrafts: true)
+        let context = context(SampleAppInformationContent.tags, editsDrafts: true)
         let results = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: context).result["results"]?.arrayValue
         #expect(results?.map { $0["status"] } == ["applied", "applied", "applied", "applied", "refused"])
         #expect(changes.changes.count == 4)

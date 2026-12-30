@@ -48,12 +48,12 @@ struct GetTranslationBriefToolTests {
         let result = try await brief(["locale": "de-DE"])
         let keywords = try #require(field("keywords", in: result))
         #expect(keywords["kind"] == "keywords")
-        #expect(keywords["limit"] == ["max": 100, "unit": "bytes"])
+        #expect(keywords["limit"] == ["max": 100, "unit": "characters"])
         #expect(keywords["note"]?.stringValue?.contains("no space after a comma") == true)
         let support = try #require(field("supportUrl", in: result))
         #expect(support["kind"] == "url")
         #expect(support["copyAsIs"] == true)
-        #expect(result["keywordRules"]?.stringValue?.contains("100 bytes") == true)
+        #expect(result["keywordRules"]?.stringValue?.contains("100 characters") == true)
     }
 
     @Test func theGlossaryKeepsTheAppNameAndTheTerms() async throws {

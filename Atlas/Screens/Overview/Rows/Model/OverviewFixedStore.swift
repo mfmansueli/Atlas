@@ -10,7 +10,7 @@ import Observation
 /// green checkmark until the check that found it has run again.
 @MainActor
 @Observable
-final class OverviewFixedStore {
+final class OverviewFixedStore: AppKeyedStore {
     static let shared = OverviewFixedStore()
 
     struct Fixed: Hashable, Sendable {
@@ -37,5 +37,13 @@ final class OverviewFixedStore {
             guard let report, report.checkedAt > fixed.date else { return true }
             return !report.risks.contains { fixed.row.id == "risk.\($0.id)" }
         }.map(\.row)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = fixed[appID]
+        fixed[appID] = nil
+        return { self.fixed[appID] = kept }
     }
 }

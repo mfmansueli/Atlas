@@ -17,8 +17,8 @@ struct AppTagsViewModelTests {
     private let store = FieldSuggestionStore()
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
-    private func loaded(_ tags: [AppTag] = DebugAppInformationContent.tags, error: AppStoreConnectError? = nil) async -> AppInformationViewModel {
-        var services = DebugAppInformationServices()
+    private func loaded(_ tags: [AppTag] = SampleAppInformationContent.tags, error: AppStoreConnectError? = nil) async -> AppInformationViewModel {
+        var services = SampleAppInformationServices()
         services.lumenTags = tags
         services.tagsError = error
         let viewModel = AppInformationViewModel(app: app, services: services, queue: queue, suggestions: store)
@@ -73,7 +73,7 @@ struct AppTagsViewModelTests {
     }
 
     @Test func theLastOneShownIsLocked() async throws {
-        let vm = await loaded(DebugAppInformationContent.oneShownTag)
+        let vm = await loaded(SampleAppInformationContent.oneShownTag)
         let journaling = try row("Journaling", in: vm)
         #expect(vm.isLastShown(journaling))
         #expect(vm.tagsSummary == "1 of 3 shown")
@@ -115,7 +115,7 @@ struct AppTagsViewModelTests {
     }
 
     @Test func aHideOfTheLastOneIsNeverOffered() async {
-        let vm = await loaded(DebugAppInformationContent.oneShownTag)
+        let vm = await loaded(SampleAppInformationContent.oneShownTag)
         suggest(AppInformationSuggestionSlot.hidden, "Journaling")
         suggest(AppInformationSuggestionSlot.shown, "Mood Tracking")
         vm.refreshSuggestions()

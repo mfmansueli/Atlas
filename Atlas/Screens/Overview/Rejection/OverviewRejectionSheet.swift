@@ -25,7 +25,7 @@ struct OverviewRejectionSheet: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("rejection.title")
                 Text(String(
-                    localized: "In App Store Connect, open App Review and copy the whole message. \(client) reads it and suggests what to fix.",
+                    localized: "In App Store Connect, open App Review and copy the whole message. \(client.asSubject) reads it and suggests what to fix.",
                     comment: "kind:description · the sheet for App Review’s message"
                 ))
                 .atlasTextStyle(.body)

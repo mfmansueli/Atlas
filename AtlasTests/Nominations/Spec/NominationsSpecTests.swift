@@ -14,17 +14,17 @@ import Testing
 @Suite("Nominations · App Store Connect spec")
 struct NominationsSpecTests {
     typealias Spec = NominationsAPISpec
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     static let queries: [(name: String, items: [URLQueryItem])] = AppStoreConnectClient.nominationStates.flatMap { state in
         [
-            ("full \(state)", AppStoreConnectClient.nominationsQuery(state: state, appID: "6450000001")),
-            ("plain \(state)", AppStoreConnectClient.nominationsPlainQuery(state: state, appID: "6450000001")),
+            ("full \(state)", AppStoreConnectClient.nominationsQuery(state: state, appID: "0450000001")),
+            ("plain \(state)", AppStoreConnectClient.nominationsPlainQuery(state: state, appID: "0450000001")),
         ]
     } + [("drafts lookup", lookupItems)]
 
     static var lookupItems: [URLQueryItem] {
-        URLComponents(string: AppStoreConnectClient.draftNominationsPath(appID: "6450000001"))?.queryItems ?? []
+        URLComponents(string: AppStoreConnectClient.draftNominationsPath(appID: "0450000001"))?.queryItems ?? []
     }
 
     /// The problems of one query against the spec, e.g. "fields[actors]:

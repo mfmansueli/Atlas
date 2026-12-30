@@ -15,11 +15,11 @@ import Testing
 struct FindingsListStateTests {
     private typealias AppIDs = DebugFixtures.AppID
 
-    private func model(_ appID: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore = DebugAnalyticsData.store()) -> AnalyticsViewModel {
+    private func model(_ appID: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore = SampleAnalyticsData.store()) -> AnalyticsViewModel {
         let app = DebugFixtures.apps.first { $0.id == appID } ?? DebugFixtures.lumen
-        let model = AnalyticsViewModel(app: app, store: store, services: DebugAnalyticsServices())
-        model.configure(sellsSubscriptions: appID != AppIDs.tempo, changes: ChangeLog.changes(for: appID, in: DebugAnalyticsData.pushRecords))
-        model.setContext(DebugAnalyticsData.context)
+        let model = AnalyticsViewModel(app: app, store: store, services: SampleAnalyticsServices())
+        model.configure(sellsSubscriptions: appID != AppIDs.tempo, changes: ChangeLog.changes(for: appID, in: SampleAnalyticsData.pushRecords))
+        model.setContext(SampleAnalyticsData.context)
         return model
     }
 
@@ -34,7 +34,7 @@ struct FindingsListStateTests {
     }
 
     @Test func eachEmptyStateHasItsSentence() {
-        let nov29 = DebugAnalyticsData.date(month: 11, day: 29)
+        let nov29 = SampleAnalyticsData.date(month: 11, day: 29)
         let notYet = FindingsListState.notYet(days: 9, firstOn: nov29)
         #expect(notYet.title == "No findings yet")
         #expect(notYet.text(appName: "Parcel Pal") == "Findings need a full 28 days to compare. Parcel Pal has 9; the first ones come around \(AnalyticsText.day(nov29)).")
@@ -60,7 +60,7 @@ struct FindingsListStateTests {
     }
 
     @Test func newActedOnAndDismissedFindingsAreCountedApart() throws {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         let model = model(store: store)
         let open = model.findingsCount(.open)
         #expect(open > 0)
@@ -76,7 +76,7 @@ struct FindingsListStateTests {
         #expect(model.findingsCount(.dismissed) == 0)
 
         // Followed on Sep 30, before the subtitle's push on Oct 2: acted on, with its result.
-        store.updateFindings({ $0.actedOn["territory.downloads.DE"] = DebugAnalyticsData.date(month: 9, day: 30) }, for: AppIDs.lumen)
+        store.updateFindings({ $0.actedOn["territory.downloads.DE"] = SampleAnalyticsData.date(month: 9, day: 30) }, for: AppIDs.lumen)
         model.recompute()
         #expect(model.findingsCount(.actedOn) >= 1)
         #expect(model.actedFindings.contains { $0.id == "territory.downloads.DE" })

@@ -21,7 +21,7 @@ struct PricingConfidenceDebugHost: View {
     @State private var shownFocus: String?
     @State private var isReady = false
 
-    private static let productID = DebugPricingCatalog.lumenAnnualID
+    private static let productID = SamplePricingCatalog.lumenAnnualID
 
     init(
         scenario: DebugPricingConfidenceSales.Scenario,

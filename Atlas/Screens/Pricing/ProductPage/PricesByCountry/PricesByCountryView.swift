@@ -76,7 +76,7 @@ struct PricesByCountryView: View {
                     productName: viewModel.countriesProduct(productID: productID)?.name ?? "",
                     howSure: viewModel.countriesHowSure(productID: productID),
                     baseline: viewModel.countriesBaseline(productID: productID),
-                    isFree: pro.isFree,
+                    isFree: pro.showsMarks,
                     isCompact: isCompact,
                     onDismissAll: { viewModel.dismissPriceSuggestion(productID: productID) },
                     onAcceptAll: { state.isAcceptAllPresented = true }
@@ -243,7 +243,7 @@ struct PricesByCountryView: View {
             selectedCount: selected.count,
             suggestedCount: suggested,
             automaticCount: selected.count(where: PricingViewModel.canGoAutomatic),
-            isFree: pro.isFree,
+            isFree: pro.showsMarks,
             onAccept: {
                 let accept = { _ = Task.immediate { await viewModel.acceptCountrySuggestions(productID: productID, territoryIDs: selection) } }
                 if suggested > 1 { pro.require(.recommendedPrices(countries: suggested), then: accept) } else { accept() }

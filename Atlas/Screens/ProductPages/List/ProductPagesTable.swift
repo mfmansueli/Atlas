@@ -11,6 +11,9 @@ import SwiftUI
 struct ProductPagesTable: View {
     @Bindable var viewModel: ProductPagesViewModel
     let isCompact: Bool
+    let hasSubscriberRoom: Bool
+
+    private var showsSubscribers: Bool { hasSubscriberRoom && viewModel.hasSubscriberNumbers }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,10 +21,10 @@ struct ProductPagesTable: View {
                 header
                 Divider()
             }
-            ProductPageDefaultRow(viewModel: viewModel, isCompact: isCompact)
+            ProductPageDefaultRow(viewModel: viewModel, isCompact: isCompact, showsSubscribers: showsSubscribers)
             ForEach(viewModel.listedPages) { page in
                 Divider()
-                ProductPageRow(viewModel: viewModel, page: page, isCompact: isCompact)
+                ProductPageRow(viewModel: viewModel, page: page, isCompact: isCompact, showsSubscribers: showsSubscribers)
             }
             Divider()
             Text(footer)
@@ -46,7 +49,7 @@ struct ProductPagesTable: View {
             Text("Status").frame(width: ProductPageRow.statusWidth, alignment: .leading)
             Text("Impressions → views → downloads").frame(width: ProductPageRow.funnelWidth, alignment: .leading)
             Text("Download rate").frame(width: ProductPageRow.rateWidth, alignment: .leading)
-            if viewModel.hasSubscriberNumbers {
+            if showsSubscribers {
                 Text("Paid subscribers").frame(width: ProductPageRow.subscribersWidth, alignment: .leading)
                 Text("Trial → paid").frame(width: ProductPageRow.trialToPaidWidth, alignment: .leading)
             }

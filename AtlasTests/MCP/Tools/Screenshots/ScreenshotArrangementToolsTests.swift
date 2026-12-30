@@ -17,7 +17,7 @@ import Testing
 @Suite("Screenshot removal and order tools")
 struct ScreenshotArrangementToolsTests {
     private func call(
-        _ tool: some MCPTool, _ arguments: [String: JSONValue], document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard
+        _ tool: some MCPTool, _ arguments: [String: JSONValue], document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard
     ) async throws -> (MCPToolOutcome, CenteredScreenshotsServices) {
         let (workspace, services) = MCPScreenshotsFixtures.workspace(document)
         return try await (MCPScreenshotsFixtures.call(tool, arguments, in: workspace), services)

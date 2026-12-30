@@ -35,7 +35,7 @@ nonisolated enum TranslationAgentPrompt {
             """,
             """
             3. Stay within the limits: name and subtitle 30 characters, promotional text 170, description and What’s New \
-            4000, keywords 100 bytes in UTF-8 as comma-separated terms without spaces (keywordRules). URLs are copied as \
+            4000, keywords 100 characters as comma-separated terms without spaces (keywordRules). URLs are copied as \
             they are. Follow storeTextRules: no prices, “free” in any language, discounts or trials, no other platforms, \
             no “#1” or “best” in the name or subtitle, nothing “coming soon”.
             """,

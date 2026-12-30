@@ -27,6 +27,12 @@ final class AtlasLifecycle {
     /// Opens Settings; set from inside a scene, where SwiftUI offers it.
     var openSettings: (@MainActor () -> Void)?
 
+    /// The Sample App with no account under it: closing its window leaves
+    /// nothing running (README-DS §29).
+    var isOnlySample: @MainActor () -> Bool = { false }
+    /// Gives the window back to the account before a place of it opens.
+    var leaveSample: @MainActor () -> Void = {}
+
     private var preferences: AppPreferences?
     private var push: PushController?
     /// The menu bar's Quit already asked about the push.
@@ -41,6 +47,7 @@ final class AtlasLifecycle {
         self.isActive = isActive
         guard isActive else { return }
         windows.preferences = preferences
+        windows.closesForGood = { [weak self] in self?.isOnlySample() ?? false }
         windows.isBusy = { [weak work] in work?.isBusy ?? false }
         windows.onHidden = { [weak self] in self?.windowWasHidden() }
         let menuBar = MenuBarController(work: work, preferences: preferences)
@@ -87,7 +94,7 @@ final class AtlasLifecycle {
     }
 
     func terminatesAfterLastWindowClosed() -> Bool {
-        guard isActive, let preferences else { return true }
+        guard isActive, let preferences, !isOnlySample() else { return true }
         return !preferences.staysOpenWhenClosed && work?.isBusy != true
     }
 
@@ -183,6 +190,7 @@ final class AtlasLifecycle {
 
     /// A "Needs you" line or Review & Push…: the window, at that place.
     func open(_ destination: BackgroundDestination) {
+        leaveSample()
         showMainWindow()
         work?.open(destination)
     }

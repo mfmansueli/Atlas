@@ -12,10 +12,10 @@ import Foundation
 /// live screenshots are drawn (or read back from what was uploaded).
 @MainActor
 final class DebugPushingScreenshotsServices: ScreenshotsServices, ScreenshotPushProviding {
-    let base: DebugScreenshotsServices
+    let base: SampleScreenshotsServices
     let pushServices: DebugScreenshotPushServices
 
-    init(base: DebugScreenshotsServices = DebugScreenshotsServices(), push: DebugScreenshotPushServices) {
+    init(base: SampleScreenshotsServices = SampleScreenshotsServices(), push: DebugScreenshotPushServices) {
         self.base = base
         pushServices = push
     }
@@ -39,7 +39,7 @@ final class DebugPushingScreenshotsServices: ScreenshotsServices, ScreenshotPush
 
     func liveScreenshots(for app: StoreApp, localizations: [StoreLocale: String]) async throws -> LiveScreenshots {
         guard app.id == DebugFixtures.AppID.lumen else { return try await base.liveScreenshots(for: app, localizations: localizations) }
-        return pushServices.transport.live(previews: ScreenshotsDebugDocuments.live.previewSets)
+        return pushServices.transport.live(previews: ScreenshotsSampleDocuments.live.previewSets)
     }
 
     func captureImage(_ capture: ScreenshotCapture, for app: StoreApp, pixelWidth: Int) async -> CGImage? {

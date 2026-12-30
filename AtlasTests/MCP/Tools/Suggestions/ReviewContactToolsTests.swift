@@ -20,12 +20,12 @@ struct ReviewContactToolsTests {
     private func call(_ tool: some MCPTool, _ arguments: [String: JSONValue] = [:]) async throws -> MCPToolOutcome {
         var arguments = arguments
         arguments["appId"] = .string(lumen.id)
-        let workspace = MCPTestFixtures.workspace(apps: [lumen], changes: changes, appInformation: DebugAppInformationServices())
+        let workspace = MCPTestFixtures.workspace(apps: [lumen], changes: changes, appInformation: SampleAppInformationServices())
         return try await tool.call(MCPToolArguments(arguments), in: MCPToolContext(workspace: workspace, clientName: "Claude Code"))
     }
 
     private var builder: AppInformationChangeBuilder {
-        AppInformationChangeBuilder(appID: lumen.id, ids: DebugAppInformationContent.lumen(versionID: nil).ids, versionString: "1.4")
+        AppInformationChangeBuilder(appID: lumen.id, ids: SampleAppInformationContent.lumen(versionID: nil).ids, versionString: "1.4")
     }
 
     @Test func getAppInformationLeavesTheContactOutUnlessAsked() async throws {
@@ -42,7 +42,7 @@ struct ReviewContactToolsTests {
     }
 
     @Test func aQueuedContactShowsThatItChangesNotWhatItSays() async throws {
-        let saved = DebugAppInformationContent.review
+        let saved = SampleAppInformationContent.review
         var edited = saved
         edited.phone = "+39 011 555 0199"
         try changes.upsert(#require(builder.reviewFieldChange(.phone, from: saved, to: edited)))

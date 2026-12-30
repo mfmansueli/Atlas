@@ -13,7 +13,7 @@ import XCTest
 final class QueuedSubscriptionOffersUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    private let subscriptionID = "subscriptionSetup.6450000006.dev.northpier.quiet.premium.monthly"
+    private let subscriptionID = "subscriptionSetup.0450000006.dev.northpier.quiet.premium.monthly"
 
     override func setUp() async throws {
         continueAfterFailure = false

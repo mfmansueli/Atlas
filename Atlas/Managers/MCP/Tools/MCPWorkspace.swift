@@ -44,6 +44,8 @@ struct MCPWorkspace {
     var isPro: @MainActor () -> Bool? = { nil }
     /// Whose provider number campaign links carry; nil without a key.
     var linkAccount: @MainActor () -> CampaignLinkAccount? = { nil }
+    /// The Sample App (README-DS §29): its apps are marked as a sample.
+    var isSample = false
 
     /// The app an assistant means: its Apple ID, bundle ID, SKU or name (case
     /// and accents ignored). A name may also be the start of one, when only

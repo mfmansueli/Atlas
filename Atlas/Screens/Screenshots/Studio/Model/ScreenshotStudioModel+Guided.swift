@@ -35,6 +35,7 @@ extension ScreenshotStudioModel {
     /// make with the guided stops; an open plan or a run in progress opens
     /// where it is.
     func runGuidedAutopilot() {
+        guard !SampleGuide.stopsPictures() else { return }
         let before = run?.id
         runAutopilot()
         guard let run, run.stage == .plan, run.id != before else { return }

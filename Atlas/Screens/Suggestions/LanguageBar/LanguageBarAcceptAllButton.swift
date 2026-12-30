@@ -22,7 +22,7 @@ struct LanguageBarAcceptAllButton: View {
                     .imageScale(.small)
                 Text(model.acceptAllTitle)
                 SuggestionBadge(count: model.totalCount)
-                if showsProChip { ProChip() }
+                if showsProChip { ProChip(isOnAccent: model.totalCount > 0) }
             }
         }
         .disabled(model.totalCount == 0)

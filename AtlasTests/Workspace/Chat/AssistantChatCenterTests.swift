@@ -10,8 +10,8 @@ import Testing
 @Suite("Chat · the conversation (board 69)")
 @MainActor
 struct AssistantChatCenterTests {
-    private let appID = "6450000001"
-    private let context = AssistantChatContext(appID: "6450000001", appName: "Lumen", section: .subscriptionPricing, version: "1.4")
+    private let appID = "0450000001"
+    private let context = AssistantChatContext(appID: "0450000001", appName: "Lumen", section: .subscriptionPricing, version: "1.4")
     private let start = Date(timeIntervalSince1970: 1_000_000)
 
     /// A start that hands out `id` and remembers the prompts and sessions.

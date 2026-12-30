@@ -17,9 +17,13 @@ struct ScreenshotAppPreviewTile: View {
     let position: Int
     let count: Int
     let displayType: ScreenshotDisplayType
+    let services: any ScreenshotsServices
     let onReplace: () -> Void
     let onMove: (Int) -> Void
     let onDelete: () -> Void
+
+    /// The poster frame App Store Connect made; a file still to push has none.
+    @State private var frame: ImageLoadPhase = .loading
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
@@ -43,6 +47,7 @@ struct ScreenshotAppPreviewTile: View {
         .frame(width: Self.width)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screenshots.appPreviews.tile.\(position + 1)")
+        .task(id: live?.id) { await loadFrame() }
     }
 
     static let width: CGFloat = 124
@@ -53,16 +58,35 @@ struct ScreenshotAppPreviewTile: View {
     }
 
     private var poster: some View {
-        RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-            .fill(Palette.fill2)
-            .frame(width: Self.width, height: (Self.width * aspect).rounded())
-            .overlay {
+        ZStack {
+            if let image = frame.image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+                // A veil so the play mark reads on any frame.
+                Color.black.opacity(0.18)
                 Image(systemName: "play.fill")
                     .atlasTextStyle(.title2)
-                    .foregroundStyle(Palette.label2)
+                    .foregroundStyle(.white)
+            } else {
+                ImageLoadingTile(isLoading: frame.isLoading, systemImage: "play.fill")
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("App Preview \(position + 1) of \(count), \(state)", comment: "kind:a11y"))
+        }
+        .frame(width: Self.width, height: (Self.width * aspect).rounded())
+        .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("App Preview \(position + 1) of \(count), \(state)", comment: "kind:a11y"))
+    }
+
+    private func loadFrame() async {
+        guard let live else {
+            frame = .unavailable
+            return
+        }
+        frame = .loading
+        let image = await services.livePreviewPoster(live, pixelWidth: Int(Self.width * 2))
+        guard !Task.isCancelled else { return }
+        frame = ImageLoadPhase(finished: image)
     }
 
     /// "1 · Lumen-de.mov".
@@ -77,7 +101,7 @@ struct ScreenshotAppPreviewTile: View {
 
     private var state: String {
         if slot.file == nil { return live?.processingTitle ?? place.title }
-        if let client = slot.proposedBy { return String(localized: "Suggested by \(client) · not pushed", comment: "kind:status") }
+        if let client = slot.proposedBy { return String(localized: "Suggested by \(client.inSentence) · not pushed", comment: "kind:status") }
         return slot.replacesID == nil
             ? String(localized: "Added · not pushed", comment: "kind:status")
             : String(localized: "Replaces the current one · not pushed", comment: "kind:status · Screenshots, an App Preview")

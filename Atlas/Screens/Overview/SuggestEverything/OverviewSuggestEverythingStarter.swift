@@ -70,6 +70,7 @@ struct OverviewSuggestEverythingStarter: ViewModifier {
     /// waits). With an API key it generates on the Store Page; with nothing
     /// set up, setup opens and says why.
     private func suggestEverything() {
+        guard !SampleGuide.stopsWriting() else { return }
         let status = assistants.assistantStatus
         guard case let .connected(client) = status else {
             if status.isReady {

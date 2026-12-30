@@ -29,7 +29,7 @@ struct RefreshButton: View {
             let state = navigator.refreshState
             let text = RefreshText(now: context.date)
             Button {
-                navigator.refresh()
+                if !SampleGuide.say(SampleText.nothingToRefresh) { navigator.refresh() }
             } label: {
                 // The name shows only in the toolbar's overflow menu.
                 Label {
@@ -42,7 +42,7 @@ struct RefreshButton: View {
                 .labelStyle(.iconOnly)
             }
             .disabled(state.isRefreshing)
-            .help(text.tooltip(state))
+            .help(SampleStage.isOpen ? SampleText.refreshTooltip : text.tooltip(state))
             .accessibilityLabel(Text(text.accessibilityLabel(state)))
             .accessibilityIdentifier(identifier)
         }

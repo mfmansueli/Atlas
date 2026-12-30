@@ -10,7 +10,7 @@ import Foundation
 /// tests: a few facts on chosen days back from `through`.
 enum PricingSalesTestData {
     static let through = AnalyticsDay(number: 20767)
-    static let appID = "6450000001"
+    static let appID = "0450000001"
 
     static let annual = PricingProduct(id: "sub-annual", name: "Annual", productID: "lumen.annual", isInAppPurchase: false, reviewState: "Approved")
     static let monthly = PricingProduct(id: "sub-monthly", name: "Monthly", productID: "lumen.monthly", isInAppPurchase: false, reviewState: "Approved")

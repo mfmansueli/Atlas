@@ -13,7 +13,7 @@ extension PricingViewModel {
     func applyPriceTestsDebugLaunch(_ launch: PriceTestDebugLaunch?) async {
         guard let launch else { return }
         priceTests.debugSignals = launch.signals
-        let productID = DebugPricingCatalog.lumenAnnualID
+        let productID = SamplePricingCatalog.lumenAnnualID
         if countriesMatrix(productID: productID) == nil { await select(productID: productID) }
         for region in TerritoryRegion.allCases {
             await loadPriceTestPoints(productID: productID, region: region)

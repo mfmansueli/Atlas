@@ -48,7 +48,7 @@ enum WaysToPayDebugScenes {
         if id == "wp-rp" { return review }
         guard let launch = settingUp(id) ?? live(id) ?? other(id) else { return nil }
         let isMonthly = id.hasPrefix("wp-1m")
-        return scene(launch, productID: isMonthly ? DebugPricingCatalog.lumenMonthlyID : DebugPricingCatalog.lumenAnnualID, id: id)
+        return scene(launch, productID: isMonthly ? SamplePricingCatalog.lumenMonthlyID : SamplePricingCatalog.lumenAnnualID, id: id)
     }
 
     private static func settingUp(_ id: String) -> WaysToPayDebugLaunch? {
@@ -97,7 +97,7 @@ enum WaysToPayDebugScenes {
     @MainActor
     private static func scene(_ ways: WaysToPayDebugLaunch, productID: String, id: String) -> AnyView {
         var workspace = WorkspaceServices.debug
-        var pricing = DebugPricingServices()
+        var pricing = SamplePricingServices()
         let tab = id == "wp-prices" ? PricingProductTab.pricesByCountry : .waysToPay
         pricing.launch = PricingDebugLaunch(
             showsProducts: true, productPage: PricingProductRoute(productID: productID, tab: tab), today: today,
@@ -123,8 +123,8 @@ enum WaysToPayDebugScenes {
     }
 
     @MainActor private static let queued: [PendingChange] = {
-        let catalog = DebugPricingCatalog.catalog(for: DebugFixtures.AppID.lumen)
-        guard let annual = catalog.product(id: DebugPricingCatalog.lumenAnnualID), let monthly = catalog.product(id: DebugPricingCatalog.lumenMonthlyID)
+        let catalog = SamplePricingCatalog.catalog(for: DebugFixtures.AppID.lumen)
+        guard let annual = catalog.product(id: SamplePricingCatalog.lumenAnnualID), let monthly = catalog.product(id: SamplePricingCatalog.lumenMonthlyID)
         else { return [] }
         let off = DebugWaysToPay.ways(for: annual, state: .off)
         let sold = DebugWaysToPay.ways(for: annual, state: .live)

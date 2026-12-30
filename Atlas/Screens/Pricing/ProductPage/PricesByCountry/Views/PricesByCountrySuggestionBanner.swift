@@ -119,7 +119,7 @@ struct PricesByCountrySuggestionBanner: View {
             Button(action: onAcceptAll) {
                 HStack(spacing: Spacing.xxSmall) {
                     Text("Accept All \(suggestion.count)…", comment: "kind:button")
-                    if isFree, suggestion.count > 1 { ProChip() }
+                    if isFree, suggestion.count > 1 { ProChip(isOnAccent: true) }
                 }
             }
             .buttonStyle(.borderedProminent)

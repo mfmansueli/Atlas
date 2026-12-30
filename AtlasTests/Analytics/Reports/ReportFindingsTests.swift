@@ -14,25 +14,25 @@ import Testing
 struct ReportFindingsTests {
     private var dataset: AnalyticsDataset {
         var dataset = AnalyticsTestData.lumen
-        dataset.reports = DebugReportsData.lumen
-        dataset.gracePeriod = DebugReportsData.lumenGracePeriod
+        dataset.reports = SampleReportsData.lumen
+        dataset.gracePeriod = SampleReportsData.lumenGracePeriod
         return dataset
     }
 
     private var findings: [AnalyticsFinding] {
-        FindingRules.reportFindings(dataset, now: DebugAnalyticsData.today)
+        FindingRules.reportFindings(dataset, now: SampleAnalyticsData.today)
     }
 
     @Test func theDesignsNumbersAddUp() throws {
-        let retention = try #require(RetentionReport.make(DebugReportsData.lumen, days: 28))
+        let retention = try #require(RetentionReport.make(SampleReportsData.lumen, days: 28))
         #expect(retention.opened == 412)
         #expect(retention.stayed == 94)
-        let period = AnalyticsPeriod(ending: DebugReportsData.last, length: 28)
-        let lifecycle = try #require(LifecycleReport.make(DebugReportsData.lumen, period: period))
+        let period = AnalyticsPeriod(ending: SampleReportsData.last, length: 28)
+        let lifecycle = try #require(LifecycleReport.make(SampleReportsData.lumen, period: period))
         #expect(lifecycle.couldNotCharge == 83)
         #expect(lifecycle.recovered == 29)
         #expect(lifecycle.lost == 54)
-        let stability = try #require(StabilityReport.make(DebugReportsData.lumen, now: AnalyticsDay(DebugAnalyticsData.today)))
+        let stability = try #require(StabilityReport.make(SampleReportsData.lumen, now: AnalyticsDay(SampleAnalyticsData.today)))
         #expect(stability.latest.version == "1.4")
         #expect((stability.times ?? 0) > 2)
     }
@@ -41,11 +41,11 @@ struct ReportFindingsTests {
         #expect(findings.contains { $0.id == "billing.gracePeriod" && $0.action == .billing })
         var turnedOn = dataset
         turnedOn.gracePeriod = GracePeriodSetting(id: "grace", isOn: true, duration: .sixteenDays)
-        #expect(!FindingRules.reportFindings(turnedOn, now: DebugAnalyticsData.today).contains { $0.id == "billing.gracePeriod" })
+        #expect(!FindingRules.reportFindings(turnedOn, now: SampleAnalyticsData.today).contains { $0.id == "billing.gracePeriod" })
         // Unknown isn't off.
         var unknown = dataset
         unknown.gracePeriod = nil
-        #expect(!FindingRules.reportFindings(unknown, now: DebugAnalyticsData.today).contains { $0.id == "billing.gracePeriod" })
+        #expect(!FindingRules.reportFindings(unknown, now: SampleAnalyticsData.today).contains { $0.id == "billing.gracePeriod" })
     }
 
     @Test func theWeakOfferThePageAndTheCrashesAreFindings() {
@@ -63,16 +63,16 @@ struct ReportFindingsTests {
 
     @Test func reportsAloneStillGiveFindings() {
         var empty = AnalyticsDataset(appID: AnalyticsTestData.appID, appName: "Lumen")
-        empty.reports = DebugReportsData.lumen
-        empty.gracePeriod = DebugReportsData.lumenGracePeriod
-        let findings = FindingRules.findings(empty, context: AnalyticsContext(), now: DebugAnalyticsData.today)
+        empty.reports = SampleReportsData.lumen
+        empty.gracePeriod = SampleReportsData.lumenGracePeriod
+        let findings = FindingRules.findings(empty, context: AnalyticsContext(), now: SampleAnalyticsData.today)
         #expect(findings.contains { $0.id == "stability.crashes.1.4" })
     }
 
     @Test func emptyReportsGiveNoFindings() {
         var empty = dataset
         empty.reports = ReportsArchive()
-        #expect(FindingRules.reportFindings(empty, now: DebugAnalyticsData.today).isEmpty)
+        #expect(FindingRules.reportFindings(empty, now: SampleAnalyticsData.today).isEmpty)
     }
 }
 #endif

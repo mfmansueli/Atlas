@@ -17,7 +17,7 @@ struct PricingResultsView: View {
         // tab instead of replacing each state's own.
         VStack(spacing: 0) {
             if let productID {
-                PriceTestResultsSection(viewModel: viewModel, productID: productID, isFree: pro.isFree) {
+                PriceTestResultsSection(viewModel: viewModel, productID: productID, isFree: pro.showsMarks) {
                     pro.require(.priceTest) { viewModel.openPriceTest(productID: productID) }
                 }
             }

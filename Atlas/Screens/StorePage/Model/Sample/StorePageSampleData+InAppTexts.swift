@@ -3,7 +3,6 @@
 //  Atlas
 //
 
-#if DEBUG
 import Foundation
 
 // The prototype’s `IAPT` and `SHOTS`, verbatim.
@@ -78,4 +77,3 @@ extension StorePageSampleData {
         ],
     ]
 }
-#endif

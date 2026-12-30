@@ -65,8 +65,10 @@ struct PushProgressFooter: View {
                         .accessibilityIdentifier("push.submitForReview")
                 }
                 // Secondary (README-DS §4): beside Done, never filled.
-                Button(String(localized: "Show in Activity", comment: "kind:button · the push sheet's last step"), action: onShowInActivity)
-                    .accessibilityIdentifier("push.showInActivity")
+                if !summary.isSample {
+                    Button(String(localized: "Show in Activity", comment: "kind:button · the push sheet's last step"), action: onShowInActivity)
+                        .accessibilityIdentifier("push.showInActivity")
+                }
                 Button("Done", action: onDone)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -76,6 +78,7 @@ struct PushProgressFooter: View {
     }
 
     private var sentence: String {
-        summary.isRunning ? String(localized: "Minimize to keep working. Review & Push at the bottom shows progress.") : doneNote
+        if summary.isSample { return SampleText.nothingReachesApple }
+        return summary.isRunning ? String(localized: "Minimize to keep working. Review & Push at the bottom shows progress.") : doneNote
     }
 }

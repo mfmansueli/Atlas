@@ -28,8 +28,8 @@ extension AppInformationDebugScenes {
         guard appTagsIDs.contains(id) else { return nil }
         var pending: [PendingChange?] = []
         switch id {
-        case "tg-rp": pending = [DebugAppInformationContent.hidesMeditation]
-        case "tg-rp-texts": pending = [DebugAppInformationContent.changesEnglishDescription, DebugAppInformationContent.hidesMeditation]
+        case "tg-rp": pending = [SampleAppInformationContent.hidesMeditation]
+        case "tg-rp-texts": pending = [SampleAppInformationContent.changesEnglishDescription, SampleAppInformationContent.hidesMeditation]
         case "tg-key":
             let path = AppTagListRequest.path(appID: DebugFixtures.AppID.lumen)
             OwnKeyRefusals.shared.note(isRefused: true, isAccepted: false, isRead: true, path: path, keyID: SetupDebugScenes.ownKeyID)
@@ -47,10 +47,10 @@ extension AppInformationDebugScenes {
     }
 
     @MainActor
-    private static func appTagsServices(_ id: String) -> DebugAppInformationServices {
-        var services = DebugAppInformationServices()
+    private static func appTagsServices(_ id: String) -> SampleAppInformationServices {
+        var services = SampleAppInformationServices()
         switch id {
-        case "tg-one": services.lumenTags = DebugAppInformationContent.oneShownTag
+        case "tg-one": services.lumenTags = SampleAppInformationContent.oneShownTag
         case "tg-none": services.lumenTags = []
         case "tg-loading", "tg-error":
             services.tagsDelay = id == "tg-loading" ? .seconds(24 * 60 * 60) : nil
@@ -58,7 +58,7 @@ extension AppInformationDebugScenes {
         case "tg-key": services.tagsError = .server(statusCode: 403, code: "FORBIDDEN_ERROR", detail: "This request is forbidden.")
         default: break
         }
-        services.opening = DebugAppInformationServices.Opening { model in
+        services.opening = SampleAppInformationServices.Opening { model in
             model.page = .appTags
             switch id {
             case "tg-loading": Task { await model.loadTags() }

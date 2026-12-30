@@ -16,8 +16,8 @@ struct AfterDownloadBox: View {
             AdaptiveGridLayout(minimumWidth: 110, spacing: Spacing.medium) {
                 figure(String(localized: "Deleted in 30 days"), numbers.deletedWithin30.text)
                 figure(
-                    String(localized: "Sessions a week"),
-                    numbers.sessionsPerWeek.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—"
+                    String(localized: "Sessions a day used", comment: "kind:label · Analytics: sessions on a day the app is opened"),
+                    numbers.sessionsPerActiveDay.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—"
                 )
             }
             .padding(.horizontal, Spacing.medium)

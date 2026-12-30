@@ -209,11 +209,9 @@ final class ProductPagesStore {
         update(appID) { $0.keyCannotChange = value }
     }
 
-    #if DEBUG
     func load(_ archive: ProductPagesArchive, for appID: StoreApp.ID) {
         archives[appID] = archive
     }
-    #endif
 
     // MARK: - Files
 

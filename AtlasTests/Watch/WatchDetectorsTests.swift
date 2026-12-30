@@ -196,7 +196,7 @@ struct WatchDetectorsTests {
     }
 
     @Test func eventFactsFromAnEventLeaveOutSuggestedLanguages() {
-        let event = DebugInAppEventsData.winter
+        let event = SampleInAppEventsData.winter
         let facts = WatchEventFacts(event, storeLocales: ["en-US", "en-GB", "fr-FR", "xx-XX"], suggestedLocales: ["xx-XX"], now: Data.now)
         #expect(facts.id == event.id)
         #expect(!facts.missingLanguages.contains("xx-XX"))

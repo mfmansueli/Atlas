@@ -16,7 +16,7 @@ struct OneVersionInTheSidebarTests {
     /// Where a version is, and what each place says of it.
     struct Place: CustomTestStringConvertible, Sendable {
         var testDescription: String
-        var state: @MainActor @Sendable () -> DebugReleaseState
+        var state: @MainActor @Sendable () -> SampleReleaseState
         var version = "1.4"
         /// The sidebar's second line; nil when it counts what's left.
         var sidebar: String?
@@ -28,10 +28,10 @@ struct OneVersionInTheSidebarTests {
     }
 
     private nonisolated static let places: [Place] = [
-        Place(testDescription: "Preparing", state: { DebugReleaseState(.prepare) }, tab: "nothing changed yet"),
+        Place(testDescription: "Preparing", state: { SampleReleaseState(.prepare) }, tab: "nothing changed yet"),
         Place(
             testDescription: "Waiting",
-            state: { DebugReleaseState(.waiting, review: DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.version()])) },
+            state: { SampleReleaseState(.waiting, review: SampleReviewSnapshots.snapshot(submissions: [SampleReviewSnapshots.version()])) },
             sidebar: "Waiting for Review", title: "1.4 is waiting for Apple", tab: "waiting for Apple"
         ),
         Place(
@@ -47,7 +47,7 @@ struct OneVersionInTheSidebarTests {
             title: "Apple rejected Mood Calendar", tab: "accepted, not out yet"
         ),
         Place(
-            testDescription: "Approved", state: { DebugReleaseState(.pending, review: DebugReviewSnapshots.snapshot()) },
+            testDescription: "Approved", state: { SampleReleaseState(.pending, review: SampleReviewSnapshots.snapshot()) },
             sidebar: "Approved · ready to release",
             title: "Apple approved 1.4", tab: "approved, not out yet"
         ),
@@ -65,16 +65,16 @@ struct OneVersionInTheSidebarTests {
         versions = StoreVersionStore(queue: queue)
     }
 
-    private func release(_ state: DebugReleaseState) async throws -> ReleaseViewModel {
+    private func release(_ state: SampleReleaseState) async throws -> ReleaseViewModel {
         var services = WorkspaceServices.debug
-        services.storePage = DebugStorePageServices(releaseState: state)
-        services.release = DebugReleaseServices(state: state)
+        services.storePage = SampleStorePageServices(releaseState: state)
+        services.release = SampleReleaseServices(state: state)
         services = services.followingOneVersion()
         let model = ReleaseViewModel(
-            app: app, services: services, store: DebugReleaseData.store(state.phase), queue: queue, suggestions: FieldSuggestionStore(),
+            app: app, services: services, store: SampleReleaseData.store(state.phase), queue: queue, suggestions: FieldSuggestionStore(),
             push: PushController(queue: queue, history: PushHistory(), transport: FakePushTransport()), versions: versions
         )
-        model.now = { DebugReleaseData.today }
+        model.now = { SampleReleaseData.today }
         await model.load()
         await model.readReview(force: true)
         let storePage = StorePageViewModel(app: app, services: services.storePage, queue: queue, versions: versions)

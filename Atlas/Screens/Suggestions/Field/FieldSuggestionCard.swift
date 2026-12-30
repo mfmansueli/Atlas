@@ -20,7 +20,7 @@ struct FieldSuggestionCard: View {
     let current: String
     /// The suggested value, as shown (a category by name).
     let suggested: String
-    /// "75 / 100 bytes · frees 13", "28 / 30 characters"; nil for none.
+    /// "75 / 100 characters · frees 13", "28 / 30 characters"; nil for none.
     var meta: String?
     /// Picked values (categories, release) have nothing to edit.
     var canUseAndEdit = true
@@ -62,7 +62,7 @@ struct FieldSuggestionCard: View {
         .id(suggestion.id)
         .aiDecided(isSettling: isSettling)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Suggestion for \(fieldTitle) from \(suggestion.source.title)"))
+        .accessibilityLabel(Text("Suggestion for \(fieldTitle) from \(suggestion.source.title.inSentence)"))
         .accessibilityIdentifier("suggestion.card")
     }
 

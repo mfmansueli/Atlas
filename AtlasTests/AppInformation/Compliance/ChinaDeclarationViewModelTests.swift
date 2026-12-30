@@ -19,7 +19,7 @@ struct ChinaDeclarationViewModelTests {
     private var stopSellingID: String { "appAvailability.\(app.id).CHN" }
 
     private func loaded() async -> AppInformationViewModel {
-        let viewModel = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue)
+        let viewModel = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue)
         await viewModel.load()
         return viewModel
     }
@@ -41,14 +41,14 @@ struct ChinaDeclarationViewModelTests {
         let vm = await loaded()
         vm.chooseChina(.yes, for: .aiGeneratedContent)
         #expect(vm.complianceReport?.state(of: .aiGeneratedContent) == .needsAnswer)
-        vm.setAIFiling(DebugAppInformationContent.aiFiling)
-        #expect(vm.aiFiling == DebugAppInformationContent.aiFiling)
+        vm.setAIFiling(SampleAppInformationContent.aiFiling)
+        #expect(vm.aiFiling == SampleAppInformationContent.aiFiling)
         #expect(vm.complianceReport?.state(of: .aiGeneratedContent) == .toEnter)
 
         // No, then Yes again, keeps what was typed.
         vm.chooseChina(.no, for: .aiGeneratedContent)
         vm.chooseChina(.yes, for: .aiGeneratedContent)
-        #expect(vm.aiFiling == DebugAppInformationContent.aiFiling)
+        #expect(vm.aiFiling == SampleAppInformationContent.aiFiling)
     }
 
     @Test func stoppingSalesIsTheChangeTheICPCardShares() async throws {
@@ -70,8 +70,8 @@ struct ChinaDeclarationViewModelTests {
     /// Not sold in China mainland: both start at No, with no Stop
     /// Selling choice, and a Yes is still the person's to give.
     @Test func outsideChinaMainlandBothStartAtNo() async {
-        var services = DebugAppInformationServices()
-        services.lumenCompliance = DebugAppInformationContent.complianceOutsideChina
+        var services = SampleAppInformationServices()
+        services.lumenCompliance = SampleAppInformationContent.complianceOutsideChina
         let vm = AppInformationViewModel(app: app, services: services, queue: queue)
         await vm.load()
         #expect(vm.chinaChoices == [.yes, .no])
@@ -97,14 +97,14 @@ struct ChinaDeclarationViewModelTests {
     @Test func acceptingAnAssistantsAIAnswerFillsTheFiling() async {
         let vm = await loaded()
         let suggestion = ComplianceSuggestion(
-            answer: .aiContent(AIContentAnswer(offersAI: true, filing: DebugAppInformationContent.aiFiling)),
+            answer: .aiContent(AIContentAnswer(offersAI: true, filing: SampleAppInformationContent.aiFiling)),
             evidence: AssistantEvidence(client: "Claude Code", summary: "", why: "Reflect calls Mingyu's model.", evidence: [], couldNotSee: nil)
         )
         vm.notes.complianceSuggestions = [suggestion]
         #expect(vm.complianceSuggestion(for: .aiGeneratedContent) != nil)
         vm.acceptComplianceSuggestion(for: .aiGeneratedContent)
         #expect(vm.chinaChoice(for: .aiGeneratedContent) == .yes)
-        #expect(vm.aiFiling == DebugAppInformationContent.aiFiling)
+        #expect(vm.aiFiling == SampleAppInformationContent.aiFiling)
         #expect(vm.complianceSuggestion(for: .aiGeneratedContent) == nil)
         #expect(queue.changes.isEmpty)
     }

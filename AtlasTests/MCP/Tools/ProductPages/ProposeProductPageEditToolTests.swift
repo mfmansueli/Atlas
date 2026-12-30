@@ -106,7 +106,7 @@ struct ProposeProductPageEditToolTests {
     @Test func deleteGoesAloneAndNeverOverThePersonsChanges() async throws {
         let mixed = try await edit(PageID.therapists, ["delete": true, "name": "Old"])
         #expect(mixed.result["status"] == "refused")
-        let page = try #require(DebugProductPagesData.pages.first { $0.id == PageID.therapists })
+        let page = try #require(SampleProductPagesData.pages.first { $0.id == PageID.therapists })
         let theirs = try #require(fixtures.builder.nameChange("For therapists", of: page, source: .you))
         fixtures.changes.upsert(theirs)
         let outcome = try await edit(PageID.therapists, ["delete": true])

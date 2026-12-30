@@ -75,7 +75,7 @@ enum AssistDebugScenes {
         AssistantSetupSheet.debugStep = step
         AssistantSetupSheet.debugMethod = .apiKey
         if step != .assistant { AssistantSetupSheet.debugKey = id == "setup-key-bad" ? rejectedKey : key }
-        return AnyView(DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false), presentedSheet: .assistantSetup))
+        return AnyView(DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store(includesAssistant: false), presentedSheet: .assistantSetup))
     }
 
     // MARK: - Stores
@@ -83,12 +83,12 @@ enum AssistDebugScenes {
     /// Built-in suggestions only: the key's come from Generate.
     @MainActor
     private static func keyStore() -> FieldSuggestionStore {
-        SuggestionsDebugData.store(includesAssistant: false)
+        SuggestionsSampleData.store(includesAssistant: false)
     }
 
     @MainActor
     private static func codeStore() -> FieldSuggestionStore {
-        SuggestionsDebugData.store(includesCodeAnswers: true)
+        SuggestionsSampleData.store(includesCodeAnswers: true)
     }
 
     // MARK: - The key

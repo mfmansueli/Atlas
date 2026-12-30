@@ -3,7 +3,6 @@
 //  Atlas
 //
 
-#if DEBUG
 import Foundation
 
 // The prototype’s `TEXTS` and `EN`, verbatim. Every locale shares the three URLs.
@@ -207,4 +206,3 @@ extension StorePageSampleData {
         .keywords: "يوميات,مذكرات,مزاج,امتنان,تأمل,كتابة,عادات,ذكريات",
     ]
 }
-#endif

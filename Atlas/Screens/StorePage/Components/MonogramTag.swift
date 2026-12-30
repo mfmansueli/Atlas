@@ -11,11 +11,8 @@ struct MonogramTag: View {
     let client: String
 
     var body: some View {
-        Text(ChangeSource.assistant(client: client).monogram ?? "")
-            .font(.footnote.weight(.bold))
-            .foregroundStyle(Color(nsColor: .windowBackgroundColor))
-            .frame(width: 16, height: 16)
-            .background(Palette.label, in: RoundedRectangle(cornerRadius: Radius.flag, style: .continuous))
-            .accessibilityLabel(Text("Suggested by \(client)"))
+        AssistantMonogram(letters: ChangeSource.assistant(client: client).monogram ?? "AI")
+            .accessibilityHidden(false)
+            .accessibilityLabel(Text("Suggested by \(client.inSentence)"))
     }
 }

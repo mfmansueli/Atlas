@@ -113,6 +113,8 @@ extension BreakdownTable {
             impressions: facts.reduce(0) { $0 + $1.impressions },
             pageViews: facts.reduce(0) { $0 + $1.pageViews },
             downloads: facts.reduce(0) { $0 + $1.downloads },
+            seenPageViews: facts.reduce(0) { $0 + ($1.isSeenFirst ? $1.pageViews : 0) },
+            seenDownloads: facts.reduce(0) { $0 + ($1.isSeenFirst ? $1.downloads : 0) },
             inputs: EngagementInputs.sum(facts)
         )
     }
@@ -158,7 +160,7 @@ extension BreakdownTable {
         case .language:
             return String(localized: "A language sums the territories whose App Store shows that page.") + " " + privacy
         case .source:
-            return String(localized: "Apple doesn’t split starts and proceeds by source.") + " " + privacy
+            return String(localized: "Starts and proceeds aren’t split by source here.") + " " + privacy
         case .productPage where linksSubscribers:
             return String(localized: "Product page test results are in App Store Connect.", comment: "kind:description") + " " + privacy
         case .productPage:

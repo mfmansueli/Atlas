@@ -17,7 +17,7 @@ struct EncryptionKeyAskPromptTests {
     private let port: UInt16 = 47321
 
     private static func prompt(_ answer: EncryptionKeyAnswer) -> String {
-        EncryptionKeyAskPrompt.text(app: "Lumen Journal", appID: "6450000001", bundleID: "dev.example.lumen", answer: answer)
+        EncryptionKeyAskPrompt.text(app: "Lumen Journal", appID: "0450000001", bundleID: "dev.example.lumen", answer: answer)
     }
 
     @Test func noGoesWhereTheProjectKeepsItsSettings() {

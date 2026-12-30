@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("propose_age_rating · override")
 struct AgeRatingOverrideToolTests {
-    private let services = DebugAppInformationServices()
+    private let services = SampleAppInformationServices()
     private let changes = ChangeQueue()
 
     private func context() -> MCPToolContext {
@@ -40,7 +40,7 @@ struct AgeRatingOverrideToolTests {
         #expect(change.newValue == "13+ · Entries talk about grief and self-harm.")
         #expect(change.source == .assistant(client: "Claude Code"))
         #expect(change.awaitingAcceptance != nil)
-        #expect(services.notes.notes(for: "6450000001").overrideReason == "Entries talk about grief and self-harm.")
+        #expect(services.notes.notes(for: "0450000001").overrideReason == "Entries talk about grief and self-harm.")
     }
 
     @Test func aRatingNotAboveTheAnswersOrNoReasonIsRefused() async throws {
@@ -51,7 +51,7 @@ struct AgeRatingOverrideToolTests {
         #expect(noReason["status"] == "refused")
         let off = try await propose(["rating": "off"])
         #expect(off["status"] == "unchanged")
-        #expect(changes.changes(for: "6450000001").isEmpty)
+        #expect(changes.changes(for: "0450000001").isEmpty)
     }
 
     @Test func neitherAnswersNorAnOverrideIsAnError() async throws {

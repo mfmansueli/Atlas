@@ -17,7 +17,7 @@ struct ScreenshotPushPlannerTests {
     private typealias Fixtures = ScreenshotPushTestFixtures
 
     private func plan(
-        document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard,
+        document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard,
         context: ScreenshotsContext = Fixtures.context(),
         state: ScreenshotPushState = ScreenshotPushState()
     ) -> ScreenshotPushPlan {
@@ -43,7 +43,7 @@ struct ScreenshotPushPlannerTests {
     /// An empty set App Store Connect has (an upload that never finished)
     /// shows nothing, so it isn't the live set, but the push fills it.
     @Test func anEmptySetInAppStoreConnectIsFilled() throws {
-        var live = ScreenshotsDebugDocuments.live
+        var live = ScreenshotsSampleDocuments.live
         live.screenshotSets.append(LiveScreenshotSet(id: "set-empty", locale: "ar-SA", displayType: .iPhone, screenshots: []))
         let plan = ScreenshotPushPlanner().plan(Fixtures.input(live: live))
         let arabic = try #require(plan.groups.first { $0.locale.code == "ar-SA" && $0.displayType == .iPhone })
@@ -119,7 +119,7 @@ struct ScreenshotPushPlannerTests {
     }
 
     @Test func aQueuedRestoreReplacesAPinnedLocalesSet() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.scope.pin("de-DE", at: .now)
         let images = (0..<5).map { slot in
             ScreenshotBackupImage(
@@ -138,7 +138,7 @@ struct ScreenshotPushPlannerTests {
     }
 
     @Test func aRestoreSkipsSlotsAlreadyShowingTheKeptFile() {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.scope.pin("de-DE", at: .now)
         let image = ScreenshotBackupImage(
             backupID: "b1", locale: "de-DE", displayType: .iPhone, position: 0, liveID: "old-0", fileName: "Bild-1.png",

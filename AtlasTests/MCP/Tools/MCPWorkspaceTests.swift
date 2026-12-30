@@ -13,7 +13,7 @@ struct MCPWorkspaceTests {
     private let workspace = MCPTestFixtures.workspace()
 
     @Test func findsAppsByAnyIdentifier() async throws {
-        #expect(try await workspace.app(matching: "6450000001").name == "Lumen Journal")
+        #expect(try await workspace.app(matching: "0450000001").name == "Lumen Journal")
         #expect(try await workspace.app(matching: "com.northpier.tempo").name == "Tempo Metronome")
         #expect(try await workspace.app(matching: "lumen-01").name == "Lumen Journal")
         #expect(try await workspace.app(matching: "  lumen journal ").name == "Lumen Journal")

@@ -15,7 +15,7 @@ import Testing
 @Suite("Autopilot localize and check")
 struct AutopilotCenterLocalizeTests {
     private let center = AutopilotTestFixtures.center()
-    private let services: DebugScreenshotsServices
+    private let services: SampleScreenshotsServices
     private let context: AutopilotContext
     private let appID = StudioDebugRuns.appID
 
@@ -173,7 +173,7 @@ struct AutopilotCenterLocalizeTests {
     }
 
     @Test func aSetThatCantBeSavedGoesBackToTheChoice() async throws {
-        let failing = FakeScreenshotsServices(document: ScreenshotsDebugDocuments.standard)
+        let failing = FakeScreenshotsServices(document: ScreenshotsSampleDocuments.standard)
         failing.error = AutopilotError("The disk is full.")
         center.install(StudioDebugRuns.run(.choose))
         await center.useDirection("d-2", appID: appID, context: AutopilotTestFixtures.context(failing))

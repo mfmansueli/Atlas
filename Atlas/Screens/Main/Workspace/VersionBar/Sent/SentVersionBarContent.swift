@@ -75,6 +75,8 @@ struct SentVersionBarContent: Hashable, Sendable {
 
     private static func lockedText(_ page: SentVersionPage, canCancel: Bool) -> String {
         switch page {
+        case .screenshots where SampleStage.isOpen: SampleText.screenshotsSubmitted
+        case .general where SampleStage.isOpen: SampleText.onlyCopyright
         case .screenshots where canCancel:
             String(
                 localized: "These are the screenshots you sent. To change one, cancel the submission first.",

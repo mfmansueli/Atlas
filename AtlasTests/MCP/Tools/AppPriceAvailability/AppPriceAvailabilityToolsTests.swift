@@ -111,7 +111,7 @@ struct AppPriceAvailabilityToolsTests {
 
     @Test func thePersonsOwnPriceIsntReplaced() async throws {
         let mine = AppPriceChangeBuilder(app: Self.quiet).change(
-            point: DebugAppPriceAvailabilityServices.ladder(territoryID: "USA").points[3], in: .unitedStates, replacing: .notSet
+            point: SampleAppPriceAvailabilityServices.ladder(territoryID: "USA").points[3], in: .unitedStates, replacing: .notSet
         )
         changes.upsert(mine)
         let outcome = try await call(ProposeAppPriceTool(), ["appId": "Quiet Timer", "price": .double(1.99)])

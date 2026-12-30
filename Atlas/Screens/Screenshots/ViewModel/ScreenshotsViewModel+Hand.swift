@@ -107,7 +107,7 @@ extension ScreenshotsViewModel {
             ? unchangedTitle : String(localized: "not pushed")
         switch cell.image {
         case let .hand(file):
-            if let client = file.proposedBy { return String(localized: "Suggested by \(client): \(file.fileName) · \(state)") }
+            if let client = file.proposedBy { return String(localized: "Suggested by \(client.inSentence): \(file.fileName) · \(state)") }
             if let from = file.copiedFrom {
                 let name = locale(code: from)?.name ?? from
                 return String(localized: "Copied from \(name) · \(state)")

@@ -40,7 +40,7 @@ struct AppInformationSaveAnswersTests {
 
     @Test func savingKeepsTheTraderStatusHereAndQueuesNothing() async throws {
         let sample = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
-        let viewModel = AppInformationViewModel(app: sample, services: DebugAppInformationServices(), queue: queue)
+        let viewModel = AppInformationViewModel(app: sample, services: SampleAppInformationServices(), queue: queue)
         await viewModel.load()
         let builder = OverviewQuestionBuilder(appName: "Lumen Journal")
         try await viewModel.save([
@@ -53,7 +53,7 @@ struct AppInformationSaveAnswersTests {
     }
 
     @Test func nothingIsKeptBeforeThePageWasRead() async {
-        let viewModel = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue)
+        let viewModel = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue)
         let question = OverviewQuestionBuilder(appName: "Lumen").question(.socialMedia)
         await #expect(throws: AppStoreConnectError.self) { try await viewModel.save([question: "negative"]) }
         #expect(viewModel.content == nil)

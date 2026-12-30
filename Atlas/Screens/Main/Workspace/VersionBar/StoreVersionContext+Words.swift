@@ -17,6 +17,7 @@ extension StoreVersionContext {
     var answerTitle: String? {
         switch stage {
         case .notStarted, .writing: nil
+        case .waitingForApple where SampleStage.isOpen: SampleText.waitingTitle(nextNumber)
         case .waitingForApple: String(localized: "\(nextNumber) is waiting for Apple", comment: "kind:title · version card")
         case .inReview: String(localized: "Apple is reviewing \(nextNumber)", comment: "kind:title · version card")
         case .approvedWaitingForApple where isAccepted:

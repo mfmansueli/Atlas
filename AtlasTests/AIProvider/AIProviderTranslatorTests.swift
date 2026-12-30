@@ -90,7 +90,7 @@ struct AIProviderTranslatorTests {
         #expect(body["model"] as? String == OpenAIChatAPI.model)
         let messages = try #require(body["messages"] as? [[String: Any]])
         #expect(messages.map { $0["role"] as? String } == ["system", "user"])
-        #expect((messages.first?["content"] as? String)?.contains("It must fit in 100 bytes in UTF-8.") == true)
+        #expect((messages.first?["content"] as? String)?.contains("It must fit in 100 characters.") == true)
     }
 
     @Test func openAIRefusalsAndLengthStopsFail() async {

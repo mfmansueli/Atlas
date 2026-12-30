@@ -80,8 +80,8 @@ struct GetKeywordFactsTool: MCPTool {
             "countries": .array(countries.all.map(JSONValue.string)),
             "keywords": [
                 "text": .string(keywords),
-                "bytes": .int(KeywordAnalysis.limit.count(keywords)),
-                "limit": ["max": .int(KeywordAnalysis.limit.maximum), "unit": "bytes"],
+                "characters": .int(KeywordAnalysis.limit.count(keywords)),
+                "limit": ["max": .int(KeywordAnalysis.limit.maximum), "unit": "characters"],
             ],
             "words": .array(zip(words, queries).map { word, query in
                 Self.json(word, isKeyword: ownKeys.contains(query.word), outcome: outcomes[query])

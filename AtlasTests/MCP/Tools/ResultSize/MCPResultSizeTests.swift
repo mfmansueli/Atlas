@@ -23,11 +23,11 @@ struct MCPResultSizeTests {
     }
 
     private var events: GetInAppEventsTool {
-        GetInAppEventsTool(store: DebugInAppEventsData.store(), directory: EventArtworkTestFiles.directory(), linkClaims: ProjectLinkClaimsCenter())
+        GetInAppEventsTool(store: SampleInAppEventsData.store(), directory: EventArtworkTestFiles.directory(), linkClaims: ProjectLinkClaimsCenter())
     }
 
     private static let app: JSONValue = "Lumen Journal"
-    private static let winter = JSONValue.string(DebugInAppEventsData.winterID)
+    private static let winter = JSONValue.string(SampleInAppEventsData.winterID)
 
     @Test func filtersMakeTheAnswersSmaller() async throws {
         let all = try await size(events, ["appId": Self.app, "include": ["all"]])

@@ -294,7 +294,7 @@ extension AutopilotCenter {
             run.concepts?[index].motion = pages
             run.concepts?[index].motionRetries = nil
             let number = index + 1
-            let line = String(localized: "Header concept \(number) · \(concept.name) → \(AutopilotArtworkMotion.loopSeconds)-second loop sent by \(client)")
+            let line = String(localized: "Header concept \(number) · \(concept.name) → \(AutopilotArtworkMotion.loopSeconds)-second loop sent by \(client.inSentence)")
             run.appendLog(line, kind: .event, at: now())
             guard let revision = run.revision, run.conceptsLeft(for: revision).isEmpty,
                   !revision.asksDirections || Self.directionsRevised(run)

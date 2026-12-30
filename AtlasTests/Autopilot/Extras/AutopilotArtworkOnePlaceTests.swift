@@ -256,7 +256,7 @@ struct AutopilotArtworkOnePlaceTests {
 
     @Test func thePreviewShowsOnlyTheImageMade() async throws {
         let run = StudioDebugExtras.run(.ready, size: .headerOnly, languages: .primary)
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.extras = StudioDebugExtras.extras(for: run)
         let model = await StudioTestFixtures.screenshots(center: StudioTestFixtures.center(run), document: document)
         model.studio.choice = .new
@@ -271,7 +271,7 @@ struct AutopilotArtworkOnePlaceTests {
         let run = StudioDebugExtras.run(.ready, size: .headerOnly, languages: .primary)
         var made = Self.newHeader
         made.keepOtherPlace(from: Self.earlier, making: .headerOnly)
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.extras = made
         let model = await StudioTestFixtures.screenshots(center: StudioTestFixtures.center(run), document: document)
         model.studio.choice = .new

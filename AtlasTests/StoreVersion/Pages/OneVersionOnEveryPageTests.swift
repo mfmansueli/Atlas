@@ -22,28 +22,28 @@ struct OneVersionOnEveryPageTests {
         versions = StoreVersionStore(queue: queue)
     }
 
-    private func services(_ phase: DebugReleasePhase) -> WorkspaceServices {
-        let state = DebugReleaseState(phase)
+    private func services(_ phase: SampleReleasePhase) -> WorkspaceServices {
+        let state = SampleReleaseState(phase)
         var services = WorkspaceServices.debug
-        services.storePage = DebugStorePageServices(releaseState: state)
-        services.release = DebugReleaseServices(state: state)
+        services.storePage = SampleStorePageServices(releaseState: state)
+        services.release = SampleReleaseServices(state: state)
         return services.followingOneVersion()
     }
 
-    private func release(_ services: WorkspaceServices, _ phase: DebugReleasePhase) async -> ReleaseViewModel {
+    private func release(_ services: WorkspaceServices, _ phase: SampleReleasePhase) async -> ReleaseViewModel {
         let push = PushController(queue: queue, history: PushHistory(), transport: FakePushTransport())
         let model = ReleaseViewModel(
-            app: app, services: services, store: DebugReleaseData.store(phase), queue: queue, suggestions: FieldSuggestionStore(), push: push,
+            app: app, services: services, store: SampleReleaseData.store(phase), queue: queue, suggestions: FieldSuggestionStore(), push: push,
             versions: versions
         )
-        model.now = { DebugReleaseData.today }
+        model.now = { SampleReleaseData.today }
         await model.load()
         return model
     }
 
     private func screenshots(_ content: StorePageContent) async -> ScreenshotsViewModel {
         let model = ScreenshotsViewModel(
-            app: app, services: FakeScreenshotsServices(document: ScreenshotsDebugDocuments.standard, live: ScreenshotsDebugDocuments.live),
+            app: app, services: FakeScreenshotsServices(document: ScreenshotsSampleDocuments.standard, live: ScreenshotsSampleDocuments.live),
             context: ScreenshotsContext(content: content), versions: versions
         )
         await model.load()
@@ -52,7 +52,7 @@ struct OneVersionOnEveryPageTests {
     }
 
     @Test(arguments: [
-        (DebugReleasePhase.notStarted, StoreVersionStage.notStarted, "1.3", "1.4"),
+        (SampleReleasePhase.notStarted, StoreVersionStage.notStarted, "1.3", "1.4"),
         (.prepare, .writing, "1.3", "1.4"),
         (.waiting, .waitingForApple, "1.3", "1.4"),
         (.review, .inReview, "1.3", "1.4"),
@@ -63,7 +63,7 @@ struct OneVersionOnEveryPageTests {
         (.phased, .notStarted, "1.4", "1.5"),
         (.live, .notStarted, "1.4", "1.5"),
     ])
-    func everyPageSaysTheSame(phase: DebugReleasePhase, stage: StoreVersionStage, live: String, next: String) async throws {
+    func everyPageSaysTheSame(phase: SampleReleasePhase, stage: StoreVersionStage, live: String, next: String) async throws {
         let services = services(phase)
         let storePage = StorePageViewModel(app: app, services: services.storePage, queue: queue, versions: versions)
         await storePage.load()
@@ -143,7 +143,7 @@ struct OneVersionOnEveryPageTests {
     private func overview(_ services: WorkspaceServices) async throws -> JSONValue {
         var workspace = MCPTestFixtures.workspace(changes: queue)
         workspace.services = services
-        let tool = GetOverviewTool(reviews: ReviewsStore(), analytics: AnalyticsStore(), now: { DebugReleaseData.today })
+        let tool = GetOverviewTool(reviews: ReviewsStore(), analytics: AnalyticsStore(), now: { SampleReleaseData.today })
         let context = MCPToolContext(workspace: workspace, clientName: "Claude Code")
         return try await tool.call(MCPToolArguments(["appId": .string(app.id)]), in: context).result
     }

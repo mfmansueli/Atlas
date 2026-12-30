@@ -12,8 +12,8 @@ import Testing
 @Suite("Prices by Country: changes in Review & Push")
 struct PricingViewModelPricesByCountryTests {
     private let queue = ChangeQueue()
-    private let annual = DebugPricingCatalog.lumenAnnualID
-    private let lifetime = DebugPricingCatalog.lumenLifetimeID
+    private let annual = SamplePricingCatalog.lumenAnnualID
+    private let lifetime = SamplePricingCatalog.lumenLifetimeID
 
     private func model() async -> PricingViewModel {
         let model = await PricingModelFixtures.viewModel(queue: queue)

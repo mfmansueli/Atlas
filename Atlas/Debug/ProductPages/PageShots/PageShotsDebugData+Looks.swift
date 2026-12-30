@@ -26,7 +26,7 @@ extension PageShotsDebugData {
             let template = ScreenshotTemplate.starter(look.starter, id: flow.app.id, title: flow.app.name, slotCount: flow.source?.slotCount ?? 5)
             _ = studio.receive(look: PageShotsLookCandidate(
                 id: "debug-look-\(index + 1)", name: look.name, rationale: look.rationale, template: template, link: nil,
-                source: "Claude Code", receivedAt: DebugProductPagesData.now
+                source: "Claude Code", receivedAt: SampleProductPagesData.now
             ), for: key)
         }
         guard looks == .chosen else { return }
@@ -35,7 +35,7 @@ extension PageShotsDebugData {
         for display in [ScreenshotDisplayType.iPhone, .iPad] {
             _ = studio.receive(capture: PageShotsNewCapture(
                 slot: 4, locale: "en-US", displayType: display, captureID: "debug-lock-\(display.rawValue)",
-                pixelSize: display.portraitPixelSize, notes: "The diary locked with Face ID.", receivedAt: DebugProductPagesData.now
+                pixelSize: display.portraitPixelSize, notes: "The diary locked with Face ID.", receivedAt: SampleProductPagesData.now
             ), for: key)
         }
     }

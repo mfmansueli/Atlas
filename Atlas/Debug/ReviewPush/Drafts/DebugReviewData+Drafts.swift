@@ -17,19 +17,19 @@ extension DebugReviewData {
     ))
 
     private static let draftItems = [
-        DraftSubmissionItem(id: "item-event", relationship: "appEvent", resourceID: DebugInAppEventsData.winter.id),
+        DraftSubmissionItem(id: "item-event", relationship: "appEvent", resourceID: SampleInAppEventsData.winter.id),
         DraftSubmissionItem(id: "item-page", relationship: "appCustomProductPageVersion", resourceID: "page-version"),
         DraftSubmissionItem(id: "item-monthly", relationship: "subscriptionVersion", resourceID: "monthly-version"),
         DraftSubmissionItem(id: "item-annual", relationship: "subscriptionVersion", resourceID: "annual-version"),
     ]
     private static let draftVersions = [
-        DebugProductPagesData.PageID.privateDiary: "page-version", "6450100001": "monthly-version", annualID: "annual-version",
+        SampleProductPagesData.PageID.privateDiary: "page-version", "6450100001": "monthly-version", annualID: "annual-version",
     ]
 
     @MainActor static var draftChanges: [PendingChange] {
         let app = DebugFixtures.AppID.lumen
         let shots = ProductPageScreenshotsPush(.init(
-            appID: app, pageID: DebugProductPagesData.PageID.privateDiary, pageName: "Private diary", currentDeepLink: nil, locale: "de-DE",
+            appID: app, pageID: SampleProductPagesData.PageID.privateDiary, pageName: "Private diary", currentDeepLink: nil, locale: "de-DE",
             displayType: .iPhone, files: []
         ))
         let page = PendingChange(

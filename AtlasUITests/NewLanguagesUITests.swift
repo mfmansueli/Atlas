@@ -95,15 +95,15 @@ final class NewLanguagesUITests: XCTestCase {
 
     func testReviewShowsThePageWithItsFields() {
         app.launch(debugScene: "review-newlang")
-        let creation = element("review.creation.storePage.6450000001.pl")
+        let creation = element("review.creation.storePage.0450000001.pl")
         XCTAssertTrue(creation.waitForExistence(timeout: 10))
-        XCTAssertEqual(text(of: element("review.creation.storePage.6450000001.pl.title")), "Create the Polish page")
+        XCTAssertEqual(text(of: element("review.creation.storePage.0450000001.pl.title")), "Create the Polish page")
         XCTAssertEqual(
-            text(of: element("review.creation.storePage.6450000001.pl.detail")),
+            text(of: element("review.creation.storePage.0450000001.pl.detail")),
             "A new App Store language for Lumen Journal, with the text below"
         )
-        XCTAssertTrue(element("review.creation.storePage.6450000001.pl.name").exists)
-        XCTAssertTrue(element("review.creation.storePage.6450000001.pl.marketingUrl").exists)
+        XCTAssertTrue(element("review.creation.storePage.0450000001.pl.name").exists)
+        XCTAssertTrue(element("review.creation.storePage.0450000001.pl.marketingUrl").exists)
     }
 
     // MARK: - Helpers

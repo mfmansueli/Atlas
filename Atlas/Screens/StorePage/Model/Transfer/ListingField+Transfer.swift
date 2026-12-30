@@ -21,14 +21,14 @@ extension ListingField {
         self = match
     }
 
-    /// The CSV's limit column: "30 characters", "100 bytes", or empty.
+    /// The CSV's limit column: "30 characters", "100 characters", or empty.
     var limitDescription: String {
         guard let limit else { return "" }
         return "\(limit.maximum) \(limit.unit == .bytes ? "bytes" : "characters")"
     }
 
     /// The XLIFF note, e.g. "Subtitle · 30 characters" or
-    /// "Keywords · 100 bytes, comma-separated, no spaces".
+    /// "Keywords · 100 characters, comma-separated, no spaces".
     var translatorNote: String {
         switch self {
         case .keywords: String(localized: "\(englishTitle) · \(limitDescription), comma-separated, no spaces", comment: "kind:hint")

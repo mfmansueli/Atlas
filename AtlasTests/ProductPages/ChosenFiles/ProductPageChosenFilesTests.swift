@@ -15,8 +15,8 @@ import UniformTypeIdentifiers
 @MainActor
 @Suite("Custom Product Pages · Choose Files")
 struct ProductPageChosenFilesTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     private func file(_ name: String, _ width: Int, _ height: Int) -> ProductPageChosenFile {
         ProductPageChosenFile(fileName: name, data: Data(name.utf8), pixelSize: PixelSize(width: width, height: height))

@@ -47,10 +47,10 @@ final class NewInAppPurchaseUITests: XCTestCase {
         add.click()
 
         XCTAssertTrue(element("pricing.newInAppPurchase").waitForNonExistence(timeout: 5))
-        let row = element("pricing.newSubscriptions.inAppPurchaseSetup.6450000006.dev.northpier.quiet.lifetime")
+        let row = element("pricing.newSubscriptions.inAppPurchaseSetup.0450000006.dev.northpier.quiet.lifetime")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertEqual(reviewCount(), before + 1)
-        XCTAssertTrue(element("pricing.newSubscriptions.inAppPurchaseSetup.6450000006.dev.northpier.quiet.lifetime.setup").exists)
+        XCTAssertTrue(element("pricing.newSubscriptions.inAppPurchaseSetup.0450000006.dev.northpier.quiet.lifetime.setup").exists)
     }
 
     func testTheSetupSheetsOpenOverTheCards() {

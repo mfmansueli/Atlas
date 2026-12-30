@@ -19,7 +19,10 @@ struct GetAnalyticsFunnelTool: MCPTool {
         `againstPrevious` says whether the rate moved for sure (higherSure, lowerFairlySure, aboutTheSame…) and \
         `countAgainstPrevious` whether the count did: quote a count's change only when it has `change`. `sureness` is how sure \
         the claim is (sure, fairlySure, notVerySure). Paid per trial counts trials that ended, as Subscriptions does. \
-        `downloadsPerImpression` is the headline conversion: many downloads skip the page. `stillArriving` names the newest \
+        `downloadsPerImpression` is the headline conversion, search and browse only: many downloads skip the page, \
+        and `links` (downloads and page views from other apps and websites) have no impressions. App Store Connect's own \
+        Conversion Rate is another number: total downloads by unique devices, with every page view counted as an impression. \
+        Never compare the two. `stillArriving` names the newest \
         three days: Apple completes a day within three days, so their counts can still rise and a fall that rests on them \
         isn't real yet. `twoPaths` splits downloads into straightFromResults (Get in search results, the page never \
         opened) and fromThePage, with each source's downloads per impression (App Referrer and Web Referrer have no \
@@ -69,6 +72,7 @@ struct GetAnalyticsFunnelTool: MCPTool {
             "proceedsUSD": AnalyticsMCPJSON.dollars(report.totals.proceeds),
             // The headline conversion: many downloads skip the page.
             "downloadsPerImpression": AnalyticsMCPJSON.rate(report.impressionRate),
+            "links": ["downloads": .int(report.totals.linkDownloads), "pageViews": .int(report.totals.linkPageViews)],
             "downloadsPerImpressionAgainstPrevious": AnalyticsMCPJSON.comparison(report.impressionComparison),
             "twoPaths": AnalyticsMCPJSON.twoPaths(TwoPathReport.make(analytics.dataset, period: report.period)),
             "leftOutTerritories": AnalyticsMCPJSON.leftOut(analytics.dataset),

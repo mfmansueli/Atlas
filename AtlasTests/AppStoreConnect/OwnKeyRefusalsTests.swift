@@ -13,7 +13,7 @@ import Testing
 @Suite("Own key refusals")
 struct OwnKeyRefusalsTests {
     private let refusals = OwnKeyRefusals()
-    private let appID: StoreApp.ID = "6450000001"
+    private let appID: StoreApp.ID = "0450000001"
     private let keyID = "7QK2M8ZP1D"
 
     private func answer(_ status: Int, _ path: String, isRead: Bool = true) {
@@ -31,7 +31,7 @@ struct OwnKeyRefusalsTests {
     @Test func thePageComesBackWhenAppleAnswers() {
         answer(403, "/v1/apps/\(appID)/customerReviews")
         #expect(refusals.cannotRead(.reviews, appID: appID, keyID: keyID))
-        #expect(!refusals.cannotRead(.reviews, appID: "6450000003", keyID: keyID), "Only the app Apple refused")
+        #expect(!refusals.cannotRead(.reviews, appID: "0450000003", keyID: keyID), "Only the app Apple refused")
         // A server error says nothing about the key.
         answer(500, "/v1/apps/\(appID)/customerReviews")
         #expect(refusals.cannotRead(.reviews, appID: appID, keyID: keyID))

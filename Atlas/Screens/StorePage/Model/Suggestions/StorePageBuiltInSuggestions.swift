@@ -9,7 +9,7 @@ import Foundation
 /// (App Store Connect's texts with pending changes on top). They need
 /// nothing else, so suggestions work from day one:
 /// - Keywords that repeat words of the name or subtitle, repeat each other,
-///   or waste bytes on spaces: "Optimize" as a suggestion.
+///   or waste characters on spaces: "Optimize" as a suggestion.
 /// - An empty URL that other languages fill: the primary language's, or
 ///   the address most of the others use. An empty marketing URL in the
 ///   primary language gets the site the others link to.
@@ -60,9 +60,9 @@ enum StorePageBuiltInSuggestions {
                 ? String(localized: "Removes \(words), which you listed twice.")
                 : String(localized: "Also drops \(words), listed twice."))
         }
-        if analysis.wastedSpaceBytes > 0 {
+        if analysis.wastedSpaces > 0 {
             sentences.append(sentences.isEmpty
-                ? String(localized: "Removes the spaces around commas. App Store Connect counts them as bytes.")
+                ? String(localized: "Removes the spaces around commas. App Store Connect counts them.")
                 : String(localized: "Spaces around commas go too."))
         }
         return sentences.joined(separator: " ")

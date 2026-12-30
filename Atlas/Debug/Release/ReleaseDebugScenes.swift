@@ -25,7 +25,7 @@ import SwiftUI
 ///   (`ReleaseProposalDebugScenes`).
 enum ReleaseDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
 
     static let ids = [
         "rel-prep", "rel-sheet", "rel-sheet-push", "rel-sheet-ok", "rel-sheet-blocked", "rel-wait", "rel-review", "rel-pending", "rel-phased", "rel-paused",
@@ -33,7 +33,7 @@ enum ReleaseDebugScenes {
     ]
 
     /// The scenes that are the version card in one phase.
-    private static let phases: [String: DebugReleasePhase] = [
+    private static let phases: [String: SampleReleasePhase] = [
         "rel-prep": .prepare, "rel-wait": .waiting, "rel-review": .review, "rel-pending": .pending, "rel-phased": .phased,
         "rel-paused": .paused, "rel-rejected": .rejected, "rel-live": .live, "rel-refused": .waiting,
     ]
@@ -59,12 +59,12 @@ enum ReleaseDebugScenes {
 
     /// The Italian What's New, accepted from Claude Code and not pushed.
     static var acceptedWhatsNew: PendingChange {
-        let content = DebugStorePageContent.lumen(versionID: nil)
+        let content = SampleStorePageContent.lumen(versionID: nil)
         let builder = ListingChangeBuilder(appID: AppIDs.lumen, ids: content.ids, versionString: Data.versionString)
         return PendingChange(
             id: builder.changeID(for: ListingFieldKey(Data.missingLocale, .whatsNew)), appID: AppIDs.lumen, section: .storePage,
             group: "Store Page · Version \(Data.versionString)", title: "\(Data.missingLocale.name) · What’s New", flagRegion: Data.missingLocale.regionCode,
-            oldValue: "", newValue: Data.suggestedWhatsNew, source: .assistant(client: DebugReviewsData.client), requests: []
+            oldValue: "", newValue: Data.suggestedWhatsNew, source: .assistant(client: SampleReviewsData.client), requests: []
         )
     }
 
@@ -87,7 +87,7 @@ enum ReleaseDebugScenes {
 
     @MainActor
     private static func scene(
-        _ phase: DebugReleasePhase,
+        _ phase: SampleReleasePhase,
         launch: ReleaseDebugLaunch = ReleaseDebugLaunch(),
         pendingChanges: [PendingChange] = [],
         isWhatsNewAccepted: Bool = false,
@@ -110,11 +110,11 @@ enum ReleaseDebugScenes {
     /// is false, which keeps the App Information sample as it is.
     @MainActor
     static func services(
-        _ phase: DebugReleasePhase, encryption: EncryptionAnswer? = nil, refusesWrites: Bool = false, isAppInformationComplete: Bool = true
+        _ phase: SampleReleasePhase, encryption: EncryptionAnswer? = nil, refusesWrites: Bool = false, isAppInformationComplete: Bool = true
     ) -> WorkspaceServices {
         var services = WorkspaceServices.debug
-        if isAppInformationComplete, var information = services.appInformation as? DebugAppInformationServices {
-            var content = DebugAppInformationContent.lumen(versionID: nil)
+        if isAppInformationComplete, var information = services.appInformation as? SampleAppInformationServices {
+            var content = SampleAppInformationContent.lumen(versionID: nil)
             for question in AgeRatingQuestion.allCases {
                 content.ageRating.apiValues[question.apiKey] = question.defaultAnswer.apiValue
             }
@@ -125,8 +125,8 @@ enum ReleaseDebugScenes {
         var kept = notes.notes(for: AppIDs.lumen)
         kept.exportAnswers = encryption?.answers
         notes.setNotes(kept, for: AppIDs.lumen)
-        services.release = DebugReleaseServices(state: DebugReleaseState(phase), refusesWrites: refusesWrites)
-        var storePage = DebugStorePageServices()
+        services.release = SampleReleaseServices(state: SampleReleaseState(phase), refusesWrites: refusesWrites)
+        var storePage = SampleStorePageServices()
         storePage.whatsNew = Data.whatsNew
         services.storePage = storePage
         return services

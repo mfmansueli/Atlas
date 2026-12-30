@@ -76,7 +76,7 @@ enum AssistantDebugScenes {
         _ = listing.propose("Lumen: 매일 일기", for: .name, in: .korean, by: client)
         _ = listing.propose("나만의 기록, 다정한 질문", for: .subtitle, in: .korean, by: client)
         _ = listing.propose("https://lumen.example/ko/privacy", for: .privacyPolicyURL, in: .korean, by: client)
-        return DebugStorePageContent.pendingChanges(for: listing)
+        return SampleStorePageContent.pendingChanges(for: listing)
     }
 
     /// `content` with Claude Code connected, and working when `working`.

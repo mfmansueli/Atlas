@@ -32,7 +32,7 @@ struct AutopilotRunScopeFlowTests {
     @MainActor
     private struct Harness {
         let center = AutopilotTestFixtures.center()
-        let services: DebugScreenshotsServices
+        let services: SampleScreenshotsServices
         let context: AutopilotContext
 
         init() {

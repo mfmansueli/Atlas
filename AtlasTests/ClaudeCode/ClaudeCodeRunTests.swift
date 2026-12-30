@@ -15,7 +15,7 @@ struct ClaudeCodeRunTests {
     private func run(folder: String = "/Users/sam/Developer/Lumen") -> ClaudeCodeRun {
         ClaudeCodeRun(
             id: UUID(),
-            appID: "6450000001",
+            appID: "0450000001",
             appName: "Lumen Journal",
             purpose: .suggestEverything,
             prompt: "Suggest everything",

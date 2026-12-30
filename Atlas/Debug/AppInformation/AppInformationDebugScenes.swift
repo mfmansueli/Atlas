@@ -70,10 +70,10 @@ enum AppInformationDebugScenes {
         if id.hasPrefix("info-") { return encryptionKeyScene(id) ?? infoScene(id) }
         switch id {
         case "a11y-empty": return accessibilityScene(.neverDeclared)
-        case "a11y-loading": return accessibilityScene(DebugAppInformationServices(accessibilityDelay: .seconds(24 * 60 * 60)))
+        case "a11y-loading": return accessibilityScene(SampleAppInformationServices(accessibilityDelay: .seconds(24 * 60 * 60)))
         case "a11y-error":
             let error = AppStoreConnectError.server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred.")
-            return accessibilityScene(DebugAppInformationServices(accessibilityError: error))
+            return accessibilityScene(SampleAppInformationServices(accessibilityError: error))
         case "a11y-editor", "a11y-editor-watch": return editorScene(id)
         case "a11y-draft": return accessibilityScene(.iPhoneDraft)
         case "a11y-published": return accessibilityScene(.lumen)
@@ -101,9 +101,9 @@ enum AppInformationDebugScenes {
                 model.setOverride(.thirteenPlus)
             }
         case "info-age-due":
-            return scene(lumenContent: DebugAppInformationContent.ageRatingDue) { $0.page = .ageRating }
+            return scene(lumenContent: SampleAppInformationContent.ageRatingDue) { $0.page = .ageRating }
         case "info-age-countries":
-            return scene(lumenContent: DebugAppInformationContent.ageRatingOfficial) { $0.page = .ageRating }
+            return scene(lumenContent: SampleAppInformationContent.ageRatingOfficial) { $0.page = .ageRating }
         case "info-review":
             return scene { model in
                 model.page = .appReview
@@ -138,7 +138,7 @@ enum AppInformationDebugScenes {
         case "info-comp", "info-comp-edit", "info-comp-icp", "info-comp-done", "info-comp-china", "info-comp-suggested":
             return scene { complianceOpening(id, on: $0) }
         case "info-comp-outside-china":
-            return scene(lumenCompliance: DebugAppInformationContent.complianceOutsideChina) { complianceOpening(id, on: $0) }
+            return scene(lumenCompliance: SampleAppInformationContent.complianceOutsideChina) { complianceOpening(id, on: $0) }
         case "info-accept-all":
             return acceptAllScene()
         default:
@@ -162,31 +162,31 @@ enum AppInformationDebugScenes {
     @MainActor
     private static func complianceOpening(_ id: String, on model: AppInformationViewModel) {
         model.page = .appCompliance
-        model.sellerName = DebugAppInformationContent.traderDetails.name
-        TraderDetailField.allCases.forEach { model.setTraderDetail(DebugAppInformationContent.traderDetails[$0], for: $0) }
+        model.sellerName = SampleAppInformationContent.traderDetails.name
+        TraderDetailField.allCases.forEach { model.setTraderDetail(SampleAppInformationContent.traderDetails[$0], for: $0) }
         switch id {
         case "info-comp-edit":
             model.isEditingTrader = true
         case "info-comp-icp":
             model.chooseICP(.addNumber)
-            model.setICPNumber(DebugAppInformationContent.icpNumber)
+            model.setICPNumber(SampleAppInformationContent.icpNumber)
         case "info-comp-done":
             model.decideTrader(.trader)
             model.toast = nil
             model.chooseICP(.addNumber)
-            model.setICPNumber(DebugAppInformationContent.icpNumber)
+            model.setICPNumber(SampleAppInformationContent.icpNumber)
             model.setDeclared(true, for: .medicalDevice)
             model.chooseChina(.no, for: .securityAssessment)
             model.chooseChina(.no, for: .aiGeneratedContent)
             model.setDeclared(true, for: .securityAssessment)
         case "info-comp-china":
             model.chooseICP(.addNumber)
-            model.setICPNumber(DebugAppInformationContent.icpNumber)
+            model.setICPNumber(SampleAppInformationContent.icpNumber)
             model.chooseChina(.yes, for: .securityAssessment)
             model.chooseChina(.yes, for: .aiGeneratedContent)
-            model.setAIFiling(DebugAppInformationContent.aiFiling)
+            model.setAIFiling(SampleAppInformationContent.aiFiling)
         case "info-comp-suggested":
-            model.notes.complianceSuggestions = DebugAppInformationContent.complianceSuggestions
+            model.notes.complianceSuggestions = SampleAppInformationContent.complianceSuggestions
         default:
             break
         }
@@ -233,10 +233,10 @@ enum AppInformationDebugScenes {
                 return change
             }
             var services = WorkspaceServices.debug
-            var appInformation = DebugAppInformationServices()
-            appInformation.opening = DebugAppInformationServices.Opening { $0.page = .accessibility }
+            var appInformation = SampleAppInformationServices()
+            appInformation.opening = SampleAppInformationServices.Opening { $0.page = .accessibility }
             services.appInformation = appInformation
-            services.push = DebugHoldingPushTransport(holding: DebugAppInformationContent.iPadDraftID)
+            services.push = DebugHoldingPushTransport(holding: SampleAppInformationContent.iPadDraftID)
             return AnyView(DebugMainScene(services: services, section: .appInformation, pendingChanges: pending, autoPush: true))
         default:
             return privacyScene(id)
@@ -254,11 +254,11 @@ enum AppInformationDebugScenes {
         reviewerFiles: [ReviewerFile] = [],
         opening: @escaping @MainActor (AppInformationViewModel) async -> Void
     ) -> AnyView {
-        var appInformation = DebugAppInformationServices()
+        var appInformation = SampleAppInformationServices()
         appInformation.lumenCompliance = lumenCompliance
         appInformation.lumenContent = lumenContent
         appInformation.lumenReviewerFiles = reviewerFiles
-        appInformation.opening = DebugAppInformationServices.Opening(opening)
+        appInformation.opening = SampleAppInformationServices.Opening(opening)
         var services = WorkspaceServices.debug
         services.appInformation = appInformation
         return AnyView(DebugMainScene(
@@ -270,24 +270,24 @@ enum AppInformationDebugScenes {
 
     @MainActor
     private static func accessibilityScene(
-        _ sample: DebugAppInformationContent.AccessibilitySample,
+        _ sample: SampleAppInformationContent.AccessibilitySample,
         pending: [PendingChange?] = [],
         sheet: WorkspaceSheet? = nil,
         opening: (@MainActor (AppInformationViewModel) async -> Void)? = nil
     ) -> AnyView {
-        accessibilityScene(DebugAppInformationServices(accessibilitySample: sample), pending: pending, sheet: sheet, opening: opening)
+        accessibilityScene(SampleAppInformationServices(accessibilitySample: sample), pending: pending, sheet: sheet, opening: opening)
     }
 
     /// An `a11y-*` scene on the Accessibility page, with only `pending`.
     @MainActor
     private static func accessibilityScene(
-        _ appInformation: DebugAppInformationServices,
+        _ appInformation: SampleAppInformationServices,
         pending: [PendingChange?] = [],
         sheet: WorkspaceSheet? = nil,
         opening: (@MainActor (AppInformationViewModel) async -> Void)? = nil
     ) -> AnyView {
         var appInformation = appInformation
-        appInformation.opening = DebugAppInformationServices.Opening { model in
+        appInformation.opening = SampleAppInformationServices.Opening { model in
             model.page = .accessibility
             await opening?(model)
         }

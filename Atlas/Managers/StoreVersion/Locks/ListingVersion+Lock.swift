@@ -35,6 +35,7 @@ extension ListingVersion {
     /// Submitted: the API takes a submission back only while it waits for
     /// review or is in review.
     private var withAppleReason: String {
+        if SampleStage.isOpen { return SampleText.locked(versionString) }
         guard state.isWithAppReview else {
             return String(
                 localized: "Apple has version \(versionString). It can change once Apple is done with it.",

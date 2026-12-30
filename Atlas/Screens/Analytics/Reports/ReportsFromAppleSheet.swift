@@ -53,9 +53,13 @@ struct ReportsFromAppleSheet: View {
                         .accessibilityIdentifier("analytics.reports.checking")
                 }
                 Spacer()
-                Button("Check Now") { Task { await viewModel.refresh(force: true) } }
-                    .disabled(viewModel.activity.isLoading)
-                    .accessibilityIdentifier("analytics.reports.checkNow")
+                Button("Check Now") {
+                    // The sample's answer is a toast of the window under it.
+                    if SampleStage.isOpen { dismiss() }
+                    Task { await viewModel.refresh(force: true) }
+                }
+                .disabled(viewModel.activity.isLoading)
+                .accessibilityIdentifier("analytics.reports.checkNow")
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
@@ -101,10 +105,12 @@ struct ReportsFromAppleSheet: View {
         for kind in AppleReportKind.allCases {
             let status = viewModel.reportStatus(kind)
             let partial = viewModel.reports.detailedOnlyDays(kind)
+            // Nobody asked Apple for a report the sample doesn't have.
+            let isInSample = SampleStage.isOpen && !status.isReady
             rows.append(Row(
                 id: kind.rawValue, title: kind.title, adds: kind.adds,
-                status: status.text(for: kind) + (partial.isEmpty ? "" : " · " + Self.partialText),
-                detail: status.detail ?? Self.partialDetail(partial), isReady: status.isReady
+                status: isInSample ? SampleText.partOfSample : status.text(for: kind) + (partial.isEmpty ? "" : " · " + Self.partialText),
+                detail: isInSample ? nil : status.detail ?? Self.partialDetail(partial), isReady: status.isReady || isInSample
             ))
         }
         return rows

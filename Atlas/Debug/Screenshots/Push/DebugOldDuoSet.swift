@@ -17,14 +17,14 @@ enum DebugOldDuoSet {
 
     /// The sample's live sets and German's old iPhone Duo set.
     static var live: LiveScreenshots {
-        var live = ScreenshotsDebugDocuments.live
+        var live = ScreenshotsSampleDocuments.live
         live.screenshotSets.append(set)
         return live
     }
 
     /// Only German is localized, so its set is the one that changes.
-    static var services: DebugScreenshotsServices {
-        let services = DebugScreenshotsServices()
+    static var services: SampleScreenshotsServices {
+        let services = SampleScreenshotsServices()
         guard let file = replacement(fonts: services.fonts, folder: services.handFiles) else { return services }
         let set = set
         services.documentChange = { document in

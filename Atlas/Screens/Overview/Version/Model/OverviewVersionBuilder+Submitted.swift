@@ -8,6 +8,7 @@ import Foundation
 /// The version card once Apple has the version.
 extension OverviewVersionBuilder {
     var inReview: OverviewVersionContent {
+        if SampleStage.isOpen { return inSampleReview }
         if facts.isCanceling {
             return OverviewVersionContent(
                 steps: OverviewVersionStep.steps(.inReview),
@@ -68,7 +69,7 @@ extension OverviewVersionBuilder {
                     ? String(localized: "Read 1 fix, then submit \(version) again", comment: "kind:title · version card, after a rejection")
                     : String(localized: "Read \(count) fixes, then submit \(version) again", comment: "kind:title · version card, after a rejection"),
                 sentence: String(
-                    localized: "\(report.client) read Apple’s message: \(report.summary)", comment: "kind:description · version card, after a rejection"
+                    localized: "\(report.client.asSubject) read Apple’s message: \(report.summary)", comment: "kind:description · version card, after a rejection"
                 ),
                 buttons: [again],
                 groups: [fixesGroup(report)]
@@ -78,7 +79,7 @@ extension OverviewVersionBuilder {
         if facts.isReadingRejection {
             return OverviewVersionContent(
                 steps: steps, title: title,
-                sentence: String(localized: "\(facts.client) is reading Apple’s message.", comment: "kind:description · version card, after a rejection"),
+                sentence: String(localized: "\(facts.client.asSubject) is reading Apple’s message.", comment: "kind:description · version card, after a rejection"),
                 buttons: [store]
             )
         }

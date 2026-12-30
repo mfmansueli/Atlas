@@ -337,8 +337,7 @@ final class AnalyticsStore {
         }
     }
 
-    #if DEBUG
-    /// DEBUG scenes and tests: an app's whole state at once.
+    /// The Sample App, DEBUG scenes and tests: an app's whole state at once.
     func load(
         appID: StoreApp.ID, record: AnalyticsAppRecord, archive: EngagementArchive = EngagementArchive(),
         findings: AnalyticsFindingsState = AnalyticsFindingsState(), reports: ReportsArchive = ReportsArchive(),
@@ -357,7 +356,6 @@ final class AnalyticsStore {
         settings.vendorNumber = vendorNumber
         settings.keyCannotReadSales = keyCannotReadSales
     }
-    #endif
 
     // MARK: - Files
 

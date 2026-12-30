@@ -31,6 +31,10 @@ struct AppSwitcher: View {
     @Environment(WorkspaceNavigator.self) private var navigator: WorkspaceNavigator?
     /// Free's one account, for Add Another Key…'s PRO chip; nil in previews.
     @Environment(ProGate.self) private var pro: ProGate?
+    @Environment(\.isSampleApp) private var isSampleApp
+    /// The Sample App's menu; nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
+    @Environment(AppSession.self) private var session: AppSession?
 
     /// The sheets the app menu opens.
     private enum MenuSheet: String, Identifiable {
@@ -59,22 +63,14 @@ struct AppSwitcher: View {
         }
         .buttonStyle(.plain)
         .keyboardShortcut("k", modifiers: .command)
-        .help("Switch app  ⌘K")
+        .help(isSampleApp ? SampleText.cardTooltip : String(localized: "Switch app  ⌘K"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(summary.accessibilityLabel(appName: viewModel.selectedApp?.name)))
-        .accessibilityValue(Text(teamLine))
+        .accessibilityLabel(Text(spokenLabel))
+        .accessibilityValue(Text(isSampleApp ? "" : teamLine))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("sidebar.appSwitcher")
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            AppSwitcherMenu(
-                viewModel: viewModel, accounts: accounts, currentAccountID: currentAccountID, indicators: indicators,
-                onSelectApp: { app in
-                    isPresented = false
-                    viewModel.selectedAppID = app.id
-                },
-                onAddApp: { openSheet(.addApp) },
-                onShowAccounts: { openSheet(.accounts) }
-            )
+            if isSampleApp { sampleMenu } else { menu }
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
@@ -114,6 +110,55 @@ struct AppSwitcher: View {
         .tourTip(.apps, arrowEdge: .trailing, anchor: showsOthersLine ? .point(UnitPoint(x: 1, y: 0.32)) : .rect(.bounds))
     }
 
+    private var menu: some View {
+        AppSwitcherMenu(
+            viewModel: viewModel, accounts: accounts, currentAccountID: currentAccountID, indicators: indicators,
+            onSelectApp: { app in
+                isPresented = false
+                viewModel.selectedAppID = app.id
+            },
+            onAddApp: { openSheet(.addApp) },
+            onShowAccounts: { openSheet(.accounts) }
+        )
+    }
+
+    private var sampleMenu: some View {
+        SampleAppMenu(
+            app: viewModel.selectedApp, indicators: indicators, backTitle: sample?.backTitle(account: session?.account),
+            onSelectApp: { isPresented = false },
+            onConnect: { leaveMenu { sample?.connectAccount() } },
+            onStartOver: { leaveMenu { sample?.startOver() } },
+            onClose: { leaveMenu { sample?.close() } }
+        )
+    }
+
+    /// Closes the menu before the window under it changes.
+    private func leaveMenu(then act: @escaping () -> Void) {
+        isPresented = false
+        Task { act() }
+    }
+
+    private var spokenLabel: String {
+        guard isSampleApp, let app = viewModel.selectedApp else { return summary.accessibilityLabel(appName: viewModel.selectedApp?.name) }
+        return SampleText.cardSpoken(appName: app.name)
+    }
+
+    /// "Sample · Made-up data" in the team's place, the same height.
+    private var secondLine: some View {
+        HStack(spacing: 5) {
+            if isSampleApp {
+                SampleMark()
+                    .frame(height: 0)
+                Text(SampleText.madeUp)
+            } else {
+                Text(teamLine)
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(Palette.label2)
+        .lineLimit(1)
+    }
+
     private var label: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.banner, style: .continuous)
         return VStack(spacing: 0) {
@@ -127,10 +172,7 @@ struct AppSwitcher: View {
                     Text(viewModel.selectedApp?.name ?? String(localized: "No app"))
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
-                    Text(teamLine)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.label2)
-                        .lineLimit(1)
+                    secondLine
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // The round control that says the switcher opens a menu.
@@ -172,7 +214,7 @@ struct AppSwitcher: View {
             }
     }
 
-    private var showsOthersLine: Bool { showsOthers && summary.hasOthers }
+    private var showsOthersLine: Bool { showsOthers && !isSampleApp && summary.hasOthers }
 
     private var current: TeamAccount? {
         accounts.first { $0.id == currentAccountID }

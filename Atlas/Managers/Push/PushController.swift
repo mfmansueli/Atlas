@@ -45,6 +45,12 @@ final class PushController {
     var isOnline: Bool?
     /// Set by the session: the API client, or a simulation.
     var transport: (any PushTransport)?
+    /// The Sample App's pushes stay on this Mac (README-DS §29): each change
+    /// is handed here instead of being sent, and nothing asks App Store
+    /// Connect. Nil for every real account.
+    @ObservationIgnored var keepsHere: (@MainActor (PendingChange) async throws -> Void)?
+    /// Whether pushes stay in the sample.
+    var isSample: Bool { keepsHere != nil }
     /// The app names Activity records carry.
     var appName: (StoreApp.ID) -> String = { $0 }
     /// Pricing's price history: each pushed subscription price change is
@@ -309,7 +315,7 @@ final class PushController {
     /// The queued items sent with the one at `index`: itself, then the later
     /// ones whose change shares its merge key.
     private func mergedBatch(startingAt index: Int) -> [Int] {
-        guard let key = queue.change(id: items[index].id)?.mergeKey else { return [index] }
+        guard !isSample, let key = queue.change(id: items[index].id)?.mergeKey else { return [index] }
         return [index] + items.indices.filter { other in
             other > index && items[other].status == .queued && queue.change(id: items[other].id)?.mergeKey == key
         }
@@ -351,7 +357,7 @@ final class PushController {
             items[index].status = change.needsDecision ? .conflict : .notSent(change.blockingMessage ?? "")
             return false
         }
-        if let reason = versionNotMade(for: change) {
+        if !isSample, let reason = versionNotMade(for: change) {
             items[index].status = .notSent(reason)
             return false
         }
@@ -403,6 +409,10 @@ final class PushController {
 
     /// Checks for a conflict, then sends the item's remaining requests.
     private func send(_ index: Int) async throws {
+        if let keepsHere {
+            try await keepsHere(items[index].change)
+            return
+        }
         guard let transport else { throw AppStoreConnectError.invalidResponse }
         let isTag = try await checksAppTag(at: index, transport: transport)
         if !isTag, !items[index].hasSentAny, let check = try await conflictCheck(at: index, transport: transport) {

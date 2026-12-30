@@ -12,8 +12,8 @@ import Testing
 @MainActor
 @Suite("Custom Product Pages · following App Review")
 struct ProductPageReviewWatchTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     private func page(_ state: ProductPageState, id: String = "p1", versionID: String = "v1", isDraft: Bool = false) -> ProductPage {
         ProductPage(

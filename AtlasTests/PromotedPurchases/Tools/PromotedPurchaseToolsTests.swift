@@ -36,7 +36,7 @@ struct PromotedPurchaseToolsTests {
         _ tool: some MCPTool, _ arguments: [String: JSONValue], content: PromotedPurchasesContent = PromotedPurchasesContent(),
         extraProducts: [PricingProduct] = [], client: String = "Claude Code"
     ) async throws -> MCPToolOutcome {
-        var workspace = MCPTestFixtures.workspace(changes: changes, pricing: DebugPricingServices(extraProducts: extraProducts))
+        var workspace = MCPTestFixtures.workspace(changes: changes, pricing: SamplePricingServices(extraProducts: extraProducts))
         workspace.services.promotedPurchases = FakePromotedServices(content)
         return try await tool.call(
             MCPToolArguments(["appId": .string(Sample.appID)].merging(arguments) { $1 }), in: MCPToolContext(workspace: workspace, clientName: client)

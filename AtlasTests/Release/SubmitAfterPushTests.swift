@@ -17,12 +17,12 @@ import Testing
 @MainActor
 @Suite("Release · Submit after a push")
 struct SubmitAfterPushTests {
-    typealias Data = DebugReleaseData
-    typealias Events = DebugInAppEventsData
+    typealias Data = SampleReleaseData
+    typealias Events = SampleInAppEventsData
 
     private let release = FakeReleaseServices()
     private let queue = ChangeQueue()
-    private let store = DebugReleaseData.store(.prepare)
+    private let store = SampleReleaseData.store(.prepare)
     private let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]
     private let claims = ProjectLinkClaimsCenter()
 
@@ -62,7 +62,7 @@ struct SubmitAfterPushTests {
         let asc = FakeInAppEventsServices([Events.winter, mood, Events.gratitude])
         var services = ReleaseDebugScenes.services(.prepare, encryption: .exempt)
         services.inAppEvents = asc
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.whatsNew = Data.whatsNew.merging([Data.missingLocale: Data.suggestedWhatsNew]) { _, new in new }
         services.storePage = storePage
         release.status = Data.status(.prepare)

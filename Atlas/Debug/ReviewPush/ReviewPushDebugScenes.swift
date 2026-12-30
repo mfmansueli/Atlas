@@ -152,7 +152,7 @@ enum ReviewPushDebugScenes {
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.push = transport
-        if !hasNextVersion { services.storePage = DebugStorePageServices(hasEditableVersion: false) }
+        if !hasNextVersion { services.storePage = SampleStorePageServices(hasEditableVersion: false) }
         return AnyView(DebugMainScene(
             services: services,
             pendingChanges: changes,

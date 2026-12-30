@@ -71,7 +71,7 @@ enum ExtrasPushDebugScenes {
         center.holdsStages = true
         center.now = { StudioDebugRuns.date(day: 31, month: 10, hour: 15, minute: 10) }
         center.install(run)
-        let base = DebugScreenshotsServices()
+        let base = SampleScreenshotsServices()
         base.autopilot = center
         let extras = ExtrasPushDebugData.extras(for: run, variant: variant, proposesTest: proposesTest)
         if let extras { ExtrasPushDebugData.writeFiles(for: run, extras: extras, fonts: base.fonts) }
@@ -80,7 +80,7 @@ enum ExtrasPushDebugScenes {
             if onlyExtras { document.history = nil }
         }
         let push = DebugScreenshotPushServices(images: DebugScreenshotImages(fonts: base.fonts), extrasScript: script)
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = DebugPushingScreenshotsServices(base: base, push: push)
         var services = WorkspaceServices.debug
         services.storePage = storePage

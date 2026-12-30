@@ -22,7 +22,7 @@ struct AgeRatingAccessibilitySuggestionsTests {
     private let claude = SuggestionSource.assistant(client: "Claude Code")
 
     private func loaded() async -> AppInformationViewModel {
-        let viewModel = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue, suggestions: store)
+        let viewModel = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue, suggestions: store)
         await viewModel.load()
         return viewModel
     }
@@ -67,7 +67,7 @@ struct AgeRatingAccessibilitySuggestionsTests {
     }
 
     @Test func theAdvertisingCheckReadsAppPrivacysScan() throws {
-        var worksheet = DebugPrivacyWorksheets.overview
+        var worksheet = SamplePrivacyWorksheets.overview
         let suggestion = try #require(AppInformationBuiltInSuggestions.advertising(current: "", worksheet: worksheet, appID: app.id))
         #expect(suggestion.target == AppInformationSuggestionSlot.ageRating(.advertising).target)
         #expect(suggestion.value == "negative")

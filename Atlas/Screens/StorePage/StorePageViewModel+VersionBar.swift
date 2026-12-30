@@ -36,6 +36,7 @@ extension StorePageViewModel {
             return String(localized: "On the App Store", comment: "kind:tab · Store Page, the version people see")
         }
         guard !isVersionEditable else { return nil }
+        if SampleStage.isOpen { return SampleText.submittedShort }
         return String(localized: "Sent to Apple", comment: "kind:status · language picker, the version is with Apple")
     }
 

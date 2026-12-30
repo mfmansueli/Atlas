@@ -17,7 +17,7 @@ enum PriceTestDebugScenes {
         "pt-keep", "pt-kept", "pt-worse", "pt-few", "pt-cc", "pt-res-free", "pt-starting", "pt-return", "pt-return-lost",
     ]
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -65,7 +65,7 @@ enum PriceTestDebugScenes {
         isFree: Bool = false
     ) -> AnyView {
         var workspace = WorkspaceServices.debug
-        var pricing = DebugPricingServices()
+        var pricing = SamplePricingServices()
         var launch = PricingDebugLaunch()
         launch.today = DebugPriceTests.today
         launch.showsProducts = true

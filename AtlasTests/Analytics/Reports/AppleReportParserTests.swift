@@ -34,12 +34,12 @@ struct AppleReportParserTests {
     @Test func aRetentionFileKeepsItsColumnsByName() {
         let table = DelimitedTable(text: """
         Date\tApp Apple Identifier\tEvent\tCurrent Subscription\tRetention Message Type\tRetention Message Name\tRetention Message Identifier\tSave Type\tTerritory\tCounts
-        2026-11-05\t6450000001\tPage views\tPro Monthly\tText message\tBefore you go\trm-1\t\tUnited States\t12
-        2026-11-05\t6450000001\tPage views\tPro Monthly\tText message\tBefore you go\trm-1\t\tUnited States\t3
-        2026-11-05\t6450000002\tPage views\tOther app\tText message\tHi\trm-9\t\tUS\t40
-        2026-11-05\t6450000001\tCancels\tPro Monthly\tText message\tBefore you go\trm-1\t\tUS\t0
+        2026-11-05\t0450000001\tPage views\tPro Monthly\tText message\tBefore you go\trm-1\t\tUnited States\t12
+        2026-11-05\t0450000001\tPage views\tPro Monthly\tText message\tBefore you go\trm-1\t\tUnited States\t3
+        2026-11-05\t0450000002\tPage views\tOther app\tText message\tHi\trm-9\t\tUS\t40
+        2026-11-05\t0450000001\tCancels\tPro Monthly\tText message\tBefore you go\trm-1\t\tUS\t0
         """)
-        let facts = AppleReportParser.facts(table, kind: .retention, appID: "6450000001")
+        let facts = AppleReportParser.facts(table, kind: .retention, appID: "0450000001")
         // Same row merged, the other app's left out, an all-zero row dropped.
         #expect(facts.count == 1)
         let fact = facts[0]
@@ -56,7 +56,7 @@ struct AppleReportParserTests {
     // swiftlint:enable line_length
 
     @Test func anInstallMarksARecentDownloadByTheDateBeingFilledIn() {
-        #expect(AppleReportParser.normalized("2026-10-30", as: .recentDownload) == "1")
+        #expect(AppleReportParser.normalized("2026-10-30", as: .recentDownload) == "2026-10-30")
         #expect(AppleReportParser.normalized("", as: .recentDownload).isEmpty)
     }
 }

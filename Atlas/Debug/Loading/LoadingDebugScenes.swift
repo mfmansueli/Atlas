@@ -39,26 +39,26 @@ enum LoadingDebugScenes {
     private static func sectionScene(_ id: String) -> AnyView? {
         switch id {
         case "shots-loading":
-            return main(section: .screenshots) { $0.storePage = DebugStorePageServices(delay: hold) }
+            return main(section: .screenshots) { $0.storePage = SampleStorePageServices(delay: hold) }
         case "texts-loading":
-            var storePage = DebugStorePageServices()
+            var storePage = SampleStorePageServices()
             storePage.inAppTextsDelay = hold
-            storePage.opening = DebugStorePageServices.Opening { $0.mode = .inAppTexts }
+            storePage.opening = SampleStorePageServices.Opening { $0.mode = .inAppTexts }
             return main(section: .storePage) { $0.storePage = storePage }
         case "ev-loading":
-            var events = DebugInAppEventsServices()
+            var events = SampleInAppEventsServices()
             events.delay = hold
             return main(section: .inAppEvents, events: InAppEventsStore()) { $0.inAppEvents = events }
         case "ft-loading":
-            var nominations = DebugNominationsServices()
+            var nominations = SampleNominationsServices()
             nominations.delay = hold
             return main(section: .nominations) { $0.nominations = nominations }
         case "info-loading":
-            return main(section: .appInformation) { $0.appInformation = DebugAppInformationServices(delay: hold) }
+            return main(section: .appInformation) { $0.appInformation = SampleAppInformationServices(delay: hold) }
         case "priv-urls-loading":
-            var information = DebugAppInformationServices()
+            var information = SampleAppInformationServices()
             information.privacyURLsDelay = hold
-            information.opening = DebugAppInformationServices.Opening { model in
+            information.opening = SampleAppInformationServices.Opening { model in
                 model.page = .appPrivacy
                 model.privacy.tab = .urls
             }
@@ -72,14 +72,14 @@ enum LoadingDebugScenes {
     private static func sheetScene(_ id: String) -> AnyView? {
         switch id {
         case "rp-loading":
-            let base = DebugScreenshotsServices()
+            let base = SampleScreenshotsServices()
             base.documentDelay = hold
-            let push = DebugScreenshotPushServices(script: DebugScreenshotUploadScript(), images: DebugScreenshotImages(fonts: base.fonts))
-            var storePage = DebugStorePageServices()
+            let push = DebugScreenshotPushServices(script: SampleScreenshotUploadScript(), images: DebugScreenshotImages(fonts: base.fonts))
+            var storePage = SampleStorePageServices()
             storePage.screenshots = DebugPushingScreenshotsServices(base: base, push: push)
             return main(section: .overview, pendingChanges: [], presentedSheet: .review) { $0.storePage = storePage }
         case "submit-loading":
-            var release = DebugReleaseServices()
+            var release = SampleReleaseServices()
             release.laterStatusDelay = hold
             ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opens: .version)
             return main(section: .overview) { $0.release = release }
@@ -105,7 +105,7 @@ enum LoadingDebugScenes {
         var services = WorkspaceServices.debug
         change(&services)
         return AnyView(DebugMainScene(
-            services: services, section: section, pendingChanges: pendingChanges, events: events ?? DebugInAppEventsData.store(),
+            services: services, section: section, pendingChanges: pendingChanges, events: events ?? SampleInAppEventsData.store(),
             presentedSheet: presentedSheet
         ))
     }

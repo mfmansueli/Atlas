@@ -50,14 +50,14 @@ final class NewSubscriptionUITests: XCTestCase {
         add.click()
 
         XCTAssertTrue(element("pricing.newSubscription").waitForNonExistence(timeout: 5))
-        let row = element("pricing.newSubscriptions.subscriptionSetup.6450000006.dev.northpier.quiet.premium.monthly")
+        let row = element("pricing.newSubscriptions.subscriptionSetup.0450000006.dev.northpier.quiet.premium.monthly")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertEqual(reviewCount(), before + 1)
 
         // Pushed from the toolbar: the only Review & Push (board 57).
         app.buttons["workspace.reviewPushButton"].click()
         XCTAssertTrue(element("review.sheet").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("review.creation.subscriptionSetup.6450000006.dev.northpier.quiet.premium.monthly").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("review.creation.subscriptionSetup.0450000006.dev.northpier.quiet.premium.monthly").waitForExistence(timeout: 5))
     }
 
     /// Nothing for sale yet (board 74): Add Subscription… at the top, no

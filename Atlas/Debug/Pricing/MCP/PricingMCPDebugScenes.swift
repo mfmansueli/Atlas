@@ -45,10 +45,10 @@ enum PricingMCPDebugScenes {
     @MainActor
     private static func change(_ territoryID: String, factor: Decimal, evidence: [MCPPriceEvidence], confidence: HowSure) -> PendingChange? {
         let appID = DebugFixtures.AppID.lumen
-        guard let product = DebugPricingCatalog.catalog(for: appID).product(id: DebugPricingCatalog.lumenAnnualID),
+        guard let product = SamplePricingCatalog.catalog(for: appID).product(id: SamplePricingCatalog.lumenAnnualID),
               let territory = TerritoryCatalog.standard.territory(alpha3: territoryID)
         else { return nil }
-        let sheet = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
         guard let current = sheet.prices[territoryID]?.current,
               let point = sheet.ladders[territoryID]?.nearest(to: current.customerPrice * factor, rounding: .auto)
         else { return nil }

@@ -17,7 +17,7 @@ enum AppleTextsDebugScenes {
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard ids.contains(id) else { return nil }
-        let store = SuggestionsDebugData.store(includesAssistant: false)
+        let store = SuggestionsSampleData.store(includesAssistant: false)
         return SuggestionsDebugScenes.storePage(.off, store: store) { model in
             model.openEditor(.englishUS)
             guard id == "sp-apple-done" else {

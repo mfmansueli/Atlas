@@ -54,6 +54,7 @@ extension InAppEventsViewModel {
     }
 
     func requestArtwork(_ action: EventArtworkRequest.Action, for event: InAppEvent) {
+        if action == .make, SampleGuide.stopsPictures() { return }
         artworkRequest = EventArtworkRequest(action: action, eventID: event.id)
     }
 

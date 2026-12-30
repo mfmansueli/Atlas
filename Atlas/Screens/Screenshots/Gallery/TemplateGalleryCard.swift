@@ -21,6 +21,8 @@ struct TemplateGalleryCard: View {
     /// Part of Pro in Free: the button carries the PRO chip and opens the
     /// paywall.
     var isLocked = false
+    /// The chip alone, in the Sample App: nothing is locked there.
+    var showsProMark = false
     var onUse: () -> Void
 
     var body: some View {
@@ -86,7 +88,7 @@ struct TemplateGalleryCard: View {
         let button = Button(action: onUse) {
             HStack(spacing: Spacing.xSmall) {
                 Text(buttonTitle)
-                if isLocked { ProChip() }
+                if isLocked || showsProMark { ProChip(isOnAccent: isProminent) }
             }
         }
         .controlSize(.regular)

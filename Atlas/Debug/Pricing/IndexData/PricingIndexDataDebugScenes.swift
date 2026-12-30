@@ -25,10 +25,10 @@ enum PricingIndexDataDebugScenes {
     /// Scenes whose exchange rates are the bundled ones, read by
     /// `ExchangeRateStore` at launch.
     static func usesBundledData(_ id: String) -> Bool {
-        ids.contains(id) && id != "pr-prod-index-sample"
+        (ids.contains(id) && id != "pr-prod-index-sample") || id.hasPrefix("sm-")
     }
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -56,7 +56,7 @@ enum PricingIndexDataDebugScenes {
     private static func scene(_ launch: PricingDebugLaunch, snapshot: PriceIndexSnapshot? = try? PriceIndexSnapshot.bundled()) -> AnyView {
         var launch = launch
         launch.productPage = PricingProductRoute(productID: annual, tab: .pricesByCountry)
-        var services = DebugPricingServices()
+        var services = SamplePricingServices()
         services.snapshot = snapshot
         return PricingDebugScenes.scene(services: services, launch: launch)
     }

@@ -31,8 +31,8 @@ enum ChangeSource: Hashable, Codable, Sendable {
         switch self {
         case .you: String(localized: "You")
         case .suggestion: String(localized: "Recommended")
-        case .builtInSuggestion: String(localized: "Built-in")
-        case .aiProvider: String(localized: "AI provider")
+        case .builtInSuggestion: SampleStage.isOpen ? SampleStage.origin : String(localized: "Built-in")
+        case .aiProvider: SampleStage.isOpen ? SampleStage.origin : String(localized: "AI provider")
         case .machineTranslation: String(localized: "Machine translation")
         case let .assistant(client): AppleModelSource.isSource(client) ? AppleModelSource.title : client
         case .restore: String(localized: "Restore")
@@ -59,13 +59,15 @@ enum ChangeSource: Hashable, Codable, Sendable {
     /// several words ("Claude Code" → "CC"), else its first two letters
     /// ("Cursor" → "CU"). Accepted field suggestions carry their source's:
     /// "AL" for built-in, "AP" for the AI provider.
+    /// Empty for the Sample App's, which has no letters.
     var monogram: String? {
         switch self {
-        case .builtInSuggestion: return "AL"
-        case .aiProvider: return "AP"
+        case .builtInSuggestion: return SampleStage.isOpen ? "" : "AL"
+        case .aiProvider: return SampleStage.isOpen ? "" : "AP"
         default: break
         }
         guard case let .assistant(client) = self else { return nil }
+        if SampleStage.isOrigin(client) { return "" }
         if AppleModelSource.isSource(client) { return AppleModelSource.monogram }
         let words = client.split(separator: " ")
         let letters = words.count > 1 ? String(words.compactMap(\.first).prefix(2)) : String(client.prefix(2))

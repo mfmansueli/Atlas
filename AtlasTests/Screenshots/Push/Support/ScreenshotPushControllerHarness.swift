@@ -22,12 +22,12 @@ struct ScreenshotPushControllerHarness {
     /// `controller` is the screenshot controller of a `PushController`
     /// when given; a new one otherwise.
     init(
-        document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard,
+        document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard,
         context: ScreenshotsContext = ScreenshotPushTestFixtures.context(),
         history: PushHistory = PushHistory(),
         controller: ScreenshotPushController? = nil
     ) {
-        screenshots = FakeScreenshotsServices(document: document, live: ScreenshotsDebugDocuments.live)
+        screenshots = FakeScreenshotsServices(document: document, live: ScreenshotsSampleDocuments.live)
         push = FakeScreenshotPushServices(context: context)
         self.history = history
         let clock = ScreenshotPushTestClock()

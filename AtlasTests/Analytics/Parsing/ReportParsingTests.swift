@@ -42,15 +42,16 @@ struct ReportParsingTests {
     @Test func engagementCountsImpressionsAndProductPageViews() {
         let table = DelimitedTable(text: """
         Date,App Name,App Apple Identifier,Event,Page Type,Source Type,Engagement Type,Device,Platform Version,Territory,Counts,Unique Counts
-        2026-11-09,Lumen,6450000001,Impression,No page,App Store search,,iPhone,iOS 27.1,DE,100,90
-        2026-11-09,Lumen,6450000001,Impression,No page,App Store search,,iPhone,iOS 27.0,DE,20,18
-        2026-11-09,Lumen,6450000001,Page view,Product page,App Store search,,iPhone,iOS 27.1,DE,9,8
-        2026-11-09,Lumen,6450000001,Page view,Store sheet,App referrer,,iPad,iPadOS 27.1,Germany,3,3
-        2026-11-09,Lumen,6450000001,Page view,App privacy,App Store search,,iPhone,iOS 27.1,DE,5,5
-        2026-11-09,Lumen,6450000001,Tap,Product page,App Store search,Get,iPhone,iOS 27.1,DE,4,4
+        2026-11-09,Lumen,0450000001,Impression,No page,App Store search,,iPhone,iOS 27.1,DE,100,90
+        2026-11-09,Lumen,0450000001,Impression,No page,App Store search,,iPhone,iOS 27.0,DE,20,18
+        2026-11-09,Lumen,0450000001,Impression,In-app event,App Store search,,iPhone,iOS 27.0,DE,70,60
+        2026-11-09,Lumen,0450000001,Page view,Product page,App Store search,,iPhone,iOS 27.1,DE,9,8
+        2026-11-09,Lumen,0450000001,Page view,Store sheet,App referrer,,iPad,iPadOS 27.1,Germany,3,3
+        2026-11-09,Lumen,0450000001,Page view,App privacy,App Store search,,iPhone,iOS 27.1,DE,5,5
+        2026-11-09,Lumen,0450000001,Tap,Product page,App Store search,Get,iPhone,iOS 27.1,DE,4,4
         2026-11-09,Other,999,Impression,No page,App Store search,,iPhone,iOS 27.1,DE,500,400
         """)
-        let facts = EngagementReportParser.engagement(table, appID: "6450000001")
+        let facts = EngagementReportParser.engagement(table, appID: "0450000001")
         #expect(facts.count == 2)
         let search = facts.first { $0.source == "App Store Search" }
         #expect(search?.impressions == 120)
@@ -71,15 +72,15 @@ struct ReportParsingTests {
     @Test func getTapsSplitTheResultsFromThePageAndMediaViewsAreKept() {
         let table = DelimitedTable(text: """
         Date,App Name,App Apple Identifier,Event,Page Type,Source Type,Engagement Type,Device,Platform Version,Territory,Counts,Unique Counts
-        2026-11-09,Lumen,6450000001,Impression,No page,App Store search,,iPhone,iOS 27.1,BR,200,180
-        2026-11-09,Lumen,6450000001,Tap,No page,App Store search,Get,iPhone,iOS 27.1,BR,7,7
-        2026-11-09,Lumen,6450000001,Tap,Product page,App Store search,Get,iPhone,iOS 27.1,BR,3,3
-        2026-11-09,Lumen,6450000001,Tap,Store sheet,App Store search,Get,iPhone,iOS 27.1,BR,1,1
-        2026-11-09,Lumen,6450000001,Tap,Product page,App Store search,Share,iPhone,iOS 27.1,BR,9,9
-        2026-11-09,Lumen,6450000001,Tap,No page,App Store search,Open,iPhone,iOS 27.1,BR,5,5
-        2026-11-09,Lumen,6450000001,Page view,Media view,App Store search,,iPhone,iOS 27.1,BR,6,4
+        2026-11-09,Lumen,0450000001,Impression,No page,App Store search,,iPhone,iOS 27.1,BR,200,180
+        2026-11-09,Lumen,0450000001,Tap,No page,App Store search,Get,iPhone,iOS 27.1,BR,7,7
+        2026-11-09,Lumen,0450000001,Tap,Product page,App Store search,Get,iPhone,iOS 27.1,BR,3,3
+        2026-11-09,Lumen,0450000001,Tap,Store sheet,App Store search,Get,iPhone,iOS 27.1,BR,1,1
+        2026-11-09,Lumen,0450000001,Tap,Product page,App Store search,Share,iPhone,iOS 27.1,BR,9,9
+        2026-11-09,Lumen,0450000001,Tap,No page,App Store search,Open,iPhone,iOS 27.1,BR,5,5
+        2026-11-09,Lumen,0450000001,Page view,Media view,App Store search,,iPhone,iOS 27.1,BR,6,4
         """)
-        let facts = EngagementReportParser.engagement(table, appID: "6450000001")
+        let facts = EngagementReportParser.engagement(table, appID: "0450000001")
         #expect(facts.count == 1)
         let brazil = facts.first
         #expect(brazil?.impressions == 200)
@@ -105,11 +106,11 @@ struct ReportParsingTests {
     @Test func downloadsWithoutAPageAreCountedApart() {
         let table = DelimitedTable(text: """
         Date,App Name,App Apple Identifier,Download Type,App Version,Device,Platform Version,Source Type,Page Type,Pre-Order,Territory,Counts
-        2026-11-09,Lumen,6450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,30
-        2026-11-09,Lumen,6450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,No page,,US,12
-        2026-11-09,Lumen,6450000001,Redownload,3.1,iPhone,iOS 27.1,App Store search,No page,,US,6
+        2026-11-09,Lumen,0450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,30
+        2026-11-09,Lumen,0450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,No page,,US,12
+        2026-11-09,Lumen,0450000001,Redownload,3.1,iPhone,iOS 27.1,App Store search,No page,,US,6
         """)
-        let facts = EngagementReportParser.downloads(table, appID: "6450000001")
+        let facts = EngagementReportParser.downloads(table, appID: "0450000001")
         #expect(facts.reduce(0) { $0 + $1.downloads } == 42)
         #expect(facts.reduce(0) { $0 + $1.downloadsWithoutPage } == 12)
     }
@@ -117,12 +118,12 @@ struct ReportParsingTests {
     @Test func downloadsCountFirstTimeAndRedownloadsOnly() {
         let table = DelimitedTable(text: """
         Date,App Name,App Apple Identifier,Download Type,App Version,Device,Platform Version,Source Type,Page Type,Pre-Order,Territory,Counts
-        2026-11-09,Lumen,6450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,30
-        2026-11-09,Lumen,6450000001,Redownload,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,6
-        2026-11-09,Lumen,6450000001,Auto-update,3.1,iPhone,iOS 27.1,Unavailable,No Page,,US,900
-        2026-11-09,Lumen,6450000001,First-time download,3.0,iPhone,iOS 26.4,Institutional purchase,No Page,,US,2
+        2026-11-09,Lumen,0450000001,First-time Download,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,30
+        2026-11-09,Lumen,0450000001,Redownload,3.1,iPhone,iOS 27.1,App Store search,Product page,,US,6
+        2026-11-09,Lumen,0450000001,Auto-update,3.1,iPhone,iOS 27.1,Unavailable,No Page,,US,900
+        2026-11-09,Lumen,0450000001,First-time download,3.0,iPhone,iOS 26.4,Institutional purchase,No Page,,US,2
         """)
-        let facts = EngagementReportParser.downloads(table, appID: "6450000001")
+        let facts = EngagementReportParser.downloads(table, appID: "0450000001")
         #expect(facts.reduce(0) { $0 + $1.downloads } == 32)
         #expect(facts.reduce(0) { $0 + $1.redownloads } == 6)
         #expect(Set(facts.map(\.source)) == ["App Store Search", "Institutional"])
@@ -145,8 +146,8 @@ struct ReportParsingTests {
         let table = DelimitedTable(text: [
             "Event Date\tEvent\tApp Name\tApp Apple ID\tSubscription Name\tSubscription Offer Type\tConsecutive Paid Periods"
                 + "\tDevice\tCountry\tDays Before Canceling\tCancellation Reason\tQuantity",
-            "2026-11-09\tStart Introductory Offer\tLumen\t6450000001\tLumen Plus Annual\tFree Trial\t0\tiPhone\tBR\t\t\t3",
-            "2026-11-09\tCancel\tLumen\t6450000001\tLumen Plus Monthly\t\t1\tiPad\tUS\t4\tCanceled\t2",
+            "2026-11-09\tStart Introductory Offer\tLumen\t0450000001\tLumen Plus Annual\tFree Trial\t0\tiPhone\tBR\t\t\t3",
+            "2026-11-09\tCancel\tLumen\t0450000001\tLumen Plus Monthly\t\t1\tiPad\tUS\t4\tCanceled\t2",
         ].joined(separator: "\n"))
         let facts = SalesReportParser.events(table, fallbackDay: day)
         #expect(facts.count == 2)

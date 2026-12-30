@@ -36,7 +36,7 @@ struct ScreenshotPushControllerTests {
 
     @Test func servicesThatCantPushPlanNothing() async {
         let harness = ScreenshotPushControllerHarness()
-        harness.controller.attach(harness.workspace(FakeScreenshotsServices(document: ScreenshotsDebugDocuments.standard)))
+        harness.controller.attach(harness.workspace(FakeScreenshotsServices(document: ScreenshotsSampleDocuments.standard)))
         await harness.load()
         #expect(!harness.controller.canPush)
         #expect(harness.controller.plans.isEmpty)

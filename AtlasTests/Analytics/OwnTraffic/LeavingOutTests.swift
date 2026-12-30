@@ -88,7 +88,7 @@ struct LeavingOutTests {
 
     private func model(store: AnalyticsStore = DebugTwoPathData.store()) throws -> AnalyticsViewModel {
         let app = try #require(DebugFixtures.apps.first { $0.id == AppIDs.fieldnote })
-        let model = AnalyticsViewModel(app: app, store: store, services: DebugAnalyticsServices())
+        let model = AnalyticsViewModel(app: app, store: store, services: SampleAnalyticsServices())
         model.configure(sellsSubscriptions: false, changes: [])
         model.macRegion = "IT"
         model.territoryRatings = DebugTwoPathData.italianRatings

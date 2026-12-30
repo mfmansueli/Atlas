@@ -17,7 +17,7 @@ import Testing
 @Suite("propose subscription offers")
 struct ProposeSubscriptionOfferToolsTests {
     private let changes = ChangeQueue()
-    private static let monthlyID = DebugPricingCatalog.lumenMonthlyID
+    private static let monthlyID = SamplePricingCatalog.lumenMonthlyID
     private static let quiet = StoreApp(id: DebugFixtures.AppID.quiet, name: "Quiet Timer", bundleID: "dev.northpier.quiet", primaryLocale: "en-US")
 
     /// Calls with Lumen Monthly's offers in App Store Connect when `hasOffers`.
@@ -117,7 +117,7 @@ struct ProposeSubscriptionOfferToolsTests {
 
     @Test func paidOffersAreRefusedForAppsThatKeepTheirPrices() async throws {
         let modes = PricingModeStore(defaults: nil)
-        modes.setMode(.keepPrices, for: "6450000003")
+        modes.setMode(.keepPrices, for: "0450000003")
         let paid = try await call(ProposePromotionalOfferTool(), [
             "appId": "Tempo Metronome", "productId": "tempo.pro.monthly", "name": "Half", "offerIdentifier": "half",
             "mode": "PAY_UP_FRONT", "duration": "THREE_MONTHS", "price": .double(2.99),
@@ -294,7 +294,7 @@ struct ProposeSubscriptionOfferToolsTests {
 
     /// An offer ID is one offer's in the whole subscription group.
     @Test func anOfferIDTheGroupUsesIsRefused() async throws {
-        let catalog = DebugPricingCatalog.catalog(for: DebugFixtures.AppID.lumen)
+        let catalog = SamplePricingCatalog.catalog(for: DebugFixtures.AppID.lumen)
         let monthly = try #require(catalog.product(id: Self.monthlyID))
         let group = try #require(catalog.group(containing: Self.monthlyID))
         let sibling = try #require(catalog.siblings(of: monthly).first)

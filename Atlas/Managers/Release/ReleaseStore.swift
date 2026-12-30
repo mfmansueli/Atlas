@@ -84,12 +84,10 @@ final class ReleaseStore {
         archive.seen[versionID]?[phaseKey]
     }
 
-    #if DEBUG
-    /// DEBUG scenes and tests: when a step was seen.
+    /// The Sample App, DEBUG scenes and tests: when a step was seen.
     func setDate(_ date: Date, of phaseKey: String, versionID: String) {
         archive.seen[versionID, default: [:]][phaseKey] = date
     }
-    #endif
 
     // MARK: - File
 

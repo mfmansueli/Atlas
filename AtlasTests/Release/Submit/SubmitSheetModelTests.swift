@@ -18,7 +18,7 @@ struct SubmitSheetModelTests {
     private let family = ReviewItem.id(.subscription, "family")
 
     private func sheet(
-        _ intent: SubmitIntent = .version, _ phase: DebugReleasePhase = .prepare, isWhatsNewComplete: Bool = true, encryption: EncryptionAnswer? = .exempt
+        _ intent: SubmitIntent = .version, _ phase: SampleReleasePhase = .prepare, isWhatsNewComplete: Bool = true, encryption: EncryptionAnswer? = .exempt
     ) async -> SubmitSheetModel {
         let (release, _) = await fixtures.model(phase, isWhatsNewComplete: isWhatsNewComplete, encryption: encryption)
         let sheet = SubmitSheetModel(release: release, intent: intent)
@@ -51,7 +51,7 @@ struct SubmitSheetModelTests {
     }
 
     @Test func aPageOrAnEventOpensOnItsRow() async {
-        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot()
+        fixtures.release.reviewSnapshot = SampleReviewSnapshots.snapshot()
         let sheet = await sheet(.item(family))
         #expect(sheet.page == .list)
         #expect(sheet.firstRowID == family)
@@ -59,18 +59,18 @@ struct SubmitSheetModelTests {
     }
 
     @Test func seeWhatsInsideOpensTheReviewAndClosesWithIt() async {
-        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
+        fixtures.release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [SampleReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
         let sheet = await sheet(.inside(nil), .waiting)
-        #expect(sheet.page == .inside(DebugReviewSnapshots.withVersionID))
+        #expect(sheet.page == .inside(SampleReviewSnapshots.withVersionID))
         await sheet.leave()
         #expect(sheet.exit == .close)
     }
 
     @Test func fromTheListAReviewGoesBackToIt() async {
-        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.alone])
+        fixtures.release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [SampleReviewSnapshots.alone])
         let sheet = await sheet(.list)
-        await sheet.perform(.showInside(DebugReviewSnapshots.withoutVersionID))
-        #expect(sheet.page == .inside(DebugReviewSnapshots.withoutVersionID))
+        await sheet.perform(.showInside(SampleReviewSnapshots.withoutVersionID))
+        #expect(sheet.page == .inside(SampleReviewSnapshots.withoutVersionID))
         await sheet.leave()
         #expect(sheet.page == .list)
         #expect(sheet.exit == nil)
@@ -191,16 +191,16 @@ struct SubmitSheetModelTests {
     }
 
     @Test func takeItOutAsksFirst() async {
-        let rejected = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
-        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [rejected])
+        let rejected = SampleReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
+        fixtures.release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [rejected])
         let sheet = await sheet(.inside(rejected.id), .accepted)
-        await sheet.perform(.askTakeOut(rejected.id, DebugReviewSnapshots.moodItemID))
-        #expect(sheet.page == .takeOut(rejected.id, DebugReviewSnapshots.moodItemID))
+        await sheet.perform(.askTakeOut(rejected.id, SampleReviewSnapshots.moodItemID))
+        #expect(sheet.page == .takeOut(rejected.id, SampleReviewSnapshots.moodItemID))
         #expect(fixtures.release.actions.isEmpty)
         await sheet.leave()
         #expect(sheet.page == .inside(rejected.id))
-        await sheet.perform(.takeOut(rejected.id, DebugReviewSnapshots.moodItemID))
-        #expect(fixtures.release.actions == ["takeOut \(DebugReviewSnapshots.moodItemID)"])
+        await sheet.perform(.takeOut(rejected.id, SampleReviewSnapshots.moodItemID))
+        #expect(fixtures.release.actions == ["takeOut \(SampleReviewSnapshots.moodItemID)"])
         #expect(sheet.exit == .close)
     }
 }

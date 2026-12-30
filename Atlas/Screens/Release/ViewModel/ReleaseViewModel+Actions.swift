@@ -31,6 +31,7 @@ extension ReleaseViewModel {
     /// since it can be in one Atlas didn't send. False when it isn't in one
     /// that can be taken back.
     func askCancel(containing part: ReviewItemPart) async -> Bool {
+        sampleState?.makeReview(for: part)
         if status == nil { await load() }
         await readReview(force: true)
         guard let submission = review?.submission(containing: part), submission.canCancel else { return false }
@@ -84,6 +85,7 @@ extension ReleaseViewModel {
             return nil
         case .releaseNow:
             try await services.release.release(versionID: status.version.id)
+            if SampleStage.isOpen { return SampleText.released }
             return status.phased == nil
                 ? String(localized: "Releasing \(version). It’s on the App Store once Apple processes it.", comment: "kind:toast · after Release Now")
                 : String(localized: "Releasing \(version). Phased release: 1% of automatic updates today.")
@@ -94,6 +96,7 @@ extension ReleaseViewModel {
         case .releaseToEveryone:
             guard let phased = status.phased else { throw ReleaseActionError.nothingToAct }
             try await services.release.setPhasedRelease(phased.id, to: .complete)
+            if SampleStage.isOpen { return SampleText.released }
             return String(localized: "\(version) now goes to everyone with automatic updates.")
         }
     }

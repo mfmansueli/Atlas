@@ -16,7 +16,7 @@ struct RetentionStartNewMessageTests {
     private typealias Fixtures = RetentionTestFixtures
 
     private func model() -> RetentionModel {
-        RetentionModel(app: Fixtures.app, services: DebugRetentionServices(), queue: ChangeQueue(), store: RetentionDraftStore())
+        RetentionModel(app: Fixtures.app, services: SampleRetentionServices(), queue: ChangeQueue(), store: RetentionDraftStore())
     }
 
     @Test func onceReadItStartsAMessageRightAway() async {

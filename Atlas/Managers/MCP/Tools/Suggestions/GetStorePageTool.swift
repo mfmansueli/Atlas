@@ -19,15 +19,15 @@ struct GetStorePageTool: MCPTool {
         one Atlas starts with its first text, which has the App Store's texts and an empty whatsNew), its primary \
         locale, and per locale each field's current text, App Store Connect's text where it differs (`live`), \
         and the suggestions already open for it with their source, so you don't repeat them. `fields` gives each \
-        field's limit in characters or bytes (keywords count bytes) and whether it's editable. Pass `version` to \
+        field's limit in characters and whether it's editable. Pass `version` to \
         check it's the one you mean, and `locales` to read only some. `languagesNotOnAppStore` lists the \
         languages the app's project supports and its App Store page doesn't have yet (reported with \
         report_app_support): suggested ones are in `locales` with `new: true` and no texts, so suggest every \
         field for them in that language; added ones (`new: true`, created when the person pushes) too. Their \
         pages are created only when the person adds them. `storeTextRules` lists App Review's rules to follow in \
         every text, and a locale's `states` the fields whose text already breaks one: suggest a version that doesn't. \
-        Each locale with keywords has `keywordAnalysis` as the keyword editor shows it: bytes used, duplicates, \
-        words already in the name or subtitle (wasted bytes) and the optimized keywords. `dismissed` lists the \
+        Each locale with keywords has `keywordAnalysis` as the keyword editor shows it: characters used, duplicates, \
+        words already in the name or subtitle (wasted) and the optimized keywords. `dismissed` lists the \
         suggestions the person dismissed for that locale: don't send them again. Send suggestions with suggest_fields.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -136,7 +136,7 @@ struct GetStorePageTool: MCPTool {
         let text = { (field: ListingField) in listing.fields.contains(field) ? listing.draft(field, in: locale).local : "" }
         let analysis = KeywordAnalysis(keywords: keywords, name: text(.name), subtitle: text(.subtitle))
         var json: [String: JSONValue] = [
-            "bytes": .int(analysis.byteCount),
+            "characters": .int(analysis.length),
             "limit": .int(KeywordAnalysis.limit.maximum),
             "summary": .string(analysis.summary),
         ]
@@ -146,7 +146,7 @@ struct GetStorePageTool: MCPTool {
         if !wasted.isEmpty { json["inNameOrSubtitle"] = .array(wasted.map(JSONValue.string)) }
         if analysis.canOptimize {
             json["optimized"] = .string(analysis.optimized)
-            json["bytesSaved"] = .int(analysis.bytesSaved)
+            json["charactersSaved"] = .int(analysis.charactersSaved)
         }
         return .object(json)
     }

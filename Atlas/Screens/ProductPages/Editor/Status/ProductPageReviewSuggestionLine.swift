@@ -49,11 +49,11 @@ struct ProductPageReviewSuggestionLine: View {
         let button = suggestion.action.buttonTitle
         return switch suggestion.action {
         case .submit:
-            String(localized: "\(suggestion.client) suggests submitting this page to App Review. Use \(button)", comment: "kind:label")
+            String(localized: "\(suggestion.client.asSubject) suggests submitting this page to App Review. Use \(button)", comment: "kind:label")
         case .cancelSubmission:
-            String(localized: "\(suggestion.client) suggests taking this page back from App Review. Use \(button)", comment: "kind:label")
+            String(localized: "\(suggestion.client.asSubject) suggests taking this page back from App Review. Use \(button)", comment: "kind:label")
         case .newVersion:
-            String(localized: "\(suggestion.client) suggests a new version of this page. Use \(button)", comment: "kind:label")
+            String(localized: "\(suggestion.client.asSubject) suggests a new version of this page. Use \(button)", comment: "kind:label")
         }
     }
 }

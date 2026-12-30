@@ -58,6 +58,11 @@ struct SuggestionsNextUpSource: NextUpSource {
         let newest = members.map(\.createdAt).max() ?? now
         let age = NextUpAge.text(NextUpAge.days(since: newest, now: now, calendar: calendar))
         let who = assistant(members) ?? "Atlas"
+        if SampleStage.isOpen {
+            return members.count == 1
+                ? String(localized: "It came with the sample.", comment: "kind:description · an open Overview row")
+                : String(localized: "They came with the sample.", comment: "kind:description · an open Overview row")
+        }
         return members.count == 1
             ? String(localized: "\(who) wrote it \(age).", comment: "kind:description · an open Overview row; who, then “today” or “4 days ago”")
             : String(localized: "\(who) wrote them \(age).", comment: "kind:description · an open Overview row; who, then “today” or “4 days ago”")
@@ -108,7 +113,8 @@ struct SuggestionsNextUpSource: NextUpSource {
         let what = fields.count <= 2
             ? fields.map(\.sentenceTitle).formatted(.list(type: .and))
             : String(localized: "\(fields.count) texts", comment: "kind:other · an Overview row, how many texts a language got; starts the line “… are written”")
-        let line = fields.count == 1
+        // "Keywords" is a plural by itself.
+        let line = fields.count == 1 && fields != [.keywords]
             ? String(localized: "The \(what) is written", comment: "kind:description · an Overview row, a text to read; a field, e.g. “promotional text”")
             : String(localized: "\(Self.capitalized(what)) are written", comment: "kind:description · an Overview row, texts to read; e.g. “Subtitle and keywords”")
         return NextUpEntry(

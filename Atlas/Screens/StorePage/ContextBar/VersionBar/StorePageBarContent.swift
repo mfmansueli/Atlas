@@ -144,7 +144,9 @@ struct StorePageBarContent: Hashable, Sendable {
                 comment: "kind:description · Store Page’s version bar, approved and Apple releases it"
             )
         case .notStarted, .writing, .waitingForApple, .inReview:
-            if context.canCancelSubmission {
+            if SampleStage.isOpen {
+                SampleText.textsSubmitted
+            } else if context.canCancelSubmission {
                 String(
                     localized: "These are the texts you sent. To change one, cancel the submission first.",
                     comment: "kind:description · Store Page’s version bar, with App Review"

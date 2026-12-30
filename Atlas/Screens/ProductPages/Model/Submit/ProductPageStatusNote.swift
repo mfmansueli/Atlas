@@ -23,6 +23,8 @@ struct ProductPageStatusNote: Hashable, Sendable {
         case edit
         /// Where the reviewer's message is.
         case openAppStoreConnect
+        /// The Sample App: Cancel Submission, or the answer to see.
+        case sampleAnswer
     }
 
     var tone: Tone

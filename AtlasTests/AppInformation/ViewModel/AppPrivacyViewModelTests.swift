@@ -20,7 +20,7 @@ struct AppPrivacyViewModelTests {
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     private func model(_ worksheet: PrivacyWorksheet = PrivacyWorksheet()) -> (AppInformationViewModel, AppPrivacyViewModel) {
-        let section = AppInformationViewModel(app: app, services: DebugAppInformationServices(privacy: worksheet), queue: queue)
+        let section = AppInformationViewModel(app: app, services: SampleAppInformationServices(privacy: worksheet), queue: queue)
         section.privacy.copy = { _ in }
         section.privacy.now = { Support.date }
         return (section, section.privacy)
@@ -42,7 +42,7 @@ struct AppPrivacyViewModelTests {
 
     /// "Every page reviewed" beside "1 needs you": done but not published.
     @Test func doneAnswersStillNeedYouUntilTheyreMarkedAsPublished() {
-        let (_, privacy) = model(DebugPrivacyWorksheets.notCollected)
+        let (_, privacy) = model(SamplePrivacyWorksheets.notCollected)
         #expect(privacy.status == .done)
         #expect(AppInformationNeedsYou.privacy(status: privacy.status, openQuestions: 0, unreviewed: 0) == 1)
         privacy.markPublished()
@@ -53,7 +53,7 @@ struct AppPrivacyViewModelTests {
     @Test(arguments: [("Lumen Journal", "Lumen"), ("Alba: Morning Alarm", "Alba"), ("Bruma – Gay Dating", "Bruma"), ("Atlas", "Atlas"), ("— —", "— —")])
     func theShortNameIsTheFirstWordWithoutItsPunctuation(name: String, short: String) {
         let app = StoreApp(id: "1", name: name, bundleID: "a.b", sku: nil, primaryLocale: "en-US")
-        let section = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue)
+        let section = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue)
         #expect(section.privacy.appShortName == short)
     }
 
@@ -72,7 +72,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func acceptAllHighConfidenceSaysWhatItLeft() {
-        let (section, privacy) = model(DebugPrivacyWorksheets.scanning(at: Support.date))
+        let (section, privacy) = model(SamplePrivacyWorksheets.scanning(at: Support.date))
         let count = privacy.highConfidenceCount
         #expect(count > 0)
         privacy.acceptAllHighConfidence()
@@ -81,7 +81,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func theFiltersAndHiddenCounts() {
-        let (_, privacy) = model(DebugPrivacyWorksheets.review)
+        let (_, privacy) = model(SamplePrivacyWorksheets.review)
         #expect(privacy.title(of: .unreviewed).hasPrefix("Unreviewed · "))
         #expect(privacy.title(of: .all) == PrivacyWorksheetFilter.all.title)
         let shown = privacy.visibleCategories.flatMap(\.types)
@@ -95,7 +95,7 @@ struct AppPrivacyViewModelTests {
     @Test func importingAFastlaneFile() {
         let (section, privacy) = model()
         privacy.showImport(
-            DebugPrivacyWorksheets.fastlaneFile,
+            SamplePrivacyWorksheets.fastlaneFile,
             fileName: "app_privacy_details.json",
             path: "~/Developer/Lumen/fastlane/app_privacy_details.json"
         )
@@ -119,7 +119,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func exportUsesReviewedAnswers() throws {
-        let (_, privacy) = model(DebugPrivacyWorksheets.done)
+        let (_, privacy) = model(SamplePrivacyWorksheets.done)
         let data = try privacy.exportData(as: .fastlane)
         #expect(try data == (PrivacyFastlaneCoder.encode(privacy.worksheet.reviewedAnswers)))
         privacy.exportFormat = .markdown
@@ -131,7 +131,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func theChecklistMarksPublished() {
-        let (section, privacy) = model(DebugPrivacyWorksheets.done)
+        let (section, privacy) = model(SamplePrivacyWorksheets.done)
         #expect(!privacy.worksheet.allStepsChecked)
         for step in privacy.steps {
             privacy.setChecked(step, true)
@@ -146,7 +146,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func copyingAStepPutsItsTextOnThePasteboard() throws {
-        let (_, privacy) = model(DebugPrivacyWorksheets.done)
+        let (_, privacy) = model(SamplePrivacyWorksheets.done)
         var copied: [String] = []
         privacy.copy = { copied.append($0) }
         let step = try #require(privacy.steps.first)
@@ -194,7 +194,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func aFailedURLLoadSaysSo() async {
-        var services = DebugAppInformationServices(privacy: PrivacyWorksheet())
+        var services = SampleAppInformationServices(privacy: PrivacyWorksheet())
         services.privacyURLsError = .server(statusCode: 500, detail: nil)
         let section = AppInformationViewModel(app: app, services: services, queue: queue)
         await section.privacy.loadURLs()
@@ -203,7 +203,7 @@ struct AppPrivacyViewModelTests {
     }
 
     @Test func anIntentOpensAPageAndTab() {
-        let section = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: ChangeQueue())
+        let section = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: ChangeQueue())
         #expect(section.handle(.openAppInformationPage(.appPrivacy, privacyTab: .urls)))
         #expect(section.page == .appPrivacy)
         #expect(section.privacy.tab == .urls)

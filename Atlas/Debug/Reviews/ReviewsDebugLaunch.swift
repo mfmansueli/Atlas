@@ -32,7 +32,7 @@ struct ReviewsDebugLaunch {
         for id in originals { model.translationOverrides[id] = false }
         for id in sent {
             guard let review = model.archive.review(id: id), let suggestion = model.archive.suggestions[id] else { continue }
-            model.store.setReply(ReviewReply(id: "debug-reply-\(id)", text: suggestion.text, date: DebugReviewsData.today), reviewID: review.id, for: model.app.id)
+            model.store.setReply(ReviewReply(id: "debug-reply-\(id)", text: suggestion.text, date: SampleReviewsData.today), reviewID: review.id, for: model.app.id)
             model.sentNow.insert(id)
             model.keptVisible.insert(id)
         }

@@ -31,7 +31,7 @@ enum AutopilotPreviewTestRun {
     /// side.
     @discardableResult
     static func watching(
-        center: AutopilotCenter, services: DebugScreenshotsServices, design: Bool = true, change: ((inout AutopilotRun) -> Void)? = nil
+        center: AutopilotCenter, services: SampleScreenshotsServices, design: Bool = true, change: ((inout AutopilotRun) -> Void)? = nil
     ) async throws -> AutopilotRun {
         center.makeID = { UUID().uuidString }
         var run = run(.watchPreview)

@@ -46,7 +46,7 @@ struct GrowPlan: Identifiable, Codable, Hashable, Sendable {
         let check = String(localized: "check on \(Self.dayText(checkOn))", comment: "kind:section-summary · a grow plan's check-on day")
         guard isPartlyDecided else {
             let made = String(
-                localized: "\(steps.count) steps by impact · from \(client), \(Self.dayText(createdAt))",
+                localized: "\(steps.count) steps by impact · from \(client.inSentence), \(Self.dayText(createdAt))",
                 comment: "kind:section-summary · a grow plan that just arrived"
             )
             return "\(made) · \(check)"
@@ -61,7 +61,7 @@ struct GrowPlan: Identifiable, Codable, Hashable, Sendable {
 
     /// VoiceOver: “Grow plan from Claude Code, 5 steps”.
     var accessibilityLabel: String {
-        String(localized: "Grow plan from \(client), \(steps.count) steps", comment: "kind:accessibility-label")
+        String(localized: "Grow plan from \(client.inSentence), \(steps.count) steps", comment: "kind:accessibility-label")
     }
 
     /// “Nov 28”, “Dec 20”.

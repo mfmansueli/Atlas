@@ -10,7 +10,7 @@ import Observation
 /// until it's submitted again.
 @MainActor
 @Observable
-final class RejectionStore {
+final class RejectionStore: AppKeyedStore {
     static let shared = RejectionStore(defaults: sharedDefaults)
 
     private(set) var reports: [StoreApp.ID: RejectionReport]
@@ -51,5 +51,13 @@ final class RejectionStore {
     private func save() {
         guard let defaults, let data = try? JSONEncoder().encode(reports) else { return }
         defaults.set(data, forKey: Self.key)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = reports[appID]
+        remove(for: appID)
+        return { if let kept { self.set(kept) } else { self.remove(for: appID) } }
     }
 }

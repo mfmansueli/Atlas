@@ -24,7 +24,7 @@ struct TemplateEditorViewModelTests {
     }
 
     /// The Template tab on German slot 3.
-    private func makeScreen(_ document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard) async -> Screen {
+    private func makeScreen(_ document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard) async -> Screen {
         let (model, services) = await ScreenshotsTestFixtures.viewModel(document)
         model.openTemplateEditor(at: LocaleSlot(locale: "de-DE", slot: 2))
         return Screen(model: model, services: services)
@@ -195,7 +195,7 @@ struct TemplateEditorViewModelTests {
     }
 
     @Test func theFontRowsFlagAScriptNothingDraws() async throws {
-        let screen = await makeScreen(ScreenshotsDebugDocuments.failedChecks)
+        let screen = await makeScreen(ScreenshotsSampleDocuments.failedChecks)
         let thai = try #require(screen.editor.fontRows.first { $0.script == .thai })
         #expect(thai.hasProblem)
         #expect(thai.problemText == "1 locale fails")
@@ -206,7 +206,7 @@ struct TemplateEditorViewModelTests {
     }
 
     @Test func aFallbackThatCantDrawTheScriptIsRefused() async {
-        let screen = await makeScreen(ScreenshotsDebugDocuments.failedChecks)
+        let screen = await makeScreen(ScreenshotsSampleDocuments.failedChecks)
         screen.editor.setFallback("Hiragino Sans", for: .thai)
         #expect(screen.editor.refusals?.items.first?.kind == .fontCantDrawScript)
         screen.editor.setFallback("Thonburi", for: .thai)

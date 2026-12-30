@@ -14,7 +14,7 @@ struct AlternativeConflictView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("\(Text("You and \(alternative.source.title) both changed this field.").bold()) \(Text("Pick the one to push.").foregroundStyle(Palette.label2))")
+            Text("\(Text("You and \(alternative.source.title.inSentence) both changed this field.").bold()) \(Text("Pick the one to push.").foregroundStyle(Palette.label2))")
                 .font(.callout)
             HStack(alignment: .top, spacing: Spacing.small) {
                 version(title: String(localized: "Yours"), text: yours, identifier: "review.pickYours") { onPick(false) }

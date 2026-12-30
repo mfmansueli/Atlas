@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("propose_accessibility_draft_deletion")
 struct AccessibilityDraftDeletionToolTests {
-    private let services = DebugAppInformationServices()
+    private let services = SampleAppInformationServices()
     private let changes = ChangeQueue()
 
     private func call(_ device: String) async throws -> MCPToolOutcome {

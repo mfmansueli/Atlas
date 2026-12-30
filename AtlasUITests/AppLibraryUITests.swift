@@ -15,12 +15,12 @@ final class AppLibraryUITests: XCTestCase {
     private var app: XCUIApplication!
 
     private enum AppID {
-        static let lumen = "6450000001"
-        static let habitat = "6450000002"
-        static let tempo = "6450000003"
-        static let fieldnote = "6450000004"
-        static let parcel = "6450000005"
-        static let quiet = "6450000006"
+        static let lumen = "0450000001"
+        static let habitat = "0450000002"
+        static let tempo = "0450000003"
+        static let fieldnote = "0450000004"
+        static let parcel = "0450000005"
+        static let quiet = "0450000006"
     }
 
     override func setUp() async throws {

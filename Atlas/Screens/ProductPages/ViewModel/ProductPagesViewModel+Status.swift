@@ -20,6 +20,7 @@ extension ProductPagesViewModel {
 
     func statusNote(of page: ProductPage) -> ProductPageStatusNote? {
         guard !page.isDraft, let editing = page.editing else { return nil }
+        if SampleStage.isOpen, let note = sampleNote(of: page, state: editing.state) { return note }
         let visibleLater = makesVisibleWhenApproved(page)
             ? " " + String(localized: "Visible once approved, as you chose.") : ""
         switch editing.state {

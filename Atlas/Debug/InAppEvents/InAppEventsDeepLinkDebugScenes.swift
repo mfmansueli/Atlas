@@ -23,7 +23,7 @@ import SwiftUI
 /// - `ev-link-nofolder`: no project folder: Choose the Project Folder….
 enum InAppEventsDeepLinkDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugInAppEventsData
+    typealias Data = SampleInAppEventsData
 
     static let ids = [
         "ev-link-none", "ev-link-suggested", "ev-link-unclaimed", "ev-link-claimed", "ev-link-opens", "ev-link-fails", "ev-link-nofolder",
@@ -44,7 +44,7 @@ enum InAppEventsDeepLinkDebugScenes {
             beforeStart: opens ? "The Mood Calendar with “Starts Nov 24” over it" : "",
             needsPremium: false, location: "Lumen/App/LumenApp.swift:48", build: build, testedInSimulator: true,
             problems: opens ? [] : ["LumenApp has no onOpenURL: the link opens the app on its home screen."],
-            client: "Claude Code", date: DebugReleaseData.today
+            client: "Claude Code", date: SampleReleaseData.today
         )
     }
 
@@ -93,7 +93,7 @@ enum InAppEventsDeepLinkDebugScenes {
         let store = Data.store()
         if let report { store.setDeepLinkReport(report, for: AppIDs.lumen) }
         var services = WorkspaceServices.debug
-        services.inAppEvents = DebugInAppEventsServices()
+        services.inAppEvents = SampleInAppEventsServices()
         InAppEventsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .inAppEvents, pendingChanges: pendingChanges, events: store

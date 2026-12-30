@@ -211,14 +211,17 @@ extension FindingRules {
         let new = AfterDownloadNumbers.make(reports, period: stability.period) { $0[.appVersion] == stability.latest.version }
         let old = AfterDownloadNumbers.make(reports, period: stability.period) { $0[.appVersion] == previous.version }
         guard new.deviceDays >= AnalyticsStatistics.minimumTotal, old.deviceDays >= AnalyticsStatistics.minimumTotal,
-              new.deletions + old.deletions >= AnalyticsStatistics.minimumComparedCount,
-              let newRate = new.deletionsPerThousandDeviceDays, let oldRate = old.deletionsPerThousandDeviceDays
+              new.olderDeletions + old.olderDeletions >= AnalyticsStatistics.minimumComparedCount
         else { return nil }
+        // Only people who had the app before: every new download gets the
+        // newest version, and new people delete most.
+        let newRate = Double(new.olderDeletions) * 1000 / Double(new.deviceDays)
+        let oldRate = Double(old.olderDeletions) * 1000 / Double(old.deviceDays)
         // Deletions per device-day: the same devices repeat every day, so
         // the days aren't independent and a plain test would be too sure.
         // The test is widened by `AfterDownloadNumbers.deviceDayDispersion`.
         let comparison = AnalyticsStatistics.compareCounts(
-            new.deletions, exposure: Double(new.deviceDays), previous: old.deletions, previousExposure: Double(old.deviceDays),
+            new.olderDeletions, exposure: Double(new.deviceDays), previous: old.olderDeletions, previousExposure: Double(old.deviceDays),
             dispersion: AfterDownloadNumbers.deviceDayDispersion
         )
         guard case let .higher(confidence) = comparison.outcome else { return nil }
@@ -245,8 +248,8 @@ extension FindingRules {
             sureness: confidence.howSure,
             surenessDetail: String(
                 localized: """
-                \(AnalyticsText.count(new.deletions)) deletions in \(AnalyticsText.count(new.deviceDays)) device-days against \
-                \(AnalyticsText.count(old.deletions)) in \(AnalyticsText.count(old.deviceDays)), the same days. A sample; the same devices \
+                \(AnalyticsText.count(new.olderDeletions)) deletions by people who had the app 30 days, in \(AnalyticsText.count(new.deviceDays)) device-days against \
+                \(AnalyticsText.count(old.olderDeletions)) in \(AnalyticsText.count(old.deviceDays)), the same days. A sample; the same devices \
                 count every day, so the test is wider.
                 """,
                 comment: "kind:tooltip · how sure deletions rose"

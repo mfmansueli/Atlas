@@ -13,11 +13,11 @@ import Testing
 @MainActor
 @Suite("ReviewPushViewModel · one section")
 struct ReviewPushSectionScopeTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
-    private let appID = DebugProductPagesData.appID
-    private let builder = ProductPageChangeBuilder(appID: DebugProductPagesData.appID)
+    private let appID = SampleProductPagesData.appID
+    private let builder = ProductPageChangeBuilder(appID: SampleProductPagesData.appID)
 
     private func makeViewModel(_ queue: ChangeQueue) -> ReviewPushViewModel {
         ReviewPushViewModel(

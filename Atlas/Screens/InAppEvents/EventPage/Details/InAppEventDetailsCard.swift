@@ -88,7 +88,7 @@ struct InAppEventDetailsCard: View {
         if let change = viewModel.queuedDetail(detail, of: event) {
             if change.awaitingAcceptance != nil {
                 // The badge's purple: its text color is for text on the badge.
-                Text("Suggested by \(change.source.title)")
+                Text("Suggested by \(change.source.title.inSentence)")
                     .font(.subheadline)
                     .foregroundStyle(Palette.aiFill)
                 Button("Accept") { viewModel.acceptDetail(detail, of: event) }

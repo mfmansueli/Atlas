@@ -69,7 +69,7 @@ struct ListingTransferTests {
         let text = try #require(String(bytes: data.dropFirst(3), encoding: .utf8))
         #expect(text.hasPrefix("field,limit,en-US,de-DE\r\n"))
         #expect(text.contains("\r\nsubtitle,30 characters,\"Private notes, gentle prompts\",\"Private Notizen, sanfte Fragen\"\r\n"))
-        #expect(text.contains("\r\nkeywords,100 bytes,\"diary,mood,gratitude\",\r\n"))
+        #expect(text.contains("\r\nkeywords,100 characters,\"diary,mood,gratitude\",\r\n"))
     }
 
     @Test func csvReadsAnyColumnOrderAndIgnoresBlankRows() throws {

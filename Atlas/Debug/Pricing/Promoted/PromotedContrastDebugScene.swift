@@ -12,7 +12,7 @@ import SwiftUI
 struct PromotedContrastDebugScene: View {
     @State private var model: PromotedPurchasesModel
 
-    init(services: DebugPromotedPurchasesServices) {
+    init(services: SamplePromotedPurchasesServices) {
         let model = PromotedPurchasesModel(app: DebugFixtures.lumen, services: services, queue: ChangeQueue(changes: []))
         model.applyDebugLaunch(from: services)
         _model = State(initialValue: model)

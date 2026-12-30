@@ -10,7 +10,7 @@ import Foundation
 /// confirmed or cleared, in Application Support/Atlas/ReviewRisks.
 @MainActor
 @Observable
-final class ReviewRiskCenter {
+final class ReviewRiskCenter: AppKeyedStore {
     static let shared = ReviewRiskCenter(directory: sharedDirectory)
 
     static var defaultDirectory: URL {
@@ -71,7 +71,11 @@ final class ReviewRiskCenter {
         checking.insert(app.id)
         defer { checking.remove(app.id) }
         let facts = await loader.facts(for: app)
-        let report = ReviewRiskEngine.report(facts, versionString: facts.version?.versionString, ledger: entry(for: app.id))
+        let ledger = entry(for: app.id)
+        // Off the main thread: it reads every text in every language.
+        let report = await Task.detached(priority: .userInitiated) {
+            ReviewRiskEngine.report(facts, versionString: facts.version?.versionString, ledger: ledger)
+        }.value
         update(app.id) { $0.lastReport = report }
         return report
     }
@@ -150,5 +154,13 @@ final class ReviewRiskCenter {
         guard let data = try? encoder.encode(entry) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = entry(for: appID)
+        update(appID) { $0 = ReviewRiskLedgerEntry() }
+        return { self.update(appID) { $0 = kept } }
     }
 }

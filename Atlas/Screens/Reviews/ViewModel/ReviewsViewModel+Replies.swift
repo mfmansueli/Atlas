@@ -95,7 +95,8 @@ extension ReviewsViewModel {
     /// "Reply sent to Germany. It shows on the App Store, usually within
     /// a day."
     static func sentText(territory: String) -> String {
-        territory.isEmpty
+        if SampleStage.isOpen { return SampleText.repliesKept(1) }
+        return territory.isEmpty
             ? String(localized: "Reply sent. It shows on the App Store, usually within a day.")
             : String(localized: "Reply sent to \(territory). It shows on the App Store, usually within a day.")
     }
@@ -103,7 +104,8 @@ extension ReviewsViewModel {
     /// "Reply replaced in Germany. The new one shows on the App Store,
     /// usually within a day."
     static func replacedText(territory: String) -> String {
-        territory.isEmpty
+        if SampleStage.isOpen { return SampleText.repliesKept(1) }
+        return territory.isEmpty
             ? String(localized: "Reply replaced. The new one shows on the App Store, usually within a day.", comment: "kind:toast")
             : String(localized: "Reply replaced in \(territory). The new one shows on the App Store, usually within a day.", comment: "kind:toast")
     }
@@ -142,12 +144,14 @@ extension ReviewsViewModel {
     /// "You replied Nov 16. Apple shows it under the review, usually
     /// within a day."
     func sentText(for reply: ReviewReply) -> String {
-        String(localized: "You replied \(ReviewText.day(reply.date)). Apple shows it under the review, usually within a day.")
+        if SampleStage.isOpen { return SampleText.replied(ReviewText.day(reply.date)) }
+        return String(localized: "You replied \(ReviewText.day(reply.date)). Apple shows it under the review, usually within a day.")
     }
 
     /// "Your reply · Nov 10 · On the App Store".
     func repliedText(for reply: ReviewReply) -> String {
-        let place = reply.isPending ? String(localized: "Waiting for Apple to publish it") : String(localized: "On the App Store")
+        let waiting = SampleStage.isOpen ? SampleText.mark : String(localized: "Waiting for Apple to publish it")
+        let place = reply.isPending ? waiting : String(localized: "On the App Store")
         return String(localized: "Your reply · \(ReviewText.day(reply.date)) · \(place)")
     }
 }

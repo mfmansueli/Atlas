@@ -13,7 +13,7 @@ import Testing
 struct StorePageContentLoaderTests {
     private typealias Canned = StorePageCannedResponses
 
-    private let app = StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
+    private let app = StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     private func loader(_ transport: FakeHTTPTransport) -> StorePageContentLoader {
         StorePageContentLoader(client: AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport))
@@ -24,8 +24,8 @@ struct StorePageContentLoaderTests {
         let content = try await loader(transport).content(for: app, versionID: nil)
 
         #expect(transport.requests.map { $0.url?.path() } == [
-            "/v1/apps/6450000001/appStoreVersions",
-            "/v1/apps/6450000001/appInfos",
+            "/v1/apps/0450000001/appStoreVersions",
+            "/v1/apps/0450000001/appInfos",
             "/v1/appInfos/info-next/appInfoLocalizations",
             "/v1/appStoreVersions/v14/appStoreVersionLocalizations",
         ])
@@ -72,8 +72,8 @@ struct StorePageContentLoaderTests {
         let transport = FakeHTTPTransport(lumen[..<2] + live + lumen[2...])
         let pages = try await loader(transport).pages(for: app, platform: nil)
         #expect(transport.requests.map { $0.url?.path() } == [
-            "/v1/apps/6450000001/appStoreVersions",
-            "/v1/apps/6450000001/appInfos",
+            "/v1/apps/0450000001/appStoreVersions",
+            "/v1/apps/0450000001/appInfos",
             "/v1/appInfos/info-live/appInfoLocalizations",
             "/v1/appStoreVersions/v13/appStoreVersionLocalizations",
             "/v1/appInfos/info-next/appInfoLocalizations",

@@ -22,7 +22,7 @@ struct ProposedCaptionsTests {
     }
 
     @Test func theSampleProposalWaitsInGermanOnly() throws {
-        let document = ScreenshotsDebugDocuments.standard
+        let document = ScreenshotsSampleDocuments.standard
         let open = document.openProposedCaptions
         #expect(open.map(\.slot) == [1, 2, 4])
         #expect(Set(open.map(\.locale)) == ["de-DE"])
@@ -35,7 +35,7 @@ struct ProposedCaptionsTests {
     }
 
     @Test func aNewerProposalForTheSameSlotIsTheOneThatCounts() {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.proposals.append(.captions(
             id: "p9", client: "Claude Code", receivedAt: newer(than: document), title: "Even shorter", reason: "Fits.",
             items: [CaptionProposalItem(locale: "de-DE", slot: 1, headline: "Deine Woche")]
@@ -46,7 +46,7 @@ struct ProposedCaptionsTests {
     }
 
     @Test func acceptingSomeLeavesTheRestWaiting() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         let count = document.decideCaptions(["p2|de-DE|1"], accept: true, date: decided)
         #expect(count == 1)
         #expect(document.captions.caption(locale: "de-DE", slot: 1)?.headline == "Deine Woche auf einen Blick")
@@ -56,7 +56,7 @@ struct ProposedCaptionsTests {
     }
 
     @Test func theProposalSettlesOnceNothingWaits() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.decideCaptions(["p2|de-DE|1"], accept: true, date: decided)
         document.decideCaptions(["p2|de-DE|2", "p2|de-DE|4"], accept: false, date: decided)
         #expect(document.openProposedCaptions.isEmpty)
@@ -66,7 +66,7 @@ struct ProposedCaptionsTests {
     }
 
     @Test func acceptingTheNewerOneRejectsTheOlderForThatSlot() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.proposals.append(.captions(
             id: "p9", client: "Claude Code", receivedAt: newer(than: document), title: "Even shorter", reason: "Fits.",
             items: [CaptionProposalItem(locale: "de-DE", slot: 1, headline: "Deine Woche")]
@@ -79,7 +79,7 @@ struct ProposedCaptionsTests {
     }
 
     @Test func unknownIDsDecideNothing() {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         #expect(document.decideCaptions(["nope"], accept: true, date: decided) == 0)
         #expect(document.openProposedCaptions.count == 3)
     }

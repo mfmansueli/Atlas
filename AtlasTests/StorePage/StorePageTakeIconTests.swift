@@ -21,7 +21,7 @@ struct StorePageTakeIconTests {
     }
 
     @Test func storePageModelTakesTheIcon() {
-        let model = StorePageViewModel(app: appWithoutIcon, services: DebugStorePageServices(), queue: ChangeQueue())
+        let model = StorePageViewModel(app: appWithoutIcon, services: SampleStorePageServices(), queue: ChangeQueue())
         model.takeIcon(icon)
         #expect(model.app.icon == icon)
     }
@@ -29,13 +29,13 @@ struct StorePageTakeIconTests {
     @Test func noIconLeavesTheOneItHas() {
         var app = appWithoutIcon
         app.icon = icon
-        let model = StorePageViewModel(app: app, services: DebugStorePageServices(), queue: ChangeQueue())
+        let model = StorePageViewModel(app: app, services: SampleStorePageServices(), queue: ChangeQueue())
         model.takeIcon(nil)
         #expect(model.app.icon == icon)
     }
 
     @Test func productPagesModelTakesTheIcon() {
-        let model = ProductPagesViewModel(app: appWithoutIcon, services: DebugProductPagesServices(), store: ProductPagesStore(), queue: ChangeQueue())
+        let model = ProductPagesViewModel(app: appWithoutIcon, services: SampleProductPagesServices(), store: ProductPagesStore(), queue: ChangeQueue())
         model.takeIcon(icon)
         #expect(model.app.icon == icon)
     }

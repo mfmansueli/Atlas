@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("get_privacy_questionnaire")
 struct GetPrivacyQuestionnaireToolTests {
-    private let services = DebugAppInformationServices(privacy: PrivacyWorksheet())
+    private let services = SampleAppInformationServices(privacy: PrivacyWorksheet())
 
     private func call(_ appID: String = "Lumen") async throws -> MCPToolOutcome {
         let workspace = MCPTestFixtures.workspace(appInformation: services)
@@ -38,12 +38,12 @@ struct GetPrivacyQuestionnaireToolTests {
 
     @Test func itStartsAScanOnThePage() async throws {
         _ = try await call()
-        let worksheet = services.privacy.worksheet(for: "6450000001")
+        let worksheet = services.privacy.worksheet(for: "0450000001")
         #expect(worksheet.runningScan?.assistant == "Claude Code")
     }
 
     @Test func theWorksheetSaysWhoAnswered() async throws {
-        services.privacy.update("6450000001") { worksheet in
+        services.privacy.update("0450000001") { worksheet in
             worksheet.setCollects(true)
             worksheet.edit(.email, to: PrivacyAnswer(collected: true, purposes: [.appFunctionality], linked: true))
         }

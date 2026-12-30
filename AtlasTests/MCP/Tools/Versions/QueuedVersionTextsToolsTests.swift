@@ -26,8 +26,8 @@ struct QueuedVersionTextsToolsTests {
     private var versionChangeID: String { "appStoreVersion.app1.IOS" }
 
     private func context(_ contents: [StorePageContent] = [StorePageContentFixtures.liveOnly]) -> MCPToolContext {
-        var information = DebugAppInformationServices()
-        information.releaseState = DebugReleaseState(.notStarted)
+        var information = SampleAppInformationServices()
+        information.releaseState = SampleReleaseState(.notStarted)
         var workspace = MCPTestFixtures.workspace(
             apps: [storeApp, lumen],
             changes: changes,

@@ -67,7 +67,7 @@ struct OverviewVersionFacts: Hashable, Sendable {
     /// The assistant is reading Apple’s message now.
     var isReadingRejection = false
     /// Who reads it, and would suggest fixes.
-    var client = MCPClientKind.claudeCode.title
+    var client = MCPServerController.defaultClientTitle
 
     /// Questions without an answer yet.
     var openQuestions: [OverviewQuestion] {

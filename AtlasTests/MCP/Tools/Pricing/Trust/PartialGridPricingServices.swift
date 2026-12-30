@@ -12,7 +12,7 @@ import Foundation
 @MainActor
 struct PartialGridPricingServices: PricingServices {
     var missing: Set<String>
-    private let base = DebugPricingServices(simulatesGrid: true)
+    private let base = SamplePricingServices(simulatesGrid: true)
 
     init(missing: Set<String>) {
         self.missing = missing

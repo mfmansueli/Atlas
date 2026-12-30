@@ -20,7 +20,7 @@ enum DebugWaysToPay {
     nonisolated static let newPricesDay = "2027-01-15"
 
     static func ways(for product: PricingProduct, state: WaysToPayDebugState) -> WaysToPay {
-        let sheet = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
         let isYearly = product.period == .oneYear
         let isLive = state == .live || state == .scheduled
         var prices: [String: WaysToPayPrice] = [:]
@@ -89,7 +89,7 @@ enum DebugWaysToPay {
     }
 
     private static func steps(shares: [Int], per whole: Int = 100, of price: Decimal, in id: String, product: PricingProduct) -> [GroupPriceStep] {
-        let ladder = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true).ladders[id]
+        let ladder = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true).ladders[id]
         return zip([2, 10, 50], shares).compactMap { seats, share in
             let wanted = price * Decimal(share) / Decimal(whole)
             guard let point = ladder?.nearest(to: wanted, rounding: .auto) else { return nil }

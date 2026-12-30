@@ -22,7 +22,7 @@ import SwiftUI
 /// `OverviewDebugScenes`.
 enum SentVersionDebugScenes {
     /// Where the version is when a scene starts.
-    static let phases: [String: DebugReleasePhase] = [
+    static let phases: [String: SampleReleasePhase] = [
         "sh-live": .notStarted, "sh-editing": .prepare, "sh-waiting": .waiting, "sh-review": .review, "sh-accepted": .accepted,
         "sh-pending": .pending, "sh-pending-apple": .processing, "sh-rejected": .rejected, "sh-out": .phased,
         "sh-video-processing": .prepare, "sh-video-refused": .prepare,
@@ -35,27 +35,27 @@ enum SentVersionDebugScenes {
 
     /// One for the launch: a scene is made again on every render, and the
     /// page and the release card have to follow the same version.
-    @MainActor private static let states = phases.mapValues { DebugReleaseState($0) }
+    @MainActor private static let states = phases.mapValues { SampleReleaseState($0) }
 
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard let phase = phases[id], let state = states[id] else { return nil }
         var services = WorkspaceServices.debug
-        var storePage = DebugStorePageServices(releaseState: state)
-        storePage.whatsNew = DebugReleaseData.whatsNew
+        var storePage = SampleStorePageServices(releaseState: state)
+        storePage.whatsNew = SampleReleaseData.whatsNew
         let screenshots = screenshots
         screenshots.appPreviewDelivery = appPreviewDelivery(id)
         storePage.screenshots = screenshots
         services.storePage = storePage
-        services.release = DebugReleaseServices(state: state)
-        var appInformation = DebugAppInformationServices()
+        services.release = SampleReleaseServices(state: state)
+        var appInformation = SampleAppInformationServices()
         appInformation.releaseState = state
-        appInformation.opening = DebugAppInformationServices.Opening { $0.page = .general }
+        appInformation.opening = SampleAppInformationServices.Opening { $0.page = .general }
         services.appInformation = appInformation
-        services.inAppEvents = DebugInAppEventsServices(events: events(phase))
-        if id.hasPrefix("ev-") { InAppEventsDebugLaunch.pending = InAppEventsDebugLaunch(eventID: DebugInAppEventsData.moodID, opensEvent: false) }
+        services.inAppEvents = SampleInAppEventsServices(events: events(phase))
+        if id.hasPrefix("ev-") { InAppEventsDebugLaunch.pending = InAppEventsDebugLaunch(eventID: SampleInAppEventsData.moodID, opensEvent: false) }
         return SuggestionsDebugScenes.with(.connected, DebugMainScene(
-            services: services, section: section(id), pendingChanges: [], suggestions: SuggestionsDebugData.store(), release: DebugReleaseData.store(phase)
+            services: services, section: section(id), pendingChanges: [], suggestions: SuggestionsSampleData.store(), release: SampleReleaseData.store(phase)
         ))
     }
 
@@ -72,13 +72,13 @@ enum SentVersionDebugScenes {
 
     /// Lumen's screenshots on the language page, English open, kept off the
     /// disk.
-    @MainActor private static var screenshots: DebugScreenshotsServices {
+    @MainActor private static var screenshots: SampleScreenshotsServices {
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
-        let screenshots = DebugScreenshotsServices(
-            opening: ScreenshotsDebugOpening { $0.pageLocale = StoreLocaleCatalog.locale(code: "en-US") }, documentCenter: center
+        let screenshots = SampleScreenshotsServices(
+            opening: ScreenshotsSampleOpening { $0.pageLocale = StoreLocaleCatalog.locale(code: "en-US") }, documentCenter: center
         )
-        screenshots.storeArtwork = DebugStoreArtwork.live
+        screenshots.storeArtwork = SampleStoreArtwork.live
         screenshots.opensLanguagePage = true
         return screenshots
     }
@@ -93,10 +93,10 @@ enum SentVersionDebugScenes {
 
     /// The sample events, with Mood Calendar where 1.4 is: two weeks that
     /// start in ten days, or started two days ago once it's out.
-    private static func events(_ phase: DebugReleasePhase) -> [InAppEvent] {
+    private static func events(_ phase: SampleReleasePhase) -> [InAppEvent] {
         let isOut = [.phased, .paused, .live].contains(phase)
-        return DebugInAppEventsData.events(moodStartsIn: isOut ? -2 : 10).map { event in
-            guard event.id == DebugInAppEventsData.moodID else { return event }
+        return SampleInAppEventsData.events(moodStartsIn: isOut ? -2 : 10).map { event in
+            guard event.id == SampleInAppEventsData.moodID else { return event }
             var event = event
             switch phase {
             case .waiting: event.state = .waitingForReview

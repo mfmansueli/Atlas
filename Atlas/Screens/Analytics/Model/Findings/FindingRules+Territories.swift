@@ -93,7 +93,8 @@ extension FindingRules {
                 ),
                 FindingNumber(label: String(localized: "Page views per impression"), value: row.viewRate.text),
                 FindingNumber(
-                    label: String(localized: "Impressions, 28 days", comment: "kind:label · a finding's number"), value: AnalyticsText.count(mix.total)
+                    label: String(localized: "At the usual rate, 28 days", comment: "kind:label · a finding's number: what the country could bring"),
+                    value: String(localized: "+\(AnalyticsText.count(Int(mix.lost.rounded()))) downloads", comment: "kind:label · a finding's number")
                 ),
             ],
             sureness: sureness,
@@ -101,7 +102,7 @@ extension FindingRules {
                 localized: "\(AnalyticsText.count(mix.count)) downloads from \(AnalyticsText.count(mix.total)) impressions; \(AnalyticsText.count(Int(mix.expected.rounded()))) at the rest of \(name)’s rate for each source.",
                 comment: "kind:tooltip · how sure a territory downloads less, source by source"
             ),
-            action: .storePage(locale: locale?.code), secondAction: second, date: now, signal: mix.rate.fraction
+            action: .storePage(locale: locale?.code), secondAction: second, date: now, signal: mix.rate.fraction, gain: mix.lost
         )
     }
 }

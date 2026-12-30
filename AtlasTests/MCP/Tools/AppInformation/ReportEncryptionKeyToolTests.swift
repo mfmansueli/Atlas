@@ -15,14 +15,14 @@ import Testing
 @MainActor
 @Suite("Encryption key tools")
 struct ReportEncryptionKeyToolTests {
-    private let services = DebugAppInformationServices()
+    private let services = SampleAppInformationServices()
     private let changes = ChangeQueue()
     private let keys = EncryptionKeyStore()
     private let projects = EncryptionKeyProjectCenter()
     private let lumen = DebugFixtures.AppID.lumen
     private static let date = Date(timeIntervalSince1970: 1_795_000_000)
 
-    private func context(_ appInformation: DebugAppInformationServices? = nil) -> MCPToolContext {
+    private func context(_ appInformation: SampleAppInformationServices? = nil) -> MCPToolContext {
         MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: appInformation ?? services), clientName: "Claude Code")
     }
 
@@ -36,7 +36,7 @@ struct ReportEncryptionKeyToolTests {
         return outcome
     }
 
-    private func read(_ appInformation: DebugAppInformationServices? = nil) async throws -> JSONValue {
+    private func read(_ appInformation: SampleAppInformationServices? = nil) async throws -> JSONValue {
         try await GetExportComplianceTool(keys: keys, projects: projects).call(MCPToolArguments(["appId": "Lumen"]), in: context(appInformation)).result
     }
 

@@ -104,7 +104,7 @@ struct ProductPageTextSuggestionCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .suggestionSurface(isSettling: isSettling, arrivalKey: arrivalKey, arrivedAt: suggestion.createdAt)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Suggested promotional text from \(suggestion.source)"))
+        .accessibilityLabel(Text("Suggested promotional text from \(suggestion.source.inSentence)"))
         .accessibilityIdentifier("pages.textSuggestion")
     }
 

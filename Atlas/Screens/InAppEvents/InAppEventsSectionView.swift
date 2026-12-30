@@ -399,7 +399,7 @@ struct InAppEventsSectionView: View {
             }
         }
         // Through the toolbar, like every asking button (board 56).
-        let client = assistants?.sessions.first?.displayName ?? MCPClientKind.claudeCode.title
+        let client = assistants?.clientTitle ?? MCPServerController.defaultClientTitle
         flow.launch = { [launcher, app, askCenter = askCenterOverride ?? .shared, reduceMotion] purpose, prompt in
             let ask = InAppEventArtworkAsk.ask(app: app, eventName: event.referenceName, client: client)
             return await InAppEventArtworkAsk.launch(

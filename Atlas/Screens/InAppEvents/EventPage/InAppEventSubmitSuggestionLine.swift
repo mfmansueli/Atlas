@@ -46,6 +46,6 @@ struct InAppEventSubmitSuggestionLine: View {
 
     /// "Claude Code suggests submitting it now, without a version."
     private var title: String {
-        String(localized: "\(suggestion.client) suggests submitting it now, without a version. Use Submit Event… above.", comment: "kind:label")
+        String(localized: "\(suggestion.client.asSubject) suggests submitting it now, without a version. Use Submit Event… above.", comment: "kind:label")
     }
 }

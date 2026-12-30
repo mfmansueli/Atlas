@@ -37,8 +37,8 @@ struct PricingProductReadFailureTests {
         var list: [PushNotice] = []
     }
 
-    private var monthlyID: String { DebugPricingCatalog.lumenMonthlyID }
-    private var annualID: String { DebugPricingCatalog.lumenAnnualID }
+    private var monthlyID: String { SamplePricingCatalog.lumenMonthlyID }
+    private var annualID: String { SamplePricingCatalog.lumenAnnualID }
 
     @Test func applesServerFailingOnOneProductStaysOnItsCard() async throws {
         let services = FlakyPricingServices()

@@ -11,7 +11,7 @@ import Testing
 @MainActor
 @Suite("ProductPagesDebugScenes", .serialized)
 struct ProductPagesDebugScenesTests {
-    typealias PageID = DebugProductPagesData.PageID
+    typealias PageID = SampleProductPagesData.PageID
 
     @Test(arguments: ProductPagesDebugScenes.ids)
     func everySceneResolves(_ id: String) {
@@ -35,9 +35,9 @@ struct ProductPagesDebugScenesTests {
         _ = ProductPagesDebugScenes.view(for: "cp-submit")
         let launch = ProductPagesDebugLaunch.pending
         ProductPagesDebugLaunch.pending = nil
-        let queue = ChangeQueue(changes: DebugProductPagesData.pendingChanges)
+        let queue = ChangeQueue(changes: SampleProductPagesData.pendingChanges)
         let model = ProductPagesViewModel(
-            app: DebugFixtures.lumen, services: DebugProductPagesServices(), store: DebugProductPagesData.store(), queue: queue
+            app: DebugFixtures.lumen, services: SampleProductPagesServices(), store: SampleProductPagesData.store(), queue: queue
         )
         var opened: [SubmitIntent] = []
         model.openSubmit = { opened.append($0) }

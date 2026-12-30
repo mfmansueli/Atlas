@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Suggestions for person-only actions")
 struct PersonActionSuggestionStoresTests {
-    private let app = "6450000001"
+    private let app = "0450000001"
 
     @Test func aCleanupSuggestionLosesTheFilesThePersonDeleted() {
         let store = AssetLibraryCleanupStore()

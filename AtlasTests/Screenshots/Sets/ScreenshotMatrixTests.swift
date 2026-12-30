@@ -13,7 +13,7 @@ import Testing
 @Suite("ScreenshotMatrix")
 struct ScreenshotMatrixTests {
     @Test func theStandardDocumentMatchesTheDesign() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         #expect(matrix.slotCount == 5)
         #expect(matrix.localizedLocales.count == 12)
         #expect(matrix.localizedLocales.first == "en-US")
@@ -24,20 +24,20 @@ struct ScreenshotMatrixTests {
     }
 
     @Test func theFirstFailureIsGermanSlotThree() throws {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         let first = try #require(matrix.failedCells.first)
         #expect(first.key == ScreenshotCellKey(locale: "de-DE", displayType: .iPhone, slot: 2))
         #expect(first.state == .failed(reason: "Overflow"))
     }
 
     @Test func liveCellsMatchingWhatWasPushedAreLive() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         #expect(matrix.row(locale: "en-US", displayType: .iPhone).allSatisfy { $0.state == .live })
         #expect(matrix.row(locale: "ar-SA", displayType: .iPhone).allSatisfy { $0.state == .notPushed })
     }
 
     @Test func dutchShowsTheEnglishInterface() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         let row = matrix.row(locale: "nl-NL", displayType: .iPhone)
         let showsEnglish = row.allSatisfy(\.showsPrimaryInterface)
         #expect(showsEnglish)
@@ -46,7 +46,7 @@ struct ScreenshotMatrixTests {
 
     /// While Apple has the version, what it was sent comes first.
     @Test func whatWasSentComesBeforeWhatIsntPushed() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         let german = matrix.row(locale: "de-DE", displayType: .iPhone)
         let text = ScreenshotRowSummary(cells: german, restoredOn: nil, live: "Sent", leadsWithLive: true).text
         #expect(text == "Sent · 1 check failed")
@@ -58,26 +58,26 @@ struct ScreenshotMatrixTests {
     }
 
     @Test func fallbackLocalesShowThePrimarySet() throws {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         let cell = try #require(matrix.cell(locale: "da", displayType: .iPhone, slot: 0))
         #expect(cell.state == .fallback)
     }
 
     @Test func theFailedChecksDocumentMatchesTheDesign() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.failedChecks)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.failedChecks)
         #expect(matrix.localizedLocales.count == 14)
         #expect(matrix.failedCells.count == 23)
         #expect(matrix.pendingCount == 117)
     }
 
     @Test func thaiFailsForMissingGlyphsAndKoreanForTheWrongSize() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.failedChecks)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.failedChecks)
         #expect(matrix.cell(locale: "th", displayType: .iPhone, slot: 0)?.state == .failed(reason: "Missing glyphs"))
         #expect(matrix.cell(locale: "ko", displayType: .iPhone, slot: 3)?.state == .failed(reason: "Wrong size"))
     }
 
     @Test func renderJobsComeOncePerKeyPrimaryFirst() {
-        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
         let jobs = matrix.renderJobs
         #expect(Set(jobs.map(\.key)).count == jobs.count)
         #expect(jobs.first?.layout.locale == "en-US")

@@ -15,7 +15,7 @@ import Testing
 @Suite("Two phones matrix")
 struct TwoPhonesMatrixTests {
     private func arcadeDocument() throws -> ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         var history = try #require(document.history)
         let arcade = ScreenshotTemplate.starter(.arcade, id: "lumen", title: "Lumen", slotCount: document.slotCount(on: .iPhone))
         history.save(arcade, date: .now, note: "Arcade")

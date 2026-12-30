@@ -182,6 +182,9 @@ struct ProductPagesSectionView: View {
         model.askCancel = { [weak sectionModels, appID = app.id] part in
             await sectionModels?.models(for: appID).release?.askCancel(containing: part) ?? false
         }
+        model.answerSample = { [weak sectionModels, appID = app.id] answer, part in
+            await sectionModels?.models(for: appID).release?.showSampleAnswer(answer, containing: part)
+        }
     }
 
     /// New Page… in the toolbar, for this app's pages.
@@ -279,7 +282,7 @@ struct ProductPagesSectionView: View {
             navigator.toast = WorkspaceToast(message: ToastMessage(text: text))
             return
         }
-        let client = assistants?.sessions.first?.displayName ?? MCPClientKind.claudeCode.title
+        let client = assistants?.clientTitle ?? MCPServerController.defaultClientTitle
         let ask = WorkspaceAutopilotAsk(
             purpose: ProductPagesAskPrompt.purpose, prompt: viewModel.suggestPagesPrompt,
             subject: String(localized: "Custom Product Pages · ideas for new pages"),

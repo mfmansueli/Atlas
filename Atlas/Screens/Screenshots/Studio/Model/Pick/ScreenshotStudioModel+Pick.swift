@@ -44,8 +44,8 @@ extension ScreenshotStudioModel {
             let followers = run.plan.displayTypes.filter { $0 == .iPad || $0 == .mac || $0 == .visionPro }.map(\.shortTitle)
             let most = run.plan.screens.map { run.candidates(for: $0.id).count }.max() ?? 1
             var text = most > 1
-                ? String(localized: "Best of \(most) per screen, ranked by \(client). Click one to view or swap it.")
-                : String(localized: "Ranked by \(client). Click one for full size.")
+                ? String(localized: "Best of \(most) per screen, ranked by \(client.inSentence). Click one to view or swap it.")
+                : String(localized: "Ranked by \(client.inSentence). Click one for full size.")
             text += " " + (followers.isEmpty
                 ? String(localized: "Picks apply to every language.")
                 : String(localized: "Picks apply to every language; \(followers.formatted(.list(type: .and))) use the same moments."))

@@ -11,7 +11,7 @@ import Observation
 /// scenes). Export Compliance's card and `get_export_compliance` read it.
 @MainActor
 @Observable
-final class EncryptionKeyStore {
+final class EncryptionKeyStore: AppKeyedStore {
     static let shared = EncryptionKeyStore(directory: sharedDirectory)
 
     static var defaultDirectory: URL {
@@ -70,5 +70,13 @@ final class EncryptionKeyStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try? decoder.decode(EncryptionKeyReport.self, from: data)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = report(for: appID)
+        removeReport(for: appID)
+        return { if let kept { self.setReport(kept) } else { self.removeReport(for: appID) } }
     }
 }

@@ -100,7 +100,7 @@ struct InAppEventDatesSection: View {
         if viewModel.isDatePending(field, of: event), let change = viewModel.queuedDates(of: event) {
             if change.awaitingAcceptance != nil {
                 // The badge's purple: its text color is for text on the badge.
-                Text("Suggested by \(change.source.title)")
+                Text("Suggested by \(change.source.title.inSentence)")
                     .font(.subheadline)
                     .foregroundStyle(Palette.aiFill)
             } else {

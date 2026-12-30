@@ -20,9 +20,9 @@ struct DebugPricingSalesTests {
 
     @Test func readSalesHaveEachKindOfCountry() throws {
         let product = try PricingModelFixtures.annual()
-        let sales = DebugPricingSales.salesData(for: product)
+        let sales = SamplePricingSales.salesData(for: product)
         #expect(sales.availability == .available)
-        #expect(sales.readThrough == DebugPricingSales.through.date)
+        #expect(sales.readThrough == SamplePricingSales.through.date)
         let portugal = try #require(sales.signals["PRT"])
         #expect(portugal.pageViews == 40)
         #expect(portugal.trialStarts == 1)
@@ -37,20 +37,20 @@ struct DebugPricingSalesTests {
 
     @Test(arguments: [PricingSalesData.Availability.noSalesYet, .roleCannotRead, .turnedOff, .notRead])
     func eachStateReadsAsItself(availability: PricingSalesData.Availability) throws {
-        let sales = try DebugPricingSales.salesData(for: PricingModelFixtures.annual(), availability: availability)
+        let sales = try SamplePricingSales.salesData(for: PricingModelFixtures.annual(), availability: availability)
         #expect(sales.availability == availability)
         #expect(sales.priorChanges.isEmpty)
         #expect(sales.signals.values.allSatisfy { $0.starts == 0 })
     }
 
     @Test func noSalesYetStillHasPageViews() throws {
-        let sales = try DebugPricingSales.salesData(for: PricingModelFixtures.annual(), availability: .noSalesYet)
+        let sales = try SamplePricingSales.salesData(for: PricingModelFixtures.annual(), availability: .noSalesYet)
         #expect(sales.canRead)
         #expect(sales.signals["USA"].map { $0.pageViews > 0 } == true)
     }
 
     @Test func resultWindowsGiveOneTerritoryPerVerdict() {
-        let verdicts = DebugPricingSales.resultWindows.mapValues { ResultsEvaluator.verdict(before: $0.before, after: $0.after) }
+        let verdicts = SamplePricingSales.resultWindows.mapValues { ResultsEvaluator.verdict(before: $0.before, after: $0.after) }
         #expect(verdicts == ["BRA": .better, "JPN": .worse, "DEU": .aboutTheSame, "PRT": .tooLittleData])
     }
 }

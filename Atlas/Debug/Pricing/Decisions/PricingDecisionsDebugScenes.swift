@@ -31,7 +31,7 @@ enum PricingDecisionsDebugScenes {
         "pr-prod-results-toofew-starts", "pr-prod-results-toofew-views", "settings-price-data", "settings-price-data-failed",
     ]
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -65,7 +65,7 @@ enum PricingDecisionsDebugScenes {
     /// failing on the product cards.
     @MainActor
     private static func gridScene(products: Bool, fails: Bool) -> AnyView {
-        var services = DebugPricingServices(simulatesGrid: true)
+        var services = SamplePricingServices(simulatesGrid: true)
         if fails {
             services.laddersError = .server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred on the server side.")
         } else {
@@ -92,7 +92,7 @@ enum PricingDecisionsDebugScenes {
     /// replaced by `portugal`.
     @MainActor
     private static func resultsScene(portugal: SalesComparison) -> AnyView {
-        let records = DebugPricingSales.readChanges(productID: annual).map { record in
+        let records = SamplePricingSales.readChanges(productID: annual).map { record in
             guard record.territoryID == "PRT" else { return record }
             var record = record
             record.before = signal(portugal.before)
@@ -101,7 +101,7 @@ enum PricingDecisionsDebugScenes {
         }
         var launch = PricingDebugLaunch(productTab: .results, today: PricingSampleData.date("2026-11-23"))
         launch.productPage = PricingProductRoute(productID: annual, tab: .results)
-        return PricingDebugScenes.scene(services: DebugPricingServices(priceChanges: records), launch: launch, pushRecords: [])
+        return PricingDebugScenes.scene(services: SamplePricingServices(priceChanges: records), launch: launch, pushRecords: [])
     }
 
     private static func signal(_ window: SalesWindow) -> SalesSignal {

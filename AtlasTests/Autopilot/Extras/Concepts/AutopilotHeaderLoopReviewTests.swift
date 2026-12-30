@@ -18,7 +18,7 @@ import Testing
 struct AutopilotHeaderLoopReviewTests {
     private let appID = StudioDebugRuns.appID
     private let center = AutopilotTestFixtures.center(holdsStages: true)
-    private let services: DebugScreenshotsServices
+    private let services: SampleScreenshotsServices
     private let context: AutopilotContext
 
     init() {

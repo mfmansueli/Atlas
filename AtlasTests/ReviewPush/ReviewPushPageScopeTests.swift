@@ -12,11 +12,11 @@ import Testing
 @MainActor
 @Suite("ReviewPushViewModel · one product page")
 struct ReviewPushPageScopeTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
-    private let appID = DebugProductPagesData.appID
-    private let builder = ProductPageChangeBuilder(appID: DebugProductPagesData.appID)
+    private let appID = SampleProductPagesData.appID
+    private let builder = ProductPageChangeBuilder(appID: SampleProductPagesData.appID)
 
     private func page(_ id: String) throws -> ProductPage {
         try #require(Sample.snapshot.pages.first { $0.id == id })

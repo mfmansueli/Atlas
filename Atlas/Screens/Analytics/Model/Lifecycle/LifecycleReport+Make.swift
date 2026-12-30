@@ -79,9 +79,23 @@ extension LifecycleReport {
         }
         let startsByName = Dictionary(grouping: starts, by: name)
         let paidByName = Dictionary(grouping: paid, by: name)
-        let started = starts.total()
-        let converted = paid.total()
-        let average = started > 0 ? Double(converted) / Double(started) : nil
+        // Offers that ended without paying. Apple's rate divides by offers
+        // that ended: people still inside one haven't decided yet.
+        let lapsed = events.filter { event in
+            let subType = event.lower(.subType)
+            let isPaidPlan = subType.hasSuffix("from paid") || subType.contains("from paid subscription") || subType.contains("from paid plan")
+            return event.lower(.grouping).contains("churn") && subType.contains(" from ") && !isPaidPlan
+        }
+        let namesLapsed = lapsed.contains { !$0[.offerName].isEmpty || !$0[.offerType].isEmpty }
+        let lapsedByName = namesLapsed ? Dictionary(grouping: lapsed, by: name) : [:]
+        let total = { (offer: String) -> Int in
+            let paid = paidByName[offer]?.total() ?? 0
+            // Without named endings, people who started are the best base left.
+            return namesLapsed ? paid + (lapsedByName[offer]?.total() ?? 0) : startsByName[offer]?.total() ?? 0
+        }
+        let base = startsByName.keys.reduce(0) { $0 + total($1) }
+        let converted = startsByName.keys.reduce(0) { $0 + (paidByName[$1]?.total() ?? 0) }
+        let average = base > 0 ? Double(converted) / Double(base) : nil
         let names = startsByName.keys.sorted()
         // When the first people reach the regular price, for an offer too
         // young to have a rate.
@@ -96,8 +110,8 @@ extension LifecycleReport {
         // Each offer against the others together (itself left out), all
         // offers tested at once; a too-young one has no rate yet.
         let rates = AnalyticsStatistics.rowRates(
-            names.map { young[$0] == nil ? (count: paidByName[$0]?.total() ?? 0, total: startsByName[$0]?.total()) : (count: nil, total: nil) },
-            all: (count: converted, total: started)
+            names.map { young[$0] == nil ? (count: paidByName[$0]?.total() ?? 0, total: total($0)) : (count: nil, total: nil) },
+            all: (count: converted, total: base)
         )
         let offers = zip(names, rates).map { offerName, rate -> Offer in
             let records = startsByName[offerName] ?? []

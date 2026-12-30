@@ -27,7 +27,7 @@ enum DebugOfferResults {
     static let today = PricingSampleData.date("2026-11-29")
     static let through = AnalyticsDay(PricingSampleData.date("2026-11-27"))
 
-    private static let annualID = DebugPricingCatalog.lumenAnnualID
+    private static let annualID = SamplePricingCatalog.lumenAnnualID
     private static let appID = DebugFixtures.AppID.lumen
 
     static func input(_ sample: Sample, salesState: SalesState = .ready) -> PricingSalesInput {
@@ -75,7 +75,7 @@ enum DebugOfferResults {
     // MARK: - Private
 
     private static var annual: PricingProduct? {
-        DebugPricingCatalog.catalog(for: appID).product(id: annualID)
+        SamplePricingCatalog.catalog(for: appID).product(id: annualID)
     }
 
     private static func usPrice(old: String, new: String) -> PendingChange {

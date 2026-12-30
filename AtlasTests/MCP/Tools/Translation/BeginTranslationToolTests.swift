@@ -56,7 +56,7 @@ struct BeginTranslationToolTests {
         #expect(writer.contains("You are a native German speaker and an App Store copywriter"))
         #expect(writer.contains("get_translation_brief with appId app1, locale de-DE, fields [subtitle, keywords], run \(run)"))
         #expect(writer.contains("never word for word"))
-        #expect(writer.contains("keywords 100 bytes"))
+        #expect(writer.contains("keywords 100 characters"))
         #expect(writer.contains("Never touch another language."))
         #expect(writer.contains("Don't call end_suggestions"))
         let reviewer = try #require(german["reviewer"]?.stringValue)

@@ -15,7 +15,7 @@ import Testing
 struct PriceResultsTooFewTests {
     @Test func tooFewTerritoriesListAfterTheOthersWithTheirShortfall() async throws {
         let product = try PricingModelFixtures.annual()
-        let services = DebugPricingServices(priceChanges: DebugPricingSales.readChanges(productID: product.id))
+        let services = SamplePricingServices(priceChanges: SamplePricingSales.readChanges(productID: product.id))
         let model = PriceResultsModel(appID: PricingModelFixtures.appID, product: product, services: services, queue: ChangeQueue())
         await model.load(records: [], today: PricingSampleData.date("2026-11-23"))
         #expect(model.tooFewResults.map(\.id) == ["PRT"])

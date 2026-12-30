@@ -67,7 +67,7 @@ struct RatingCheckTests {
     /// A laurel follows the App Store's rating unless its value was
     /// typed: a typed 4.9 stays, and is checked.
     @Test func theMatrixFailsACellWhoseRatingIsTooHigh() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         var history = try #require(document.history)
         var typed = cinema
         var decorations = try #require(typed.resolved(forSlot: 1).decorations)
@@ -91,7 +91,7 @@ struct RatingCheckTests {
     }
 
     @Test func theCountriesAreTheLocalizedLocales() throws {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         #expect(document.ratingCountries(in: StoreLocaleCatalog.all).isEmpty, "No laurels, nothing to look up")
         var history = try #require(document.history)
         history.save(cinema, date: .now, note: "Cinema")

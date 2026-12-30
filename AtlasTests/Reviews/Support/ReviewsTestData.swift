@@ -9,7 +9,7 @@ import Foundation
 /// Reviews for the Reviews tests: a small app with a broken sync in three
 /// languages, a price complaint and a happy review. "Now" is Nov 16, 2026.
 enum ReviewsTestData {
-    static let app = StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen", sku: "LUMEN-01", primaryLocale: "en-US")
+    static let app = StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen", sku: "LUMEN-01", primaryLocale: "en-US")
     static let now = Date(timeIntervalSince1970: 1_794_830_400)
 
     static func review(

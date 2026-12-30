@@ -23,7 +23,7 @@ struct PaywallDebugScene: View {
     }
 
     var body: some View {
-        DebugMainScene(section: PaywallDebugScenes.section(for: id), suggestions: SuggestionsDebugData.store(), isFree: true)
+        DebugMainScene(section: PaywallDebugScenes.section(for: id), suggestions: SuggestionsSampleData.store(), isFree: true)
             .sheet(isPresented: $isPresented) {
                 PaywallSheet(model: model) { _ in isPresented = false }
                     .task { await PaywallDebugScenes.prepare(model, for: id) }

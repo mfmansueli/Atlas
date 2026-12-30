@@ -16,6 +16,7 @@ struct AutoReplySettingsSheet: View {
     let languages: [String]
     let isOn: Bool
     let isPro: Bool
+    @Environment(ProGate.self) private var pro: ProGate?
     let onSave: (AutoReplyRule) -> Void
     let onTurnOff: () -> Void
     let onUpgrade: () -> Void
@@ -42,7 +43,7 @@ struct AutoReplySettingsSheet: View {
                 Text("Reply Automatically")
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                if !isPro { ProChip() }
+                if !isPro || pro.showsMarks { ProChip() }
                 Spacer()
             }
             .padding([.horizontal, .top], Spacing.large)

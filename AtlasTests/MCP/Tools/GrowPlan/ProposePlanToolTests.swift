@@ -43,7 +43,7 @@ struct ProposePlanToolTests {
             step("Unblock 1.4", impact: "blocksReview", area: "release"),
         ]))
         #expect(outcome.isError == false)
-        let plan = try #require(store.plan(for: "6450000001"))
+        let plan = try #require(store.plan(for: "0450000001"))
         #expect(plan.steps.map(\.title) == ["Unblock 1.4", "Show the free week in onboarding", "Portuguese subtitle"])
         #expect(plan.steps.map(\.order) == [1, 2, 3])
         #expect(plan.client == "Claude Code")
@@ -56,7 +56,7 @@ struct ProposePlanToolTests {
         let outcome = try await call(arguments(steps))
         #expect(outcome.result["status"]?.stringValue == "refused")
         #expect(outcome.result.jsonString().contains("at most 5"))
-        #expect(store.plan(for: "6450000001") == nil)
+        #expect(store.plan(for: "0450000001") == nil)
     }
 
     @Test func everyProblemIsListedAtOnce() {
@@ -96,13 +96,13 @@ struct ProposePlanToolTests {
 
     @Test func aNewPlanKeepsWhatThePersonDecided() async throws {
         _ = try await call(arguments([step("Unblock 1.4", impact: "blocksReview", area: "release"), step("Italian promotional text")]))
-        let first = try #require(store.plan(for: "6450000001"))
-        store.accept(first.steps[1].id, appID: "6450000001")
+        let first = try #require(store.plan(for: "0450000001"))
+        store.accept(first.steps[1].id, appID: "0450000001")
         _ = try await call(arguments([step("Italian promotional text"), step("German keywords")]))
-        let second = try #require(store.plan(for: "6450000001"))
+        let second = try #require(store.plan(for: "0450000001"))
         #expect(second.steps.first { $0.title == "Italian promotional text" }?.decision == .accepted)
         #expect(second.steps.first { $0.title == "German keywords" }?.decision == .suggested)
-        #expect(store.acceptedSteps(appID: "6450000001").map(\.title) == ["Italian promotional text"])
+        #expect(store.acceptedSteps(appID: "0450000001").map(\.title) == ["Italian promotional text"])
     }
 
     @Test func layersAndTheAppsChangeAreKept() async throws {
@@ -114,7 +114,7 @@ struct ProposePlanToolTests {
             item = .object(object)
         }
         _ = try await call(arguments([item]))
-        let saved = try #require(store.plan(for: "6450000001")?.steps.first)
+        let saved = try #require(store.plan(for: "0450000001")?.steps.first)
         #expect(saved.change == "A Premium page after the 3rd onboarding screen.")
         #expect(saved.confidence == .fairlySure)
         #expect(saved.details == "24 downloads in 28 days, none started a trial.")

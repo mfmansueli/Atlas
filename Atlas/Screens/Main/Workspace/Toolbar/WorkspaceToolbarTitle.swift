@@ -25,6 +25,8 @@ struct WorkspaceToolbarTitle: View {
     var onRefreshDetails: () -> Void = {}
     /// “3 not pushed”: Review & Push for this section.
     let onNotPushed: () -> Void
+    /// The Sample App with the sidebar hidden: its mark follows the title.
+    var showsSampleMark = false
 
     var body: some View {
         texts
@@ -54,6 +56,10 @@ struct WorkspaceToolbarTitle: View {
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("workspace.title")
+                if showsSampleMark {
+                    SampleMark()
+                        .frame(height: 0)
+                }
                 SectionHelpButton(section: status.section)
                     // A 24 pt hit area in a two-line title: it overhangs
                     // the line rather than heightening it.
@@ -61,6 +67,11 @@ struct WorkspaceToolbarTitle: View {
             }
             .frame(maxWidth: WorkspaceToolbarLayout.maxTitleWidth, alignment: .leading)
             HStack(spacing: 0) {
+                // The Overview's line says it already.
+                if showsSampleMark, status.section != .overview {
+                    Text(verbatim: "\(SampleText.madeUp) · ")
+                        .foregroundStyle(Palette.label2)
+                }
                 if let leading = status.leadingText {
                     Text(leading)
                         .foregroundStyle(Palette.label2)

@@ -28,6 +28,6 @@ extension DebugPushingScreenshotsServices {
     }
 
     /// The scene's opening steps, read through the wrapper.
-    var opening: ScreenshotsDebugOpening? { base.opening }
+    var opening: ScreenshotsSampleOpening? { base.opening }
 }
 #endif

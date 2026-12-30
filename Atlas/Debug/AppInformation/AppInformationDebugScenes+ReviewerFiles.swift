@@ -42,7 +42,7 @@ extension AppInformationDebugScenes {
         case "info-files-empty":
             return scene { $0.page = .appReview }
         case "info-files-contact":
-            var content = DebugAppInformationContent.lumen(versionID: nil)
+            var content = SampleAppInformationContent.lumen(versionID: nil)
             content.ids.reviewDetailID = nil
             content.review = AppReviewValues()
             return scene(lumenContent: content) { $0.page = .appReview }

@@ -41,7 +41,7 @@ extension StorePageViewModel {
 
     // MARK: - Keywords
 
-    /// Tokens, bytes and waste for a locale's keywords, against its own
+    /// Tokens, length and waste for a locale's keywords, against its own
     /// name and subtitle.
     func keywordAnalysis(in locale: StoreLocale) -> KeywordAnalysis {
         KeywordAnalysis(keywords: value(.keywords, in: locale), name: value(.name, in: locale), subtitle: value(.subtitle, in: locale))
@@ -52,7 +52,7 @@ extension StorePageViewModel {
         edit(.keywords, in: locale, to: keywordAnalysis(in: locale).removingToken(at: index))
     }
 
-    /// "Optimize · saves n bytes": drops duplicates, words already in the
+    /// "Optimize · saves n characters": drops duplicates, words already in the
     /// name or subtitle, and spaces after commas.
     func optimizeKeywords(in locale: StoreLocale) {
         edit(.keywords, in: locale, to: keywordAnalysis(in: locale).optimized)

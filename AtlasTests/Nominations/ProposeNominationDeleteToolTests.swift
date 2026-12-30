@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("propose_nomination_delete")
 struct ProposeNominationDeleteToolTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private static let remoteDraftID = "nom-remote-draft"
     private let changes = ChangeQueue()
@@ -28,7 +28,7 @@ struct ProposeNominationDeleteToolTests {
         var remoteDraft = Data.draft
         remoteDraft.id = Self.remoteDraftID
         remoteDraft.content.name = "Lumen 1.4: Faster search"
-        workspace.services.nominations = DebugNominationsServices(nominations: Data.remote + [remoteDraft])
+        workspace.services.nominations = SampleNominationsServices(nominations: Data.remote + [remoteDraft])
         let context = MCPToolContext(workspace: workspace, clientName: Data.client)
         let tool = ProposeNominationDeleteTool(store: store, now: { Data.now })
         return try await tool.call(MCPToolArguments([

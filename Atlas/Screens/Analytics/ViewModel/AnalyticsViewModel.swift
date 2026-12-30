@@ -151,7 +151,7 @@ final class AnalyticsViewModel {
     /// has the funnel: the first-read banner. A report still empty after
     /// it was due isn't on its way, so it doesn't count.
     var preparingReports: [AppleReportKind] {
-        guard setup == .ready, dataset.reports.firstChecked != nil else { return [] }
+        guard setup == .ready, dataset.reports.firstChecked != nil, !SampleStage.isOpen else { return [] }
         return dataset.reports.pending(asked: reportsAsked, sellsSubscriptions: sellsSubscriptions, now: store.now())
     }
 
@@ -236,6 +236,7 @@ final class AnalyticsViewModel {
     // MARK: - Apple
 
     func ask() async {
+        guard !SampleGuide.say(SampleText.hasReports) else { return }
         await store.ask(for: app.id, services: services)
         recompute()
     }
@@ -243,6 +244,10 @@ final class AnalyticsViewModel {
     /// Downloads what's new when today's check hasn't happened, or always
     /// with `force` (Check Again, Refresh).
     func refresh(force: Bool = false) async {
+        if SampleStage.isOpen {
+            if force { SampleGuide.say(SampleText.noReportsAsked) }
+            return
+        }
         guard setup != .off, setup != .keyCannotAsk || force, force || store.isDue(app.id) else { return }
         await store.refresh(app.id, services: services)
         recompute()
@@ -307,7 +312,7 @@ final class AnalyticsViewModel {
         )
         guard setup == .ready, dataset.through != nil || !dataset.reports.isEmpty else { return }
         let fresh = FindingRules.findings(dataset, context: context, now: store.now())
-        store.updateFindings({ $0.update(builtIn: fresh) }, for: app.id)
+        store.updateFindings({ $0.update(builtIn: fresh, newestDay: dataset.through?.date) }, for: app.id)
     }
 
     /// Too little traffic for rates: the chart shows impressions instead.

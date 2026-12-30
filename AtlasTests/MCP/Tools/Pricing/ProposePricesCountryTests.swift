@@ -24,8 +24,8 @@ struct ProposePricesCountryTests {
     }
 
     private func sheet(_ productID: String) throws -> ProductPriceSheet {
-        let product = try #require(DebugPricingCatalog.catalog(for: Fixtures.lumen).product(id: productID))
-        return DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let product = try #require(SamplePricingCatalog.catalog(for: Fixtures.lumen).product(id: productID))
+        return SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
     }
 
     /// A point well under today's price in the territory.
@@ -75,7 +75,7 @@ struct ProposePricesCountryTests {
     @Test func aTerritoryOnApplesPriceIsUnchangedAndTheBaseRefused() async throws {
         let outcome = try await propose(["territory": "CAN", "automatic": true], product: Fixtures.lifetime)
         #expect(outcome.result["status"] == "unchanged")
-        // Japan's price is set by hand (`DebugPriceSheets`): it goes back.
+        // Japan's price is set by hand (`SamplePriceSheets`): it goes back.
         let japan = try await propose(["territory": "JPN", "automatic": true], product: Fixtures.lifetime)
         #expect(japan.result["status"] == "queued")
         #expect(changes.changes.first?.creation?.fields.map(\.id) == ["JPN.automatic"])

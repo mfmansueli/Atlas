@@ -13,7 +13,7 @@ import Foundation
 @MainActor
 struct MCPAutopilotFixtures {
     let center: AutopilotCenter
-    let services: DebugScreenshotsServices
+    let services: SampleScreenshotsServices
     let workspace: MCPWorkspace
 
     static let appID = DebugFixtures.AppID.lumen
@@ -25,7 +25,7 @@ struct MCPAutopilotFixtures {
         if let project { center.setDesignProject(project, for: Self.appID) }
         if let run { center.install(run) }
         services = AutopilotTestFixtures.services(center)
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = services
         storePage.appSupport = appSupport
         workspace = MCPTestFixtures.workspace(storePage: storePage)
@@ -49,8 +49,8 @@ struct MCPAutopilotFixtures {
 
     /// A workspace whose screenshots have no Autopilot.
     static var withoutAutopilot: MCPWorkspace {
-        var storePage = DebugStorePageServices()
-        storePage.screenshots = DebugScreenshotsServices()
+        var storePage = SampleStorePageServices()
+        storePage.screenshots = SampleScreenshotsServices()
         return MCPTestFixtures.workspace(storePage: storePage)
     }
 }

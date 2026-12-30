@@ -85,7 +85,8 @@ struct ActivityList: View {
     }
 
     private var subtitle: String {
-        records.isEmpty
+        if SampleStage.isOpen, !records.isEmpty { return SampleText.activitySubtitle }
+        return records.isEmpty
             ? String(localized: "Every push from this Mac shows here.", comment: "kind:description · Activity, nothing pushed yet")
             : String(
                 localized: "Every push from this Mac, for all your apps. Restoring puts the old values in Review & Push; nothing is pushed until you push it.",

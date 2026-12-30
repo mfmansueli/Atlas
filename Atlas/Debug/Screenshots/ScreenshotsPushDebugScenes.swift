@@ -46,14 +46,14 @@ enum ScreenshotsPushDebugScenes {
 
     /// Three sets at a time: once Arabic, Chinese and Dutch on iPhone are
     /// done, the next three stop on their first image.
-    private static var holdingScript: DebugScreenshotUploadScript {
-        var script = DebugScreenshotUploadScript()
+    private static var holdingScript: SampleScreenshotUploadScript {
+        var script = SampleScreenshotUploadScript()
         script.holds = ["es-MX_iPhone_1_": .upload(afterParts: 2), "ar-SA_iPad_1_": .commit, "zh-Hans_iPad_1_": .reserve]
         return script
     }
 
-    private static var failingScript: DebugScreenshotUploadScript {
-        var script = DebugScreenshotUploadScript()
+    private static var failingScript: SampleScreenshotUploadScript {
+        var script = SampleScreenshotUploadScript()
         script.delay = .milliseconds(10)
         script.usedThisHour = 380
         script.timeouts = ["zh-Hans_iPhone_1_"]
@@ -64,9 +64,9 @@ enum ScreenshotsPushDebugScenes {
     @MainActor
     private static func scene(
         sheet: WorkspaceSheet,
-        base: DebugScreenshotsServices = DebugScreenshotsServices(),
-        live: LiveScreenshots = ScreenshotsDebugDocuments.live,
-        script: DebugScreenshotUploadScript = DebugScreenshotUploadScript(),
+        base: SampleScreenshotsServices = SampleScreenshotsServices(),
+        live: LiveScreenshots = ScreenshotsSampleDocuments.live,
+        script: SampleScreenshotUploadScript = SampleScreenshotUploadScript(),
         autoPush: Bool = false,
         restoreOnOpen: ScreenshotRestorePresentation? = nil,
         colorScheme: ColorScheme? = nil
@@ -74,7 +74,7 @@ enum ScreenshotsPushDebugScenes {
         let push = DebugScreenshotPushServices(
             live: live, script: script, images: DebugScreenshotImages(fonts: base.fonts), autoPush: autoPush, restoreOnOpen: restoreOnOpen
         )
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = DebugPushingScreenshotsServices(base: base, push: push)
         var services = WorkspaceServices.debug
         services.storePage = storePage

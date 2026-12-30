@@ -15,7 +15,7 @@ import Testing
 struct PricingViewModelWaysToPayTests {
     private let queue = ChangeQueue()
     private let suggestions = WaysToPaySuggestionStore()
-    private let annual = DebugPricingCatalog.lumenAnnualID
+    private let annual = SamplePricingCatalog.lumenAnnualID
 
     private func model(_ state: WaysToPayDebugState = .off) async throws -> (PricingViewModel, PricingProduct) {
         let model = await PricingModelFixtures.viewModel(queue: queue)

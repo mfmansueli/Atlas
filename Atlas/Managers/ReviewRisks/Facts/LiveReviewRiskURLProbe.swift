@@ -9,6 +9,8 @@ import Foundation
 /// 10 seconds each, through an ephemeral session.
 struct LiveReviewRiskURLProbe: ReviewRiskURLProbing {
     func probe(_ url: URL) async -> ReviewRiskURLStatus {
+        // The Sample App's addresses are made up: found open, never asked.
+        if SampleStage.isOpen, SampleApps.isMadeUp(url) { return .opens }
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
         let head = await send(url, method: "HEAD", session: session)

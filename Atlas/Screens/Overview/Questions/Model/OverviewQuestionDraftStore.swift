@@ -10,7 +10,7 @@ import Observation
 /// Later keeps them on this Mac, and the card says how many are left.
 @MainActor
 @Observable
-final class OverviewQuestionDraftStore {
+final class OverviewQuestionDraftStore: AppKeyedStore {
     static let shared = OverviewQuestionDraftStore(defaults: sharedDefaults)
 
     typealias Answers = [OverviewQuestion.ID: OverviewQuestion.Choice.ID]
@@ -51,5 +51,13 @@ final class OverviewQuestionDraftStore {
         drafts[appID] = answers.isEmpty ? nil : answers
         guard let data = try? JSONEncoder().encode(drafts) else { return }
         defaults?.set(data, forKey: Self.key)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = answers(for: appID)
+        set([:], for: appID)
+        return { self.set(kept, for: appID) }
     }
 }

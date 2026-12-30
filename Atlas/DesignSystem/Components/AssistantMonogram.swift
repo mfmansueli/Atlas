@@ -12,12 +12,21 @@ struct AssistantMonogram: View {
     let letters: String
 
     var body: some View {
-        Text(letters)
-            .font(.footnote.weight(.bold))
-            .foregroundStyle(Color(nsColor: .windowBackgroundColor))
-            .frame(width: 16, height: 16)
-            .background(Palette.label, in: RoundedRectangle(cornerRadius: Radius.flag, style: .continuous))
-            .accessibilityHidden(true)
+        if letters.isEmpty {
+            // The Sample App's own: a symbol, not an assistant's letters.
+            Image(systemName: "sparkles")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.aiMark)
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+        } else {
+            Text(letters)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Color(nsColor: .windowBackgroundColor))
+                .frame(width: 16, height: 16)
+                .background(Palette.label, in: RoundedRectangle(cornerRadius: Radius.flag, style: .continuous))
+                .accessibilityHidden(true)
+        }
     }
 }
 

@@ -47,7 +47,7 @@ struct PriceScheduleTests {
 
     @Test func applyingRewritesThePriceWriteButNotTheRestore() async throws {
         let matrix = try await PricingModelFixtures.matrix(follows: true)
-        let brazil = try #require(matrix.queue.change(id: "price.\(DebugPricingCatalog.lumenAnnualID).BRA"))
+        let brazil = try #require(matrix.queue.change(id: "price.\(SamplePricingCatalog.lumenAnnualID).BRA"))
 
         let rewritten = scheduled.applied(to: brazil)
 
@@ -86,7 +86,7 @@ struct PriceScheduleTests {
     @Test func increasesCountTheirSubscribers() async throws {
         let matrix = try await PricingModelFixtures.matrix(strategy: PricingModelFixtures.premiumStrategy, follows: true)
 
-        let consent = matrix.increaseConsent(subscribers: DebugPricingResults.subscribers())
+        let consent = matrix.increaseConsent(subscribers: SamplePricingResults.subscribers())
 
         #expect(consent.items.map(\.territory.alpha2) == ["BM", "KY", "LU", "CH", "NO", "IS", "IL"])
         #expect(consent.subscriberTotal == 105)

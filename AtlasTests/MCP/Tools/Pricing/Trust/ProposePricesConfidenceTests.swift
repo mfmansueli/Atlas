@@ -151,7 +151,7 @@ struct ProposePricesConfidenceTests {
     }
 
     @Test func salesEvidenceIsRefusedWhenAtlasReadsNoSales() async throws {
-        var services = DebugPricingServices()
+        var services = SamplePricingServices()
         services.canReadSales = false
         let evidence: JSONValue = [["source": "sales", "detail": "Brazil, 90 days: 40 trials"]]
         let outcome = try await propose(["territory": "BRA", "price": .double(109.9), "evidence": evidence], pricing: services)

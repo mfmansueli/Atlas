@@ -16,7 +16,7 @@ import Testing
 @Suite("propose_in_app_purchase_offer_code")
 struct ProposeInAppPurchaseOfferCodeToolTests {
     private let changes = ChangeQueue()
-    private static let lifetimeID = DebugPricingCatalog.lumenLifetimeID
+    private static let lifetimeID = SamplePricingCatalog.lumenLifetimeID
 
     /// Lumen Lifetime's offer code "Launch week" (custom code LUMENLIFE, a
     /// batch of one-time codes), as App Store Connect answers.

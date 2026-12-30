@@ -8,7 +8,7 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// Lumen Journal's sample prices (`DebugPricingServices`) as the Pricing
+/// Lumen Journal's sample prices (`SamplePricingServices`) as the Pricing
 /// screen's models hold them, so view-model tests start from the
 /// prototype's numbers.
 @MainActor
@@ -20,7 +20,7 @@ enum PricingModelFixtures {
 
     static func annual(sourceLocation: SourceLocation = #_sourceLocation) throws -> PricingProduct {
         try #require(
-            DebugPricingCatalog.catalog(for: appID).product(id: DebugPricingCatalog.lumenAnnualID),
+            SamplePricingCatalog.catalog(for: appID).product(id: SamplePricingCatalog.lumenAnnualID),
             sourceLocation: sourceLocation
         )
     }
@@ -48,8 +48,8 @@ enum PricingModelFixtures {
         let matrix = PriceMatrixModel(
             appID: appID,
             product: product,
-            sheet: DebugPriceSheets.sheet(for: product, commission: commission, canReadSales: true),
-            services: DebugPricingServices(),
+            sheet: SamplePriceSheets.sheet(for: product, commission: commission, canReadSales: true),
+            services: SamplePricingServices(),
             queue: queue,
             strategy: strategy,
             calculator: PriceCalculator(snapshot: PricingSampleData.shared.snapshot, commission: commission),
@@ -62,7 +62,7 @@ enum PricingModelFixtures {
     /// Lumen Journal's Pricing section, loaded on Lumen Plus Annual.
     static func viewModel(
         queue: ChangeQueue = ChangeQueue(),
-        services: DebugPricingServices = DebugPricingServices(),
+        services: SamplePricingServices = SamplePricingServices(),
         mode: PricingMode = .showSuggestions
     ) async -> PricingViewModel {
         let modes = PricingModeStore(defaults: nil, modes: [appID: mode])

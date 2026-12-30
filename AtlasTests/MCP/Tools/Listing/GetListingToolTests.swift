@@ -36,7 +36,7 @@ struct GetListingToolTests {
     @Test func describesEachFieldsLevelAndLimit() async throws {
         let fields = try await call(["appId": "app1"]).result["fields"]
         #expect(fields?["subtitle"] == ["level": "app", "limit": ["max": 30, "unit": "characters"], "editable": true])
-        #expect(fields?["keywords"]?["limit"] == ["max": 100, "unit": "bytes"])
+        #expect(fields?["keywords"]?["limit"] == ["max": 100, "unit": "characters"])
         #expect(fields?["supportUrl"]?["limit"] == .null)
         #expect(fields?["whatsNew"]?["level"] == "version")
     }

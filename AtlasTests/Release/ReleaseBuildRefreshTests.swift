@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Release · builds refresh")
 struct ReleaseBuildRefreshTests {
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
 
     private let release = FakeReleaseServices()
     private let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]

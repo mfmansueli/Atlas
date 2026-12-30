@@ -12,7 +12,7 @@ extension PricingViewModel {
     /// a launch opens on the selected product's page unless
     /// `showsProducts` keeps the cards.
     func applyDebugOpening(from services: any PricingServices) {
-        guard let debug = services as? DebugPricingServices else { return }
+        guard let debug = services as? SamplePricingServices else { return }
         productFacts.reader = DebugPricingProductFactsReader(fails: debug.launch?.failsProductFacts ?? false)
         waysToPay.reader = DebugWaysToPayReader(state: debug.launch?.waysToPay?.state ?? .off)
         if let state = debug.launch?.reviewShots { applyReviewShotsDebugOpening(state) }
@@ -24,7 +24,7 @@ extension PricingViewModel {
     }
 
     func applyDebugLaunch(from services: any PricingServices) async {
-        guard let launch = (services as? DebugPricingServices)?.launch else { return }
+        guard let launch = (services as? SamplePricingServices)?.launch else { return }
         if let today = launch.today { self.today = { today } }
         if let productID = launch.productID { await select(productID: productID) }
         applyDebugStrategy(launch)
@@ -54,11 +54,11 @@ extension PricingViewModel {
 
     private func applyDebugSheets(_ launch: PricingDebugLaunch) async {
         if let sheet = launch.sheet { applyDebugSheet(sheet) }
-        if let sheet = launch.offerSheet, let product = catalog?.product(id: DebugPricingCatalog.lumenMonthlyID) {
+        if let sheet = launch.offerSheet, let product = catalog?.product(id: SamplePricingCatalog.lumenMonthlyID) {
             await setup.load([product])
             open(sheet.route(for: product))
         }
-        if let sheet = launch.inAppPurchaseOfferSheet, let purchase = catalog?.product(id: DebugPricingCatalog.lumenLifetimeID) {
+        if let sheet = launch.inAppPurchaseOfferSheet, let purchase = catalog?.product(id: SamplePricingCatalog.lumenLifetimeID) {
             await setup.load([purchase])
             openInAppPurchaseOffer(sheet.route(for: purchase))
         }

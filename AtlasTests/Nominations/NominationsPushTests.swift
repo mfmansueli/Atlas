@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("Nominations · push")
 struct NominationsPushTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private static let created = Foundation.Data(#"{"data":{"type":"nominations","id":"N1"}}"#.utf8)
     private static let lookup = "/v1/nominations?filter%5Bstate%5D=DRAFT&filter%5BrelatedApps%5D=\(Data.lumen)&limit=200"

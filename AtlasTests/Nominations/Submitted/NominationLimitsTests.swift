@@ -12,7 +12,7 @@ import Testing
 @MainActor
 @Suite("Nominations · Apple’s limits")
 struct NominationLimitsTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private func content(_ change: (inout NominationContent) -> Void) -> NominationContent {
         var content = Data.draft.content

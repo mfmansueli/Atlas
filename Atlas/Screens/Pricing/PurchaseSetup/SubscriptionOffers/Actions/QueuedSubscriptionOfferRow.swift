@@ -25,7 +25,7 @@ struct QueuedSubscriptionOfferRow: View {
                     .foregroundStyle(Palette.err)
                     .lineLimit(2)
             } else if change.source != .you {
-                Text("Suggested by \(change.source.title)")
+                Text("Suggested by \(change.source.title.inSentence)")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
             }

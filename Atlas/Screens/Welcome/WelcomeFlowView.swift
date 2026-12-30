@@ -25,6 +25,10 @@ struct WelcomeFlowView: View {
     let onUndoConnect: () -> Void
     /// Continue on step 2: the main window may open.
     let onFinish: () -> Void
+    /// Try a Sample App, on Welcome and Connect (README-DS §29).
+    var onTrySample: (() -> Void)?
+    /// Opened from the sample's Connect Your Account…: Back returns there.
+    var onBackToSample: (() -> Void)?
 
     @State private var stage: WelcomeStage
     /// Kept across Back and Get Started, so what was typed stays.
@@ -46,7 +50,9 @@ struct WelcomeFlowView: View {
         writer: WriterStepModel? = nil,
         onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void,
         onUndoConnect: @escaping () -> Void = {},
-        onFinish: @escaping () -> Void = {}
+        onFinish: @escaping () -> Void = {},
+        onTrySample: (() -> Void)? = nil,
+        onBackToSample: (() -> Void)? = nil
     ) {
         self.checker = checker
         self.notice = notice
@@ -55,7 +61,9 @@ struct WelcomeFlowView: View {
         self.onConnect = onConnect
         self.onUndoConnect = onUndoConnect
         self.onFinish = onFinish
-        _stage = State(initialValue: stage ?? WelcomeStage.initial(hasNotice: notice != nil))
+        self.onTrySample = onTrySample
+        self.onBackToSample = onBackToSample
+        _stage = State(initialValue: stage ?? WelcomeStage.initial(hasNotice: notice != nil || onBackToSample != nil))
         _connect = State(initialValue: viewModel ?? ConnectViewModel(checker: checker, defaults: defaults, onConnect: onConnect))
         _writer = State(initialValue: writer)
     }
@@ -72,11 +80,14 @@ struct WelcomeFlowView: View {
                 .frame(height: stage == .welcome ? layout.largeHeaderHeight : layout.compactHeaderHeight)
                 switch stage {
                 case .welcome:
-                    WelcomeIntro(layout: layout) { go(to: .connect) }
+                    WelcomeIntro(layout: layout, onGetStarted: { go(to: .connect) }, onTrySample: onTrySample)
                         .transition(.opacity)
                 case .connect:
-                    ConnectView(viewModel: connect, keyFinder: keyFinder, notice: notice, onBack: { go(to: .welcome) }, layout: layout)
-                        .transition(.opacity)
+                    ConnectView(
+                        viewModel: connect, keyFinder: keyFinder, notice: notice, onBack: onBackToSample ?? { go(to: .welcome) },
+                        backsToSample: onBackToSample != nil, onTrySample: onBackToSample == nil ? onTrySample : nil, layout: layout
+                    )
+                    .transition(.opacity)
                 case let .limits(check):
                     KeyLimitsStep(check: check, layout: layout) { go(to: .writer) }
                         .transition(.opacity)

@@ -97,7 +97,7 @@ struct ReviewHeader: View {
 
     private var rejectButtons: some View {
         ForEach(viewModel.assistantsInScope, id: \.self) { client in
-            Button("Reject All from \(client)", role: .destructive) {
+            Button("Reject All from \(client.inSentence)", role: .destructive) {
                 viewModel.rejectAll(fromAssistant: client)
             }
             .buttonBorderShape(.capsule)

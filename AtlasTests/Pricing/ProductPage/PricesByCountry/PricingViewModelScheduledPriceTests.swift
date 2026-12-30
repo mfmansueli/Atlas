@@ -15,10 +15,10 @@ import Testing
 @Suite("Prices by Country: scheduled prices")
 struct PricingViewModelScheduledPriceTests {
     private let queue = ChangeQueue()
-    private let annual = DebugPricingCatalog.lumenAnnualID
+    private let annual = SamplePricingCatalog.lumenAnnualID
 
     private func model() async -> PricingViewModel {
-        let model = await PricingModelFixtures.viewModel(queue: queue, services: DebugPricingServices(hasLaterPrices: true))
+        let model = await PricingModelFixtures.viewModel(queue: queue, services: SamplePricingServices(hasLaterPrices: true))
         await model.productsTask?.value
         return model
     }

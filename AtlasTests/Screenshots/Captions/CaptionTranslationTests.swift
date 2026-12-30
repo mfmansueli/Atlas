@@ -29,7 +29,7 @@ struct CaptionTranslationTests {
     }
 
     private func makeScreen(_ translator: any ListingTranslator = CannedCaptionTranslator()) async -> Screen {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.scope.setLocalized(ScreenshotsSampleData.scope + Self.added)
         let (model, services) = await ScreenshotsTestFixtures.viewModel(document)
         services.translator = translator
@@ -118,7 +118,7 @@ struct CaptionTranslationTests {
 
     @Test func theGlossaryTermsAreNeverSentForTranslation() async throws {
         let translator = CannedCaptionTranslator()
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.scope.setLocalized(ScreenshotsSampleData.scope + ["fi"])
         document.captions.setCaption(ScreenshotCaption(headline: "Lumen keeps your week calm"), locale: "en-US", slot: 1)
         let (model, services) = await ScreenshotsTestFixtures.viewModel(document)
@@ -170,7 +170,7 @@ struct CaptionTranslationTests {
     }
 
     @Test func cancelKeepsWhatArrived() async throws {
-        let held = DebugCaptionTranslator(delay: .zero, holdsAt: LocaleSlot(locale: "pl", slot: 2))
+        let held = SampleCaptionTranslator(delay: .zero, holdsAt: LocaleSlot(locale: "pl", slot: 2))
         let screen = await makeScreen(held)
         screen.translation.start()
         let reached = await ScreenshotsTestWaiting.until { screen.translation.job?.current?.key == LocaleSlot(locale: "pl", slot: 2) }

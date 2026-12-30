@@ -14,10 +14,10 @@ enum MCPTestFixtures {
     static let bridgePath = "/Applications/Atlas.app/Contents/MacOS/atlas-mcp"
 
     static let apps = [
-        StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen", sku: "LUMEN-01", primaryLocale: "en-US"),
-        StoreApp(id: "6450000003", name: "Tempo Metronome", bundleID: "com.northpier.tempo", sku: "TEMPO", primaryLocale: "en-US"),
-        StoreApp(id: "6450000004", name: "Fieldnote", bundleID: "com.northpier.fieldnote", primaryLocale: "de-DE"),
-        StoreApp(id: "6450000005", name: "Field Guide", bundleID: "com.northpier.guide", primaryLocale: "en-GB"),
+        StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen", sku: "LUMEN-01", primaryLocale: "en-US"),
+        StoreApp(id: "0450000003", name: "Tempo Metronome", bundleID: "com.northpier.tempo", sku: "TEMPO", primaryLocale: "en-US"),
+        StoreApp(id: "0450000004", name: "Fieldnote", bundleID: "com.northpier.fieldnote", primaryLocale: "de-DE"),
+        StoreApp(id: "0450000005", name: "Field Guide", bundleID: "com.northpier.guide", primaryLocale: "en-GB"),
     ]
 
     static func controller(

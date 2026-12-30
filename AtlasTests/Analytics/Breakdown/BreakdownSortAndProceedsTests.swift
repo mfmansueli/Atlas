@@ -16,9 +16,9 @@ struct BreakdownSortAndProceedsTests {
     private typealias AppIDs = DebugFixtures.AppID
 
     private func model() -> AnalyticsViewModel {
-        let model = AnalyticsViewModel(app: DebugFixtures.lumen, store: DebugAnalyticsData.store(), services: DebugAnalyticsServices())
-        model.configure(sellsSubscriptions: true, changes: ChangeLog.changes(for: AppIDs.lumen, in: DebugAnalyticsData.pushRecords))
-        model.setContext(DebugAnalyticsData.context)
+        let model = AnalyticsViewModel(app: DebugFixtures.lumen, store: SampleAnalyticsData.store(), services: SampleAnalyticsServices())
+        model.configure(sellsSubscriptions: true, changes: ChangeLog.changes(for: AppIDs.lumen, in: SampleAnalyticsData.pushRecords))
+        model.setContext(SampleAnalyticsData.context)
         return model
     }
 

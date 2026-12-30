@@ -28,6 +28,7 @@ extension ReviewsViewModel {
     func saveAutoReply(_ rule: AutoReplyRule) {
         let wasOn = autoReplyRule.isOn
         autoReply.setRule(rule, for: app.id)
+        if !wasOn, SampleGuide.say(SampleText.autoReplyOn) { return }
         toast = ToastMessage(text: wasOn
             ? String(localized: "Saved. Changes apply to the next review.")
             : String(localized: "Reply Automatically is on. New reviews get a reply from the next check."))

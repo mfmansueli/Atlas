@@ -38,9 +38,9 @@ struct AssistDebugScenesTests {
     }
 
     @Test func theCodeAnswersAreSixQuestionsAndFiveFeatures() {
-        let store = SuggestionsDebugData.store(includesCodeAnswers: true)
-        let lumen = SuggestionsDebugData.appID
-        #expect(store.open(for: lumen, scope: .appInformation(.ageRating)).count == SuggestionsDebugData.ageRatingAnswers.count)
+        let store = SuggestionsSampleData.store(includesCodeAnswers: true)
+        let lumen = SuggestionsSampleData.appID
+        #expect(store.open(for: lumen, scope: .appInformation(.ageRating)).count == SuggestionsSampleData.ageRatingAnswers.count)
         #expect(store.open(for: lumen, scope: .accessibility(.appleWatch)).count == 4)
         #expect(store.open(for: lumen, scope: .accessibility(.iPhone)).count == 1)
         #expect(AssistDebugScenes.projectFolder.commits.count == 23)

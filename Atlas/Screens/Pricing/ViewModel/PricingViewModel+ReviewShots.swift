@@ -151,6 +151,7 @@ extension PricingViewModel {
     /// asks the assistant to capture each product missing one (adding a
     /// StoreKit configuration first with `storeKit`).
     func makeReviewScreenshots(storeKit: Bool = false) {
+        guard !SampleGuide.stopsPictures() else { return }
         let products = reviewShotsAskProducts
         guard !products.isEmpty else {
             if setup.extras.count == reviewShotProducts.count {

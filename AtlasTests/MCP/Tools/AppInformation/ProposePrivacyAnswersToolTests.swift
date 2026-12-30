@@ -14,8 +14,8 @@ import Testing
 @MainActor
 @Suite("propose_privacy_answers")
 struct ProposePrivacyAnswersToolTests {
-    private let services = DebugAppInformationServices(privacy: PrivacyWorksheet())
-    private let lumen = "6450000001"
+    private let services = SampleAppInformationServices(privacy: PrivacyWorksheet())
+    private let lumen = "0450000001"
 
     private var worksheet: PrivacyWorksheet { services.privacy.worksheet(for: lumen) }
 

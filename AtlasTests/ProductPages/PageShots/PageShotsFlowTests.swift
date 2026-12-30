@@ -17,11 +17,11 @@ import Testing
 struct PageShotsFlowTests {
     typealias Test = PageShotsTestFixtures
 
-    private func flow(queue: ChangeQueue = ChangeQueue(changes: DebugProductPagesData.pendingChanges)) async throws -> (PageShotsFlow, ProductPagesViewModel) {
+    private func flow(queue: ChangeQueue = ChangeQueue(changes: SampleProductPagesData.pendingChanges)) async throws -> (PageShotsFlow, ProductPagesViewModel) {
         let model = await ProductPagesTestModel.make(queue: queue)
         let page = try ProductPagesTestModel.page(model, Test.pageID)
         let flow = PageShotsFlow(
-            app: Test.app, page: page, studio: PageShotsStudio(), queue: queue, screenshots: DebugScreenshotsServices(),
+            app: Test.app, page: page, studio: PageShotsStudio(), queue: queue, screenshots: SampleScreenshotsServices(),
             languages: model.pageShotsLanguages, ownLocales: page.locales, note: model.pageShotsNote(of: page)
         )
         return (flow, model)
@@ -40,7 +40,7 @@ struct PageShotsFlowTests {
         let run = try #require(flow.run)
         #expect(run.stage == .planning)
         #expect(run.claudeRunID == id)
-        #expect(run.note == DebugProductPagesData.privateDiary.note)
+        #expect(run.note == SampleProductPagesData.privateDiary.note)
         #expect(run.languages == model.pageShotsLanguages)
         #expect(run.locales == ["en-US", "de-DE", "ja", "ar-SA"])
         #expect(run.displays == [.iPhone, .iPad])
@@ -68,7 +68,7 @@ struct PageShotsFlowTests {
     }
 
     @Test func useTheseScreenshotsQueuesEachLanguageAndDeviceInPlaceOfTheEarlierOnes() async throws {
-        let queue = ChangeQueue(changes: DebugProductPagesData.pendingChanges)
+        let queue = ChangeQueue(changes: SampleProductPagesData.pendingChanges)
         let (flow, model) = try await flow(queue: queue)
         var toasts: [ToastMessage] = []
         flow.onToast = { toasts.append($0) }
@@ -112,7 +112,7 @@ struct PageShotsFlowTests {
 
     @Test func aDraftsScreenshotsAreFoundByNameOnceItsPushedAndASetHasOneToTen() throws {
         let builder = ProductPageChangeBuilder(appID: Test.app.id)
-        let page = try #require(DebugProductPagesData.pages.first { $0.id == DebugProductPagesData.PageID.prompts })
+        let page = try #require(SampleProductPagesData.pages.first { $0.id == SampleProductPagesData.PageID.prompts })
         let file = ProductPageScreenshotsPush.File(path: "/tmp/1.png", fileName: "1.png", fileSize: 10, checksum: "x")
         let change = builder.screenshotsChange([file], locale: "en-US", displayType: .iPhone, of: page, hadOwn: true)
         #expect(change.title == "\(ProductPageChangeBuilder.localeName("en-US")) · Screenshots · iPhone")

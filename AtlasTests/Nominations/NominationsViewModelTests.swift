@@ -13,13 +13,13 @@ import Testing
 @MainActor
 @Suite("Nominations · view model")
 struct NominationsViewModelTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private let queue = ChangeQueue()
     private let store = NominationsStore()
 
     private func model(
-        _ services: DebugNominationsServices = DebugNominationsServices(), archive: NominationsArchive = Data.archive()
+        _ services: SampleNominationsServices = SampleNominationsServices(), archive: NominationsArchive = Data.archive()
     ) async -> NominationsViewModel {
         store.load(archive, for: Data.lumen)
         let model = NominationsViewModel(app: DebugFixtures.lumen, services: services, store: store, queue: queue)
@@ -85,7 +85,7 @@ struct NominationsViewModelTests {
     @Test func editingAnAppStoreConnectDraftQueuesAnUpdate() async throws {
         var draft = Data.winter
         draft.state = .draft
-        let model = await model(DebugNominationsServices(nominations: [draft]))
+        let model = await model(SampleNominationsServices(nominations: [draft]))
         model.update(Data.winterID) { $0.notes = "Changed notes." }
         #expect(try model.isEdited(#require(model.nomination(Data.winterID))))
         #expect(model.addToReviewPush(Data.winterID))
@@ -106,7 +106,7 @@ struct NominationsViewModelTests {
     @Test func deletingAnAppStoreConnectDraftIsARow() async {
         var draft = Data.winter
         draft.state = .draft
-        let model = await model(DebugNominationsServices(nominations: [draft]))
+        let model = await model(SampleNominationsServices(nominations: [draft]))
         model.deleteDraft(Data.winterID)
         #expect(rows == ["nomination.delete.\(Data.winterID)"])
     }
@@ -135,7 +135,7 @@ struct NominationsViewModelTests {
     }
 
     @Test func aRoleThatCantWriteBlocksEveryWrite() async {
-        let model = await model(DebugNominationsServices(error: AppStoreConnectError.forbidden(detail: "No.")))
+        let model = await model(SampleNominationsServices(error: AppStoreConnectError.forbidden(detail: "No.")))
         #expect(model.problem == .keyRole)
         #expect(model.keyCannotWrite)
         #expect(!model.addToReviewPush(Data.draftID))
@@ -143,7 +143,7 @@ struct NominationsViewModelTests {
     }
 
     @Test func offlineKeepsTheDraftsOnThisMac() async {
-        let model = await model(DebugNominationsServices(error: URLError(.notConnectedToInternet)))
+        let model = await model(SampleNominationsServices(error: URLError(.notConnectedToInternet)))
         #expect(model.problem == .offline)
         #expect(model.nominations.map(\.id) == [Data.draftID])
     }

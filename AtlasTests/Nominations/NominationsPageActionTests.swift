@@ -13,13 +13,13 @@ import Testing
 @MainActor
 @Suite("Nominations · page action")
 struct NominationsPageActionTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private let store = NominationsStore()
 
     private func model(load: Bool = true) async -> NominationsViewModel {
         store.load(Data.archive(), for: Data.lumen)
-        let model = NominationsViewModel(app: DebugFixtures.lumen, services: DebugNominationsServices(), store: store, queue: ChangeQueue())
+        let model = NominationsViewModel(app: DebugFixtures.lumen, services: SampleNominationsServices(), store: store, queue: ChangeQueue())
         model.now = { Data.now }
         if load { _ = await model.load() }
         return model

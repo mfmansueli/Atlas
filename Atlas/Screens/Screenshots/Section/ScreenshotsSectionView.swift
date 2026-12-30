@@ -136,6 +136,7 @@ struct ScreenshotsSectionView: View {
         case let .autopilot(action) where [.makeScreenshots, .makeAppPreview, .makeArtwork].contains(action):
             guard let screenshots = model?.screenshots else { return }
             navigator.consume(intent)
+            guard !SampleGuide.stopsPictures() else { return }
             // Apple has the version: the page says so, and what to do first.
             guard action == .makeArtwork || screenshots.canEditShots else {
                 screenshots.showsLanguagePage = true

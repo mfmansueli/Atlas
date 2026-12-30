@@ -52,7 +52,8 @@ struct PushProgressHeader: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(note.identifier)
             }
-            RateLimitMeter(rateLimit: rateLimit)
+            // The sample asks Apple nothing.
+            if !summary.isSample { RateLimitMeter(rateLimit: rateLimit) }
             PushProgressFailures(groups: summary.failureGroups)
         }
     }

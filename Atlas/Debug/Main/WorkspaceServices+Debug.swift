@@ -11,19 +11,19 @@ extension WorkspaceServices {
     /// services to reach a state (`var services = .debug; services.pricing = …`).
     static var debug: WorkspaceServices {
         WorkspaceServices(
-            appList: DebugAppListServices(),
-            pricing: DebugPricingServices(),
-            storePage: DebugStorePageServices(),
-            appInformation: DebugAppInformationServices(),
-            retention: DebugRetentionServices(),
-            appPriceAvailability: DebugAppPriceAvailabilityServices(),
-            analytics: DebugAnalyticsServices(),
-            reviews: DebugReviewsServices(),
-            release: DebugReleaseServices(),
-            inAppEvents: DebugInAppEventsServices(),
-            productPages: DebugProductPagesServices(),
-            nominations: DebugNominationsServices(),
-            promotedPurchases: DebugPromotedPurchasesServices(),
+            appList: SampleAppListServices(),
+            pricing: SamplePricingServices(),
+            storePage: SampleStorePageServices(),
+            appInformation: SampleAppInformationServices(),
+            retention: SampleRetentionServices(),
+            appPriceAvailability: SampleAppPriceAvailabilityServices(),
+            analytics: SampleAnalyticsServices(),
+            reviews: SampleReviewsServices(),
+            release: SampleReleaseServices(),
+            inAppEvents: SampleInAppEventsServices(),
+            productPages: SampleProductPagesServices(),
+            nominations: SampleNominationsServices(),
+            promotedPurchases: SamplePromotedPurchasesServices(),
             push: DebugPushTransport()
         )
     }
@@ -34,14 +34,14 @@ extension WorkspaceServices {
     /// release card along.
     @MainActor
     func followingOneVersion() -> WorkspaceServices {
-        guard let state = (release as? DebugReleaseServices)?.state else { return self }
+        guard let state = (release as? SampleReleaseServices)?.state else { return self }
         var services = self
-        if var storePage = services.storePage as? DebugStorePageServices, storePage.releaseState == nil {
+        if var storePage = services.storePage as? SampleStorePageServices, storePage.releaseState == nil {
             if !storePage.hasEditableVersion { state.phase = .notStarted }
             storePage.releaseState = state
             services.storePage = storePage
         }
-        if var information = services.appInformation as? DebugAppInformationServices, information.releaseState == nil {
+        if var information = services.appInformation as? SampleAppInformationServices, information.releaseState == nil {
             information.releaseState = state
             services.appInformation = information
         }

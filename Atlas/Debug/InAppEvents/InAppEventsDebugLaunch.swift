@@ -13,7 +13,7 @@ struct InAppEventsDebugLaunch {
     /// Taken by the section when it builds its view model.
     @MainActor static var pending: InAppEventsDebugLaunch?
 
-    var eventID = DebugInAppEventsData.winterID
+    var eventID = SampleInAppEventsData.winterID
     var locale = "de-DE"
     /// The event's page; the gallery when false.
     var opensEvent = true
@@ -29,7 +29,7 @@ struct InAppEventsDebugLaunch {
 
     @MainActor
     func apply(to model: InAppEventsViewModel) {
-        model.now = { DebugReviewsData.today }
+        model.now = { SampleReviewsData.today }
         if opensEvent { model.open(eventID) } else { model.select(eventID) }
         model.previewKind = previewKind
         model.isSwitchMenuShown = opensMenu

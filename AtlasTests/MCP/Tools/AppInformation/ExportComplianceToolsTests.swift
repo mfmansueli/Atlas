@@ -16,7 +16,7 @@ import Testing
 @MainActor
 @Suite("Export compliance tools")
 struct ExportComplianceToolsTests {
-    private let services = DebugAppInformationServices()
+    private let services = SampleAppInformationServices()
     private let changes = ChangeQueue()
     private let store = FieldSuggestionStore()
     private let lumen = DebugFixtures.AppID.lumen
@@ -36,7 +36,7 @@ struct ExportComplianceToolsTests {
     }
 
     private var builder: AppInformationChangeBuilder {
-        let content = DebugAppInformationContent.lumen(versionID: nil)
+        let content = SampleAppInformationContent.lumen(versionID: nil)
         return AppInformationChangeBuilder(appID: lumen, ids: content.ids, versionString: content.version?.versionString)
     }
 
@@ -104,13 +104,13 @@ struct ExportComplianceToolsTests {
 
         let encryption = try #require(changes.change(id: builder.encryptionChangeID))
         #expect(encryption.source == .assistant(client: "Claude Code"))
-        #expect(encryption.requests.map(\.path) == ["/v1/builds/\(DebugAppInformationContent.buildID)"])
+        #expect(encryption.requests.map(\.path) == ["/v1/builds/\(SampleAppInformationContent.buildID)"])
         #expect(AppInformationTestSupport.attributes(encryption.requests.first)["usesNonExemptEncryption"] as? Bool == true)
 
         let declaration = try #require(changes.change(id: builder.declarationChangeID))
         #expect(declaration.dependsOn == builder.encryptionChangeID)
         #expect(declaration.requests.map(\.method) == [.post, .patch])
-        #expect(declaration.requests.map(\.path) == ["/v1/appEncryptionDeclarations", "/v1/builds/\(DebugAppInformationContent.buildID)"])
+        #expect(declaration.requests.map(\.path) == ["/v1/appEncryptionDeclarations", "/v1/builds/\(SampleAppInformationContent.buildID)"])
         #expect(AppInformationTestSupport.attributes(declaration.requests.first)["containsThirdPartyCryptography"] as? Bool == true)
         #expect(declaration.creation?.fields.first?.newValue == "End-to-end encrypted sync with libsodium.")
         #expect(services.notes.notes(for: lumen).exportEvidence?.evidence.count == 2)
@@ -146,7 +146,7 @@ struct ExportComplianceToolsTests {
     }
 
     @Test func thePersonsOwnQueuedAnswerIsLeftToThem() async throws {
-        let export = DebugAppInformationContent.lumen(versionID: nil).export
+        let export = SampleAppInformationContent.lumen(versionID: nil).export
         let answers = ExportComplianceAnswers(answers: [.usesEncryption: true, .isExempt: false])
         try changes.upsert(#require(builder.encryptionChange(export, to: answers)))
         let outcome = try await propose(["usesEncryption": false])

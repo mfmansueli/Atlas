@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Studio preview · Apple Watch and Apple Vision Pro")
 struct StudioPreviewBuilderDevicesTests {
-    private static let document = DebugEveryDevice.document
+    private static let document = SampleEveryDevice.document
 
     private static func builder(
         _ display: ScreenshotDisplayType,
@@ -22,7 +22,7 @@ struct StudioPreviewBuilderDevicesTests {
         choice: StudioSetChoice = .live,
         pushed: Set<String> = []
     ) -> StudioPreviewBuilder {
-        let live = DebugEveryDevice.live
+        let live = SampleEveryDevice.live
         var builder = StudioTestFixtures.builder(locale: locale, displayType: display, choice: choice)
         builder.live = live
         builder.matrix = ScreenshotMatrixBuilder().build(ScreenshotsTestFixtures.snapshot(document, live: live))

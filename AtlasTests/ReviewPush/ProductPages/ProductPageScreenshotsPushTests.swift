@@ -166,7 +166,7 @@ struct ProductPageScreenshotsPushTests {
     }
 
     @Test func itTravelsAsARequestAndWaitsOnlyForItsOwnPageAndLanguage() throws {
-        let push = Self.push(pageID: DebugProductPagesData.PageID.privateDiary)
+        let push = Self.push(pageID: SampleProductPagesData.PageID.privateDiary)
         let decoded = try #require(ProductPageScreenshotsPush(push.request))
         #expect(decoded == push)
         #expect(push.request.method == .post && push.request.path == "/v1/appScreenshotSets")

@@ -10,7 +10,7 @@ struct AtlasApp: App {
     /// Launching at login, the Dock icon, closing and quitting (boards
     /// 45–46), answered by `AtlasLifecycle`.
     @NSApplicationDelegateAdaptor(AtlasAppDelegate.self) private var appDelegate
-    @State private var session = AppSession(store: Self.credentialsStore, defaults: Self.defaults)
+    @State private var session: AppSession
     @State private var changes: ChangeQueue
     @State private var versions: StoreVersionStore
     @State private var history: PushHistory
@@ -26,8 +26,15 @@ struct AtlasApp: App {
     @State private var background: BackgroundWork
     @State private var loginItem = Self.makeLoginItem()
     @State private var appleAds = Self.makeAppleAds()
+    /// The Sample App, over the real account's window or instead of Welcome.
+    @State private var sample: SampleSession
 
     init() {
+        let session = AppSession(store: Self.credentialsStore, defaults: Self.defaults)
+        _session = State(initialValue: session)
+        let sample = SampleSession(defaults: Self.defaults)
+        sample.restore(hasAccount: session.credentials != nil)
+        _sample = State(initialValue: sample)
         let changes = ChangeQueue(persistence: Self.changePersistence, drafts: Self.draftPersistence)
         let versions = StoreVersionStore(queue: changes)
         let history = PushHistory(fileURL: Self.historyURL)
@@ -48,6 +55,8 @@ struct AtlasApp: App {
         )
         _background = State(initialValue: background)
         AtlasLifecycle.shared.configure(work: background, preferences: preferences, push: push, isActive: Self.keepsRunning)
+        AtlasLifecycle.shared.isOnlySample = { sample.isOpen && session.credentials == nil }
+        AtlasLifecycle.shared.leaveSample = { if session.credentials != nil { sample.close() } }
         let translation = TranslationPreferences(defaults: Self.defaults, secrets: Self.secretStore)
         translation.appleModel = .shared
         let keyAssistant = KeyAssistantController(
@@ -111,6 +120,7 @@ struct AtlasApp: App {
         Window("Atlas", id: "main") {
             RootView()
                 .environment(session)
+                .environment(sample)
                 .environment(changes)
                 .environment(versions)
                 .environment(history)
@@ -155,7 +165,7 @@ struct AtlasApp: App {
             WorkspaceCommands()
             AccountCommands(session: session, pro: pro)
             SidebarCommands()
-            HelpCommands()
+            HelpCommands(session: session, sample: sample)
             QuitCommands()
             #if DEBUG
             DesignSystemCatalogCommands()
@@ -171,6 +181,7 @@ struct AtlasApp: App {
             .environment(SettingsNavigation.shared)
             .environment(NotificationPreferences.shared)
             .environment(session)
+            .environment(sample)
             .environment(history)
             .environment(pro)
             .environment(AnalyticsStore.shared)
@@ -418,7 +429,10 @@ struct AtlasApp: App {
     /// The next versions started here go with the queue. The unit tests'
     /// host keeps them in memory too.
     private static var draftPersistence: (any StoreVersionDraftPersistence)? {
-        isDebugScene || UnitTestHost.isRunning ? nil : FileStoreVersionDraftPersistence()
+        #if DEBUG
+        if UnitTestHost.isRunning { return nil }
+        #endif
+        return isDebugScene ? nil : FileStoreVersionDraftPersistence()
     }
 
     private static var suggestionPersistence: (any FieldSuggestionPersistence)? {

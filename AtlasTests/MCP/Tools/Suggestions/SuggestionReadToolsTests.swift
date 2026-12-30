@@ -21,7 +21,7 @@ struct SuggestionReadToolsTests {
         var workspace = MCPTestFixtures.workspace(
             apps: [StorePageContentFixtures.app, lumen],
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: SampleAppInformationServices()
         )
         workspace.suggestions = store
         return MCPToolContext(workspace: workspace, clientName: "Claude Code")

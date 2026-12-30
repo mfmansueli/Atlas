@@ -10,6 +10,9 @@ import SwiftUI
 struct PaywallDoneView: View {
     let model: PaywallModel
     let onClose: (_ continues: Bool) -> Void
+    @Environment(AppSession.self) private var session: AppSession?
+    /// The Sample App (README-DS §29); nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
@@ -40,10 +43,12 @@ struct PaywallDoneView: View {
             Spacer(minLength: Spacing.small)
             HStack(spacing: Spacing.small) {
                 Spacer()
-                Button(model.closeTitle) { onClose(false) }
+                Button(openSample == nil ? model.closeTitle : SampleText.stay) { onClose(false) }
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("paywall.done.close")
-                if let title = model.continueTitle {
+                if let openSample {
+                    leaveButton(openSample)
+                } else if let title = model.continueTitle {
                     Button(title) { onClose(true) }
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.defaultAction)
@@ -55,5 +60,19 @@ struct PaywallDoneView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("paywall.done")
+    }
+
+    private var openSample: SampleSession? { sample?.isOpen == true ? sample : nil }
+
+    /// Bought with the sample open: the plan is for their own apps.
+    private func leaveButton(_ sample: SampleSession) -> some View {
+        let back = sample.backTitle(account: session?.account)
+        return Button(back ?? SampleText.connect) {
+            onClose(false)
+            if back == nil { SampleWindow.connect(sample) } else { SampleWindow.leave(sample) }
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("paywall.done.leaveSample")
     }
 }

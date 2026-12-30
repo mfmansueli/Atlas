@@ -54,7 +54,7 @@ struct BreakdownRow: Hashable, Sendable, Identifiable {
         case .paid: subscribers.map { Double($0.paid) }
         case .trialToPaid: trialToPaid.fraction
         case .deleted30: deleted30.fraction
-        case .sessionsPerWeek: afterDownload?.sessionsPerWeek
+        case .sessionsPerActiveDay: afterDownload?.sessionsPerActiveDay
         }
     }
 }

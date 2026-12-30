@@ -79,6 +79,7 @@ extension CapturesViewModel {
     /// Capture Again with Claude Code: a capture-only run for the
     /// selection; Claude Code starts on it (or its prompt is copied).
     func captureAgain(_ keys: Set<CaptureCellKey>? = nil) {
+        guard !SampleGuide.stopsPictures() else { return }
         if let keys { selection = keys }
         guard let center = screenshots.studio.autopilot else { return }
         let fromCaptures = screenshots.studio.recapturePlanFromCaptures

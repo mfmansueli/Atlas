@@ -44,7 +44,7 @@ enum PageShotsDebugData {
             angle: "Privacy first. Open with the Face ID lock, then writing, then search. Leave the week for later in the set.",
             screens: screens, locales: ["en-US", "ar-SA"],
             reason: "People who search “private diary” want to know nobody else can read it: the lock comes first, then that entries stay on the device.",
-            source: "Claude Code", madeAt: DebugProductPagesData.now
+            source: "Claude Code", madeAt: SampleProductPagesData.now
         )
     }
 
@@ -57,7 +57,7 @@ enum PageShotsDebugData {
             stage: stage == .planning ? .planning : .plan, plan: stage == .planning ? nil : plan,
             languages: flow.languages, locales: stage == .planning ? ["en-US"] : ["en-US", "ar-SA"],
             displays: [.iPhone, .iPad], templateName: "", claudeRunID: stage == .planning ? UUID() : nil,
-            startedAt: DebugProductPagesData.now, updatedAt: DebugProductPagesData.now
+            startedAt: SampleProductPagesData.now, updatedAt: SampleProductPagesData.now
         )
     }
 }

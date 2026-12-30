@@ -28,7 +28,7 @@ enum NativeTranslationDebugData {
         let store = FieldSuggestionStore()
         let plan = languages.flatMap { locale in fields.map { SuggestionTarget.storePage(locale, $0) } }
         let run = store.startRun(
-            appID: SuggestionsDebugData.appID, client: SuggestionsDebugData.client, plan: plan, kind: .translation,
+            appID: SuggestionsSampleData.appID, client: SuggestionsSampleData.client, plan: plan, kind: .translation,
             languages: languages.map(\.code)
         )
         let written: [StoreLocale] = stage == .working ? [.german, .french] : languages
@@ -36,11 +36,11 @@ enum NativeTranslationDebugData {
             for field in fields {
                 guard let value = texts[locale.code]?[field] else { continue }
                 store.add(
-                    appID: SuggestionsDebugData.appID,
+                    appID: SuggestionsSampleData.appID,
                     target: .storePage(locale, field),
                     value: value,
                     reason: "Written by a native \(locale.name) copywriter; keeps “Lumen”.",
-                    source: .assistant(client: SuggestionsDebugData.client),
+                    source: .assistant(client: SuggestionsSampleData.client),
                     runID: run.id
                 )
             }

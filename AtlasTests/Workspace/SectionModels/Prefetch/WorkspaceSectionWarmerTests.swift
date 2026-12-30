@@ -67,7 +67,7 @@ struct WorkspaceSectionWarmerTests {
 
     @Test func aPageThatFailsToReadIsntStamped() async {
         var services = WorkspaceServices.debug
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.error = .unexpectedPayload
         services.storePage = storePage
         let warmer = warmer(services)
@@ -127,7 +127,7 @@ struct WorkspaceSectionWarmerTests {
     /// After a push (or Refresh) the kept events are read again, into the
     /// same model: dates pushed off screen show when In-App Events opens.
     @Test func keptEventsAreReadAgainAfterAPush() async throws {
-        let asc = FakeInAppEventsServices([DebugInAppEventsData.mood])
+        let asc = FakeInAppEventsServices([SampleInAppEventsData.mood])
         var services = WorkspaceServices.debug
         services.inAppEvents = asc
         let warmer = warmer(services)
@@ -136,7 +136,7 @@ struct WorkspaceSectionWarmerTests {
         let first = try #require(kept.events)
         #expect(!warmer.needsWarming(.inAppEvents, of: app, kept: kept, refreshCount: 0))
 
-        var moved = DebugInAppEventsData.mood
+        var moved = SampleInAppEventsData.mood
         moved.schedules[0].publishStart = moved.schedules[0].publishStart?.addingTimeInterval(86400)
         asc.events = [moved]
         #expect(await !warm(.inAppEvents, with: warmer, kept: kept, refreshCount: 1))

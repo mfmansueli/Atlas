@@ -60,7 +60,7 @@ struct NominationNeed: Hashable, Sendable {
             } else if let need = Self.changes(facts) {
                 self = need
             } else if let request = facts.actionRequest {
-                self.init(text: String(localized: "\(request.client) suggests archiving it", comment: "kind:description"), tone: .suggested)
+                self.init(text: String(localized: "\(request.client.asSubject) suggests archiving it", comment: "kind:description"), tone: .suggested)
             } else {
                 self.init(text: String(localized: "Nothing needs you · Apple doesn’t report back", comment: "kind:description"), tone: .quiet)
             }
@@ -108,12 +108,12 @@ struct NominationNeed: Hashable, Sendable {
         }
         if !facts.queued.isEmpty {
             if let client = facts.nomination.suggestedBy {
-                return NominationNeed(text: String(localized: "Suggested by \(client) · waits in Review & Push", comment: "kind:description"), tone: .queued)
+                return NominationNeed(text: String(localized: "Suggested by \(client.inSentence) · waits in Review & Push", comment: "kind:description"), tone: .queued)
             }
             return NominationNeed(text: String(localized: "Waits in Review & Push", comment: "kind:description"), tone: .queued)
         }
         if let request = facts.actionRequest {
-            return NominationNeed(text: String(localized: "\(request.client) suggests submitting it", comment: "kind:description"), tone: .suggested)
+            return NominationNeed(text: String(localized: "\(request.client.asSubject) suggests submitting it", comment: "kind:description"), tone: .suggested)
         }
         if let days, days < closeDays {
             return NominationNeed(

@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Analytics MCP tools")
 struct AnalyticsToolsTests {
-    private let store = DebugAnalyticsData.store()
+    private let store = SampleAnalyticsData.store()
 
     private func call(_ tool: some MCPTool, _ arguments: [String: JSONValue]) async throws -> MCPToolOutcome {
         try await tool.call(MCPToolArguments(arguments), in: MCPToolContext(workspace: MCPTestFixtures.workspace(), clientName: "Claude Code"))
@@ -46,7 +46,7 @@ struct AnalyticsToolsTests {
     }
 
     @Test func theFunnelSaysWhatIsMissing() async throws {
-        let store = DebugAnalyticsData.store(vendorNumber: "", hasSales: false)
+        let store = SampleAnalyticsData.store(vendorNumber: "", hasSales: false)
         let result = try await call(GetAnalyticsFunnelTool(store: store), ["appId": "Lumen Journal", "days": 7]).result
         let trials = try #require(result["steps"]?.arrayValue?[3])
         #expect(trials["count"] == .null)
@@ -98,7 +98,7 @@ struct AnalyticsToolsTests {
         #expect(result["subscriptions"]?.arrayValue?.count == 2)
         #expect(result["territories"]?.arrayValue?.isEmpty == false)
         // Without the vendor number there's nothing to read, and it says so.
-        let noSales = DebugAnalyticsData.store(vendorNumber: "", hasSales: false)
+        let noSales = SampleAnalyticsData.store(vendorNumber: "", hasSales: false)
         await #expect(throws: MCPToolError.self) {
             _ = try await call(GetAnalyticsSubscriptionsTool(store: noSales), ["appId": "Lumen Journal"])
         }

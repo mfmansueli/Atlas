@@ -50,6 +50,7 @@ struct LanguagePageAppPreview: Identifiable, Hashable {
     var stateTitle: String {
         if isPending { return String(localized: "Not pushed", comment: "kind:pill") }
         if let processing = live?.processingTitle { return processing }
+        if place == .sent, SampleStage.isOpen { return SampleText.appPreviewSubmitted }
         return place == .sent
             ? String(localized: "App Preview · Sent", comment: "kind:badge · an App Preview that went to Apple with the version")
             : place.title

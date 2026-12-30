@@ -15,6 +15,7 @@ extension PromotedPurchasesModel {
     /// The sheets' button. In Free the sheet leaves for Pro's paywall, whose
     /// continue button brings it back with the assistant at work.
     func makePicture(for owner: PromotedPurchaseOwner, pro: ProGate?) {
+        guard !SampleGuide.stopsPictures(leave: { self.sheet = nil }) else { return }
         guard pro.isFree else {
             makePicture(for: owner)
             return

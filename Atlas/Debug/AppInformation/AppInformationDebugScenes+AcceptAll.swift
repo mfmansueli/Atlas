@@ -18,10 +18,10 @@ extension AppInformationDebugScenes {
 
     @MainActor
     static func acceptAllScene() -> AnyView {
-        var appInformation = DebugAppInformationServices(privacy: DebugPrivacyWorksheets.published)
+        var appInformation = SampleAppInformationServices(privacy: SamplePrivacyWorksheets.published)
         appInformation.hasOutdatedDetails = true
-        appInformation.lumenCompliance = DebugAppInformationContent.settledCompliance
-        appInformation.opening = DebugAppInformationServices.Opening { model in
+        appInformation.lumenCompliance = SampleAppInformationContent.settledCompliance
+        appInformation.opening = SampleAppInformationServices.Opening { model in
             model.page = .general
             // Claude Code suggests the other six.
             model.setAnswer(.negative, for: .advertising)
@@ -34,7 +34,7 @@ extension AppInformationDebugScenes {
             services: services,
             section: .appInformation,
             pendingChanges: [],
-            suggestions: SuggestionsDebugData.store(includesCodeAnswers: true)
+            suggestions: SuggestionsSampleData.store(includesCodeAnswers: true)
         )
         return SuggestionsDebugScenes.with(.connected, scene)
     }

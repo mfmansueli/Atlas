@@ -41,7 +41,7 @@ enum PromotedPurchasesDebugScenes {
         if id == "pm-contrast" { return AnyView(PromotedContrastDebugScene(services: promoted(for: "pm-code"))) }
         var services = WorkspaceServices.debug
         services.promotedPurchases = promoted(for: id)
-        services.pricing = DebugPricingServices(
+        services.pricing = SamplePricingServices(
             launch: PricingDebugLaunch(showsProducts: true, pricingPage: .promoted), extraProducts: id == "pm-full" ? Data.themes : [Data.family]
         )
         return AnyView(DebugMainScene(
@@ -53,8 +53,8 @@ enum PromotedPurchasesDebugScenes {
     // MARK: - What App Store Connect has
 
     @MainActor
-    private static func promoted(for id: String) -> DebugPromotedPurchasesServices {
-        DebugPromotedPurchasesServices(
+    private static func promoted(for id: String) -> SamplePromotedPurchasesServices {
+        SamplePromotedPurchasesServices(
             lumen: content(for: id), error: id == "pm-error" ? .server(statusCode: 503, detail: nil) : nil,
             delay: id == "pm-loading" ? .seconds(3600) : nil, launch: launch(for: id)
         )
@@ -118,7 +118,7 @@ enum PromotedPurchasesDebugScenes {
         switch id {
         case "pm-pick":
             launch.sheet = .promote(Data.annual)
-            launch.chosenPicture = (DebugPromotedPicture.annual.png, "annual.png")
+            launch.chosenPicture = (SamplePromotedPicture.annual.png, "annual.png")
         case "pm-edit": launch.sheet = .edit(Data.annual)
         case "pm-stop-sheet": launch.sheet = .stop(Data.lifetime)
         case "pm-making":

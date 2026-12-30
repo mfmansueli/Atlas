@@ -138,18 +138,21 @@ extension StorePageViewModel {
         )
     }
 
-    /// Under a suggestion: "75 / 100 bytes · frees 13", "29 / 30
+    /// Under a suggestion: "75 / 100 characters · frees 13", "29 / 30
     /// characters", "1,204 characters"; nil for URLs.
     func suggestionMeta(_ suggestion: FieldSuggestion) -> String? {
         guard let (field, locale) = storeField(of: suggestion), let limit = field.limit else { return nil }
         let suggested = limit.count(suggestion.value)
         switch limit.unit {
-        case .bytes:
+        case .codeUnits, .bytes:
             let current = limit.count(nextValue(field, in: locale))
             let change = current >= suggested
                 ? String(localized: "frees \(current - suggested)")
                 : String(localized: "uses \(suggested - current) more")
-            return String(localized: "\(suggested.formatted()) / \(limit.maximum.formatted()) bytes · \(change)")
+            return String(
+                localized: "\(suggested.formatted()) / \(limit.maximum.formatted()) \(limit.unit.name) · \(change)",
+                comment: "kind:caption · suggested keywords: length, limit, characters or bytes, and what they free or use"
+            )
         case .characters where limit.maximum <= 170:
             return String(localized: "\(suggested.formatted()) / \(limit.maximum.formatted()) characters")
         case .characters:

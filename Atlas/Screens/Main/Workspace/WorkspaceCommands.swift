@@ -25,9 +25,11 @@ struct WorkspaceCommands: Commands {
             }
             .disabled(navigator == nil)
             Divider()
-            Button("Refresh", systemImage: "arrow.clockwise") { navigator?.refresh() }
-                .keyboardShortcut("r")
-                .disabled(navigator == nil || navigator?.refreshState.isRefreshing == true)
+            Button("Refresh", systemImage: "arrow.clockwise") {
+                if !SampleGuide.say(SampleText.nothingToRefresh) { navigator?.refresh() }
+            }
+            .keyboardShortcut("r")
+            .disabled(navigator == nil || navigator?.refreshState.isRefreshing == true)
             Divider()
         }
         CommandGroup(after: .textEditing) {

@@ -20,7 +20,7 @@ import SwiftUI
 ///   marked, with Dismiss, Use and Edit and Accept.
 enum InAppEventsSuggestionDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugInAppEventsData
+    typealias Data = SampleInAppEventsData
     typealias Dates = InAppEventsDatesDebugScenes
 
     static let ids = ["ev-dates-suggested", "ev-text-revision"]
@@ -38,7 +38,7 @@ enum InAppEventsSuggestionDebugScenes {
         suggested.eventStart = Data.date(month: 11, day: 23, hour: 0)
         suggested.eventEnd = Data.date(month: 11, day: 29, hour: 23)
         persons.alternative = InAppEventChangeBuilder(appID: AppIDs.lumen).datesAlternative(
-            to: suggested, of: event, now: DebugReviewsData.today, source: .assistant(client: client),
+            to: suggested, of: event, now: SampleReviewsData.today, source: .assistant(client: client),
             reason: "Start on a Monday, when most people open Lumen, and end on the Sunday after."
         )
         return [persons]
@@ -61,7 +61,7 @@ enum InAppEventsSuggestionDebugScenes {
     static let revision = InAppEventTextSuggestion(
         eventID: Dates.gratitudeID, locale: "en-US", name: "", shortDescription: "",
         longDescription: "Write one thank-you each evening and reach the 7-day streak milestone by November 26.",
-        why: "The event now ends on Wednesday, November 26, so “by Sunday” is wrong.", source: client, date: DebugReviewsData.today,
+        why: "The event now ends on Wednesday, November 26, so “by Sunday” is wrong.", source: client, date: SampleReviewsData.today,
         revisedFields: [.longDescription]
     )
 
@@ -85,7 +85,7 @@ enum InAppEventsSuggestionDebugScenes {
     ) -> AnyView {
         ProjectLinkClaimsCenter.shared.pin(InAppEventsDeepLinkDebugScenes.claims(declaresScheme: true), for: AppIDs.lumen)
         var services = WorkspaceServices.debug
-        services.inAppEvents = DebugInAppEventsServices(events: events)
+        services.inAppEvents = SampleInAppEventsServices(events: events)
         InAppEventsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .inAppEvents, pendingChanges: pendingChanges,

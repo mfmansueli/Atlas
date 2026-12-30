@@ -17,7 +17,7 @@ struct ReportRejectionFixesToolTests {
     private let store = RejectionStore()
 
     private func report(_ fixes: [JSONValue], summary: String = "the demo account didn’t sign in.", version: String = "1.4") async throws -> MCPToolOutcome {
-        let tool = ReportRejectionFixesTool(store: store, now: { DebugReleaseData.today })
+        let tool = ReportRejectionFixesTool(store: store, now: { SampleReleaseData.today })
         return try await tool.call(
             MCPToolArguments(["appId": "Lumen", "version": .string(version), "summary": .string(summary), "fixes": .array(fixes)]), in: fixtures.context()
         )

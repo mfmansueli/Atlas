@@ -12,7 +12,7 @@ import Testing
 enum ReviewRiskProjectFixtures {
     static func facts(_ project: ReviewRiskProjectFacts?, texts: ReviewRiskTextFacts? = nil) -> ReviewRiskFacts {
         var facts = ReviewRiskFacts(
-            appID: "6450000001", appName: "Lumen Journal", bundleID: "com.northpier.lumen", now: Date(timeIntervalSince1970: 1_800_000_000)
+            appID: "0450000001", appName: "Lumen Journal", bundleID: "com.northpier.lumen", now: Date(timeIntervalSince1970: 1_800_000_000)
         )
         facts.project = project
         facts.texts = texts

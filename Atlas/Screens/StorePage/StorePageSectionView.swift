@@ -86,7 +86,7 @@ struct StorePageSectionView: View {
         handleIntent()
         await load(model)
         #if DEBUG
-        if let opening = (services as? DebugStorePageServices)?.opening {
+        if let opening = (services as? SampleStorePageServices)?.opening {
             await opening.run(on: model)
         }
         #endif

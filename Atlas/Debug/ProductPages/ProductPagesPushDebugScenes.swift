@@ -19,7 +19,7 @@ import SwiftUI
 /// - `cp-push-done`: everything went; Submit for Review opens by itself.
 /// - `cp-push-s`: the partial push with the sidebar hidden, for 860 × 560.
 enum ProductPagesPushDebugScenes {
-    typealias Data = DebugProductPagesData
+    typealias Data = SampleProductPagesData
 
     static let ids = ["cp-push", "cp-pushing", "cp-push-partial", "cp-push-done", "cp-push-s"]
 
@@ -57,7 +57,7 @@ enum ProductPagesPushDebugScenes {
         autoPush: Bool = false
     ) -> AnyView {
         var services = WorkspaceServices.debug
-        services.productPages = DebugProductPagesServices()
+        services.productPages = SampleProductPagesServices()
         services.push = transport
         ProductPagesDebugLaunch.pending = ProductPagesDebugLaunch(pageID: Data.PageID.privateDiary, opensReview: true)
         return AnyView(DebugMainScene(

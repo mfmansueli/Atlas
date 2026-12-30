@@ -105,8 +105,8 @@ struct AppVersionToolsTests {
     @Test func aProposalIsQueuedAsTheAssistants() async throws {
         let result = try await propose("2.0")
         #expect(result["status"] == "queued")
-        #expect(result["changeId"] == "appStoreVersion.6450000001.IOS")
-        let change = try #require(changes.change(id: "appStoreVersion.6450000001.IOS"))
+        #expect(result["changeId"] == "appStoreVersion.0450000001.IOS")
+        let change = try #require(changes.change(id: "appStoreVersion.0450000001.IOS"))
         #expect(change.source == .assistant(client: "Claude Code"))
         #expect(change.creation?.detail.contains("MARKETING_VERSION is 2.0.") == true)
         #expect(NewAppVersionChangeBuilder.version(of: change) == NewAppVersion(versionString: "2.0", platform: "IOS"))
@@ -129,7 +129,7 @@ struct AppVersionToolsTests {
     }
 
     @Test func thePersonsOwnVersionIsntReplaced() async throws {
-        let mine = NewAppVersionChangeBuilder(appID: "6450000001").change(for: NewAppVersion(versionString: "2.0", platform: "IOS"), showsPlatform: false)
+        let mine = NewAppVersionChangeBuilder(appID: "0450000001").change(for: NewAppVersion(versionString: "2.0", platform: "IOS"), showsPlatform: false)
         changes.upsert(mine)
         let result = try await propose("3.0")
         #expect(result["status"] == "refused")

@@ -100,7 +100,7 @@ struct ReviewShotDetails: Codable, Hashable, Sendable {
         switch origin {
         case let .assistant(client):
             let plan = planText.map { " · " + $0 } ?? ""
-            return String(localized: "\(product)\(plan) · from \(client)", comment: "kind:description")
+            return String(localized: "\(product)\(plan) · from \(client.inSentence)", comment: "kind:description")
         case let .capture(title):
             return String(localized: "\(product) · \(title) from Screenshots", comment: "kind:description")
         }

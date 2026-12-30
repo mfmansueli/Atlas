@@ -43,7 +43,7 @@ import SwiftUI
 ///   `an-once`, `an-reports-old`.
 enum AnalyticsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugAnalyticsData
+    typealias Data = SampleAnalyticsData
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -90,17 +90,17 @@ enum AnalyticsDebugScenes {
         case "an-flow":
             let store = Data.store(hasSales: false)
             store.load(appID: AppIDs.lumen, record: AnalyticsAppRecord())
-            return scene(store: store, services: DebugAnalyticsServices(deliversOnCheck: true))
+            return scene(store: store, services: SampleAnalyticsServices(deliversOnCheck: true))
         case "an-waiting":
             return scene(app: AppIDs.habitat)
         case "an-norole":
             let store = Data.store()
             store.load(appID: AppIDs.lumen, record: AnalyticsAppRecord(keyCannotAsk: true))
-            return scene(store: store, services: DebugAnalyticsServices(keyCannotAsk: true))
+            return scene(store: store, services: SampleAnalyticsServices(keyCannotAsk: true))
         case "an-loading":
             let store = Data.store()
             store.load(appID: AppIDs.habitat, record: AnalyticsAppRecord(askedOn: Data.date(month: 11, day: 9)))
-            return scene(app: AppIDs.habitat, store: store, services: DebugAnalyticsServices(neverFinishes: true))
+            return scene(app: AppIDs.habitat, store: store, services: SampleAnalyticsServices(neverFinishes: true))
         case "an-novendor":
             return scene(store: Data.store(vendorNumber: "", hasSales: false))
         case "an-nosales":
@@ -217,7 +217,7 @@ enum AnalyticsDebugScenes {
         let store = Data.store()
         store.load(
             appID: AppIDs.lumen, record: AnalyticsAppRecord(askedOn: Data.date(month: 5, day: 10), lastChecked: Data.today, announcedArrival: true),
-            archive: Data.lumenArchive, reports: DebugReportsData.lumenCrashesOnly, gracePeriod: DebugReportsData.lumenGracePeriod
+            archive: Data.lumenArchive, reports: SampleReportsData.lumenCrashesOnly, gracePeriod: SampleReportsData.lumenGracePeriod
         )
         return store
     }
@@ -226,18 +226,18 @@ enum AnalyticsDebugScenes {
     static func scene(
         app: StoreApp.ID = AppIDs.lumen,
         store: AnalyticsStore? = nil,
-        services analytics: DebugAnalyticsServices = DebugAnalyticsServices(),
+        services analytics: SampleAnalyticsServices = SampleAnalyticsServices(),
         launch: AnalyticsDebugLaunch = AnalyticsDebugLaunch(),
         pendingChanges: [PendingChange] = [],
         section: AppWorkspaceSection = .analytics
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.analytics = analytics
-        services.release = DebugReleaseServices(state: DebugAnalyticsData.release)
+        services.release = SampleReleaseServices(state: SampleAnalyticsData.release)
         AnalyticsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
             services: services, selectedAppID: app, section: section, pendingChanges: pendingChanges, pushRecords: Data.pushRecords,
-            analytics: store ?? Data.store(), release: DebugReleaseData.store(.phased)
+            analytics: store ?? Data.store(), release: SampleReleaseData.store(.phased)
         ))
     }
 }

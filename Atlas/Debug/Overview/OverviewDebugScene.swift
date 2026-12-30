@@ -25,9 +25,9 @@ struct OverviewDebugScene: View {
         let isQuiet = id == "ov-quiet"
         _suggestions = State(initialValue: isQuiet ? FieldSuggestionStore() : Data.suggestions())
         _analytics = State(initialValue: Self.analytics(for: id))
-        _events = State(initialValue: isQuiet ? InAppEventsStore() : DebugInAppEventsData.store())
-        _productPages = State(initialValue: isQuiet ? ProductPagesStore() : DebugProductPagesData.store())
-        let release = DebugReleaseData.store(OverviewDebugStage.phase(for: id))
+        _events = State(initialValue: isQuiet ? InAppEventsStore() : SampleInAppEventsData.store())
+        _productPages = State(initialValue: isQuiet ? ProductPagesStore() : SampleProductPagesData.store())
+        let release = SampleReleaseData.store(OverviewDebugStage.phase(for: id))
         let today = OverviewDebugStage.today(for: id)
         release.now = { today }
         _release = State(initialValue: release)
@@ -51,7 +51,7 @@ struct OverviewDebugScene: View {
         switch id {
         case "ov-new": Data.analytics(Data.firstDaysArchive, findsTrials: false)
         case "ov-quiet": Data.analytics(Data.archive, findsTrials: false)
-        case "ov-crash": DebugAnalyticsData.store()
+        case "ov-crash": SampleAnalyticsData.store()
         default: Data.analytics(Data.archive)
         }
     }

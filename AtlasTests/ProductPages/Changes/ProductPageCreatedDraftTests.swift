@@ -13,8 +13,8 @@ import Testing
 /// from the draft waits in Review & Push.
 @MainActor
 struct ProductPageCreatedDraftTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     @Test func aDraftAppleMadeBecomesThatPage() async throws {
         let services = FakeProductPagesServices()

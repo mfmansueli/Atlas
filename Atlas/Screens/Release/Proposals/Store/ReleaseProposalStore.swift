@@ -12,7 +12,7 @@ import Observation
 /// given a directory; in memory otherwise (tests, DEBUG scenes).
 @MainActor
 @Observable
-final class ReleaseProposalStore {
+final class ReleaseProposalStore: AppKeyedStore {
     static let shared = ReleaseProposalStore(directory: sharedDirectory)
 
     private static var sharedDirectory: URL? {
@@ -116,5 +116,19 @@ final class ReleaseProposalStore {
 
     private static func file(in directory: URL) -> URL {
         directory.appending(path: "release-proposals.json")
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = proposals(for: appID)
+        put([], for: appID)
+        return { self.put(kept, for: appID) }
+    }
+
+    private func put(_ list: [ReleaseProposal], for appID: StoreApp.ID) {
+        guard proposals(for: appID) != list else { return }
+        proposals = proposals.filter { $0.appID != appID } + list
+        save()
     }
 }

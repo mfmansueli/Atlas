@@ -14,14 +14,14 @@ import Testing
 @MainActor
 @Suite("Capture viewer")
 struct CaptureViewerTests {
-    private static func coverage(_ document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard) -> CaptureCoverage {
+    private static func coverage(_ document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard) -> CaptureCoverage {
         CaptureCoverage.make(CaptureCoverage.Inputs(document: document, displayType: .iPhone, primary: .englishUS, locales: StoreLocaleCatalog.all))
     }
 
     /// English (U.S.) without its Photos capture: the locales that show
     /// English's captures have nothing there either.
     private static var withoutEnglishPhotos: ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.captures = CaptureIndex(captures: document.captures.captures.filter { !($0.locale == "en-US" && $0.slot == 3) })
         return document
     }
@@ -42,7 +42,7 @@ struct CaptureViewerTests {
     }
 
     @Test func aWrongSizeCaptureSaysWhyItIsntUsed() throws {
-        let coverage = Self.coverage(ScreenshotsDebugDocuments.thaiAndVietnamese)
+        let coverage = Self.coverage(ScreenshotsSampleDocuments.thaiAndVietnamese)
         let korean = Self.target("ko", 3)
         let capture = try #require(coverage.cell(for: korean)?.capture)
         #expect(coverage.viewerStatus(of: korean, display: .iPhone)

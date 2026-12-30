@@ -24,7 +24,7 @@ struct NominationsDocumentTests {
       "createdDate":"2026-11-10T10:00:00Z","lastModifiedDate":"2026-11-20T10:00:00Z","submittedDate":"2026-11-20T10:00:00Z"},
      "relationships":{
       "relatedApps":{"meta":{"paging":{"total":2,"limit":50}},
-       "data":[{"type":"apps","id":"6450000001"},{"type":"apps","id":"6450000006"}]},
+       "data":[{"type":"apps","id":"0450000001"},{"type":"apps","id":"0450000006"}]},
       "createdByActor":{"data":{"type":"actors","id":"A1"}},
       "lastModifiedByActor":{"links":{"related":"https://api.appstoreconnect.apple.com/v1/nominations/N1/lastModifiedByActor"}},
       "submittedByActor":{"data":{"type":"actors","id":"A2"}},
@@ -33,10 +33,10 @@ struct NominationsDocumentTests {
        "data":[{"type":"territories","id":"USA"},{"type":"territories","id":"JPN"}]}},
      "links":{"self":"https://api.appstoreconnect.apple.com/v1/nominations/N1"}}],
      "included":[
-      {"type":"apps","id":"6450000001","attributes":{"name":"Lumen"},
-       "links":{"self":"https://api.appstoreconnect.apple.com/v1/apps/6450000001"}},
-      {"type":"apps","id":"6450000006","attributes":{"name":"Quiet Timer"},
-       "links":{"self":"https://api.appstoreconnect.apple.com/v1/apps/6450000006"}},
+      {"type":"apps","id":"0450000001","attributes":{"name":"Lumen"},
+       "links":{"self":"https://api.appstoreconnect.apple.com/v1/apps/0450000001"}},
+      {"type":"apps","id":"0450000006","attributes":{"name":"Quiet Timer"},
+       "links":{"self":"https://api.appstoreconnect.apple.com/v1/apps/0450000006"}},
       {"type":"appEvents","id":"E1","attributes":{"referenceName":"Winter Journaling Week"},
        "links":{"self":"https://api.appstoreconnect.apple.com/v1/appEvents/E1"}},
       {"type":"territories","id":"USA","attributes":{"currency":"USD"}},
@@ -63,9 +63,9 @@ struct NominationsDocumentTests {
         #expect(content.locales == ["en-US", "de-DE"])
         #expect(content.territories == ["USA", "JPN"])
         #expect(content.eventIDs == ["E1"])
-        #expect(content.appIDs == ["6450000001", "6450000006"])
+        #expect(content.appIDs == ["0450000001", "0450000006"])
         #expect(content.publishStart == AppStoreConnectDate.date("2026-12-15T08:00:00Z"))
-        #expect(nomination.appNames["6450000006"] == "Quiet Timer")
+        #expect(nomination.appNames["0450000006"] == "Quiet Timer")
         #expect(nomination.eventNames["E1"] == "Winter Journaling Week")
         #expect(nomination.createdBy == "Mateus")
         #expect(nomination.submittedBy == "API key KEY123")
@@ -97,10 +97,10 @@ struct NominationsDocumentTests {
     }
 
     @Test func theQueryAsksForOneStateOfOneApp() {
-        let items = AppStoreConnectClient.nominationsQuery(state: "DRAFT", appID: "6450000001")
+        let items = AppStoreConnectClient.nominationsQuery(state: "DRAFT", appID: "0450000001")
         let query = Dictionary(items.map { ($0.name, $0.value ?? "") }) { first, _ in first }
         #expect(query["filter[state]"] == "DRAFT")
-        #expect(query["filter[relatedApps]"] == "6450000001")
+        #expect(query["filter[relatedApps]"] == "0450000001")
         #expect(query["include"] == "relatedApps,inAppEvents,supportedTerritories,createdByActor,submittedByActor")
         #expect(query["fields[actors]"] == nil)
         #expect(query["limit"] == "200")

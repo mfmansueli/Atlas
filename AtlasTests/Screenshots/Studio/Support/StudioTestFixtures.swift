@@ -21,9 +21,9 @@ enum StudioTestFixtures {
     // MARK: - Matrix and live sets
 
     /// The standard sample with its live sets, built once.
-    static let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+    static let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsSampleDocuments.standard)
 
-    static var live: LiveScreenshots { ScreenshotsDebugDocuments.live }
+    static var live: LiveScreenshots { ScreenshotsSampleDocuments.live }
 
     /// The live sets without iPad: the App Store shows iPhone's on iPad.
     static var iPhoneOnlyLive: LiveScreenshots {
@@ -42,7 +42,7 @@ enum StudioTestFixtures {
 
     /// The standard sample's matrix against other live sets.
     static func matrix(live: LiveScreenshots) -> ScreenshotMatrix {
-        ScreenshotMatrixBuilder().build(ScreenshotsTestFixtures.snapshot(ScreenshotsDebugDocuments.standard, live: live))
+        ScreenshotMatrixBuilder().build(ScreenshotsTestFixtures.snapshot(ScreenshotsSampleDocuments.standard, live: live))
     }
 
     /// The standard matrix with only its first `count` failed cells still
@@ -56,7 +56,7 @@ enum StudioTestFixtures {
     }
 
     /// "Lumen · Caption above device".
-    static var templateName: String? { ScreenshotsDebugDocuments.standard.template?.name }
+    static var templateName: String? { ScreenshotsSampleDocuments.standard.template?.name }
 
     // MARK: - Builders
 
@@ -97,7 +97,7 @@ enum StudioTestFixtures {
     /// `studio`, which doesn't own it.
     static func screenshots(
         center: AutopilotCenter?,
-        document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard,
+        document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard,
         live: LiveScreenshots = live,
         support: AppSupportCenter? = nil,
         hasVisionVersion: Bool = false,

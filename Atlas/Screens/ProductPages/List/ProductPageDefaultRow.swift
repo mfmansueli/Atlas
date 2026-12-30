@@ -10,6 +10,7 @@ import SwiftUI
 struct ProductPageDefaultRow: View {
     @Bindable var viewModel: ProductPagesViewModel
     let isCompact: Bool
+    let showsSubscribers: Bool
 
     var body: some View {
         Group {
@@ -33,6 +34,11 @@ struct ProductPageDefaultRow: View {
                     ProductPageFunnelText(numbers: viewModel.defaultNumbers, emptyText: String(localized: "No numbers yet"))
                         .frame(width: ProductPageRow.funnelWidth, alignment: .leading)
                     rate.frame(width: ProductPageRow.rateWidth, alignment: .leading)
+                    if showsSubscribers {
+                        // Keeps the columns under their headers.
+                        Color.clear.frame(width: ProductPageRow.subscribersWidth, height: 1)
+                        Color.clear.frame(width: ProductPageRow.trialToPaidWidth, height: 1)
+                    }
                     Color.clear.frame(width: ProductPageRow.copyWidth, height: 1)
                 }
                 .frame(minHeight: 52)

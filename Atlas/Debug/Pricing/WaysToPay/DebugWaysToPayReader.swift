@@ -31,7 +31,7 @@ struct DebugWaysToPayReader: WaysToPayReading {
 
     /// The same share of each yearly price, as Apple's automatic prices.
     func monthlyPrices(from point: WaysToPayPoint, yearlyPointID: String) async throws -> [String: WaysToPayPoint] {
-        guard let product = DebugPricingCatalog.catalog(for: DebugFixtures.AppID.lumen).product(id: DebugPricingCatalog.lumenAnnualID) else { return [:] }
+        guard let product = SamplePricingCatalog.catalog(for: DebugFixtures.AppID.lumen).product(id: SamplePricingCatalog.lumenAnnualID) else { return [:] }
         let ways = DebugWaysToPay.ways(for: product, state: state)
         guard let base = ways.prices.first(where: { $0.value.pricePointID == yearlyPointID })?.value.price, base > 0 else { return [:] }
         // A tenth, as the board's prices are; another price moves them all.

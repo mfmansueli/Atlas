@@ -41,7 +41,7 @@ struct AppPreviewHandTests {
 
     /// Japanese with a localization and one live App Preview (the sample's).
     private func model() async -> (ScreenshotsViewModel, ChangeQueue, ProductPageFilesFolder) {
-        let services = FakeScreenshotsServices(document: ScreenshotsDebugDocuments.standard, live: ScreenshotsDebugDocuments.live)
+        let services = FakeScreenshotsServices(document: ScreenshotsSampleDocuments.standard, live: ScreenshotsSampleDocuments.live)
         let localizations = [StoreLocale.englishUS: "loc-en", StoreLocaleCatalog.locale(code: "ja")!: "loc-ja"]
         let context = ScreenshotsContext(primaryLocale: .englishUS, version: ScreenshotsTestFixtures.editableVersion, localizations: localizations)
         let model = ScreenshotsViewModel(app: ScreenshotsTestFixtures.app, services: services, context: context)

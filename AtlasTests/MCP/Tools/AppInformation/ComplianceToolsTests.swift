@@ -15,9 +15,9 @@ import Testing
 @MainActor
 @Suite("Compliance tools")
 struct ComplianceToolsTests {
-    private let services = DebugAppInformationServices()
+    private let services = SampleAppInformationServices()
     private let changes = ChangeQueue()
-    private let lumen = "6450000001"
+    private let lumen = "0450000001"
 
     private func context() -> MCPToolContext {
         MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: services), clientName: "Claude Code")
@@ -63,8 +63,8 @@ struct ComplianceToolsTests {
     }
 
     @Test func getComplianceSaysWhereAppleKeepsTheAppOffSale() async throws {
-        var offSale = DebugAppInformationServices()
-        offSale.lumenCompliance = DebugAppInformationContent.complianceOffSale
+        var offSale = SampleAppInformationServices()
+        offSale.lumenCompliance = SampleAppInformationContent.complianceOffSale
         let context = MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: offSale), clientName: "Claude Code")
         let outcome = try await GetComplianceTool().call(MCPToolArguments(["appId": "Lumen"]), in: context)
         let rows = try #require(outcome.result["offSale"]?.arrayValue)
@@ -84,8 +84,8 @@ struct ComplianceToolsTests {
 
     /// Not sold in China mainland: still asked, with No assumed.
     @Test func outsideChinaMainlandTheAnswerIsAnAssumedNo() async throws {
-        var outside = DebugAppInformationServices()
-        outside.lumenCompliance = DebugAppInformationContent.complianceOutsideChina
+        var outside = SampleAppInformationServices()
+        outside.lumenCompliance = SampleAppInformationContent.complianceOutsideChina
         let context = MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: outside), clientName: "Claude Code")
         let outcome = try await GetComplianceTool().call(MCPToolArguments(["appId": "Lumen"]), in: context)
         let regulations = try #require(outcome.result["regulations"]?.arrayValue)
@@ -139,7 +139,7 @@ struct ComplianceToolsTests {
 
     @Test func aLaterAnswerReplacesTheEarlierOneAndTheSameOneIsUnchanged() async throws {
         _ = try await propose([["rule": "icpFilingNumber", "answer": "stopSelling"]])
-        let number = DebugAppInformationContent.icpNumber
+        let number = SampleAppInformationContent.icpNumber
         let replaced = try await propose([["rule": "icpFilingNumber", "answer": "icpNumber", "icpNumber": .string(number)]])
         #expect(replaced.first?["status"] == "queued")
         #expect(suggestions.map(\.answer) == [.icpNumber(number)])
@@ -201,7 +201,7 @@ struct ComplianceToolsTests {
             return
         }
         #expect(answer.offersAI)
-        #expect(answer.filing == DebugAppInformationContent.aiFiling)
+        #expect(answer.filing == SampleAppInformationContent.aiFiling)
         #expect(suggestions.first { $0.rule == .securityAssessment }?.answer == .securityAssessment(isNeeded: false))
         #expect(changes.changes.isEmpty)
     }

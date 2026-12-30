@@ -22,7 +22,7 @@ enum AppPreviewHandDebugScenes {
         let changes = id == "ap-hand-changed" ? DebugWorkspace.pendingChanges + [changed] : DebugWorkspace.pendingChanges
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
-        let opening = ScreenshotsDebugOpening { model in
+        let opening = ScreenshotsSampleOpening { model in
             model.pageLocale = .englishUS
             model.displayType = .iPhone
             if id == "ap-hand-problem" {
@@ -32,9 +32,9 @@ enum AppPreviewHandDebugScenes {
                 ]
             }
         }
-        let screenshots = DebugScreenshotsServices(opening: opening, documentCenter: center)
+        let screenshots = SampleScreenshotsServices(opening: opening, documentCenter: center)
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage
@@ -46,7 +46,7 @@ enum AppPreviewHandDebugScenes {
     static var changed: PendingChange {
         var content = AppPreviewSetPush.Content.start(
             appID: DebugFixtures.AppID.lumen, localizationID: "loc-en-US", locale: "en-US", displayType: .iPhone,
-            live: ScreenshotsDebugDocuments.live.previewSets.first { $0.locale == "en-US" }
+            live: ScreenshotsSampleDocuments.live.previewSets.first { $0.locale == "en-US" }
         )
         content.replace(at: 0, with: file("Lumen-en-1.mov"))
         content.add([file("Lumen-en-2.mov")])

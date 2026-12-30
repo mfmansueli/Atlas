@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("A new page's create")
 struct ProductPageCreateTests {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     @Test func itReadsTheNameDeepLinkAndLanguagesOfTheRequest() throws {
         let change = try #require(ProductPageChangeBuilder(appID: "lumen").newPageChange(Sample.privateDiary, defaultPage: Sample.defaultPage))

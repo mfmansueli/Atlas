@@ -27,7 +27,7 @@ struct StoreArtworkMenuButton: View {
                     Text(item.title)
                     Text(item.detail)
                 }
-                .badge(item.isPro && pro?.isFree == true ? Text(verbatim: "PRO") : nil)
+                .badge(item.isPro && pro.showsMarks ? Text(verbatim: "PRO") : nil)
                 .accessibilityIdentifier("screenshots.artwork.\(slot.place.rawValue).menu.\(item.action)")
             }
         } label: {

@@ -25,6 +25,9 @@ struct AnalyticsContextLoader {
         context.primaryLocale = content.primaryLocale
         context.pageLocales = content.locales
         context.versionLocalizations = content.ids.versionLocalizations
+        context.keywords = content.locales.map { locale in
+            KeywordRoom(locale: locale, used: KeywordAnalysis.limit.count(content.texts[locale]?[.keywords] ?? ""))
+        }
         let tags = MachineTranslationScope.tags(in: machineTranslations, appID: app.id, ids: content.ids)
         for locale in content.locales {
             let texts = (content.texts[locale] ?? [:]).filter { !$0.value.isEmpty }

@@ -15,7 +15,7 @@ extension OverviewSectionView {
 
     /// The assistant's name in the page's words.
     var client: String {
-        assistants.sessions.first?.displayName ?? MCPClientKind.claudeCode.title
+        assistants.clientTitle
     }
 
     var isLoading: Bool { release?.isReadingFirst == true }

@@ -175,11 +175,23 @@ extension OverviewVersionBuilder {
             title: missing.count == 1
                 ? String(localized: "What’s New in \(missing[0].name)", comment: "kind:sheet-title · Submit sheet, a language without it")
                 : String(localized: "What’s New in \(ReviewText.languages(missing.count))", comment: "kind:title · an Overview row, 3 languages"),
-            line: missing.count == 1
-                ? String(localized: "Written by \(writer). Read it before you accept", comment: "kind:description · an Overview row, a suggested What’s New")
-                : String(localized: "Written by \(writer). Read them before you accept", comment: "kind:description · an Overview row, suggested What’s New"),
+            line: Self.whatsNewLine(writer: writer, count: missing.count),
             action: .submit(.version)
         )
+    }
+
+    /// Who wrote What's New, and what to do with it.
+    private static func whatsNewLine(writer: String, count: Int) -> String {
+        switch (SampleStage.isOrigin(writer), count) {
+        case (true, 1):
+            String(localized: "One comes with the sample. Read it before you accept", comment: "kind:description · an Overview row, a suggested What’s New")
+        case (true, _):
+            String(localized: "They come with the sample. Read them before you accept", comment: "kind:description · an Overview row, suggested What’s New")
+        case (false, 1):
+            String(localized: "Written by \(writer). Read it before you accept", comment: "kind:description · an Overview row, a suggested What’s New")
+        default:
+            String(localized: "Written by \(writer). Read them before you accept", comment: "kind:description · an Overview row, suggested What’s New")
+        }
     }
 
     func fixButton(_ blocker: SubmissionBlocker) -> OverviewVersionButton {
@@ -193,6 +205,11 @@ extension OverviewVersionBuilder {
     /// The only thing left is already written.
     func writtenSentence(_ blocker: SubmissionBlocker) -> String? {
         guard case .whatsNew = blocker, let writer = facts.whatsNewWriter else { return nil }
+        if SampleStage.isOrigin(writer) {
+            return String(
+                localized: "Apple needs it in every language. One is ready to read.", comment: "kind:description · version card, only What’s New left"
+            )
+        }
         return String(
             localized: "Apple needs it in every language. \(writer) already wrote it.", comment: "kind:description · version card, only What’s New left"
         )

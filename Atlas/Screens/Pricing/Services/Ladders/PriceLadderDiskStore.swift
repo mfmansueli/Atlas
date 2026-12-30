@@ -17,7 +17,7 @@ struct PriceLadderDiskStore: Sendable {
         URL.applicationSupportDirectory.appending(path: "Atlas/Pricing", directoryHint: .isDirectory)
     }
 
-    /// `ladders-6450000001.json`; anything but letters, digits and "-" in
+    /// `ladders-0450000001.json`; anything but letters, digits and "-" in
     /// the ID becomes "_".
     func url(for productID: String) -> URL {
         let safe = String(productID.unicodeScalars.map { scalar in

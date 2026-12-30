@@ -18,7 +18,7 @@ struct RetentionServerSetupButton: View {
     @State private var copied = false
 
     var body: some View {
-        Button("Set Up with Claude Code…", action: setUp)
+        Button(SampleStage.isOpen ? SampleText.setUpServer : String(localized: "Set Up with Claude Code…"), action: setUp)
             .help("Adds the endpoint and runs Apple’s sandbox test. You approve each step.")
             .accessibilityIdentifier("retention.server.setUp")
             .popover(isPresented: $copied, arrowEdge: .bottom) {

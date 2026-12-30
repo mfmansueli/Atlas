@@ -13,11 +13,11 @@ import Testing
 @MainActor
 @Suite("Autopilot planner and estimate")
 struct AutopilotPlannerTests {
-    private let standard = ScreenshotsDebugDocuments.standard
+    private let standard = ScreenshotsSampleDocuments.standard
 
     @Test func aFirstPlanNamesTheDocumentsScreensWithTheirCaptions() throws {
         let plan = AutopilotPlanner.plan(
-            document: standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["de-DE", "en-US", "ja"], previous: nil
         )
         #expect(plan.localeCodes == ["en-US", "de-DE", "ja"])
@@ -43,7 +43,7 @@ struct AutopilotPlannerTests {
     @Test func runningAgainStartsFromTheLastPlan() {
         let previous = StudioDebugRuns.run(.ready)
         let plan = AutopilotPlanner.plan(
-            document: standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["en-US", "fr-FR"], previous: previous
         )
         #expect(plan.screens == previous.plan.screens)
@@ -68,7 +68,7 @@ struct AutopilotPlannerTests {
         phoneOnly.captures.add(ScreenshotsSampleData.capture(locale: "en-US", display: .iPhone, slot: 0))
         #expect(!AutopilotPlanner.hasIPad(document: phoneOnly, live: LiveScreenshots()))
 
-        let live = ScreenshotsDebugDocuments.live
+        let live = ScreenshotsSampleDocuments.live
         #expect(AutopilotPlanner.hasIPad(document: phoneOnly, live: live))
         let phoneSets = LiveScreenshots(screenshotSets: live.screenshotSets.filter { $0.displayType == .iPhone })
         #expect(!AutopilotPlanner.hasIPad(document: nil, live: phoneSets))
@@ -78,7 +78,7 @@ struct AutopilotPlannerTests {
     /// has it, whatever the app shows or the project reports.
     @Test func iPhoneDuoIsPlannedForEveryApp() {
         #expect(AutopilotPlanner.devices(document: nil, live: LiveScreenshots(), support: .none) == [.iPhone, .iPhoneDuo, .iPad])
-        #expect(AutopilotPlanner.devices(document: standard, live: ScreenshotsDebugDocuments.live, support: .none)
+        #expect(AutopilotPlanner.devices(document: standard, live: ScreenshotsSampleDocuments.live, support: .none)
             == [.iPhone, .iPhoneDuo, .iPad])
 
         var phoneOnly = ScreenshotsDocument.empty(primary: "en-US")
@@ -90,7 +90,7 @@ struct AutopilotPlannerTests {
         var previous = StudioDebugRuns.run(.ready)
         previous.plan.displayTypes = [.iPhone, .iPad]
         let plan = AutopilotPlanner.plan(
-            document: standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["en-US"], previous: previous
         )
         #expect(plan.displayTypes == [.iPhone, .iPhoneDuo, .iPad])
@@ -98,7 +98,7 @@ struct AutopilotPlannerTests {
         var turnedOff = previous
         turnedOff.plan.setPlans(.iPhoneDuo, false)
         let again = AutopilotPlanner.plan(
-            document: standard, live: ScreenshotsDebugDocuments.live, primaryLocale: .englishUS,
+            document: standard, live: ScreenshotsSampleDocuments.live, primaryLocale: .englishUS,
             localeCodes: ["en-US"], previous: turnedOff
         )
         #expect(!again.displayTypes.contains(.iPhoneDuo))

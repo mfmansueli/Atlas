@@ -17,7 +17,7 @@ struct AppInformationViewModelTests {
     private let queue = ChangeQueue()
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
-    private func loaded(_ services: DebugAppInformationServices = DebugAppInformationServices()) async -> AppInformationViewModel {
+    private func loaded(_ services: SampleAppInformationServices = SampleAppInformationServices()) async -> AppInformationViewModel {
         let viewModel = AppInformationViewModel(app: app, services: services, queue: queue)
         await viewModel.load()
         return viewModel
@@ -35,7 +35,7 @@ struct AppInformationViewModelTests {
     }
 
     @Test func aFailedLoadSaysWhyAndKeepsNothing() async {
-        let vm = await loaded(DebugAppInformationServices(error: .server(statusCode: 500, detail: nil)))
+        let vm = await loaded(SampleAppInformationServices(error: .server(statusCode: 500, detail: nil)))
         #expect(!vm.isLoaded)
         #expect(vm.errorMessage != nil)
     }
@@ -53,9 +53,9 @@ struct AppInformationViewModelTests {
         #expect(!vm.hasPendingChanges(on: .general))
     }
 
-    private func services(_ phase: DebugReleasePhase) -> DebugAppInformationServices {
-        var services = DebugAppInformationServices()
-        services.releaseState = DebugReleaseState(phase)
+    private func services(_ phase: SampleReleasePhase) -> SampleAppInformationServices {
+        var services = SampleAppInformationServices()
+        services.releaseState = SampleReleaseState(phase)
         return services
     }
 
@@ -144,7 +144,7 @@ struct AppInformationViewModelTests {
         vm.setExportAnswer(false, for: .isExempt)
         #expect(vm.notes.exportAnswers?[.isExempt] == false)
         let change = try #require(queue.change(id: vm.builder.encryptionChangeID))
-        #expect(change.requests.first?.path == "/v1/builds/\(DebugAppInformationContent.buildID)")
+        #expect(change.requests.first?.path == "/v1/builds/\(SampleAppInformationContent.buildID)")
         #expect(vm.exportAnswers?.status == "Docs needed")
 
         vm.rejectExportEvidence()

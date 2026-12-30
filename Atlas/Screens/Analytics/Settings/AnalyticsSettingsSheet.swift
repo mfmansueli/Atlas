@@ -97,8 +97,10 @@ struct AnalyticsSettingsSheet: View {
                 Text("""
                 App Store Connect → Payments and Financial Reports → Reports: top left, under your legal entity’s name.
                 """)
-                Button("Open Payments and Financial Reports") { NSWorkspace.shared.open(Self.reportsURL) }
-                    .buttonStyle(.link)
+                Button("Open Payments and Financial Reports") {
+                    if !SampleGuide.stops(Self.reportsURL) { NSWorkspace.shared.open(Self.reportsURL) }
+                }
+                .buttonStyle(.link)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

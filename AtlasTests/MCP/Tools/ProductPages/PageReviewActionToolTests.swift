@@ -22,7 +22,7 @@ struct PageReviewActionToolTests {
     }
 
     @Test func anApprovedPageStartsANewVersionBeforeItsSubmitted() throws {
-        let page = try #require(DebugProductPagesData.pages.first { $0.editing?.state.isApproved == true && $0.nextVersion == nil })
+        let page = try #require(SampleProductPagesData.pages.first { $0.editing?.state.isApproved == true && $0.nextVersion == nil })
         #expect(ProposePageReviewActionTool.refusal(.newVersion, page: page) == nil)
         #expect(ProposePageReviewActionTool.refusal(.submit, page: page)?.contains("Suggest newVersion first") == true)
     }
@@ -40,7 +40,7 @@ struct PageReviewActionToolTests {
 
     /// The review the page is in is found when the person confirms.
     @Test func cancellingNeedsAPageWithAppReview() {
-        let page = DebugProductPagesData.pushedPrivateDiary(.waitingForReview)
+        let page = SampleProductPagesData.pushedPrivateDiary(.waitingForReview)
         #expect(ProposePageReviewActionTool.refusal(.cancelSubmission, page: page) == nil)
         #expect(ProposePageReviewActionTool.refusal(.submit, page: page)?.contains("with App Review already") == true)
     }

@@ -94,7 +94,7 @@ struct PromotedPictureSection: View {
             }
             GridRow {
                 Button { if let owner { model.makePicture(for: owner, pro: pro) } } label: {
-                    MakePictureLabel(isFree: pro.isFree)
+                    MakePictureLabel(isFree: pro.showsMarks)
                         .frame(minWidth: Metrics.promotedSheetButtonWidth, maxWidth: .infinity)
                 }
                 .secondaryButton()

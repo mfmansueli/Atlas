@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Screenshots, board 94's Header and Search, as DEBUG scenes
 /// (`-AtlasDebugScene <id>`), on Lumen Journal with
-/// `DebugStoreArtwork.live` (English (U.S.), Japanese and Arabic have both;
+/// `SampleStoreArtwork.live` (English (U.S.), Japanese and Arabic have both;
 /// German only a header; the rest none):
 ///
 /// - `sh94-art`: English (U.S.), header and search live, Copy to Other
@@ -86,12 +86,12 @@ enum Shots94ArtDebugScenes {
     private static func page(presentsReview: Bool, opening: @escaping @MainActor (ScreenshotsViewModel) async -> Void) -> AnyView {
         ScreenshotsDocumentCenter.shared.diskStore = nil
         LiveArtworkMemo.shared.forget(appID: DebugFixtures.AppID.lumen)
-        let screenshots = DebugScreenshotsServices(documentCenter: ScreenshotsDocumentCenter.shared)
-        screenshots.storeArtwork = DebugStoreArtwork.live
+        let screenshots = SampleScreenshotsServices(documentCenter: ScreenshotsDocumentCenter.shared)
+        screenshots.storeArtwork = SampleStoreArtwork.live
         screenshots.drawsPushedLiveSets = true
-        screenshots.opening = ScreenshotsDebugOpening(opening)
+        screenshots.opening = ScreenshotsSampleOpening(opening)
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         // Behind a simulated push, so the copies show in Review & Push.
         storePage.screenshots = DebugPushingScreenshotsServices(
             base: screenshots, push: DebugScreenshotPushServices(images: DebugScreenshotImages(fonts: screenshots.fonts))

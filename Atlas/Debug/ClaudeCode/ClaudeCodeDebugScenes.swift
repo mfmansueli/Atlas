@@ -95,7 +95,7 @@ enum ClaudeCodeDebugScenes {
         switch id {
         case "cc-setup", "cc-setup-installed", "cc-setup-test":
             AssistantSetupSheet.debugStep = id == "cc-setup-test" ? .test : .snippet
-            let scene = DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false), presentedSheet: .assistantSetup)
+            let scene = DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store(includesAssistant: false), presentedSheet: .assistantSetup)
             return SuggestionsDebugScenes.with(.pairing, scene)
         case "cc-ask", "cc-login", "cc-hint":
             return SuggestionsDebugScenes.storePage(.connected) { model in
@@ -120,7 +120,7 @@ enum ClaudeCodeDebugScenes {
 
     @MainActor
     private static func overview() -> AnyView {
-        SuggestionsDebugScenes.with(.connected, DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store()))
+        SuggestionsDebugScenes.with(.connected, DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store()))
     }
 
     /// Starts runs for Lumen Journal as the scene appears, as if the person

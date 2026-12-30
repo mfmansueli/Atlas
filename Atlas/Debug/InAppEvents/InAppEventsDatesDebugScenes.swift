@@ -26,7 +26,7 @@ import SwiftUI
 ///   dates show as text, with why Atlas can't change them.
 enum InAppEventsDatesDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
-    typealias Data = DebugInAppEventsData
+    typealias Data = SampleInAppEventsData
 
     static let ids = [
         "ev-dates-past", "ev-dates-queued", "ev-dates-soon", "ev-dates-approved", "ev-dates-live", "ev-dates-started", "ev-dates-unknown",
@@ -83,7 +83,7 @@ enum InAppEventsDatesDebugScenes {
         let event = sevenDays
         guard var dates = event.dates else { return [] }
         dates.publishStart = Data.date(month: 11, day: 18, hour: 12)
-        let change = InAppEventChangeBuilder(appID: AppIDs.lumen).datesChange(to: dates, of: event, now: DebugReviewsData.today, source: .you)
+        let change = InAppEventChangeBuilder(appID: AppIDs.lumen).datesChange(to: dates, of: event, now: SampleReviewsData.today, source: .you)
         return [change].compactMap(\.self)
     }
 
@@ -119,7 +119,7 @@ enum InAppEventsDatesDebugScenes {
     private static func scene(_ launch: InAppEventsDebugLaunch, events: [InAppEvent], pendingChanges: [PendingChange] = []) -> AnyView {
         ProjectLinkClaimsCenter.shared.pin(InAppEventsDeepLinkDebugScenes.claims(declaresScheme: true), for: AppIDs.lumen)
         var services = WorkspaceServices.debug
-        services.inAppEvents = DebugInAppEventsServices(events: events)
+        services.inAppEvents = SampleInAppEventsServices(events: events)
         InAppEventsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .inAppEvents, pendingChanges: pendingChanges, events: Data.store()

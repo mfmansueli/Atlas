@@ -105,7 +105,7 @@ final class ScreenshotProposalsViewModel: Identifiable {
     func meta(of proposal: ScreenshotProposal) -> String {
         let time = proposal.timeText(now: now())
         let based = proposal.basedOnVersion ?? currentVersion
-        var text = String(localized: "From \(proposal.client) at \(time)")
+        var text = String(localized: "From \(proposal.client.inSentence) at \(time)")
         if let based { text += " · " + String(localized: "based on template v\(based)") }
         if let rebasedFrom = proposal.template?.rebasedFrom { text += " · " + String(localized: "rebased from v\(rebasedFrom)") }
         return text
@@ -118,7 +118,7 @@ final class ScreenshotProposalsViewModel: Identifiable {
         case .accepted where proposal.kind == .template:
             String(localized: "Accepted as template v\(currentVersion ?? 0). Changed renders wait in Review & Push.")
         case .accepted:
-            String(localized: "Accepted. Captions keep the “Suggested by \(proposal.client)” tag until edited.")
+            String(localized: "Accepted. Captions keep the “Suggested by \(proposal.client.inSentence)” tag until edited.")
         case .partlyAccepted: String(localized: "Partly accepted. Rejected captions stay as they were.")
         case .rejected: String(localized: "Rejected. Nothing changed.")
         }

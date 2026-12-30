@@ -46,8 +46,10 @@ struct AnalyticsKeyCannotAskView: View {
             HStack(spacing: Spacing.small) {
                 Button("Use Another Key…") { openSettings() }
                 Button("Try Again", action: onTryAgain)
-                Button("Open Users and Access") { NSWorkspace.shared.open(Self.usersAndAccessURL) }
-                    .buttonStyle(.borderedProminent)
+                Button("Open Users and Access") {
+                    if !SampleGuide.stops(Self.usersAndAccessURL) { NSWorkspace.shared.open(Self.usersAndAccessURL) }
+                }
+                .buttonStyle(.borderedProminent)
             }
         }
         .accessibilityElement(children: .contain)

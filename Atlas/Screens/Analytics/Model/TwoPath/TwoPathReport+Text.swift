@@ -26,12 +26,12 @@ extension TwoPathReport {
         }
     }
 
-    /// "9 of 28 downloads came straight from search results, without
+    /// "9 of 28 downloads came straight from search or browse, without
     /// opening the page."
     var why: String {
         let (count, total) = (AnalyticsText.count(straight), AnalyticsText.count(downloads))
         return String(
-            localized: "\(count) of \(total) downloads came straight from search results, without opening the page.",
+            localized: "\(count) of \(total) downloads came straight from search or browse, without opening the page.",
             comment: "kind:why · Analytics two paths"
         )
     }
@@ -41,7 +41,7 @@ extension TwoPathReport {
     var spoken: String {
         let (count, total) = (AnalyticsText.count(straight), AnalyticsText.count(downloads))
         let head = title.replacingOccurrences(of: ": ", with: ", ")
-        return String(localized: "\(head). \(count) of \(total) came straight from search results", comment: "kind:accessibility-label · Analytics two paths")
+        return String(localized: "\(head). \(count) of \(total) came straight from search or browse", comment: "kind:accessibility-label · Analytics two paths")
     }
 
     /// "Search, Browse": the sources the impressions come from.
@@ -56,10 +56,10 @@ extension TwoPathReport {
         return "· \(TwoPathText.percent(Double(pageViews) / Double(impressions)))"
     }
 
-    /// "19 from the page · 9 from search".
+    /// "19 from the page · 9 without it".
     var downloadsDetail: String {
         let (page, search) = (AnalyticsText.count(fromPage), AnalyticsText.count(straight))
-        return String(localized: "\(page) from the page · \(search) from search", comment: "kind:hint · Analytics two paths downloads")
+        return String(localized: "\(page) from the page · \(search) without it", comment: "kind:hint · Analytics two paths downloads")
     }
 
     /// "Nov 25–27 still arriving".

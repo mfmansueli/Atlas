@@ -23,7 +23,7 @@ struct PrivacyURLsSuggestionBarTests {
 
     private func loaded(_ worksheet: PrivacyWorksheet = PrivacyWorksheet()) async -> AppInformationViewModel {
         let viewModel = AppInformationViewModel(
-            app: app, services: DebugAppInformationServices(privacy: worksheet), queue: queue, suggestions: store
+            app: app, services: SampleAppInformationServices(privacy: worksheet), queue: queue, suggestions: store
         )
         await viewModel.load()
         await viewModel.privacy.loadURLs()
@@ -97,7 +97,7 @@ struct PrivacyURLsSuggestionBarTests {
     /// An assistant's worksheet answers stay out of the bar: only the
     /// URLs count.
     @Test func privacyAnswersAreNeverInTheBar() async {
-        let viewModel = await loaded(DebugPrivacyWorksheets.scanning(at: PrivacyTestSupport.date))
+        let viewModel = await loaded(SamplePrivacyWorksheets.scanning(at: PrivacyTestSupport.date))
         #expect(viewModel.privacy.highConfidenceCount > 0)
         #expect(viewModel.pageBarModel(on: .appPrivacy, acceptsRightAway: false).hereCount == 0)
         #expect(viewModel.suggestionCount(on: .appPrivacy) == 0)

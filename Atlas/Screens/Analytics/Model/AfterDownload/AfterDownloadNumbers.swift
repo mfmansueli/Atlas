@@ -14,9 +14,11 @@ struct AfterDownloadNumbers: Hashable, Sendable {
     /// First-time downloads and redownloads that were installed.
     var installs = 0
     var deletions = 0
-    /// Deletions of an app downloaded in the 30 days before (Apple fills App
-    /// Download Date only then).
+    /// Deletions of an app downloaded in the same days as `installs`, within
+    /// 30 days of the download (Apple fills App Download Date only then).
     var recentDeletions = 0
+    /// Deletions by people who had the app for more than 30 days.
+    var olderDeletions = 0
     var sessions = 0
     /// Device-days: each day's active devices, added up, so one device
     /// active all 28 days counts 28 times. Not a count of devices.
@@ -41,15 +43,24 @@ struct AfterDownloadNumbers: Hashable, Sendable {
         AnalyticsStatistics.rate(count: min(recentDeletions, installs), total: installs)
     }
 
-    /// Sessions a week per active device.
-    var sessionsPerWeek: Double? {
-        deviceDays > 0 ? Double(sessions) / Double(deviceDays) * 7 : nil
+    /// Sessions on a day the app is used. Not "a week": most people don't
+    /// open it every day, and the daily files don't say how many days they do.
+    var sessionsPerActiveDay: Double? {
+        deviceDays > 0 ? Double(sessions) / Double(deviceDays) : nil
     }
 
     /// Whether either number of the Overview's box can be said.
-    var hasRates: Bool { deletedWithin30.measured != nil || sessionsPerWeek != nil }
+    var hasRates: Bool { deletedWithin30.measured != nil || sessionsPerActiveDay != nil }
 
     var isEmpty: Bool { installs == 0 && deletions == 0 && sessions == 0 }
+
+    /// Whether a deleted app was downloaded in `period`: the same people the
+    /// installs count. Files read before Atlas kept the date say only that it
+    /// was within 30 days ("1").
+    private static func isDownloaded(_ value: String, in period: AnalyticsPeriod) -> Bool {
+        guard !value.isEmpty else { return false }
+        return AnalyticsDay(iso: value).map(period.contains) ?? true
+    }
 
     /// The numbers for `period`, of the rows `matching` lets through.
     static func make(
@@ -63,7 +74,8 @@ struct AfterDownloadNumbers: Hashable, Sendable {
                 if type.isEmpty || type.contains("first") || type.contains("redownload") { numbers.installs += record.count() }
             } else if event.hasPrefix("delete") {
                 numbers.deletions += record.count()
-                if !record[.recentDownload].isEmpty { numbers.recentDeletions += record.count() }
+                if record[.recentDownload].isEmpty { numbers.olderDeletions += record.count() }
+                if isDownloaded(record[.recentDownload], in: period) { numbers.recentDeletions += record.count() }
             }
         }
         for record in reports.records(.sessions).within(period) where matching(record) {

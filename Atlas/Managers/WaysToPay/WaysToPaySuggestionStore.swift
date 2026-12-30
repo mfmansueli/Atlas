@@ -10,7 +10,7 @@ import Observation
 /// adds them and the product's page shows them.
 @MainActor
 @Observable
-final class WaysToPaySuggestionStore {
+final class WaysToPaySuggestionStore: AppKeyedStore {
     static let shared = WaysToPaySuggestionStore(directory: sharedDirectory)
 
     private static var sharedDirectory: URL? {
@@ -85,5 +85,13 @@ final class WaysToPaySuggestionStore {
         encoder.dateEncodingStrategy = .iso8601
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(list).write(to: url, options: .atomic)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = suggestions(for: appID)
+        update(appID) { $0 = [] }
+        return { self.update(appID) { $0 = kept } }
     }
 }

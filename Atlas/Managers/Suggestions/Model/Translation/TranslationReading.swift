@@ -95,7 +95,7 @@ struct TranslationReading: Hashable, Codable, Sendable {
     /// The pill's tooltip, naming who judged it.
     static func tooltip(judgedBy client: String) -> String {
         String(
-            localized: "How natural it reads to a native speaker, judged by \(client). For the name and subtitle, a native speaker is still the best review.",
+            localized: "How natural it reads to a native speaker, judged by \(client.inSentence). For the name and subtitle, a native speaker is still the best review.",
             comment: "kind:tooltip"
         )
     }

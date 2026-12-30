@@ -31,8 +31,8 @@ struct OffSaleNextUpTests {
 
     @Test func beforeAppComplianceWasOpenedTheSummarySaysIt() async {
         var services = WorkspaceServices.debug
-        var information = DebugAppInformationServices()
-        information.lumenCompliance = DebugAppInformationContent.complianceOffSale
+        var information = SampleAppInformationServices()
+        information.lumenCompliance = SampleAppInformationContent.complianceOffSale
         services.appInformation = information
         let summaries = AppSummaryStore(services: services)
         let reader = OffSaleReader(summaries: summaries)

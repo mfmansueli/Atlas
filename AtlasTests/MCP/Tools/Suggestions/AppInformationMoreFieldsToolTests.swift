@@ -24,9 +24,9 @@ struct AppInformationMoreFieldsToolTests {
     /// Lumen's 1.4 being prepared, or with `hasNext` off only the live 1.3;
     /// `hasTVOS` gives it a tvOS version.
     private func context(editsDrafts: Bool = false, hasNext: Bool = true, hasTVOS: Bool = false) -> MCPToolContext {
-        var information = DebugAppInformationServices()
+        var information = SampleAppInformationServices()
         information.hasTVOS = hasTVOS
-        information.releaseState = DebugReleaseState(hasNext ? .prepare : .notStarted)
+        information.releaseState = SampleReleaseState(hasNext ? .prepare : .notStarted)
         var workspace = MCPTestFixtures.workspace(
             apps: [lumen],
             changes: changes,
@@ -61,7 +61,7 @@ struct AppInformationMoreFieldsToolTests {
     }
 
     private var builder: AppInformationChangeBuilder {
-        let content = DebugAppInformationContent.lumen(versionID: nil)
+        let content = SampleAppInformationContent.lumen(versionID: nil)
         return AppInformationChangeBuilder(appID: lumen.id, ids: content.ids, versionString: content.version?.versionString)
     }
 
@@ -198,7 +198,7 @@ struct AppInformationMoreFieldsToolTests {
         let id = try #require(items.first?["changeId"]?.stringValue)
         #expect(id == builder.privacyChoicesChangeID(.german))
         let change = try #require(changes.change(id: id))
-        #expect(change.requests.first?.path == "/v1/appInfoLocalizations/\(DebugStorePageContent.appInfoID)-de-DE")
+        #expect(change.requests.first?.path == "/v1/appInfoLocalizations/\(SampleStorePageContent.appInfoID)-de-DE")
     }
 
     @Test func getAppInformationListsEveryLanguagesPrivacyChoicesURL() async throws {
@@ -206,7 +206,7 @@ struct AppInformationMoreFieldsToolTests {
         let page = try #require(outcome.result["pages"]?.arrayValue?.first { $0["page"] == "appPrivacy" })
         #expect(page["available"] == true)
         let locales = page["locales"]?.arrayValue ?? []
-        #expect(locales.count == DebugAppInformationContent.privacyURLs(for: lumen).locales.count)
+        #expect(locales.count == SampleAppInformationContent.privacyURLs(for: lumen).locales.count)
         let german = try #require(locales.first { $0["locale"] == "de-DE" })
         #expect(german["fields"]?["privacyChoicesUrl"]?["value"]?.stringValue != nil)
     }
@@ -239,7 +239,7 @@ struct AppInformationMoreFieldsToolTests {
         #expect(result["status"] == "applied")
         let change = try #require(changes.change(id: result["changeId"]?.stringValue ?? ""))
         #expect(change.id == builder.tvPolicyChangeID(.french))
-        #expect(change.requests.first?.path == "/v1/appInfoLocalizations/\(DebugStorePageContent.appInfoID)-fr-FR")
+        #expect(change.requests.first?.path == "/v1/appInfoLocalizations/\(SampleStorePageContent.appInfoID)-fr-FR")
     }
 
     @Test func getAppInformationHasTheAppleTVTextOnlyWithTVOS() async throws {

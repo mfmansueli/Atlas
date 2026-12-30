@@ -99,6 +99,8 @@ final class WorkspaceNavigator {
     var requestedSubscriptionsPane: SubscriptionsPane?
     /// The toast the whole window shows, over any section.
     var toast: WorkspaceToast?
+    /// What the Sample App can only show, while its sheet is open.
+    var sampleNeed: SampleNeed?
     /// Why the Submit sheet is open, which decides where it starts; nil
     /// while it's closed.
     var submitIntent: SubmitIntent?

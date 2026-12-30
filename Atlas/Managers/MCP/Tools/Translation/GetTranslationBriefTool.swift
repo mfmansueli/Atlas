@@ -16,10 +16,10 @@ struct GetTranslationBriefTool: MCPTool {
         Everything one language's agent needs to write it natively, and nothing about the other languages: the \
         source texts (in Settings → Translation's source language, else the primary one), what the language has now, \
         each field's limit (name and subtitle 30 characters, promotional text 170, description and What's New 4000, \
-        keywords 100 bytes), which fields are keywords or URLs (copyAsIs), glossary (keep: the app's name and the \
+        keywords 100 characters), which fields are keywords or URLs (copyAsIs), glossary (keep: the app's name and the \
         terms kept as they are; approvedHere: texts the person accepted in this language), tone, market (the \
         language's own variant, such as pt-BR against pt-PT, its formality and typography), keywordRules (what 100 \
-        bytes hold in this script), projectStrings (the project's catalog, for the app's own words in this language), \
+        characters hold in this script), projectStrings (the project's catalog, for the app's own words in this language), \
         interfaceLanguage (write reasons and means in it) and storeTextRules. openSuggestions lists your open \
         suggestions in that language, for the review pass. fields limits it to some fields (captions adds the \
         screenshot captions' steps); run is the begin_translation or begin_suggestions run to send them with.

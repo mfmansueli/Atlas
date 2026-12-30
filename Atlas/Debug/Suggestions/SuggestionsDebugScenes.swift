@@ -31,10 +31,10 @@ enum SuggestionsDebugScenes {
         if id.hasPrefix("sp-") { return storePageScene(id) }
         switch id {
         case "ov-first":
-            return AnyView(DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false)))
+            return AnyView(DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store(includesAssistant: false)))
         case "asst-pop":
             WorkspaceAutopilotBar.debugShowsPopover = true
-            return with(.connected, DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store()))
+            return with(.connected, DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store()))
         case "asst-pop-refused", "asst-pop-elsewhere", "asst-pop-unattached":
             return connectionScene(id)
         case "in-general", "in-appreview":
@@ -54,7 +54,7 @@ enum SuggestionsDebugScenes {
         case "asst-pop-unattached": .unattached
         default: .refused
         }
-        return with(state, DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store()))
+        return with(state, DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store()))
     }
 
     // MARK: - Setup
@@ -71,7 +71,7 @@ enum SuggestionsDebugScenes {
         default: return nil
         }
         AssistantSetupSheet.debugStep = step
-        let scene = DebugMainScene(section: .overview, suggestions: SuggestionsDebugData.store(includesAssistant: false), presentedSheet: .assistantSetup)
+        let scene = DebugMainScene(section: .overview, suggestions: SuggestionsSampleData.store(includesAssistant: false), presentedSheet: .assistantSetup)
         return with(state, scene)
     }
 
@@ -80,14 +80,14 @@ enum SuggestionsDebugScenes {
     @MainActor
     private static func storePageScene(_ id: String) -> AnyView? {
         switch id {
-        case "sp-builtin": storePage(.off, store: SuggestionsDebugData.store(includesAssistant: false)) { $0.openEditor(.englishUS) }
+        case "sp-builtin": storePage(.off, store: SuggestionsSampleData.store(includesAssistant: false)) { $0.openEditor(.englishUS) }
         case "sp-cc": storePage(.connected) { $0.openEditor(.englishUS) }
         case "sp-ask":
             storePage(.connected) { model in
                 model.openEditor(.englishUS)
                 model.requestsAsk = true
             }
-        case "sp-streaming": storePage(.working, store: SuggestionsDebugData.streamingStore()) { $0.openEditor(.englishUS) }
+        case "sp-streaming": storePage(.working, store: SuggestionsSampleData.streamingStore()) { $0.openEditor(.englishUS) }
         case "sp-de": storePage(.connected) { $0.openEditor(.german) }
         case "sp-ja": storePage(.connected) { $0.openEditor(.japanese) }
         default: decidedScene(id)
@@ -118,11 +118,11 @@ enum SuggestionsDebugScenes {
     @MainActor
     static func storePage(
         _ state: AssistantState,
-        store: FieldSuggestionStore = SuggestionsDebugData.store(),
+        store: FieldSuggestionStore = SuggestionsSampleData.store(),
         opening: @escaping @MainActor (StorePageViewModel) async -> Void
     ) -> AnyView {
-        var storePage = DebugStorePageServices()
-        storePage.opening = DebugStorePageServices.Opening(opening)
+        var storePage = SampleStorePageServices()
+        storePage.opening = SampleStorePageServices.Opening(opening)
         var services = WorkspaceServices.debug
         services.storePage = storePage
         return with(state, DebugMainScene(services: services, section: .storePage, suggestions: store))
@@ -134,12 +134,12 @@ enum SuggestionsDebugScenes {
     static func appInformationScene(
         page: AppInformationPage,
         state: AssistantState = .connected,
-        store: FieldSuggestionStore = SuggestionsDebugData.store(),
+        store: FieldSuggestionStore = SuggestionsSampleData.store(),
         opening: @escaping @MainActor (AppInformationViewModel) async -> Void = { _ in }
     ) -> AnyView {
-        var appInformation = DebugAppInformationServices()
+        var appInformation = SampleAppInformationServices()
         appInformation.hasOutdatedDetails = true
-        appInformation.opening = DebugAppInformationServices.Opening { model in
+        appInformation.opening = SampleAppInformationServices.Opening { model in
             model.page = page
             await opening(model)
         }
@@ -203,7 +203,7 @@ enum SuggestionsDebugScenes {
                 assistants.pendingPairing?.connectedClient = client
             case .connected, .working:
                 AssistantsDebugState.paired.apply(to: assistants)
-                if state == .working { assistants.noteWorking(client: SuggestionsDebugData.client, for: .seconds(24 * 60 * 60)) }
+                if state == .working { assistants.noteWorking(client: SuggestionsSampleData.client, for: .seconds(24 * 60 * 60)) }
             case .refused:
                 AssistantsDebugState.refused.apply(to: assistants)
             case .elsewhere:

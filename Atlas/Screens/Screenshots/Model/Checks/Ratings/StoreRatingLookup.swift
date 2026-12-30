@@ -31,6 +31,8 @@ struct StoreRatingLookup: Sendable {
     /// gives its last answer, or stays unknown: asking again a minute later
     /// (`StoreRatingPace.minute`) goes on with those.
     func ratings(appID: String, countries: Set<String>) async -> StoreRatings {
+        // The Sample App isn't on the App Store.
+        if SampleStage.isOpen, appID == SampleApps.AppID.lumen { return SampleReviewsData.ratings(in: countries) }
         let date = now()
         var ratings = StoreRatings.unchecked
         var asking: [String] = []

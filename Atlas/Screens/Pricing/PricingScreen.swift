@@ -106,7 +106,7 @@ struct PricingScreen: View {
                 onCancel: { viewModel.isNewSubscriptionSheetPresented = false },
                 onAdd: addNewSubscription,
                 recommend: viewModel.recommendation(forPrice:),
-                isFree: pro.isFree
+                isFree: pro.showsMarks
             )
         }
         .sheet(isPresented: isReviewingLater) {

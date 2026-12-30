@@ -27,7 +27,7 @@ struct OpenRiskCountTests {
         center.load(report, for: fixtures.app.id)
     }
 
-    private func count(_ phase: DebugReleasePhase = .prepare) async -> Int {
+    private func count(_ phase: SampleReleasePhase = .prepare) async -> Int {
         let (release, _) = await fixtures.model(phase, isWhatsNewComplete: true, encryption: .exempt)
         return release.openRiskCount(center: center, fixed: fixed, putOffs: putOffs)
     }

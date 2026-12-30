@@ -13,8 +13,8 @@ import Foundation
 enum DebugTwoPathData {
     typealias AppIDs = DebugFixtures.AppID
 
-    static let today = DebugAnalyticsData.date(month: 11, day: 29)
-    static let first = AnalyticsDay(DebugAnalyticsData.date(month: 11, day: 6))
+    static let today = SampleAnalyticsData.date(month: 11, day: 29)
+    static let first = AnalyticsDay(SampleAnalyticsData.date(month: 11, day: 6))
     static let dayCount = 22
 
     /// Downloads from the page and straight from results, day by day
@@ -120,7 +120,7 @@ enum DebugTwoPathData {
     /// report would split out: about half of search's, a quarter of
     /// browse's.
     static var lumenArchive: EngagementArchive {
-        let archive = DebugAnalyticsData.lumenArchive
+        let archive = SampleAnalyticsData.lumenArchive
         let facts = archive.facts.map { fact in
             var fact = fact
             let share = fact.source == "App Store Search" ? 0.53 : fact.source == "App Store Browse" ? 0.25 : 0
@@ -137,11 +137,11 @@ enum DebugTwoPathData {
     /// The sample store with Fieldnote holding Alba's numbers.
     @MainActor
     static func store(archive: EngagementArchive = albaArchive, leftOut: [String] = []) -> AnalyticsStore {
-        let store = DebugAnalyticsData.store()
+        let store = SampleAnalyticsData.store()
         store.now = { today }
         store.load(
             appID: AppIDs.fieldnote,
-            record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.date(month: 11, day: 4), lastChecked: today, announcedArrival: true),
+            record: AnalyticsAppRecord(askedOn: SampleAnalyticsData.date(month: 11, day: 4), lastChecked: today, announcedArrival: true),
             archive: archive
         )
         for code in leftOut {

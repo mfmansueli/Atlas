@@ -25,7 +25,7 @@ final class MenuBarUITests: XCTestCase {
         app.launch(debugScene: "mb-running")
         XCTAssertTrue(element("menuBar.job.push").waitForExistence(timeout: 10))
         XCTAssertTrue(element("menuBar.job.autopilot").exists)
-        XCTAssertTrue(element("menuBar.need.release-6450000001").exists)
+        XCTAssertTrue(element("menuBar.need.release-0450000001").exists)
         XCTAssertFalse(element("menuBar.quietTitle").exists)
         XCTAssertTrue(app.buttons["menuBar.reviewPush"].exists)
     }
@@ -59,19 +59,19 @@ final class MenuBarUITests: XCTestCase {
     func testAPurchasesPicturesShowAndOpenPromoted() {
         app.launch(debugScene: "mb-pictures")
         XCTAssertTrue(element("menuBar.job.promotedPicture").waitForExistence(timeout: 10))
-        let ready = app.buttons["menuBar.need.purchase-picture-6450000001-subscriptions/6450100001"]
+        let ready = app.buttons["menuBar.need.purchase-picture-0450000001-subscriptions/6450100001"]
         XCTAssertTrue(ready.exists)
-        XCTAssertTrue(app.buttons["menuBar.need.purchase-picture-6450000001-inAppPurchases/6450100003"].exists)
+        XCTAssertTrue(app.buttons["menuBar.need.purchase-picture-0450000001-inAppPurchases/6450100003"].exists)
         ready.click()
-        XCTAssertEqual(lastAction(), "Open Promoted of 6450000001")
+        XCTAssertEqual(lastAction(), "Open Promoted of 0450000001")
     }
 
     func testANeedOpensAtlasAtItsPlace() {
         app.launch(debugScene: "mb-needs")
-        let need = app.buttons["menuBar.need.release-6450000001"]
+        let need = app.buttons["menuBar.need.release-0450000001"]
         XCTAssertTrue(need.waitForExistence(timeout: 10))
         need.click()
-        XCTAssertEqual(lastAction(), "Open the version of 6450000001")
+        XCTAssertEqual(lastAction(), "Open the version of 0450000001")
     }
 
     func testQuietSaysEverythingIsUpToDate() {

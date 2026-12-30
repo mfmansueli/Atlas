@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("SuggestEverythingScope")
 struct SuggestEverythingScopeTests {
-    private let information = DebugAppInformationContent.lumen(versionID: nil)
+    private let information = SampleAppInformationContent.lumen(versionID: nil)
     private let inReview = StorePageVersion(id: "v2", listingVersion: ListingVersion("1.4", state: .waitingForReview), platform: "IOS")
 
     private func slots(
@@ -21,7 +21,7 @@ struct SuggestEverythingScopeTests {
     ) -> AppInformationSlotValues {
         let builder = AppInformationChangeBuilder(appID: DebugFixtures.AppID.lumen, ids: content.ids, versionString: content.version?.versionString)
         return AppInformationSlotValues(
-            content: content, accessibility: accessibility, builder: builder, changes: [], tags: tags.map(DebugAppInformationContent.tagsContent)
+            content: content, accessibility: accessibility, builder: builder, changes: [], tags: tags.map(SampleAppInformationContent.tagsContent)
         )
     }
 
@@ -48,7 +48,7 @@ struct SuggestEverythingScopeTests {
         let scope = SuggestEverythingScope(
             appName: "Lumen Journal",
             listing: StorePageContentFixtures.editable.listing(),
-            information: slots(information, accessibility: DebugAppInformationContent.accessibility(.lumen))
+            information: slots(information, accessibility: SampleAppInformationContent.accessibility(.lumen))
         )
         #expect(scope.versionString == StorePageContentFixtures.editableVersion.versionString)
         #expect(scope.rows.map(\.page) == [.storePage, .general, .ageRating, .accessibility, .appReview])
@@ -89,7 +89,7 @@ struct SuggestEverythingScopeTests {
         let listing = StorePageContentFixtures.content(version: inReview, ids: StorePageContentFixtures.ids).listing()
         var content = information
         content.version = inReview
-        let scope = SuggestEverythingScope(appName: "Lumen Journal", listing: listing, information: slots(content, tags: DebugAppInformationContent.tags))
+        let scope = SuggestEverythingScope(appName: "Lumen Journal", listing: listing, information: slots(content, tags: SampleAppInformationContent.tags))
         #expect(scope.rows.map(\.page) == [.storePage, .general, .appTags, .ageRating, .appReview])
         #expect(scope.rows[2].detail == "Tags that say something the app doesn’t do")
         #expect(!scope.rows[2].isLocked)
@@ -97,7 +97,7 @@ struct SuggestEverythingScopeTests {
 
         let editable = SuggestEverythingScope(
             appName: "Lumen Journal", listing: StorePageContentFixtures.editable.listing(),
-            information: slots(information, tags: DebugAppInformationContent.tags)
+            information: slots(information, tags: SampleAppInformationContent.tags)
         )
         #expect(editable.prompt.hasSuffix(SuggestEverythingScope.appTagsRequest))
 

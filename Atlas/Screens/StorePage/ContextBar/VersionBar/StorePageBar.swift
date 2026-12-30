@@ -107,7 +107,7 @@ struct StorePageBar: View {
             .secondaryButton()
             .accessibilityIdentifier("languageBar.acceptHere")
         }
-        LanguageBarAcceptAllButton(model: languages, showsProChip: pro.isFree && languages.withSuggestions.count > 1) {
+        LanguageBarAcceptAllButton(model: languages, showsProChip: pro.showsMarks && languages.withSuggestions.count > 1) {
             acceptAll(languages)
         }
         .primaryButton()

@@ -50,6 +50,6 @@ struct PrivacySummaryWriter {
             return String(localized: "Worksheet from Atlas, \(day). Answered by the team.")
         }
         let source = scan.source ?? String(localized: "the project")
-        return String(localized: "Worksheet from Atlas, \(day). Based on a scan of \(source) by \(scan.assistant), reviewed by the team.")
+        return String(localized: "Worksheet from Atlas, \(day). Based on a scan of \(source) by \(scan.assistant.inSentence), reviewed by the team.")
     }
 }

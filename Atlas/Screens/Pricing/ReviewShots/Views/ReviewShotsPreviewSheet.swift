@@ -24,7 +24,7 @@ struct ReviewShotsPreviewSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.large) {
             VStack(alignment: .leading, spacing: Spacing.tiny) {
-                Text("Review Screenshots from \(client)")
+                Text("Review Screenshots from \(client.inSentence)")
                     .font(.title3.weight(.semibold))
                 Text("Only App Review sees these, next to each product. Nothing is sent until you push.")
                     .font(.callout)

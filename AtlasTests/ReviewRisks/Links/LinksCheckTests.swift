@@ -23,7 +23,7 @@ struct LinksCheckTests {
         terms: [String: [String]] = [:],
         statuses: [String: ReviewRiskURLStatus] = [:]
     ) -> ReviewRiskFacts {
-        var facts = ReviewRiskFacts(appID: "6450000001", appName: "Lumen")
+        var facts = ReviewRiskFacts(appID: "0450000001", appName: "Lumen")
         facts.links = ReviewRiskLinkFacts(
             supportURLs: support, privacyPolicyURLs: privacy, statuses: statuses, marketingURLs: marketing, termsURLs: terms,
             locales: ["en-US", "de-DE"], primaryLocale: "en-US"

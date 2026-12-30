@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("ReleaseViewModel")
 struct ReleaseViewModelTests {
-    typealias Data = DebugReleaseData
+    typealias Data = SampleReleaseData
 
     private let fixtures = ReleaseModelFixtures()
     private var release: FakeReleaseServices { fixtures.release }
@@ -23,7 +23,7 @@ struct ReleaseViewModelTests {
     private var store: ReleaseStore { fixtures.store }
 
     private func makeModel(
-        _ phase: DebugReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
+        _ phase: SampleReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
         suggestions: FieldSuggestionStore = FieldSuggestionStore(), inAppEvents: [InAppEvent]? = nil
     ) async -> (model: ReleaseViewModel, services: WorkspaceServices) {
         await fixtures.model(
@@ -141,12 +141,12 @@ struct ReleaseViewModelTests {
 
     /// Everything in the review comes back, what Apple accepted too.
     @Test func theQuestionSaysWhatElseComesOut() async {
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.together(state: "IN_REVIEW")])
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [SampleReviewSnapshots.together(state: "IN_REVIEW")])
         let (model, _) = await makeModel(.review)
         #expect(model.consequence(of: .cancelSubmission)
             == "Everything in this review comes back. What Apple already accepted has to be submitted again.")
         var alone = Data.status(.review)
-        alone.submission?.items = [ReviewSubmissionItem(id: "i", part: DebugReviewSnapshots.versionPart, state: .readyForReview, name: "1.4")]
+        alone.submission?.items = [ReviewSubmissionItem(id: "i", part: SampleReviewSnapshots.versionPart, state: .readyForReview, name: "1.4")]
         release.status = alone
         await model.load()
         #expect(model.question(of: .cancelSubmission) == "Take 1.4 back from App Review?")
@@ -205,8 +205,8 @@ struct ReleaseViewModelTests {
 
     /// The version goes back in its own review, with the chosen build.
     @Test func aRejectedVersionIsSubmittedAgain() async {
-        let submission = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", others: .rejected)
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [submission])
+        let submission = SampleReviewSnapshots.together(state: "UNRESOLVED_ISSUES", others: .rejected)
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [submission])
         let (model, _) = await makeModel(.rejected)
         #expect(card(model)?.title == "Apple rejected 1.4")
         #expect(await model.submitAgain(submission.id))
@@ -217,26 +217,26 @@ struct ReleaseViewModelTests {
     /// The version was accepted and only the event wasn't: nothing of the
     /// version is written again.
     @Test func aRejectedItemGoesBackMarkedAsFixed() async {
-        let submission = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [submission])
+        let submission = SampleReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [submission])
         let (model, _) = await makeModel(.accepted)
         #expect(await model.submitAgain(submission.id))
         #expect(release.plans.isEmpty)
-        #expect(release.actions == ["resubmit \(submission.id) \(DebugReviewSnapshots.moodItemID)"])
+        #expect(release.actions == ["resubmit \(submission.id) \(SampleReviewSnapshots.moodItemID)"])
     }
 
     @Test func takingAnItemOutSaysWhereItWent() async {
-        let submission = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [submission])
+        let submission = SampleReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: [submission])
         let (model, _) = await makeModel(.accepted)
         var messages: [String] = []
         model.onMessage = { messages.append($0) }
-        #expect(await model.takeOut(DebugReviewSnapshots.moodItemID, from: submission.id))
-        #expect(release.actions == ["takeOut \(DebugReviewSnapshots.moodItemID)"])
+        #expect(await model.takeOut(SampleReviewSnapshots.moodItemID, from: submission.id))
+        #expect(release.actions == ["takeOut \(SampleReviewSnapshots.moodItemID)"])
         #expect(messages.first == "Mood Calendar went back to In-App Events.")
 
         release.refuses = true
-        #expect(await !model.takeOut(DebugReviewSnapshots.moodItemID, from: submission.id))
+        #expect(await !model.takeOut(SampleReviewSnapshots.moodItemID, from: submission.id))
         #expect(model.submitError?.summary.hasPrefix("App Store Connect didn’t take Mood Calendar out.") == true)
     }
 

@@ -18,18 +18,18 @@ struct StartingPriceProposalTests {
     private let changes = ChangeQueue()
 
     /// Lumen Plus Annual, as if it had no prices in App Store Connect.
-    private static var unpriced: DebugPricingServices {
-        DebugPricingServices(sheetError: .noStartingPrice(productName: "Lumen Plus Annual"))
+    private static var unpriced: SamplePricingServices {
+        SamplePricingServices(sheetError: .noStartingPrice(productName: "Lumen Plus Annual"))
     }
 
     private static var product: PricingProduct {
-        get throws { try #require(DebugPricingCatalog.catalog(for: Fixtures.lumen).product(id: Fixtures.annual)) }
+        get throws { try #require(SamplePricingCatalog.catalog(for: Fixtures.lumen).product(id: Fixtures.annual)) }
     }
 
     /// Apple's US points for the subscription, as the tools read them.
     private static var usLadder: PricePointLadder {
         get throws {
-            let sheet = try DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+            let sheet = try SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
             return try #require(sheet.ladders["USA"])
         }
     }

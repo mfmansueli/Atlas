@@ -34,7 +34,8 @@ struct TemplateGalleryGrid: View {
                     isInUse: isInUse,
                     buttonTitle: isFirstRun ? String(localized: "Use This Template") : viewModel.templateEditor.starterButtonTitle(starter),
                     isProminent: !isInUse,
-                    isLocked: isLocked
+                    isLocked: isLocked,
+                    showsProMark: isLocked || pro.marks(starter)
                 ) {
                     if isLocked { onLocked(starter) } else { onUse(starter) }
                 }

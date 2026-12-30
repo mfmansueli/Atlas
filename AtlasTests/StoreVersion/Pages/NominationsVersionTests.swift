@@ -19,16 +19,16 @@ struct NominationsVersionTests {
         versions = StoreVersionStore(queue: queue)
     }
 
-    private func model(_ phase: DebugReleasePhase) async throws -> NominationsViewModel {
-        var services = DebugNominationsServices()
-        services.context.storePage = try await DebugStorePageServices(releaseState: DebugReleaseState(phase)).content(for: app, versionID: nil)
+    private func model(_ phase: SampleReleasePhase) async throws -> NominationsViewModel {
+        var services = SampleNominationsServices()
+        services.context.storePage = try await SampleStorePageServices(releaseState: SampleReleaseState(phase)).content(for: app, versionID: nil)
         let model = NominationsViewModel(app: app, services: services, store: NominationsStore(), queue: queue, versions: versions)
         await model.load()
         return model
     }
 
-    @Test(arguments: [DebugReleasePhase.prepare, .review, .pending, .rejected])
-    func itsTheOneOnItsWay(phase: DebugReleasePhase) async throws {
+    @Test(arguments: [SampleReleasePhase.prepare, .review, .pending, .rejected])
+    func itsTheOneOnItsWay(phase: SampleReleasePhase) async throws {
         let model = try await model(phase)
         #expect(model.context.version?.versionString == "1.4")
         #expect(model.context.version?.isFirstVersion == false)

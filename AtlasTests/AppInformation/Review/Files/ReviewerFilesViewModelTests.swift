@@ -19,7 +19,7 @@ struct ReviewerFilesViewModelTests {
     private let license = ReviewerFile(id: "a1", fileName: "license.pdf", fileSize: 1000)
 
     private func loaded(files: [ReviewerFile] = [], content: AppInformationContent? = nil) async -> AppInformationViewModel {
-        var services = DebugAppInformationServices()
+        var services = SampleAppInformationServices()
         services.lumenReviewerFiles = files
         services.lumenContent = content
         let model = AppInformationViewModel(app: app, services: services, queue: queue)
@@ -80,7 +80,7 @@ struct ReviewerFilesViewModelTests {
     /// App Store Connect keeps the files with the contact.
     @Test func withoutAContactNothingCanBeAddedUntilOneWaits() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        var content = DebugAppInformationContent.lumen(versionID: nil)
+        var content = SampleAppInformationContent.lumen(versionID: nil)
         content.ids.reviewDetailID = nil
         content.review = AppReviewValues()
         let model = await loaded(content: content)

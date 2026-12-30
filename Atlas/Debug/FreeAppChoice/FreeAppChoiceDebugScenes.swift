@@ -17,7 +17,7 @@ enum FreeAppChoiceDebugScenes {
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard ids.contains(id) else { return nil }
-        return AnyView(DebugMainScene(selectedAppID: nil, suggestions: SuggestionsDebugData.store(), isFree: true))
+        return AnyView(DebugMainScene(selectedAppID: nil, suggestions: SuggestionsSampleData.store(), isFree: true))
     }
 }
 #endif

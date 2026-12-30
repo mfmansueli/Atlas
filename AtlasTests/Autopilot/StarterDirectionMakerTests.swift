@@ -93,7 +93,7 @@ struct StarterDirectionMakerTests {
     }
 
     @Test func keepingTheTemplateIsTheOnlyDirection() async throws {
-        let services = DebugScreenshotsServices()
+        let services = SampleScreenshotsServices()
         let context = AutopilotContext(app: AutopilotTestFixtures.app, services: services, primaryLocale: .englishUS)
         let maker = StarterDirectionMaker(context: context, now: { AutopilotTestFixtures.now })
         let kept = try #require(await maker.keptDirection(for: run))

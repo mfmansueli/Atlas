@@ -42,7 +42,7 @@ struct RetentionImageAndOfferTests {
     }
 
     @Test func libraryImagesThatFitComeFirst() async {
-        let model = RetentionModel(app: RetentionTestFixtures.app, services: DebugRetentionServices(), queue: ChangeQueue(), store: RetentionDraftStore())
+        let model = RetentionModel(app: RetentionTestFixtures.app, services: SampleRetentionServices(), queue: ChangeQueue(), store: RetentionDraftStore())
         await model.loadLibrary()
         #expect(model.libraryImages.map(\.name) == ["Moonrise", "Pages and Moons", "Night Window", "Still Lake"])
         model.libraryState = .loaded([RetentionImage(name: "Wide", pixelWidth: 4000, pixelHeight: 1000)] + RetentionSampleData.images)

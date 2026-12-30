@@ -10,7 +10,7 @@ import Observation
 /// back after `length`, if they're still worth doing.
 @MainActor
 @Observable
-final class OverviewPutOffStore {
+final class OverviewPutOffStore: AppKeyedStore {
     static let shared = OverviewPutOffStore(defaults: sharedDefaults)
     /// Two weeks: long enough to stop asking, short enough not to lose it.
     nonisolated static let length: TimeInterval = 14 * 24 * 60 * 60
@@ -51,5 +51,19 @@ final class OverviewPutOffStore {
 
     private static func name(_ id: OverviewRowContent.ID, _ appID: StoreApp.ID) -> String {
         "\(appID)/\(id)"
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let prefix = Self.name("", appID)
+        let kept = dates.filter { $0.key.hasPrefix(prefix) }
+        put([:], prefix: prefix)
+        return { self.put(kept, prefix: prefix) }
+    }
+
+    private func put(_ list: [String: Date], prefix: String) {
+        dates = dates.filter { !$0.key.hasPrefix(prefix) }.merging(list) { $1 }
+        defaults?.set(dates, forKey: Self.key)
     }
 }

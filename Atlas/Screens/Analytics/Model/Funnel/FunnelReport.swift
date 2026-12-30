@@ -21,8 +21,9 @@ struct FunnelReport: Hashable, Sendable {
     /// The line under the funnel about what's missing or how to read it.
     var note: String?
     var noteIsWarning = false
-    /// Downloads per impression: the headline conversion, since many
-    /// downloads skip the page (Get in search results).
+    /// Downloads per impression, search and browse only: the headline
+    /// conversion, since many downloads skip the page (Get in search
+    /// results) and links have no impressions.
     var impressionRate: AnalyticsRate = .missing
     /// Downloads per impression against the previous period, source by
     /// source (each source at its own earlier rate), so a shift from
@@ -47,10 +48,10 @@ struct FunnelReport: Hashable, Sendable {
     /// the funnel; nil unless its rate surely fell.
     func loss(_ step: FunnelStep) -> Double? {
         guard let comparison = step.comparison, comparison.outcome.isLower,
-              let before = previousTotals?.fraction(step.stage), let now = totals.fraction(step.stage),
-              let entered = totals.rateTotal(step.stage)
+              let points = comparison.points, let entered = totals.rateTotal(step.stage)
         else { return nil }
-        var lost = max(0, before - now) * Double(entered)
+        // The points are source by source: what the page lost, not the mix.
+        var lost = max(0, -points / 100) * Double(entered)
         for later in steps.drop(while: { $0.stage != step.stage }).dropFirst() {
             guard let fraction = totals.fraction(later.stage) else { break }
             lost *= min(fraction, 1)

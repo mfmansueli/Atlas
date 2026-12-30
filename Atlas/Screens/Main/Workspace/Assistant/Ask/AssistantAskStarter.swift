@@ -27,6 +27,7 @@ enum AssistantAskStarter {
         from anchor: AskAnchor? = nil, reduceMotion: Bool, copy: @MainActor (String) -> Void = copyToPasteboard,
         didNotStart: @escaping @MainActor () -> Void = {}
     ) -> Outcome {
+        guard !SampleGuide.stops(ask.purpose, appID: app.id), !SampleGuide.stopsWriting() else { return .sent }
         guard askCenter.ask(for: app.id) == nil else { return .busy }
         guard launcher.canStart else {
             copy(ask.prompt)

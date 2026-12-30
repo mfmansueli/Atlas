@@ -14,6 +14,9 @@ import Foundation
 extension PushProgressNote {
     static func notes(for push: PushController, subtitle: String) -> [PushProgressNote] {
         var notes: [PushProgressNote] = []
+        if push.isSample, push.isRunning {
+            notes.append(PushProgressNote(identifier: "push.note.sample", text: SampleText.skippingDetail, systemImage: "info.circle"))
+        }
         let extras = push.screenshots.extras
         if let run = extras.run {
             if let pause = run.pauseTitle {

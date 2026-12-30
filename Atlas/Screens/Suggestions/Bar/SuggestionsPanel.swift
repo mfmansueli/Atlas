@@ -60,8 +60,8 @@ struct SuggestionsPanel: View {
     }
 
     private var hasContent: Bool { streamingRequest != nil || run != nil || showsCodeNote || showsCTA }
-    private var showsCodeNote: Bool { status.isReady && codeOnlyCount > 0 }
-    private var showsCTA: Bool { !status.canSuggest && !hidesCTA }
+    private var showsCodeNote: Bool { status.isReady && codeOnlyCount > 0 && !SampleStage.isOpen }
+    private var showsCTA: Bool { !status.canSuggest && !hidesCTA && !SampleStage.isOpen }
 
     private var status: AssistantStatus { assistants.assistantStatus }
 

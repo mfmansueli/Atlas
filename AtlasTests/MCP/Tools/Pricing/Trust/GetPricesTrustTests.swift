@@ -58,7 +58,7 @@ struct GetPricesTrustTests {
 
     @Test func includeAllAddsTheIndexTheRateAndTheGrid() async throws {
         let readOn = PricingSampleData.date("2026-11-20")
-        var services = DebugPricingServices()
+        var services = SamplePricingServices()
         services.laddersReadOn = readOn
         let brazil = try await territory("BRA", in: read(["include": ["all"]], pricing: services))
 
@@ -120,7 +120,7 @@ struct GetPricesTrustTests {
     }
 
     @Test func aKeyThatCantReadSalesHasNoEvidence() async throws {
-        var services = DebugPricingServices()
+        var services = SamplePricingServices()
         services.canReadSales = false
         let product = try await read(pricing: services)
         #expect(product["trust"]?["sales"]?["availability"] == "roleCannotRead")

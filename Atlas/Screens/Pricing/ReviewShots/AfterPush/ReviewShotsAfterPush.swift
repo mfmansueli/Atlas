@@ -31,6 +31,7 @@ enum ReviewShotsAfterPush {
     /// remove it.”: today, yesterday or the day; without the day when no
     /// push of this Mac uploaded it.
     static func sinceLine(_ date: Date?, now: Date = .now, calendar: Calendar = .current) -> String {
+        if SampleStage.isOpen { return SampleText.reviewShotPushed }
         guard let date else { return String(localized: "In App Store Connect. Apple lets you replace it, not remove it.") }
         if calendar.isDate(date, inSameDayAs: now) {
             return String(localized: "In App Store Connect since today. Apple lets you replace it, not remove it.", comment: "kind:description")

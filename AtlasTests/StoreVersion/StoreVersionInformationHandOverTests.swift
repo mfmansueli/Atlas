@@ -27,7 +27,7 @@ struct StoreVersionInformationHandOverTests {
     /// details' ID.
     private func content(_ state: ListingVersionState = .prepareForSubmission) -> AppInformationContent {
         let pages = StoreVersionFixtures.pages(state)
-        var content = DebugAppInformationContent.lumen(versionID: nil)
+        var content = SampleAppInformationContent.lumen(versionID: nil)
         content.versions = pages.versions
         content.version = pages.versions[0]
         content.appInfoState = nil

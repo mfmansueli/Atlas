@@ -27,7 +27,7 @@ struct GetPriceHistoryToolTests {
     }
 
     private func read(_ arguments: [String: JSONValue] = [:], records: [PriceChangeRecord]) async throws -> MCPToolOutcome {
-        var services = DebugPricingServices()
+        var services = SamplePricingServices()
         services.priceChanges = records
         var arguments = arguments
         arguments["appId"] = .string(Fixtures.lumen)

@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Screenshots, boards 93A and 94, as DEBUG scenes (`-AtlasDebugScene <id>`).
 /// Agent 4: Preview's sheet on Lumen Journal's iPhone page, with
-/// `DebugStoreArtwork.live`:
+/// `SampleStoreArtwork.live`:
 ///
 /// - `sh93-pv`: English (U.S.), Now: the live header, the page, and the
 ///   live search artwork in "In search results".
@@ -27,14 +27,14 @@ enum Shots93PreviewDebugScenes {
         guard ids.contains(id) else { return nil }
         ScreenshotsDocumentCenter.shared.diskStore = nil
         LiveArtworkMemo.shared.forget(appID: DebugFixtures.AppID.lumen)
-        let screenshots = DebugScreenshotsServices(documentCenter: ScreenshotsDocumentCenter.shared)
-        screenshots.storeArtwork = DebugStoreArtwork.live
+        let screenshots = SampleScreenshotsServices(documentCenter: ScreenshotsDocumentCenter.shared)
+        screenshots.storeArtwork = SampleStoreArtwork.live
         screenshots.drawsPushedLiveSets = true
         screenshots.opensLanguagePage = true
-        screenshots.opening = ScreenshotsDebugOpening { model in
+        screenshots.opening = ScreenshotsSampleOpening { model in
             await open(id, model)
         }
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage
@@ -52,7 +52,7 @@ enum Shots93PreviewDebugScenes {
         switch id {
         case "sh93-pv-sug":
             await model.addStoreArtwork(
-                DebugStoreArtwork.file(.header, locale: "en-US", name: "Lumen header v2.png"), place: .header, locale: "en-US"
+                SampleStoreArtwork.file(.header, locale: "en-US", name: "Lumen header v2.png"), place: .header, locale: "en-US"
             )
             model.captionToast = nil
             model.showsSuggestedCaptions = true

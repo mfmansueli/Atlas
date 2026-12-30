@@ -191,7 +191,7 @@ struct InAppPurchasePricesTests {
 
     #if DEBUG
     @Test func aPurchaseWithoutAPriceIsNoFailureOnTheScreen() async {
-        var debug = DebugPricingServices()
+        var debug = SamplePricingServices()
         debug.sheetError = .noInAppPurchasePrice(productName: "Lumen Lifetime")
         let model = PricingViewModel(
             app: PricingModelFixtures.app, services: debug, queue: ChangeQueue(), modes: PricingModeStore(defaults: nil), commission: .smallBusiness

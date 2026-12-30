@@ -26,6 +26,10 @@ struct ConnectView: View {
     /// Set under the welcome header (board 45): Back returns to Welcome,
     /// and the header above already shows the icon.
     private let onBack: (() -> Void)?
+    /// Back returns to the Sample App, and says so.
+    private let backsToSample: Bool
+    /// "No key yet? Try a Sample App" under the cards; nil hides it.
+    private let onTrySample: (() -> Void)?
     private let startsWithDropHover: Bool
     /// "Add Another Key…" while a team is connected: the team that stays,
     /// which the header names.
@@ -82,6 +86,8 @@ struct ConnectView: View {
         notice: String? = nil,
         onCancel: (() -> Void)? = nil,
         onBack: (() -> Void)? = nil,
+        backsToSample: Bool = false,
+        onTrySample: (() -> Void)? = nil,
         keptTeam: String? = nil,
         layout: WelcomeLayout? = nil,
         showsDropHover: Bool = false,
@@ -95,6 +101,8 @@ struct ConnectView: View {
         self.onCancel = onCancel
         self.onBack = onBack
         self.keptTeam = keptTeam
+        self.backsToSample = backsToSample
+        self.onTrySample = onTrySample
         startsWithDropHover = showsDropHover
         self.startsConnecting = startsConnecting
     }
@@ -160,6 +168,7 @@ struct ConnectView: View {
                     ConnectFailureBanner(failure: failure, kind: viewModel.keyKind) { viewModel.startConnect() }
                 }
             }
+            if let onTrySample { SampleLinkLine(onTry: onTrySample) }
         } footer: {
             footer
         }
@@ -260,7 +269,7 @@ struct ConnectView: View {
                     .accessibilityIdentifier("connect.cancelButton")
             }
             if let onBack {
-                Button("Back", action: onBack)
+                Button(backsToSample ? SampleText.backToSample : String(localized: "Back"), action: onBack)
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("connect.backButton")
             }

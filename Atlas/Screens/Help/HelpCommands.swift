@@ -9,6 +9,9 @@ import SwiftUI
 /// Shortcuts, as in the sidebar's Help ▾ (board 71), two articles people
 /// look for, Apple's system status, and writing to us.
 struct HelpCommands: Commands {
+    let session: AppSession
+    let sample: SampleSession
+
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.workspaceNavigator) private var navigator
 
@@ -22,6 +25,9 @@ struct HelpCommands: Commands {
             Button(String(localized: "Show the Tour", comment: "kind:section-title"), systemImage: "lightbulb") { navigator?.requestsTour = true }
                 .disabled(navigator == nil)
             Button("Keyboard Shortcuts", systemImage: "keyboard") { open(Self.shortcutsArticleID) }
+            if let account = session.account {
+                SampleToggleButton(sample: sample, account: account)
+            }
             Divider()
             Button("Connect to App Store Connect", systemImage: "key") { open("connect") }
             Button("Fix a Problem", systemImage: "wrench.and.screwdriver") { open("fix") }

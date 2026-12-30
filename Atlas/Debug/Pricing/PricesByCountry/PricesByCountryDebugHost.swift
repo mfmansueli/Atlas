@@ -28,7 +28,7 @@ struct PricesByCountryDebugHost: View {
         size: CGSize = CGSize(width: 1000, height: 640),
         filter: PricesByCountryFilter = .all,
         focusedTerritory: String? = nil,
-        services: DebugPricingServices = DebugPricingServices(),
+        services: SamplePricingServices = SamplePricingServices(),
         prepare: @escaping @MainActor (PricingViewModel) async -> Void = { _ in },
         present: @escaping @MainActor (PricingViewModel) -> Void = { _ in }
     ) {

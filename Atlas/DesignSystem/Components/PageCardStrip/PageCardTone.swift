@@ -13,7 +13,7 @@ enum PageCardTone: Hashable, Sendable {
     case ai
     /// "3 not pushed": changes waiting in Review & Push.
     case accent
-    /// "2 need you", "Fewer page views · crashes up".
+    /// "2 need you", "Fewer open the page · crashes up".
     case warning
     /// "Ready".
     case ok

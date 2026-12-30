@@ -9,6 +9,8 @@ import SwiftUI
 /// clicked highlighted.
 struct PaywallFeatureList: View {
     let highlighted: ProFeature?
+    /// The Sample App (README-DS §29); nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
@@ -24,7 +26,7 @@ struct PaywallFeatureList: View {
                         .font(.title2.weight(.bold))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("paywall.title")
-                    Text("Free does it one at a time. Pro does it all at once.")
+                    Text(sample?.isOpen == true ? SampleText.planIsForYourApps : String(localized: "Free does it one at a time. Pro does it all at once."))
                         .font(.body)
                         .opacity(0.82)
                         .fixedSize(horizontal: false, vertical: true)

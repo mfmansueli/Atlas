@@ -12,7 +12,7 @@ import Testing
 @MainActor
 @Suite("Custom Product Pages suggestions")
 struct ProductPagesSuggestionTests {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     private func model(with suggestion: ProductPageSuggestion) async -> ProductPagesViewModel {
         var archive = Sample.archive()
@@ -33,7 +33,7 @@ struct ProductPagesSuggestionTests {
     }
 
     @Test(arguments: [
-        ProductPageStart.empty, ProductPageStart.copy(pageID: DebugProductPagesData.PageID.prompts, name: "Prompts"),
+        ProductPageStart.empty, ProductPageStart.copy(pageID: SampleProductPagesData.PageID.prompts, name: "Prompts"),
     ])
     func aSuggestedPageKeepsItsStartingPoint(_ start: ProductPageStart) async throws {
         var weekly = try #require(Sample.pageSuggestions.first)

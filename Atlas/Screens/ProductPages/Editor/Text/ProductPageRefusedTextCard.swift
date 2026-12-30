@@ -24,7 +24,7 @@ struct ProductPageRefusedTextCard: View {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xSmall) {
                 Pill(text: String(localized: "Not offered"), style: .warning)
                 SuggestionSourceTag(source: .assistant(client: suggestion.source))
-                Text("\(suggestion.source) suggested this text. Atlas’s check stopped it.")
+                Text("\(suggestion.source.asSubject) suggested this text. Atlas’s check stopped it.")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)

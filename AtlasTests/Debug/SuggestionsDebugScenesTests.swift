@@ -25,16 +25,16 @@ struct SuggestionsDebugScenesTests {
     }
 
     @Test func theSampleStoreHasTheAssistantsAndTheProvidersSuggestions() {
-        let store = SuggestionsDebugData.store()
-        let lumen = SuggestionsDebugData.appID
+        let store = SuggestionsSampleData.store()
+        let lumen = SuggestionsSampleData.appID
         #expect(store.open(for: lumen, area: .storePage).count == 5)
         #expect(store.open(for: lumen, area: .appInformation).count == 3)
         #expect(store.open(for: lumen, filter: .aiProvider).count == 1)
-        #expect(SuggestionsDebugData.store(includesAssistant: false).suggestions.isEmpty)
+        #expect(SuggestionsSampleData.store(includesAssistant: false).suggestions.isEmpty)
     }
 
     @Test func theStreamingStoreHasTwoOfFourArrived() {
-        let request = SuggestionsDebugData.streamingStore().request
+        let request = SuggestionsSampleData.streamingStore().request
         #expect(request?.received == 2)
         #expect(request?.total == 4)
     }

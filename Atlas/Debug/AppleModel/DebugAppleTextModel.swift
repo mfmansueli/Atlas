@@ -33,7 +33,7 @@ final class DebugAppleTextModel: AppleTextModel {
     func reply(to review: AppReview, app _: String, rule _: AutoReplyRule) async throws -> AppleReplyDraft {
         asked.append(review.id)
         if let error { throw error }
-        guard let canned = DebugReviewsData.suggestions[review.id] else { return AppleReplyDraft(text: fallback) }
+        guard let canned = SampleReviewsData.suggestions[review.id] else { return AppleReplyDraft(text: fallback) }
         return AppleReplyDraft(text: canned.text, meaning: canned.meaning)
     }
 

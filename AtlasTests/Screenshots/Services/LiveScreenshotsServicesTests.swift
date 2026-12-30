@@ -14,7 +14,7 @@ import Testing
 struct LiveScreenshotsServicesTests {
     private typealias Canned = ScreenshotsCannedResponses
 
-    private let app = StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
+    private let app = StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     private func services(_ transport: FakeHTTPTransport) -> LiveScreenshotsServices {
         LiveScreenshotsServices(

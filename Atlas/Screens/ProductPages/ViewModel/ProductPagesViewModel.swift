@@ -64,6 +64,8 @@ final class ProductPagesViewModel {
     /// in; false when it isn't in one that can be taken back. Set by the
     /// section.
     @ObservationIgnored var askCancel: @MainActor (ReviewItemPart) async -> Bool = { _ in false }
+    /// The Sample App's answer to the review an item is in.
+    @ObservationIgnored var answerSample: @MainActor (SampleReviewAnswer, ReviewItemPart) async -> Void = { _, _ in }
     /// For DEBUG scenes and tests: Suggest Pages and Ask for Another.
     var onAskAssistant: ((String) -> Void)?
     /// Make Screenshots for This Page… of the page last asked (board 52).

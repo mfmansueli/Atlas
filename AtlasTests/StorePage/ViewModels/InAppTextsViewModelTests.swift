@@ -157,7 +157,7 @@ struct InAppTextsViewModelTests {
     @Test func anEditSurvivesTheQueuesRefresh() async {
         let queue = ChangeQueue()
         let services = FakeStorePageServices()
-        services.inAppTextsContent = DebugStorePageContent.inAppTexts
+        services.inAppTextsContent = SampleStorePageContent.inAppTexts
         let model = InAppTextsViewModel(app: app, services: services, queue: queue)
         await model.load(listing: StorePageContentFixtures.editable.listing())
         for column in model.matrix?.columns ?? [] {

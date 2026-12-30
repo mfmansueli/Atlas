@@ -7,13 +7,13 @@ import Testing
 @testable import Atlas
 
 /// Each language's agent learns its market's own variant, and what the
-/// keywords' 100 bytes hold in its script.
+/// keywords' 100 characters count in its script.
 @Suite("TranslationMarketNotes")
 struct TranslationMarketNotesTests {
     @Test(arguments: StoreLocaleCatalog.all)
     func everyLocaleHasANote(_ locale: StoreLocale) {
         #expect(!TranslationMarketNotes.note(for: locale).isEmpty)
-        #expect(TranslationMarketNotes.keywordRules(for: locale).contains("100 bytes"))
+        #expect(TranslationMarketNotes.keywordRules(for: locale).contains("100 characters"))
     }
 
     @Test func portugueseVariantsDontMixVocabulary() {
@@ -39,14 +39,9 @@ struct TranslationMarketNotesTests {
         #expect(traditional.contains("don't convert Simplified Chinese"))
     }
 
-    @Test func keywordBytesFollowTheScript() {
-        #expect(TranslationMarketNotes.bytesPerLetter(.german) == 1)
-        #expect(TranslationMarketNotes.bytesPerLetter(.russian) == 2)
-        #expect(TranslationMarketNotes.bytesPerLetter(.hebrew) == 2)
-        #expect(TranslationMarketNotes.bytesPerLetter(.japanese) == 3)
-        #expect(TranslationMarketNotes.bytesPerLetter(.korean) == 3)
-        #expect(TranslationMarketNotes.keywordRules(for: .japanese).contains("about 33 characters fit"))
-        #expect(TranslationMarketNotes.keywordRules(for: .ukrainian).contains("about 50 letters fit"))
+    @Test func keywordRulesSayWhenSignsCountApart() {
+        #expect(TranslationMarketNotes.keywordRules(for: .thai).contains("one more character"))
+        #expect(!TranslationMarketNotes.keywordRules(for: .japanese).contains("one more character"))
         #expect(TranslationMarketNotes.keywordRules(for: .german).contains("no space after a comma"))
     }
 }

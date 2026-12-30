@@ -15,9 +15,9 @@ enum DebugInAppEventArtwork {
 
     @MainActor
     static func changes() -> [PendingChange] {
-        let event = DebugInAppEventsData.winter
+        let event = SampleInAppEventsData.winter
         let builder = InAppEventChangeBuilder(appID: DebugFixtures.AppID.lumen)
-        let source = ChangeSource.assistant(client: DebugInAppEventsData.client)
+        let source = ChangeSource.assistant(client: SampleInAppEventsData.client)
         var changes: [PendingChange] = []
         if let card = report(.card, width: 1920, height: 1080, name: "winter-card.png") {
             changes += event.localizations.map { builder.artworkChange(card, into: $0, of: event, source: source) }

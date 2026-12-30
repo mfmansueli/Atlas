@@ -13,8 +13,8 @@ import Testing
 /// declared, and Apple Watch from Other Devices for an iPhone-only app.
 @Suite("App Information slot values")
 struct AppInformationSlotValuesTests {
-    private let content = DebugAppInformationContent.lumen(versionID: nil)
-    private let accessibility = DebugAppInformationContent.accessibility(.lumen)
+    private let content = SampleAppInformationContent.lumen(versionID: nil)
+    private let accessibility = SampleAppInformationContent.accessibility(.lumen)
     private let claude = ChangeSource.assistant(client: "Claude Code")
 
     private func values(_ changes: [PendingChange] = [], accessibility: AccessibilityContent? = nil) -> AppInformationSlotValues {

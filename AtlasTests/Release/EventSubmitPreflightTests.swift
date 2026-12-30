@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Release · In-App Events")
 struct EventSubmitPreflightTests {
-    typealias Events = DebugInAppEventsData
+    typealias Events = SampleInAppEventsData
 
     private static func build(_ number: String) -> ReleaseBuild {
         ReleaseBuild(id: "b\(number)", number: number, uploaded: nil, processing: .valid)
@@ -37,7 +37,7 @@ struct EventSubmitPreflightTests {
         let builder = InAppEventChangeBuilder(appID: "lumen")
         let claim = InAppEventLinkClaim.of(builder.value(.deepLink, of: event, in: changes), in: state)
         let items = InAppEventReviewItem.items(
-            for: event, changes: changes, builder: builder, claim: claim, appName: "Lumen Journal", now: DebugReleaseData.today
+            for: event, changes: changes, builder: builder, claim: claim, appName: "Lumen Journal", now: SampleReleaseData.today
         )
         return EventSubmitPreflight.check(
             event, items: items, link: (claim, report), build: Self.build(build), appName: "Lumen Journal"

@@ -16,7 +16,7 @@ import Testing
 struct EncryptionKeyViewModelTests {
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
-    private func loaded(_ services: DebugAppInformationServices = DebugAppInformationServices()) async -> AppInformationViewModel {
+    private func loaded(_ services: SampleAppInformationServices = SampleAppInformationServices()) async -> AppInformationViewModel {
         let viewModel = AppInformationViewModel(app: app, services: services, queue: ChangeQueue())
         await viewModel.load()
         return viewModel
@@ -38,7 +38,7 @@ struct EncryptionKeyViewModelTests {
     }
 
     @Test func answersOnlyFromTheBuildReadAsExemptAndAreMarked() async throws {
-        let services = DebugAppInformationServices()
+        let services = SampleAppInformationServices()
         services.notes.setNotes(AppInformationNotes(), for: app.id)
         let vm = await loaded(services)
         #expect(vm.exportAnswersAreFromBuild)

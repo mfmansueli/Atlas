@@ -42,7 +42,7 @@ final class SubscriptionOffersUITests: XCTestCase {
 
         XCTAssertTrue(element("pricing.promotionalOffer").waitForNonExistence(timeout: 5))
         XCTAssertEqual(reviewCount(), before + 1)
-        XCTAssertTrue(element("pricing.offers.queued.promotionalOffer.6450000001.lumen.plus.monthly.come_back_later").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("pricing.offers.queued.promotionalOffer.0450000001.lumen.plus.monthly.come_back_later").waitForExistence(timeout: 5))
     }
 
     func testTheOffersTabShowsWhatAppStoreConnectHasWithItsActions() {

@@ -13,7 +13,7 @@ import XCTest
 @MainActor
 final class ExtrasReviewUITests: XCTestCase {
     private var app: XCUIApplication!
-    private let appID = "6450000001"
+    private let appID = "0450000001"
 
     override func setUp() async throws {
         continueAfterFailure = false

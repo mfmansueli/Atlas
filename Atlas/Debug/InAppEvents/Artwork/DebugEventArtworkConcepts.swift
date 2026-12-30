@@ -17,7 +17,7 @@ import ImageIO
 enum DebugEventArtworkConcepts {
     static let directory = FileManager.default.temporaryDirectory.appending(path: "AtlasDebugEventArtStudio", directoryHint: .isDirectory)
     static let appID = DebugFixtures.AppID.lumen
-    static let client = DebugInAppEventsData.client
+    static let client = SampleInAppEventsData.client
 
     enum Motif {
         case path
@@ -59,7 +59,7 @@ enum DebugEventArtworkConcepts {
 
     /// The run the scenes start from: Claude's, at `step`.
     static func run(step: EventArtworkStep, ready: Int = 3, isHidden: Bool = false) -> EventArtworkRun {
-        let event = DebugInAppEventsData.winter
+        let event = SampleInAppEventsData.winter
         var run = EventArtworkRun(
             appID: appID, eventID: event.id, eventName: event.referenceName, brief: EventArtworkBrief.written(for: event),
             style: .newLook, locales: EventArtworkFlow.locales(of: event)
@@ -68,13 +68,13 @@ enum DebugEventArtworkConcepts {
         run.concepts = Array(all().prefix(ready))
         run.pickedID = run.concepts.first?.id
         run.isHidden = isHidden
-        run.startedAt = DebugReviewsData.today.addingTimeInterval(-120)
+        run.startedAt = SampleReviewsData.today.addingTimeInterval(-120)
         return run
     }
 
     /// Use This Artwork's changes for concept `a`, for `ea-used`.
     static func usedChanges() -> [PendingChange] {
-        let event = DebugInAppEventsData.winter
+        let event = SampleInAppEventsData.winter
         guard let concept = all().first else { return [] }
         let builder = InAppEventChangeBuilder(appID: appID)
         var changes: [PendingChange] = []
@@ -105,7 +105,7 @@ enum DebugEventArtworkConcepts {
         }
         return EventArtworkConcept(
             id: id, name: name, why: why, isPick: isPick, client: client, stills: stills,
-            checks: EventArtworkConceptChecks.make(reports, wordsInArt: false), arrivedAt: DebugReviewsData.today
+            checks: EventArtworkConceptChecks.make(reports, wordsInArt: false), arrivedAt: SampleReviewsData.today
         )
     }
 

@@ -34,7 +34,7 @@ enum ProductRiskFixtures {
         privacy: Bool = true,
         preparedVersion: String? = nil
     ) -> ReviewRiskFacts {
-        var facts = ReviewRiskFacts(appID: "6450000001", appName: "Lumen", bundleID: "com.example.lumen")
+        var facts = ReviewRiskFacts(appID: "0450000001", appName: "Lumen", bundleID: "com.example.lumen")
         let locales = ["en-US"] + descriptions.keys.filter { $0 != "en-US" }.sorted()
         facts.products = ReviewRiskProductFacts(
             products: products, hasCustomEULA: eula, descriptions: descriptions, locales: locales, primaryLocale: "en-US",

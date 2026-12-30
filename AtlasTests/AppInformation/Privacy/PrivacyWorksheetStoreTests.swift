@@ -26,9 +26,9 @@ struct PrivacyWorksheetStoreTests {
         worksheet.finishScan(at: Support.date)
         worksheet.markPublished(at: Support.date)
 
-        FilePrivacyWorksheetStore(directory: directory).setWorksheet(worksheet, for: "6450000001")
-        #expect(FileManager.default.fileExists(atPath: directory.appending(path: "6450000001.json").path(percentEncoded: false)))
-        let read = FilePrivacyWorksheetStore(directory: directory).worksheet(for: "6450000001")
+        FilePrivacyWorksheetStore(directory: directory).setWorksheet(worksheet, for: "0450000001")
+        #expect(FileManager.default.fileExists(atPath: directory.appending(path: "0450000001.json").path(percentEncoded: false)))
+        let read = FilePrivacyWorksheetStore(directory: directory).worksheet(for: "0450000001")
         #expect(read == worksheet)
     }
 

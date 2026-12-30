@@ -10,7 +10,7 @@ import Observation
 /// between launches, so the person is asked once.
 @MainActor
 @Observable
-final class PromotedAppSupportStore {
+final class PromotedAppSupportStore: AppKeyedStore {
     static let shared: PromotedAppSupportStore = {
         #if DEBUG
         if UnitTestHost.isRunning || DebugScene.requestedID != nil { return PromotedAppSupportStore(defaults: nil) }
@@ -56,5 +56,13 @@ final class PromotedAppSupportStore {
         guard supports[appID] != support else { return }
         supports[appID] = support
         if let data = try? JSONEncoder().encode(supports) { defaults?.set(data, forKey: Self.key) }
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = supports[appID] ?? PromotedAppSupport()
+        update(appID) { $0 = PromotedAppSupport() }
+        return { self.update(appID) { $0 = kept } }
     }
 }

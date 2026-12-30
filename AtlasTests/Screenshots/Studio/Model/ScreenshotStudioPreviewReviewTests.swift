@@ -22,7 +22,7 @@ struct ScreenshotStudioPreviewReviewTests {
         run.plan.alsoMakes.makesArtwork = false
         run.previewReview = AutopilotPreviewReview()
         let center = StudioTestFixtures.center(run)
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.extras = StudioDebugExtras.extras(for: run)
         return await (StudioTestFixtures.screenshots(center: center, document: document), center)
     }

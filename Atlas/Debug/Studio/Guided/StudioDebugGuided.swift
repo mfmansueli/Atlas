@@ -271,8 +271,8 @@ enum StudioDebugGuided {
         run.captures = StudioDebugRuns.captures(of: run.plan, count: run.plan.targets.count)
         run.pickBest()
         run.guidedReview = AutopilotGuidedReview()
-        var before = ScreenshotsDebugDocuments.document(for: .standard)
-        DebugEveryDevice.addMac(to: &before)
+        var before = ScreenshotsSampleDocuments.document(for: .standard)
+        SampleEveryDevice.addMac(to: &before)
         run.interfaceGaps = AutopilotInterfaceGap.gaps(in: run.plan, captures: before.captures)
         let locales = run.plan.localeCodes
         var scene = guided(run, everyDevice: true) { guided in
@@ -280,7 +280,7 @@ enum StudioDebugGuided {
             guided.reviewDevice = .mac
             guided.reviewLocale = "ar-SA"
         }
-        scene.documentChange = { DebugEveryDevice.addMac(to: &$0, locales: locales) }
+        scene.documentChange = { SampleEveryDevice.addMac(to: &$0, locales: locales) }
         return scene
     }
 
@@ -301,7 +301,7 @@ enum StudioDebugGuided {
             setUp?(model.studio.guided)
             if let action { retry(action, on: model) }
         }, savesExtras: savesExtras, everyDevice: everyDevice)
-        if withMac { scene.documentChange = DebugEveryDevice.addMac(to:) }
+        if withMac { scene.documentChange = SampleEveryDevice.addMac(to:) }
         return scene
     }
 

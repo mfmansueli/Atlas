@@ -43,7 +43,7 @@ struct ProductPageTestProposalCard: View {
                 Text(proposal.summary + " · " + treatmentLine)
                     .font(.subheadline).foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("\(proposal.client): \(proposal.reason)")
+                Text("\(proposal.client.asSubject): \(proposal.reason)")
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("review.extras.testProposal.reason")

@@ -10,7 +10,7 @@ extension AppPriceAvailabilityModel {
     /// Opens the sheet a DEBUG scene asks for, as the card's button would.
     /// Does nothing outside DEBUG scenes.
     func applyDebugLaunch(from services: any AppPriceAvailabilityServices) {
-        guard let debug = services as? DebugAppPriceAvailabilityServices else { return }
+        guard let debug = services as? SampleAppPriceAvailabilityServices else { return }
         switch debug.opens {
         case .price: isPriceSheetPresented = true
         case .availability: isAvailabilitySheetPresented = true

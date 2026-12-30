@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Pricing product details")
 struct PricingProductDetailsTests {
-    private let catalog = DebugPricingCatalog.catalog(for: PricingModelFixtures.appID)
+    private let catalog = SamplePricingCatalog.catalog(for: PricingModelFixtures.appID)
 
     private func product(_ id: String) throws -> PricingProduct {
         try #require(catalog.product(id: id))
@@ -39,7 +39,7 @@ struct PricingProductDetailsTests {
     }
 
     @Test func aSubscriptionShowsEveryRow() throws {
-        let annual = try product(DebugPricingCatalog.lumenAnnualID)
+        let annual = try product(SamplePricingCatalog.lumenAnnualID)
         let facts = PricingProductFacts(availableTerritoryCount: 175, availableInNewTerritories: true, isFamilySharable: false)
         let details = make(annual, facts: .loaded(facts))
         #expect(details.rows.map(\.kind) == [.type, .productID, .group, .basePrice, .availability, .familySharing, .commission, .taxCategory])
@@ -52,7 +52,7 @@ struct PricingProductDetailsTests {
     }
 
     @Test func anInAppPurchaseHasNoGroup() throws {
-        let lifetime = try product(DebugPricingCatalog.lumenLifetimeID)
+        let lifetime = try product(SamplePricingCatalog.lumenLifetimeID)
         let details = make(lifetime, facts: .loaded(PricingProductFacts(availableTerritoryCount: 12, isFamilySharable: true)))
         #expect(!details.rows.contains { $0.kind == .group })
         #expect(details.rows.first { $0.kind == .availability }?.value == "12 of 175 countries and regions")
@@ -60,7 +60,7 @@ struct PricingProductDetailsTests {
     }
 
     @Test func whatIsBeingReadHasNoValueYet() throws {
-        let annual = try product(DebugPricingCatalog.lumenAnnualID)
+        let annual = try product(SamplePricingCatalog.lumenAnnualID)
         let details = make(annual, price: nil, isReadingPrices: true, facts: .loading)
         for kind in [PricingProductDetailKind.basePrice, .availability, .familySharing] {
             let row = try #require(details.rows.first { $0.kind == kind })
@@ -69,7 +69,7 @@ struct PricingProductDetailsTests {
     }
 
     @Test func whatCouldNotBeReadIsLeftOut() throws {
-        let annual = try product(DebugPricingCatalog.lumenAnnualID)
+        let annual = try product(SamplePricingCatalog.lumenAnnualID)
         let failed = make(annual, price: nil, facts: .failed("Availability and Family Sharing didn’t load."))
         #expect(failed.rows.map(\.kind) == [.type, .productID, .group, .commission, .taxCategory])
 
@@ -120,7 +120,7 @@ struct PricingProductDetailsTests {
     /// Apple's commission is the rate Proceeds use; the tax category isn't
     /// in the API, so the row says where it's set.
     @Test func theCommissionFollowsSettings() throws {
-        let annual = try product(DebugPricingCatalog.lumenAnnualID)
+        let annual = try product(SamplePricingCatalog.lumenAnnualID)
         let details = make(annual, facts: .loaded(PricingProductFacts(availableTerritoryCount: 175)), commission: .smallBusiness)
         #expect(details.rows.first { $0.kind == .commission }?.value == "15% (Small Business Program)")
         #expect(details.rows.last?.kind == .taxCategory)

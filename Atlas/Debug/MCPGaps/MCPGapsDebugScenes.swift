@@ -43,14 +43,14 @@ enum MCPGapsDebugScenes {
             layers: SuggestionLayers(
                 details: "Analytics, last 90 days: Europe 4.1% (2,140 downloads), the US 4.4%, Asia Pacific 2.6%.", confidence: .fairlySure
             ),
-            source: DebugReviewsData.client, receivedAt: DebugReviewsData.today
+            source: SampleReviewsData.client, receivedAt: SampleReviewsData.today
         )
     }
 
     @MainActor
     private static var pricingStrategy: AnyView {
         var services = WorkspaceServices.debug
-        services.pricing = DebugPricingServices(launch: PricingDebugLaunch(showsProducts: true, strategySuggestion: strategySuggestion))
+        services.pricing = SamplePricingServices(launch: PricingDebugLaunch(showsProducts: true, strategySuggestion: strategySuggestion))
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .subscriptionPricing, pushRecords: DebugWorkspace.pushRecords,
             pricingModes: DebugWorkspace.pricingModes
@@ -65,15 +65,15 @@ enum MCPGapsDebugScenes {
 
     @MainActor
     private static var reviewReplacement: AnyView {
-        var archive = DebugReviewsData.archive
+        var archive = SampleReviewsData.archive
         if let review = archive.review(id: "r-gb1") {
             archive.suggestions[review.id] = ReviewReplySuggestion(
-                reviewID: review.id, text: replacementText, meaning: "", source: DebugReviewsData.client, date: DebugReviewsData.today,
+                reviewID: review.id, text: replacementText, meaning: "", source: SampleReviewsData.client, date: SampleReviewsData.today,
                 layers: SuggestionLayers(confidence: .sure), replaces: review.reply,
                 why: "Your reply says PDF export is coming; 1.5 has it, out this week."
             )
         }
-        return ReviewsDebugScenes.scene(store: DebugReviewsData.store(archive: archive), launch: ReviewsDebugLaunch(filter: .replied))
+        return ReviewsDebugScenes.scene(store: SampleReviewsData.store(archive: archive), launch: ReviewsDebugLaunch(filter: .replied))
     }
 }
 #endif

@@ -87,7 +87,7 @@ enum KeyAssistantStorePrompt {
 
     private static func storeText(listing: StoreListing, locales: [StoreLocale], fields: [ListingField]) -> String {
         var lines = ["App: \(listing.appName), version \(listing.version.versionString), being prepared for the App Store."]
-        lines.append("Limits are in characters; keywords are in UTF-8 bytes, comma-separated without spaces.")
+        lines.append("Limits are in characters; keywords are comma-separated without spaces.")
         for locale in locales {
             lines.append("")
             lines.append("## \(locale.code) · \(locale.name)\(locale == listing.primaryLocale ? " (primary language)" : "")")

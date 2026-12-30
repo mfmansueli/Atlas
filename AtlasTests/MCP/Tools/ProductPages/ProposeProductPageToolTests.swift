@@ -152,7 +152,7 @@ struct ProposeProductPageToolTests {
 
     @Test func theLimitCountsDraftsAndSuggestedPagesWaiting() async throws {
         var full = fixtures
-        full.services = DebugProductPagesServices(isAtLimit: true)
+        full.services = SampleProductPagesServices(isAtLimit: true)
         let atLimit = try await full.call(full.pageTool, Fixtures.pageArguments())
         #expect(problems(atLimit).contains { $0.contains("has 70 of 70 pages, the most Apple allows") })
 
@@ -188,7 +188,7 @@ struct ProposeProductPageToolTests {
 
     @Test func keywordsNeedAnApprovedVersion() async throws {
         var fixtures = fixtures
-        fixtures.services = DebugProductPagesServices(hasNoApprovedVersion: true)
+        fixtures.services = SampleProductPagesServices(hasNoApprovedVersion: true)
         let outcome = try await fixtures.call(fixtures.pageTool, Fixtures.pageArguments())
         #expect(problems(outcome).contains { $0.contains("No version of Lumen Journal is approved yet, so pages can't choose keywords") })
         // Without keywords it's fine.

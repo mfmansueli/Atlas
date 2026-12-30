@@ -12,6 +12,9 @@ struct AssistantsConnectSection: View {
     let onConnect: (ConnectableAssistant) -> Void
 
     @Environment(MCPServerController.self) private var server
+    @Environment(AppSession.self) private var session: AppSession?
+    /// The Sample App (README-DS §29); nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
 
     var body: some View {
         Section {
@@ -21,7 +24,16 @@ struct AssistantsConnectSection: View {
                 ConnectableAssistantRow(assistant: assistant) { onConnect(assistant) }
             }
         } header: {
-            Text("Connect an assistant")
+            VStack(alignment: .leading, spacing: Spacing.xxSmall) {
+                Text("Connect an assistant")
+                if let sampleNote {
+                    Text(sampleNote)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.label2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("settings.ai.sample")
+                }
+            }
         } footer: {
             Text("""
             Atlas connects the assistant for you. Assistants read and suggest, never see your .p8 key, and can’t push.
@@ -31,6 +43,12 @@ struct AssistantsConnectSection: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("settings.ai.assistants")
+    }
+
+    /// What an assistant sees while the Sample App is open.
+    private var sampleNote: String? {
+        guard sample?.isOpen == true else { return nil }
+        return session?.keys.isEmpty == true ? SampleText.assistantsSeeOnlySample : SampleText.assistantsNeverSeeSample
     }
 
     private var anyConnected: Bool {

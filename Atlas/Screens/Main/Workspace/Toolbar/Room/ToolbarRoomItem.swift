@@ -21,11 +21,13 @@ enum ToolbarRoomItem: Hashable, CaseIterable, Sendable {
     case proButton
     /// The section's page action (board 80): New Page…, Add Subscription….
     case pageAction
+    /// The Sample App's way out, on its Overview (README-DS §29).
+    case sampleButton
 
     /// An item of its own, with a gap beside it; a label grows its button.
     var isItem: Bool {
         switch self {
-        case .proButton, .pageAction: true
+        case .proButton, .pageAction, .sampleButton: true
         case .title, .sectionMenu, .reviewLabel: false
         }
     }
@@ -34,7 +36,7 @@ enum ToolbarRoomItem: Hashable, CaseIterable, Sendable {
     var isLabel: Bool {
         switch self {
         case .reviewLabel: true
-        case .title, .sectionMenu, .proButton, .pageAction: false
+        case .title, .sectionMenu, .proButton, .pageAction, .sampleButton: false
         }
     }
 
@@ -42,7 +44,7 @@ enum ToolbarRoomItem: Hashable, CaseIterable, Sendable {
     var isLead: Bool {
         switch self {
         case .title, .sectionMenu: true
-        case .reviewLabel, .proButton, .pageAction: false
+        case .reviewLabel, .proButton, .pageAction, .sampleButton: false
         }
     }
 }

@@ -11,7 +11,7 @@ import Testing
 /// links Apple takes only in Materials.
 @Suite("Nominations · content checks")
 struct NominationContentTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     @Test func aReadyDraftHasNoProblems() {
         #expect(Data.draft.content.problems(now: Data.now).isEmpty)

@@ -142,8 +142,8 @@ final class ClaudeCodeLaunchUITests: XCTestCase {
         XCTAssertTrue(helper.waitForExistence(timeout: 10))
         XCTAssertEqual(text(of: helper), "Helper installed")
         XCTAssertTrue(app.buttons["settings.ai.launch.check"].exists)
-        XCTAssertEqual(app.buttons["settings.ai.launch.folder.6450000001"].label, "Change…")
-        XCTAssertEqual(app.buttons["settings.ai.launch.folder.6450000003"].label, "Choose…")
+        XCTAssertEqual(app.buttons["settings.ai.launch.folder.0450000001"].label, "Change…")
+        XCTAssertEqual(app.buttons["settings.ai.launch.folder.0450000003"].label, "Choose…")
         XCTAssertTrue(element("settings.ai.launch.permissions").exists)
     }
 

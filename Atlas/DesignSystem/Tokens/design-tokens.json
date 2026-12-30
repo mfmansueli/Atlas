@@ -406,6 +406,7 @@
     "flag": 4,
     "badge": 4,
     "checkbox": 5,
+    "sampleMark": 5,
     "menuRow": 6,
     "field": 8,
     "banner": 10,
@@ -884,6 +885,13 @@
     "rejectionMessageHeight": 180,
     "skeletonCardHeight": 148,
     "skeletonTileHeight": 104
+  },
+  "sample": {
+    "$description": "README-DS §29 (board 114). The Sample App's mark: 16 pt high, radius.sampleMark, an 11 pt semibold label on fill-3 with a .5 pt edge. What needs your own app: a 560 pt sheet with five 88 pt screenshots. The PRO mark says what is Pro's without offering it: fill-3 and label-2, white at 24% on a filled blue button.",
+    "markHeight": 16,
+    "needsWidth": 560,
+    "proMarkOnAccentOpacity": 0.24,
+    "shotWidth": 88
   },
   "submit": {
     "$description": "README-DS §21 (board 107). The Submit sheet: 620 pt wide for the list and what's inside a review, 520 for the build and the release, 440 for Take It Out's question. Rows never lower than 48 pt, a 16 pt checkbox (radius.checkbox) or a 22 pt lead with a 12 pt symbol. At 860 × 560 the sheet leaves 52 pt of the window and only its list scrolls. What's New is written in 120 pt.",

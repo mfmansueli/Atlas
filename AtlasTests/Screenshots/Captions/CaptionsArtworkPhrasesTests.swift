@@ -23,7 +23,7 @@ struct CaptionsArtworkPhrasesTests {
 
     /// Quiet Indigo's artwork made with its phrase, translated into German.
     private static var document: ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         var texts = ArtworkTextBook()
         texts.set(caption("Your calm daily journal"), role: .search, locale: "en-US")
         texts.setPhrase(caption("Kleine Schritte zählen.", .assistant(client: "Claude Code", date: .distantPast)), source: phrase, locale: "de-DE")

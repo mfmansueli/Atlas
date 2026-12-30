@@ -86,7 +86,7 @@ struct InAppEventDatesSuggestionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .suggestionSurface(isSettling: isSettling, arrivalKey: "dates", arrivedAt: nil)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Dates suggested by \(alternative.source.title)"))
+        .accessibilityLabel(Text("Dates suggested by \(alternative.source.title.inSentence)"))
         .accessibilityIdentifier("events.details.dates.alternative")
     }
 

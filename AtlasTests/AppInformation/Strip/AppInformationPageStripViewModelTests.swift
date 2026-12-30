@@ -19,7 +19,7 @@ struct AppInformationPageStripViewModelTests {
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     private func loaded(
-        _ services: DebugAppInformationServices = DebugAppInformationServices(),
+        _ services: SampleAppInformationServices = SampleAppInformationServices(),
         suggestions: FieldSuggestionStore = FieldSuggestionStore()
     ) async -> AppInformationViewModel {
         let viewModel = AppInformationViewModel(app: app, services: services, queue: queue, suggestions: suggestions)
@@ -29,10 +29,10 @@ struct AppInformationPageStripViewModelTests {
 
     /// Lumen as `info-accept-all` has it: done but for its suggestions.
     private func finishedButForSuggestions() async -> AppInformationViewModel {
-        var services = DebugAppInformationServices(privacy: DebugPrivacyWorksheets.published)
+        var services = SampleAppInformationServices(privacy: SamplePrivacyWorksheets.published)
         services.hasOutdatedDetails = true
-        services.lumenCompliance = DebugAppInformationContent.settledCompliance
-        let vm = await loaded(services, suggestions: SuggestionsDebugData.store(includesCodeAnswers: true))
+        services.lumenCompliance = SampleAppInformationContent.settledCompliance
+        let vm = await loaded(services, suggestions: SuggestionsSampleData.store(includesCodeAnswers: true))
         vm.setAnswer(.negative, for: .advertising)
         for rule in [ComplianceRule.securityAssessment, .aiGeneratedContent, .medicalDevice, .vietnamGameLicense] {
             vm.setDeclared(true, for: rule)
@@ -41,7 +41,7 @@ struct AppInformationPageStripViewModelTests {
     }
 
     @Test func beforeLoadingEveryCardButAppPrivacyIsASkeleton() {
-        let vm = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue)
+        let vm = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue)
         for page in AppInformationPage.allCases where page != .appPrivacy {
             #expect(vm.pageStatus(for: page).isLoading, "\(page)")
         }
@@ -71,7 +71,7 @@ struct AppInformationPageStripViewModelTests {
     }
 
     @Test func aFailedLoadSaysSoOnThePagesItHolds() async {
-        let vm = await loaded(DebugAppInformationServices(error: .server(statusCode: 500, detail: nil)))
+        let vm = await loaded(SampleAppInformationServices(error: .server(statusCode: 500, detail: nil)))
         #expect(vm.pageStatus(for: .general).state == .failed)
         #expect(vm.pageStatus(for: .appReview).state == .failed)
     }

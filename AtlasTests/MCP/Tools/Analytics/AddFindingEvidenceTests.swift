@@ -16,7 +16,7 @@ import Testing
 @Suite("Analytics MCP · checking a finding's evidence")
 struct AddFindingEvidenceTests {
     private typealias Data = AnalyticsTestData
-    private let store = DebugAnalyticsData.store()
+    private let store = SampleAnalyticsData.store()
 
     private func call(_ tool: some MCPTool, _ arguments: [String: JSONValue]) async throws -> MCPToolOutcome {
         try await tool.call(MCPToolArguments(arguments), in: MCPToolContext(workspace: MCPTestFixtures.workspace(), clientName: "Claude Code"))

@@ -11,7 +11,7 @@ import Testing
 @MainActor
 @Suite("Campaign links · the store")
 struct CampaignLinkStoreTests {
-    private let app = StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen")
+    private let app = StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "com.northpier.lumen")
     private let northpier = CampaignLinkAccount(id: "issuer-1", name: "Northpier Studio")
     private let brightline = CampaignLinkAccount(id: "issuer-2", name: "Brightline Apps")
 

@@ -9,7 +9,7 @@ import Foundation
 /// translator working from English might not: the market's own variant of
 /// the language (pt-BR against pt-PT, es-MX against es-ES, zh-Hans against
 /// zh-Hant), how formal store copy usually is there, its typography, and how
-/// many bytes its letters take in the 100-byte keywords field.
+/// Apple counts its letters in the keywords field.
 /// `get_translation_brief` carries them as `market` and `keywordRules`.
 nonisolated enum TranslationMarketNotes {
     /// The note for one locale; every App Store locale has its own.
@@ -17,32 +17,22 @@ nonisolated enum TranslationMarketNotes {
         notes[locale.code] ?? "Write \(locale.name) the way people who read it every day write it, not the way a translator would."
     }
 
-    /// How many UTF-8 bytes most of the language's letters take: 1 for
-    /// Latin scripts (accented letters take 2), 2 for Cyrillic, Greek,
-    /// Arabic, Urdu and Hebrew, 3 for Chinese, Japanese, Korean, Thai and
-    /// India's scripts, whose vowel signs count as letters too.
-    static func bytesPerLetter(_ locale: StoreLocale) -> Int {
-        switch locale.languageCode {
-        case "ru", "uk", "el", "ar", "he", "ur": 2
-        case "zh", "ja", "ko", "th", "hi", "mr", "bn", "gu", "kn", "ml", "or", "pa", "ta", "te": 3
-        default: 1
-        }
-    }
-
-    /// The keywords field's rules, with what its 100 bytes hold in this
-    /// language.
+    /// The keywords field's rules, with how Apple counts this language.
     static func keywordRules(for locale: StoreLocale) -> String {
         let common = """
-        Keywords: at most 100 bytes in UTF-8, terms separated by commas with no space after a comma, no repeats, \
+        Keywords: at most 100 characters, terms separated by commas with no space after a comma, no repeats, \
         nothing already in the name or subtitle, and no other apps' names. Pick the words people in this market type \
-        in App Store search, not translations of the source's keywords.
+        in App Store search, not translations of the source's keywords. Use the room: aim for 90 characters or more, \
+        as long as every term is one people search for.
         """
-        let bytes = switch bytesPerLetter(locale) {
-        case 2: "\(locale.name) letters take 2 bytes each, so about 50 letters fit."
-        case 3: "Each \(locale.name) character takes 3 bytes, so about 33 characters fit."
-        default: "Plain letters take 1 byte and accented ones 2."
-        }
-        return "\(common) \(bytes)"
+        return countsSignsApart(locale)
+            ? "\(common) In \(locale.name), a vowel or tone sign written over or under a letter counts as one more character."
+            : common
+    }
+
+    /// Scripts whose vowel and tone signs are characters of their own.
+    private static func countsSignsApart(_ locale: StoreLocale) -> Bool {
+        ["th", "hi", "mr", "bn", "gu", "kn", "ml", "or", "pa", "ta", "te"].contains(locale.languageCode)
     }
 
     /// By App Store Connect locale code.

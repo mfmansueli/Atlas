@@ -11,7 +11,7 @@ import Testing
 struct ScreenshotsDocumentProposalsTests {
     private let date = ScreenshotsSampleData.date(month: 10, day: 27, hour: 11)
 
-    private var document: ScreenshotsDocument { ScreenshotsDebugDocuments.standard }
+    private var document: ScreenshotsDocument { ScreenshotsSampleDocuments.standard }
 
     @Test func theSampleHasATemplateAndACaptionProposalWaiting() {
         let document = document

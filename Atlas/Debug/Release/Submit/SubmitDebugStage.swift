@@ -10,9 +10,9 @@ import Foundation
 /// runs again on every render, and pressing a button moves it on.
 @MainActor
 enum SubmitDebugStage {
-    private typealias Snapshots = DebugReviewSnapshots
+    private typealias Snapshots = SampleReviewSnapshots
 
-    private static var states: [String: DebugReleaseState] = [:]
+    private static var states: [String: SampleReleaseState] = [:]
     private static var hasRisks = false
 
     /// What Apple may reject 1.4 for, as the last check found it.
@@ -23,43 +23,43 @@ enum SubmitDebugStage {
         ReviewRiskCenter.shared.load(OverviewDebugData.report(risks), for: DebugFixtures.AppID.lumen)
     }
 
-    static func state(for id: String) -> DebugReleaseState {
+    static func state(for id: String) -> SampleReleaseState {
         if let state = states[id] { return state }
         let state = make(id)
         states[id] = state
         return state
     }
 
-    private static func make(_ id: String) -> DebugReleaseState {
+    private static func make(_ id: String) -> SampleReleaseState {
         switch id {
         case "su-problem":
-            DebugReleaseState(.prepare, review: Snapshots.snapshot(purchases: [Snapshots.family(hasScreenshot: false), Snapshots.monthly]))
+            SampleReleaseState(.prepare, review: Snapshots.snapshot(purchases: [Snapshots.family(hasScreenshot: false), Snapshots.monthly]))
         case "su-nover":
-            DebugReleaseState(.prepare, review: Snapshots.snapshot(purchases: [Snapshots.monthly]))
+            SampleReleaseState(.prepare, review: Snapshots.snapshot(purchases: [Snapshots.monthly]))
         case "su-review":
-            DebugReleaseState(.review, review: Snapshots.snapshot(submissions: [Snapshots.version()], purchases: [Snapshots.monthly]))
+            SampleReleaseState(.review, review: Snapshots.snapshot(submissions: [Snapshots.version()], purchases: [Snapshots.monthly]))
         case "su-full":
-            DebugReleaseState(.review, review: Snapshots.snapshot(
+            SampleReleaseState(.review, review: Snapshots.snapshot(
                 submissions: [Snapshots.version(with: [Snapshots.familyPart]), Snapshots.alone], pages: [Snapshots.diary, Snapshots.winter]
             ))
         case "su-in", "su-sent":
-            DebugReleaseState(.waiting, review: Snapshots.snapshot(submissions: [Snapshots.together(state: "WAITING_FOR_REVIEW")]))
+            SampleReleaseState(.waiting, review: Snapshots.snapshot(submissions: [Snapshots.together(state: "WAITING_FOR_REVIEW")]))
         case "su-reject", "su-reject-ov", "su-take":
-            DebugReleaseState(.accepted, review: Snapshots.snapshot(
+            SampleReleaseState(.accepted, review: Snapshots.snapshot(
                 submissions: [Snapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)]
             ))
         case "su-reject-version":
-            DebugReleaseState(.rejected, review: Snapshots.snapshot(submissions: [rejectedVersion]))
+            SampleReleaseState(.rejected, review: Snapshots.snapshot(submissions: [rejectedVersion]))
         case "su-out":
-            DebugReleaseState(
+            SampleReleaseState(
                 .pending, review: Snapshots.snapshot(purchases: [], pages: []), finished: Snapshots.together(state: "COMPLETE", mood: nil, others: .approved)
             )
         case "su-none":
-            DebugReleaseState(.live, review: Snapshots.snapshot(purchases: [], pages: [], liveVersion: DebugReleaseData.versionString))
+            SampleReleaseState(.live, review: Snapshots.snapshot(purchases: [], pages: [], liveVersion: SampleReleaseData.versionString))
         case "su-draft", "su-draft-list":
-            DebugReleaseState(.live, review: Snapshots.snapshot(purchases: [Snapshots.monthly], liveVersion: DebugReleaseData.versionString))
+            SampleReleaseState(.live, review: Snapshots.snapshot(purchases: [Snapshots.monthly], liveVersion: SampleReleaseData.versionString))
         default:
-            DebugReleaseState(.prepare, review: Snapshots.snapshot())
+            SampleReleaseState(.prepare, review: Snapshots.snapshot())
         }
     }
 

@@ -19,7 +19,7 @@ struct ScheduledPriceChangeTests {
 
     init() throws {
         japan = try PricingFixtures.territory("JPN")
-        product = try #require(DebugPricingCatalog.catalog(for: DebugFixtures.AppID.lumen).product(id: DebugPricingCatalog.lumenAnnualID))
+        product = try #require(SamplePricingCatalog.catalog(for: DebugFixtures.AppID.lumen).product(id: SamplePricingCatalog.lumenAnnualID))
         planned = SubscriptionPricesFixtures.scheduled(subscriptionID: product.id)
     }
 

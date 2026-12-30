@@ -52,7 +52,7 @@ final class ReviewPushUITests: XCTestCase {
     /// with each text below it; discarding the version discards them all.
     func testANewVersionShowsWithItsTexts() {
         launch(scene: "review-newversion")
-        let id = "review.creation.appStoreVersion.6450000001.IOS"
+        let id = "review.creation.appStoreVersion.0450000001.IOS"
         XCTAssertTrue(element("\(id).title").waitForExistence(timeout: 10))
         XCTAssertEqual(element("\(id).title").value as? String ?? element("\(id).title").label, "Create version 1.5")
         let fields = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "\(id).storePage."))
@@ -72,7 +72,7 @@ final class ReviewPushUITests: XCTestCase {
     /// before and the suggested ones after.
     func testASuggestedReviewNoteShowsBeforeAndAfter() {
         launch(scene: "review-inapp-note")
-        let row = element("review.row.storePage.6450000001.inAppReviewNote.lumen.plus.lifetime")
+        let row = element("review.row.storePage.0450000001.inAppReviewNote.lumen.plus.lifetime")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let texts = row.descendants(matching: .any)
         let before = texts.matching(NSPredicate(format: "label == %@ OR value == %@", Self.oldNote, Self.oldNote))

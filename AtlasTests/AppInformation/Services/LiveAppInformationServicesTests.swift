@@ -54,13 +54,13 @@ struct LiveAppInformationServicesTests {
 
         let paths = transport.requests.compactMap(\.url?.path)
         #expect(paths == [
-            "/v1/apps/6450000001/appStoreVersions", "/v1/apps/6450000001/appInfos", "/v1/appInfos/info-next", "/v1/apps/6450000001",
+            "/v1/apps/0450000001/appStoreVersions", "/v1/apps/0450000001/appInfos", "/v1/appInfos/info-next", "/v1/apps/0450000001",
             "/v1/appInfos/info-next/ageRatingDeclaration", "/v1/appStoreVersions/v14/appStoreReviewDetail",
             "/v1/appStoreVersions/v14/build", "/v1/appEncryptionDeclarations", "/v1/appInfos/info-next/territoryAgeRatings",
         ])
         #expect(transport.requests.allSatisfy { $0.httpMethod == "GET" })
         let declarations = try #require(transport.requests[7].url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
-        #expect(declarations.queryItems?.contains(URLQueryItem(name: "filter[app]", value: "6450000001")) == true)
+        #expect(declarations.queryItems?.contains(URLQueryItem(name: "filter[app]", value: "0450000001")) == true)
     }
 
     /// Only the page's second opinion: without it the app info's stands.
@@ -141,7 +141,7 @@ struct LiveAppInformationServicesTests {
         #expect(content.remote(german)?.policyURL == "")
         #expect(content.remote(french)?.localizationID == "loc-fr")
         let paths = transport.requests.compactMap(\.url?.path)
-        #expect(paths == ["/v1/apps/6450000001/appInfos", "/v1/appInfos/info-next/appInfoLocalizations", "/v1/apps/6450000001/appStoreVersions"])
+        #expect(paths == ["/v1/apps/0450000001/appInfos", "/v1/appInfos/info-next/appInfoLocalizations", "/v1/apps/0450000001/appStoreVersions"])
         let localizations = try #require(transport.requests[1].url)
         let fields = URLComponents(url: localizations, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "fields[appInfoLocalizations]" }
         #expect(fields?.value == "locale,privacyPolicyUrl,privacyChoicesUrl,privacyPolicyText")

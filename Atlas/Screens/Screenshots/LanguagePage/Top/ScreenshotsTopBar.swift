@@ -87,7 +87,7 @@ struct ScreenshotsTopBar: View {
                 Image(systemName: model.acceptAllIsPrimary ? "sparkles" : "checkmark")
                     .imageScale(.small)
                 Text(model.acceptAllTitle)
-                if pro.isFree, model.acceptAllNeedsPro { ProChip() }
+                if pro.showsMarks, model.acceptAllNeedsPro { ProChip(isOnAccent: model.acceptAllIsPrimary) }
                 SuggestionBadge(count: model.totalCount)
             }
         }

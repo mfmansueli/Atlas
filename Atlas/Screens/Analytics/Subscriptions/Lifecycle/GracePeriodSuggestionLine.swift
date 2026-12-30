@@ -51,7 +51,7 @@ struct GracePeriodSuggestionLine: View {
     /// "Claude Code suggests turning on Billing Grace Period for 16 days."
     private var title: String {
         String(
-            localized: "\(suggestion.client) suggests turning on Billing Grace Period for \(suggestion.duration.title).",
+            localized: "\(suggestion.client.asSubject) suggests turning on Billing Grace Period for \(suggestion.duration.title).",
             comment: "kind:label"
         )
     }

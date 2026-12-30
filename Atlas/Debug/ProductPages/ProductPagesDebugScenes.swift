@@ -37,8 +37,8 @@ import SwiftUI
 ///   diary), `cp-files-wrong` (one of them 1170 × 2532, so nothing is
 ///   queued and the alert says why).
 enum ProductPagesDebugScenes {
-    typealias Data = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Data = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
     typealias Launch = ProductPagesDebugLaunch
 
     static let ids = [
@@ -57,7 +57,7 @@ enum ProductPagesDebugScenes {
         if id.hasSuffix("-s") { NavigationDebugLaunch.hidesSidebar = true }
         if let push = ProductPagesPushDebugScenes.view(for: id) { return push }
         if id == "cp-shots-none" {
-            return scene(Launch(pageID: PageID.privateDiary), screenshots: DebugScreenshotsServices(scenario: .noTemplate))
+            return scene(Launch(pageID: PageID.privateDiary), screenshots: SampleScreenshotsServices(scenario: .noTemplate))
         }
         if let launch = launches[id] { return scene(launch) }
         return stateScene(id) ?? editorScene(id)
@@ -119,11 +119,11 @@ enum ProductPagesDebugScenes {
         case "cp-nosug":
             scene(store: Data.store(Data.archive(suggestions: false)))
         case "cp-empty":
-            scene(services: DebugProductPagesServices(isEmpty: true), store: Data.store(Data.archive(suggestions: false, drafts: false)), pending: [])
+            scene(services: SampleProductPagesServices(isEmpty: true), store: Data.store(Data.archive(suggestions: false, drafts: false)), pending: [])
         case "cp-limit":
-            scene(services: DebugProductPagesServices(isAtLimit: true), store: Data.store(Data.archive(suggestions: false)))
+            scene(services: SampleProductPagesServices(isAtLimit: true), store: Data.store(Data.archive(suggestions: false)))
         case "cp-loading":
-            scene(services: DebugProductPagesServices(neverLoads: true))
+            scene(services: SampleProductPagesServices(neverLoads: true))
         case "cp-norole":
             scene(store: noRoleStore())
         case "cp-analytics":
@@ -148,7 +148,7 @@ enum ProductPagesDebugScenes {
             archive.drafts = [draft]
             return scene(Launch(pageID: PageID.privateDiary), store: Data.store(archive), pending: Data.pendingChanges(draft))
         case "cp-edit-noversion":
-            return scene(Launch(pageID: PageID.privateDiary), services: DebugProductPagesServices(hasNoApprovedVersion: true))
+            return scene(Launch(pageID: PageID.privateDiary), services: SampleProductPagesServices(hasNoApprovedVersion: true))
         case "cp-edit-brief":
             return scene(Launch(pageID: PageID.privateDiary), store: briefStore())
         case "cp-submit-brief":
@@ -196,21 +196,21 @@ enum ProductPagesDebugScenes {
 
     /// Kept: a scene's view is made again with every render, and the pages
     /// and the release have to share one.
-    @MainActor private static var reviews: [ProductPageState: DebugReleaseState] = [:]
+    @MainActor private static var reviews: [ProductPageState: SampleReleaseState] = [:]
 
     /// Private diary ready to go without a version, or with App Review.
     @MainActor
-    private static func review(of state: ProductPageState) -> DebugReleaseState {
+    private static func review(of state: ProductPageState) -> SampleReleaseState {
         if let kept = reviews[state] { return kept }
         let page = Data.pushedPrivateDiary(state)
         let part = ReviewItemPart(kind: .productPage, resourceID: page.versions[0].id)
         let ready = ReviewPage(id: page.id, name: page.name, versionID: part.resourceID, languages: page.versions[0].localizations.count, screenshots: 20)
         let sent = VersionSubmission(
-            id: DebugReviewSnapshots.withoutVersionID, state: state == .inReview ? "IN_REVIEW" : "WAITING_FOR_REVIEW", submitted: DebugReleaseData.today,
+            id: SampleReviewSnapshots.withoutVersionID, state: state == .inReview ? "IN_REVIEW" : "WAITING_FOR_REVIEW", submitted: SampleReleaseData.today,
             versionID: nil, items: [ReviewSubmissionItem(id: "sent-page", part: part, state: .readyForReview)]
         )
-        let review = DebugReleaseState(.prepare, review: ReviewSnapshot(
-            platform: "IOS", submissions: state == .prepareForSubmission ? [] : [sent], liveVersion: DebugReviewSnapshots.liveVersion,
+        let review = SampleReleaseState(.prepare, review: ReviewSnapshot(
+            platform: "IOS", submissions: state == .prepareForSubmission ? [] : [sent], liveVersion: SampleReviewSnapshots.liveVersion,
             pages: state == .prepareForSubmission ? [ready] : [], names: [part: page.name]
         ))
         reviews[state] = review
@@ -220,7 +220,7 @@ enum ProductPagesDebugScenes {
     @MainActor
     private static func scene(
         _ launch: Launch = Launch(),
-        services pages: DebugProductPagesServices = DebugProductPagesServices(),
+        services pages: SampleProductPagesServices = SampleProductPagesServices(),
         store: ProductPagesStore? = nil,
         pending: [PendingChange]? = nil,
         screenshots: (any ScreenshotsServices)? = nil
@@ -230,11 +230,11 @@ enum ProductPagesDebugScenes {
         if let state = launch.pushedPrivateDiary {
             let review = review(of: state)
             pages.review = review
-            services.release = DebugReleaseServices(state: review)
+            services.release = SampleReleaseServices(state: review)
         }
         services.productPages = pages
         if let screenshots {
-            var storePage = DebugStorePageServices()
+            var storePage = SampleStorePageServices()
             storePage.screenshots = screenshots
             services.storePage = storePage
         }

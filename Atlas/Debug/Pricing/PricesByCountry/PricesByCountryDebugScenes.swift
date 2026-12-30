@@ -22,7 +22,7 @@ import SwiftUI
 /// - `pr-prod-none`: Lumen Plus Monthly on Suggested after its suggestion
 ///   was dismissed: the filter's empty text.
 /// - `pr-prod-later`: a scheduled price in Japan, a year paid monthly in
-///   Brazil and group prices in Germany (`DebugLaterPrices`); with
+///   Brazil and group prices in Germany (`SampleLaterPrices`); with
 ///   `-pop`, Japan's popover open.
 enum PricesByCountryDebugScenes {
     static let ids = [
@@ -30,9 +30,9 @@ enum PricesByCountryDebugScenes {
         "pr-prod-none", "pr-prod-later", "pr-prod-later-pop",
     ]
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
-    private static let lifetime = DebugPricingCatalog.lumenLifetimeID
-    private static let monthly = DebugPricingCatalog.lumenMonthlyID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
+    private static let lifetime = SamplePricingCatalog.lumenLifetimeID
+    private static let monthly = SamplePricingCatalog.lumenMonthlyID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -83,7 +83,7 @@ enum PricesByCountryDebugScenes {
     @MainActor
     private static func laterPrices(present: @escaping @MainActor (PricingViewModel) -> Void = { _ in }) -> AnyView {
         AnyView(PricesByCountryDebugHost(
-            productID: annual, focusedTerritory: "JPN", services: DebugPricingServices(hasLaterPrices: true), present: present
+            productID: annual, focusedTerritory: "JPN", services: SamplePricingServices(hasLaterPrices: true), present: present
         ))
     }
 
@@ -126,10 +126,10 @@ enum PricesByCountryDebugScenes {
     @MainActor
     private static func reviewChanges() -> [PendingChange] {
         let app = DebugFixtures.lumen
-        let catalog = DebugPricingCatalog.catalog(for: app.id)
+        let catalog = SamplePricingCatalog.catalog(for: app.id)
         let queue = ChangeQueue()
         if let product = catalog.product(id: annual) {
-            let sheet = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+            let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
             let factory = PriceChangeFactory(appID: app.id, product: product, schedule: .immediate)
             for (territoryID, edit) in handEdits(sheet: sheet, automatic: "MEX") {
                 guard let territory = TerritoryCatalog.standard.territory(alpha3: territoryID), let price = sheet.prices[territoryID] else { continue }
@@ -147,7 +147,7 @@ enum PricesByCountryDebugScenes {
             PricesByCountryChanges.refreshSummary(in: queue, appID: app.id, product: product)
         }
         if let product = catalog.product(id: lifetime) {
-            let sheet = DebugPriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+            let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
             let builder = InAppPurchaseCountryPrices(appID: app.id, product: product, sheet: sheet)
             if let change = builder.change(edits: handEdits(sheet: sheet, automatic: "JPN"), ladder: { sheet.ladders[$0] }, source: .you) {
                 queue.upsert(change)

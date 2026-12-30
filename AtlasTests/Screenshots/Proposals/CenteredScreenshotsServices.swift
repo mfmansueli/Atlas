@@ -16,7 +16,7 @@ final class CenteredScreenshotsServices: ScreenshotsServices {
     let documentCenter: ScreenshotsDocumentCenter?
 
     init(document: ScreenshotsDocument, center: ScreenshotsDocumentCenter = ScreenshotsDocumentCenter()) {
-        fake = FakeScreenshotsServices(document: document, live: ScreenshotsDebugDocuments.live)
+        fake = FakeScreenshotsServices(document: document, live: ScreenshotsSampleDocuments.live)
         documentCenter = center
     }
 

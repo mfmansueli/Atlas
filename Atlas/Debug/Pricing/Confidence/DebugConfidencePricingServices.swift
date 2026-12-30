@@ -6,17 +6,17 @@
 #if DEBUG
 import Foundation
 
-/// `DebugPricingServices` with one of HowSure's sample sales
+/// `SamplePricingServices` with one of HowSure's sample sales
 /// (`DebugPricingConfidenceSales`) and an index snapshot taken as published.
 /// Never contacts App Store Connect.
 @MainActor
 struct DebugConfidencePricingServices: PricingServices {
     let scenario: DebugPricingConfidenceSales.Scenario
-    private let base: DebugPricingServices
+    private let base: SamplePricingServices
 
     init(scenario: DebugPricingConfidenceSales.Scenario) {
         self.scenario = scenario
-        base = DebugPricingServices()
+        base = SamplePricingServices()
     }
 
     func summary(for app: StoreApp) async throws -> PricingSummary {

@@ -14,8 +14,8 @@ import Testing
 @MainActor
 @Suite("Custom Product Pages submit")
 struct ProductPagesSubmitTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     /// Private diary pushed, its first version in `state`.
     private func pushedModel(

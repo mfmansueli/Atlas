@@ -17,7 +17,7 @@ struct RefundParsingTests {
 
     /// A row: customer price, proceeds, refund and units.
     private static func row(_ price: String, _ proceeds: String, refund: String = "", units: String = "1") -> [String] {
-        ["2026-11-09", "6450000001", "Monthly", "6450000002", price, proceeds, "USD", "iPhone", "US", refund, units]
+        ["2026-11-09", "0450000001", "Monthly", "0450000002", price, proceeds, "USD", "iPhone", "US", refund, units]
     }
 
     private static func fact(_ rows: [[String]]) throws -> SubscriberFact {

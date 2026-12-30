@@ -73,7 +73,7 @@ struct ScreenshotsView: View {
         .task {
             if !viewModel.isLoaded, !viewModel.isLoading { await viewModel.load() }
             #if DEBUG
-            let debug = viewModel.services as? DebugScreenshotsServices
+            let debug = viewModel.services as? SampleScreenshotsServices
             await (debug?.opening ?? (viewModel.services as? DebugPushingScreenshotsServices)?.opening)?.run(on: viewModel)
             #endif
         }

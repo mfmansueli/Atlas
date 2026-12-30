@@ -101,16 +101,16 @@ enum ScreenshotsProposalsDebugScenes {
 
     @MainActor
     private static func scene(
-        _ scenario: ScreenshotsDebugScenario = .standard,
+        _ scenario: ScreenshotsSampleScenario = .standard,
         assistants: AssistantsDebugState = .off,
         languagePage: Bool = false,
         opening: @escaping @MainActor (ScreenshotsViewModel) async -> Void
     ) -> AnyView {
         let center = ScreenshotsDocumentCenter.shared
         center.diskStore = nil
-        let screenshots = DebugScreenshotsServices(scenario: scenario, opening: ScreenshotsDebugOpening(opening), documentCenter: center)
+        let screenshots = SampleScreenshotsServices(scenario: scenario, opening: ScreenshotsSampleOpening(opening), documentCenter: center)
         screenshots.opensLanguagePage = languagePage
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage

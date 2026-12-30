@@ -64,7 +64,7 @@ extension ScreenshotsViewModel {
             notice = String(localized: "The set is already like that. Dismiss the suggestion.")
             return
         case .failure(.changed):
-            notice = String(localized: "The set changed since \(arrangement.client) suggested this. Dismiss it and ask again.")
+            notice = String(localized: "The set changed since \(arrangement.client.inSentence) suggested this. Dismiss it and ask again.")
             return
         }
         document.storeHandSet(changed, live: live)
@@ -77,7 +77,7 @@ extension ScreenshotsViewModel {
         case .removal:
             String(localized: "Screenshots \(arrangement.numbers) will be deleted in \(name) when you push.")
         case .order:
-            String(localized: "\(name)’s screenshots are in \(arrangement.client)’s order. In Review & Push.")
+            String(localized: "\(name)’s screenshots are in \(arrangement.client.inSentence)’s order. In Review & Push.")
         }
         let started = await commit(document)
         handRevision += 1
@@ -94,7 +94,7 @@ extension ScreenshotsViewModel {
         decide(arrangement.id, status: .rejected, in: &document)
         await commit(document)
         captionUndo = { [weak self] in await self?.commit(before) }
-        captionToast = ToastMessage(text: String(localized: "\(arrangement.client)’s suggestion dismissed."), canUndo: true)
+        captionToast = ToastMessage(text: String(localized: "\(arrangement.client.asSubject)’s suggestion dismissed."), canUndo: true)
     }
 
     private func decide(_ id: String, status: ScreenshotProposalStatus, in document: inout ScreenshotsDocument) {

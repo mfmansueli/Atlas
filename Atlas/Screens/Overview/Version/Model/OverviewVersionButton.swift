@@ -14,6 +14,8 @@ struct OverviewVersionButton: Identifiable, Hashable, Sendable {
         case submitAgain
         case release(ReleaseAction)
         case openAppStoreConnect
+        /// The Sample App's App Review answers what the person chooses.
+        case showSampleAnswer(SampleReviewAnswer)
         case pasteMessage
         /// The Reviews section.
         case seeReviews

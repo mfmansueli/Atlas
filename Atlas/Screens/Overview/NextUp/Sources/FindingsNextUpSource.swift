@@ -7,7 +7,8 @@ import Foundation
 
 /// Analytics' open findings, each with the place that fixes it: prices,
 /// trials and retention first, then the page and screenshots, then the
-/// rest. At most `limit`, the newest.
+/// rest. At most `limit`: the ones that could bring most downloads, then
+/// the newest.
 struct FindingsNextUpSource: NextUpSource {
     var findings: [AnalyticsFinding]
     /// Findings whose change to the app is already on a branch: that has
@@ -16,7 +17,7 @@ struct FindingsNextUpSource: NextUpSource {
     static let limit = 3
 
     func entries(in _: NextUpContext) -> [NextUpEntry] {
-        findings.filter { !changing.contains($0.id) }.sorted { $0.date > $1.date }.prefix(Self.limit).map { finding in
+        findings.filter { !changing.contains($0.id) }.sorted { ($0.gain ?? 0, $0.date) > ($1.gain ?? 0, $1.date) }.prefix(Self.limit).map { finding in
             let assistant: String? = if case let .assistant(name) = finding.source { name } else { nil }
             let line = Self.line(finding)
             return NextUpEntry(
@@ -55,7 +56,7 @@ struct FindingsNextUpSource: NextUpSource {
 
     /// What Change the App… does, said before it's clicked.
     static var changeAppNext: String {
-        String(
+        SampleStage.isOpen ? SampleText.changeAppNext : String(
             localized: "Claude Code changes a separate copy of the app’s code. You check it and upload the build.",
             comment: "kind:description · an open Overview row, a change to the app"
         )

@@ -13,14 +13,14 @@ import Testing
 @MainActor
 @Suite("Nominations · changes after submitting")
 struct NominationSubmittedChangesTests {
-    typealias Data = DebugNominationsData
+    typealias Data = SampleNominationsData
 
     private let changes = ChangeQueue()
     private let store = NominationsStore()
 
     private func makeModel(now: Date = Data.now) async -> NominationsViewModel {
         let app = StoreApp(id: Data.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
-        let model = NominationsViewModel(app: app, services: DebugNominationsServices(), store: store, queue: changes)
+        let model = NominationsViewModel(app: app, services: SampleNominationsServices(), store: store, queue: changes)
         model.now = { now }
         await model.load()
         return model

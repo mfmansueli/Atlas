@@ -30,9 +30,9 @@ enum EmptyStatesDebugScenes {
 
     @MainActor
     private static var screenshots: AnyView {
-        let screenshots = DebugScreenshotsServices(scenario: .noCaptures)
+        let screenshots = SampleScreenshotsServices(scenario: .noCaptures)
         screenshots.initialTab = .preview
-        var storePage = DebugStorePageServices(hasEditableVersion: true)
+        var storePage = SampleStorePageServices(hasEditableVersion: true)
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage
@@ -41,14 +41,14 @@ enum EmptyStatesDebugScenes {
 
     @MainActor
     private static var allReplied: AnyView {
-        var archive = DebugReviewsData.archive
+        var archive = SampleReviewsData.archive
         archive.reviews = archive.reviews.map { review in
             guard review.needsReply else { return review }
             var replied = review
-            replied.reply = ReviewReply(id: "debug-reply-\(review.id)", text: "Thank you for writing.", date: DebugReviewsData.today)
+            replied.reply = ReviewReply(id: "debug-reply-\(review.id)", text: "Thank you for writing.", date: SampleReviewsData.today)
             return replied
         }
-        return ReviewsDebugScenes.scene(store: DebugReviewsData.store(archive: archive))
+        return ReviewsDebugScenes.scene(store: SampleReviewsData.store(archive: archive))
     }
 }
 #endif

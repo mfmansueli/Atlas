@@ -22,7 +22,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func openingAProductShowsItsPageOnPricesByCountry() async throws {
         let model = await loaded()
-        let monthly = DebugPricingCatalog.lumenMonthlyID
+        let monthly = SamplePricingCatalog.lumenMonthlyID
         model.openProduct(monthly)
         let route = try #require(model.productRoute)
         #expect(route.productID == monthly)
@@ -39,7 +39,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func previewInOpensTheCountryItAsksFor() async throws {
         let model = await loaded()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID, territory: "BRA")
+        model.openProduct(SamplePricingCatalog.lumenAnnualID, territory: "BRA")
         let route = try #require(model.productRoute)
         #expect(route.focusedTerritory == "BRA")
         #expect(route.tab == .pricesByCountry)
@@ -47,7 +47,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func showCountriesOpensTheSuggestedPrices() async throws {
         let model = await loaded()
-        model.showSuggestedCountries(productID: DebugPricingCatalog.lumenAnnualID)
+        model.showSuggestedCountries(productID: SamplePricingCatalog.lumenAnnualID)
         let route = try #require(model.productRoute)
         #expect(route.filter == .suggested)
         #expect(route.tab == .pricesByCountry)
@@ -55,7 +55,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func openingAgainStartsOnPricesByCountry() async {
         let model = await loaded()
-        let annual = DebugPricingCatalog.lumenAnnualID
+        let annual = SamplePricingCatalog.lumenAnnualID
         model.openProduct(annual)
         model.productRoute?.tab = .details
         model.openProduct(annual)
@@ -71,7 +71,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func backGoesToTheCards() async {
         let model = await loaded()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID)
         model.closeProduct()
         #expect(model.productRoute == nil)
         #expect(model.pageProduct == nil)
@@ -79,7 +79,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func choosingPricingAgainLeavesThePage() async {
         let model = await loaded()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID)
         model.showProductList()
         #expect(model.productRoute == nil)
     }
@@ -105,7 +105,7 @@ struct PricingProductPageNavigationTests {
 
     @Test func theResultsTabOpensFromTheRoute() async {
         let model = await loaded()
-        model.openProduct(DebugPricingCatalog.lumenAnnualID, tab: .results)
+        model.openProduct(SamplePricingCatalog.lumenAnnualID, tab: .results)
         #expect(model.productRoute?.tab == .results)
         #expect(PricingProductTab.allCases == [.pricesByCountry, .waysToPay, .results, .offers, .reviewScreenshot, .details])
     }

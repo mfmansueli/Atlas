@@ -17,12 +17,12 @@ import Testing
 @MainActor
 @Suite("Release · In-App Event dates")
 struct EventSubmitDatesTests {
-    typealias Data = DebugReleaseData
-    typealias Events = DebugInAppEventsData
+    typealias Data = SampleReleaseData
+    typealias Events = SampleInAppEventsData
 
     private let release = FakeReleaseServices()
     private let queue = ChangeQueue()
-    private let store = DebugReleaseData.store(.prepare)
+    private let store = SampleReleaseData.store(.prepare)
     private let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]
     private let events = InAppEventsStore()
     private let claims = ProjectLinkClaimsCenter()
@@ -39,8 +39,8 @@ struct EventSubmitDatesTests {
     /// claimed by the project.
     private func makeModel(mood: InAppEvent) async -> ReleaseViewModel {
         var services = ReleaseDebugScenes.services(.prepare, encryption: .exempt)
-        services.inAppEvents = DebugInAppEventsServices(events: [Events.winter, mood, Events.gratitude])
-        var storePage = DebugStorePageServices()
+        services.inAppEvents = SampleInAppEventsServices(events: [Events.winter, mood, Events.gratitude])
+        var storePage = SampleStorePageServices()
         storePage.whatsNew = Data.whatsNew.merging([Data.missingLocale: Data.suggestedWhatsNew]) { _, new in new }
         services.storePage = storePage
         release.status = Data.status(.prepare)

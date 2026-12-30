@@ -25,7 +25,7 @@ struct AppSummaryStoreTests {
         await store.load(lumen)
         #expect(pricing.fetches == 1)
         #expect(store.pricing[lumen.id] == .loaded(.empty))
-        #expect(store.storePage[lumen.id]?.value == DebugSummaries.storePage(for: lumen.id))
+        #expect(store.storePage[lumen.id]?.value == SampleSummaries.storePage(for: lumen.id))
         #expect(store.appInformation[lumen.id]?.value != nil)
     }
 

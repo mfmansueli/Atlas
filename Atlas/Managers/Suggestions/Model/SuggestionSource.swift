@@ -20,7 +20,8 @@ enum SuggestionSource: Hashable, Codable, Sendable {
 
     /// The tag's name: "Built-in", "Claude Code", "AI provider".
     var title: String {
-        switch self {
+        if SampleStage.isOpen { return SampleStage.origin }
+        return switch self {
         case .builtIn: String(localized: "Built-in")
         case let .assistant(client): AppleModelSource.isSource(client) ? AppleModelSource.title : client
         case .aiProvider: String(localized: "AI provider")
@@ -30,7 +31,8 @@ enum SuggestionSource: Hashable, Codable, Sendable {
     /// The tag's two letters: "AL" for Atlas's own checks, the
     /// assistant's ("CC"), "AP" for the AI provider.
     var monogram: String {
-        switch self {
+        if SampleStage.isOpen { return "" }
+        return switch self {
         case .builtIn: "AL"
         case let .assistant(client): ChangeSource.assistant(client: client).monogram ?? "AI"
         case .aiProvider: "AP"
@@ -40,7 +42,10 @@ enum SuggestionSource: Hashable, Codable, Sendable {
     /// As in "Accepted Claude Code’s suggestion.": "Claude Code’s
     /// suggestion", "a built-in suggestion", "the AI provider’s suggestion".
     var suggestionPhrase: String {
-        switch self {
+        if SampleStage.isOpen {
+            return String(localized: "a suggestion from the sample", comment: "kind:other · as in “Accepted a suggestion from the sample.”")
+        }
+        return switch self {
         case .builtIn: String(localized: "a built-in suggestion")
         case let .assistant(client) where AppleModelSource.isSource(client):
             String(localized: "a suggestion from Apple’s model", comment: "kind:other · as in “Accepted a suggestion from Apple’s model.”")

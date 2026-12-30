@@ -113,7 +113,7 @@ extension AnalyticsMCPContext {
             "installs": .int(numbers.installs), "deletions": .int(numbers.deletions),
             "deletedWithin30Days": AnalyticsMCPJSON.rate(numbers.deletedWithin30),
             "sessions": .int(numbers.sessions),
-            "sessionsPerWeekPerDevice": numbers.sessionsPerWeek.map { .double(($0 * 10).rounded() / 10) } ?? .null,
+            "sessionsPerDayUsed": numbers.sessionsPerActiveDay.map { .double(($0 * 10).rounded() / 10) } ?? .null,
             "widgetDevices": .int(numbers.widgetDevices),
         ]
     }

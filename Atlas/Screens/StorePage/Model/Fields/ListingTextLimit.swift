@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// A field's maximum length, in characters or (for keywords) UTF-8 bytes.
+/// A field's maximum length, in the unit App Store Connect counts it in.
 struct ListingTextLimit: Hashable, Sendable {
     let maximum: Int
     let unit: ListingLimitUnit

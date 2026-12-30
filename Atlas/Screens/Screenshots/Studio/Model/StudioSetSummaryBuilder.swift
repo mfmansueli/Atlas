@@ -36,14 +36,15 @@ struct StudioSetSummaryBuilder {
             let names = missing.prefix(3).map(\.shortName) + (missing.count > 3 ? [String(localized: "\(missing.count - 3) more")] : [])
             languages += "; " + String(localized: "\(names.formatted(.list(type: .and))) show \(primary.shortName)")
         }
+        let codes = Set(locales.map(\.code))
         let iPadSets = live.screenshotSets.filter { $0.displayType == .iPad && !$0.screenshots.isEmpty }
         let iPad = iPadSets.isEmpty
             ? String(localized: "None: the App Store shows the iPhone set")
-            : String(localized: "Own screenshots in \(Set(iPadSets.map(\.locale)).count) of \(locales.count) languages")
+            : String(localized: "Own screenshots in \(codes.intersection(iPadSets.map(\.locale)).count) of \(locales.count) languages")
         let duoSets = live.screenshotSets.filter { $0.displayType == .iPhoneDuo && !$0.screenshots.isEmpty }
         let duo = duoSets.isEmpty
             ? String(localized: "None yet: required from April 2027")
-            : String(localized: "Own screenshots in \(Set(duoSets.map(\.locale)).count) of \(locales.count) languages")
+            : String(localized: "Own screenshots in \(codes.intersection(duoSets.map(\.locale)).count) of \(locales.count) languages")
         let phoneCount = live.set(locale: primary.code, displayType: .iPhone)?.screenshots.count ?? 0
         var lines: [StudioSetSummary.Line] = [
             .init(label: String(localized: "Made"), value: madeValue()),
@@ -73,7 +74,7 @@ struct StudioSetSummaryBuilder {
                 ? String(localized: "1 \(primary.shortName) capture")
                 : String(localized: "\(count) \(primary.shortName) captures")
         }
-        return String(localized: "Own screenshots in \(Set(sets.map(\.locale)).count) of \(locales.count) languages")
+        return String(localized: "Own screenshots in \(Set(locales.map(\.code)).intersection(sets.map(\.locale)).count) of \(locales.count) languages")
     }
 
     private func madeValue() -> String {

@@ -17,7 +17,7 @@ struct PriceGridGateTests {
     private typealias Fixtures = PricingModelFixtures
 
     private func simulatedSheet() throws -> ProductPriceSheet {
-        var sheet = try DebugPriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true)
+        var sheet = try SamplePriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true)
         sheet.exactLadderIDs = []
         return sheet
     }
@@ -32,7 +32,7 @@ struct PriceGridGateTests {
         )
     }
 
-    private func matrix(_ services: DebugPricingServices) throws -> PriceMatrixModel {
+    private func matrix(_ services: SamplePricingServices) throws -> PriceMatrixModel {
         try PriceMatrixModel(
             appID: Fixtures.appID,
             product: Fixtures.annual(),
@@ -60,7 +60,7 @@ struct PriceGridGateTests {
 
     @Test func onlyTerritoriesWithApplesPointsSuggest() throws {
         var sheet = try simulatedSheet()
-        let real = try DebugPriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true)
+        let real = try SamplePriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true)
         sheet.exactLadderIDs = ["BRA", "IND"]
         let recommendations = builder(sheet).recommendations()
         #expect(Set(recommendations.keys).isSubset(of: ["BRA", "IND"]))
@@ -69,7 +69,7 @@ struct PriceGridGateTests {
     }
 
     @Test func aGridStillBeingReadSuggestsNothing() throws {
-        var builder = try builder(DebugPriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true))
+        var builder = try builder(SamplePriceSheets.sheet(for: Fixtures.annual(), commission: Fixtures.commission, canReadSales: true))
         #expect(builder.rows().contains { $0.hasSuggestion })
         builder.isGridReady = false
         #expect(builder.recommendations().isEmpty)
@@ -85,7 +85,7 @@ struct PriceGridGateTests {
     // MARK: - Matrix
 
     @Test func theMatrixChecksUntilThePointsArrive() async throws {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let matrix = try matrix(services)
         #expect(matrix.grid == .checking)
         #expect(matrix.isCheckingGrid)
@@ -100,7 +100,7 @@ struct PriceGridGateTests {
     }
 
     @Test func callersWhileItReadsShareOneRead() async throws {
-        var services = DebugPricingServices(simulatesGrid: true)
+        var services = SamplePricingServices(simulatesGrid: true)
         services.laddersDelay = .milliseconds(50)
         let matrix = try matrix(services)
         async let first: Void = matrix.loadGrid()
@@ -112,7 +112,7 @@ struct PriceGridGateTests {
     }
 
     @Test func aFailedReadSuggestsNothingAndSaysWhy() async throws {
-        var services = DebugPricingServices(simulatesGrid: true)
+        var services = SamplePricingServices(simulatesGrid: true)
         services.laddersError = .server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred on the server side.")
         let matrix = try matrix(services)
         await matrix.loadGrid()
@@ -125,7 +125,7 @@ struct PriceGridGateTests {
     }
 
     @Test func keepMyPricesReadsNoGrid() throws {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let matrix = try matrix(services)
         matrix.update(mode: .keepPrices)
         #expect(!matrix.needsGrid)
@@ -133,7 +133,7 @@ struct PriceGridGateTests {
     }
 
     @Test func followingReadsTheWholeGridFirst() async throws {
-        let services = DebugPricingServices(simulatesGrid: true)
+        let services = SamplePricingServices(simulatesGrid: true)
         let matrix = try matrix(services)
         await matrix.follow()
         #expect(matrix.grid == .ready)

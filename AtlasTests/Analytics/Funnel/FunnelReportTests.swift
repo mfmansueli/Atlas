@@ -48,7 +48,8 @@ struct FunnelReportTests {
         dataset.events = []
         let report = try #require(FunnelReport.make(dataset, days: 28))
         #expect(report.callout.kind == .steady)
-        #expect(report.callout.title == "No step is worse than before")
+        // No trials on either side: nothing to compare there.
+        #expect(report.callout.title == "No step is clearly worse")
     }
 
     @Test func aStepSaysWhyItHasNoNumber() throws {

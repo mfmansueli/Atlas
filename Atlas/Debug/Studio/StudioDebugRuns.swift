@@ -61,7 +61,7 @@ enum StudioDebugRuns {
     }
 
     static var plan: AutopilotPlan {
-        let document = ScreenshotsDebugDocuments.document(for: .standard)
+        let document = ScreenshotsSampleDocuments.document(for: .standard)
         let locales = document.scope.orderedLocales(in: StoreLocaleCatalog.all.map(\.code))
         let screens = ScreenshotsSampleData.slotNames.enumerated().map { slot, name in
             AutopilotScreen(
@@ -81,8 +81,8 @@ enum StudioDebugRuns {
         var plan = plan
         plan.setPlans(.watch, true)
         plan.setPlans(.visionPro, true)
-        plan.setScreens(DebugEveryDevice.watchScreens.map { AutopilotScreen(id: "watch-\(AutopilotScreen.identifier(for: $0.name))", name: $0.name, steps: $0.steps) }, on: .watch)
-        plan.setScreens(DebugEveryDevice.visionWindows.map { window in
+        plan.setScreens(SampleEveryDevice.watchScreens.map { AutopilotScreen(id: "watch-\(AutopilotScreen.identifier(for: $0.name))", name: $0.name, steps: $0.steps) }, on: .watch)
+        plan.setScreens(SampleEveryDevice.visionWindows.map { window in
             let source = plan.screens[window.slot]
             return AutopilotScreen(id: "vision-\(source.id)", name: source.name, steps: window.steps, caption: source.caption, sourceScreenID: source.id)
         }, on: .visionPro)
@@ -105,7 +105,7 @@ enum StudioDebugRuns {
         if stage != .plan {
             run.startedAt = date(day: 31, month: 10, hour: 14)
             // Lumen's iPad screens existed in 4 languages before the run.
-            let gaps = AutopilotInterfaceGap.gaps(in: run.plan, captures: ScreenshotsDebugDocuments.document(for: .standard).captures)
+            let gaps = AutopilotInterfaceGap.gaps(in: run.plan, captures: ScreenshotsSampleDocuments.document(for: .standard).captures)
             run.interfaceGaps = gaps.isEmpty ? nil : gaps
         }
         if stage.number > AutopilotStage.capture.number || stage == .capture {
@@ -136,7 +136,7 @@ enum StudioDebugRuns {
             run.localeStatus = localeStatus(of: run.plan, done: stage == .localize ? 6 : run.plan.localeCodes.count)
         }
         if stage == .ready {
-            run.templateVersion = (ScreenshotsDebugDocuments.document(for: .standard).history?.currentNumber ?? 4)
+            run.templateVersion = (ScreenshotsSampleDocuments.document(for: .standard).history?.currentNumber ?? 4)
             run.finishedAt = date(day: 31, month: 10, hour: 14, minute: 31)
         }
         return run
@@ -363,7 +363,7 @@ enum StudioDebugRuns {
             for attempt in 1...(isPrimary ? 3 : 1) {
                 let size = switch target.displayType {
                 case .iPad: target.displayType.portraitPixelSize.rotated
-                case .visionPro: DebugEveryDevice.visionCaptureSize
+                case .visionPro: SampleEveryDevice.visionCaptureSize
                 case .iPhoneDuo: (plan.duoPose(for: target) ?? .open).portraitPixelSize
                 default: target.displayType.portraitPixelSize
                 }
@@ -461,8 +461,8 @@ extension StudioDebugRuns {
             ]
             : TemplateStarter.simple.map { ($0.title, "Atlas’s starter, in the colors of Lumen’s app icon.", $0) }
         let palette = IconPalette(light: "#7C86FF", dark: "#3A2FB8")
-        let document = ScreenshotsDebugDocuments.document(for: .standard)
-        let fonts = DebugScreenshotsServices().fonts
+        let document = ScreenshotsSampleDocuments.document(for: .standard)
+        let fonts = SampleScreenshotsServices().fonts
         return names.enumerated().map { index, item in
             var template = ScreenshotTemplate.starter(item.2, id: appID, title: "Lumen Journal", slotCount: run.plan.screens.count)
             StarterDirectionMaker.color(&template, as: item.2, with: palette)

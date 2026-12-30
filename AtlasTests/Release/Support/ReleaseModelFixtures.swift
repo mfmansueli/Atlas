@@ -13,7 +13,7 @@ import Foundation
 struct ReleaseModelFixtures {
     let release = FakeReleaseServices()
     let queue = ChangeQueue()
-    let store = DebugReleaseData.store(.prepare)
+    let store = SampleReleaseData.store(.prepare)
     let events = InAppEventsStore()
     let claims = ProjectLinkClaimsCenter()
     let pages = ProductPagesStore()
@@ -24,22 +24,22 @@ struct ReleaseModelFixtures {
     /// Lumen 1.4 in `phase`; What's New is missing in Italian unless
     /// `isWhatsNewComplete`.
     func model(
-        _ phase: DebugReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
+        _ phase: SampleReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
         suggestions: FieldSuggestionStore = FieldSuggestionStore(), inAppEvents: [InAppEvent]? = nil
     ) async -> (model: ReleaseViewModel, services: WorkspaceServices) {
         var services = ReleaseDebugScenes.services(phase, encryption: encryption)
-        services.inAppEvents = DebugInAppEventsServices(events: inAppEvents)
+        services.inAppEvents = SampleInAppEventsServices(events: inAppEvents)
         if isWhatsNewComplete {
-            var storePage = DebugStorePageServices()
-            storePage.whatsNew = DebugReleaseData.whatsNew
-                .merging([DebugReleaseData.missingLocale: DebugReleaseData.suggestedWhatsNew]) { _, new in new }
+            var storePage = SampleStorePageServices()
+            storePage.whatsNew = SampleReleaseData.whatsNew
+                .merging([SampleReleaseData.missingLocale: SampleReleaseData.suggestedWhatsNew]) { _, new in new }
             services.storePage = storePage
         }
-        release.status = DebugReleaseData.status(phase)
+        release.status = SampleReleaseData.status(phase)
         services.release = release
         let push = PushController(queue: queue, history: PushHistory(), transport: FakePushTransport())
         let model = ReleaseViewModel(app: app, services: services, store: store, queue: queue, suggestions: suggestions, push: push)
-        model.now = { DebugReleaseData.today }
+        model.now = { SampleReleaseData.today }
         model.eventsStore = events
         model.linkClaims = claims
         model.pageStore = pages

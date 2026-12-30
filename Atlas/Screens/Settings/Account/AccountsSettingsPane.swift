@@ -14,6 +14,8 @@ struct AccountsSettingsPane: View {
     @Environment(AppSession.self) private var session
     @Environment(\.keyChecker) private var keyChecker
     @Environment(ProGate.self) private var pro: ProGate?
+    /// The Sample App (README-DS §29); nil in previews.
+    @Environment(SampleSession.self) private var sample: SampleSession?
     @State private var viewModel: AccountSettingsViewModel?
     @State private var removing: String?
     @State private var renaming: AppStoreConnectCredentials?
@@ -28,8 +30,11 @@ struct AccountsSettingsPane: View {
 
     var body: some View {
         Form {
-            SettingsPaneHeader(pane: .accounts)
-            if let viewModel {
+            SettingsPaneHeader(pane: .accounts, subtitle: showsOnlySample ? SampleText.accountsSubtitle : nil)
+            if let sample, sample.isOpen {
+                AccountsSampleSections(sample: sample, account: session.account)
+            }
+            if let viewModel, !showsOnlySample {
                 keysSection(viewModel)
                 AccountsSalesSection(session: session) { addKey(viewModel, kind: .team) }
                 LinksAndKeywordsSection(session: session)
@@ -50,6 +55,9 @@ struct AccountsSettingsPane: View {
             AddKeySheet(keyKind: addingKeyKind)
         }
     }
+
+    /// The sample is open and there's no account to show under it.
+    private var showsOnlySample: Bool { sample?.isOpen == true && session.keys.isEmpty }
 
     private func keysSection(_ viewModel: AccountSettingsViewModel) -> some View {
         Section {
@@ -81,7 +89,8 @@ struct AccountsSettingsPane: View {
         return SavedKeyRow(
             credentials: credentials,
             account: viewModel.account(for: credentials),
-            isInUse: viewModel.isInUse(keyID),
+            // The sample covers the account while it's open.
+            isInUse: viewModel.isInUse(keyID) && sample?.isOpen != true,
             isTesting: viewModel.isTesting(keyID),
             check: viewModel.check(for: keyID),
             failure: viewModel.failure(for: keyID),

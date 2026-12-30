@@ -43,7 +43,7 @@ final class AppPrivacyUITests: XCTestCase {
         french.click()
         french.typeText("Lumen garde tout sur votre appareil.")
         app.buttons["workspace.reviewPushButton"].click()
-        XCTAssertTrue(element("review.row.appInformation.6450000001.appPrivacy.tvPolicy.fr-FR").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("review.row.appInformation.0450000001.appPrivacy.tvPolicy.fr-FR").waitForExistence(timeout: 5))
     }
 
     func testStartingFromScratchOpensTheWorksheet() {
@@ -147,7 +147,7 @@ final class AppPrivacyUITests: XCTestCase {
         field.click()
         field.typeText("https://lumen.example/ca/choices")
         app.buttons["workspace.reviewPushButton"].click()
-        XCTAssertTrue(element("review.row.appInformation.6450000001.appPrivacy.choices.ca").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("review.row.appInformation.0450000001.appPrivacy.choices.ca").waitForExistence(timeout: 5))
     }
 
     func testImportingAFastlaneFileMakesTheAnswersYours() {

@@ -119,7 +119,7 @@ struct PricingProductsView: View {
                 HStack(spacing: Spacing.xSmall) {
                     Text("Accept All")
                     SuggestionBadge(count: viewModel.openPriceSuggestionCount)
-                    if pro.isFree { ProChip() }
+                    if pro.showsMarks { ProChip(isOnAccent: true) }
                 }
             }
             .buttonStyle(.borderedProminent)

@@ -99,7 +99,7 @@ enum ListingField: String, CaseIterable, Identifiable, Hashable, Sendable, Codab
         case .name, .subtitle: ListingTextLimit(30)
         case .promotionalText: ListingTextLimit(170)
         case .description, .whatsNew: ListingTextLimit(4000)
-        case .keywords: ListingTextLimit(100, unit: .bytes)
+        case .keywords: ListingTextLimit(100, unit: .codeUnits)
         case .privacyPolicyURL, .supportURL, .marketingURL: nil
         }
     }

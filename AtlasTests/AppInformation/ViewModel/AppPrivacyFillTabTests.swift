@@ -19,7 +19,7 @@ struct AppPrivacyFillTabTests {
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     private func model(_ worksheet: PrivacyWorksheet) -> AppPrivacyViewModel {
-        let section = AppInformationViewModel(app: app, services: DebugAppInformationServices(privacy: worksheet), queue: ChangeQueue())
+        let section = AppInformationViewModel(app: app, services: SampleAppInformationServices(privacy: worksheet), queue: ChangeQueue())
         section.privacy.copy = { _ in }
         section.privacy.now = { Support.date }
         return section.privacy
@@ -41,7 +41,7 @@ struct AppPrivacyFillTabTests {
     }
 
     @Test func aDoneWorksheetCanBeMarkedWithoutEveryTick() {
-        let privacy = model(DebugPrivacyWorksheets.done)
+        let privacy = model(SamplePrivacyWorksheets.done)
         #expect(!privacy.worksheet.allStepsChecked)
         #expect(privacy.showsSteps)
         #expect(privacy.canMarkPublished)

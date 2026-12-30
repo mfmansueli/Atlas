@@ -93,6 +93,7 @@ struct OverviewPerformer {
         case .submitAgain: submitAgain()
         case let .release(action): release?.request(action)
         case .openAppStoreConnect: openAppStoreConnect()
+        case let .showSampleAnswer(answer): Task { await release?.showSampleAnswer(answer) }
         case .pasteMessage: sheets.pastesMessage = true
         case .seeReviews: navigator.open(.reviews, appID: app.id)
         case .editNextVersion: navigator.open(.storePage, intent: .editNextVersion, appID: app.id)
@@ -119,7 +120,7 @@ struct OverviewPerformer {
     }
 
     private func openAppStoreConnect() {
-        guard let url = release?.appStoreConnectURL else { return }
+        guard let url = release?.appStoreConnectURL, !SampleGuide.stops(url) else { return }
         NSWorkspace.shared.open(url)
     }
 

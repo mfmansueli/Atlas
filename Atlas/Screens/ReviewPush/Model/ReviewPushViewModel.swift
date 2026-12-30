@@ -205,6 +205,7 @@ final class ReviewPushViewModel {
 
     var subtitle: String {
         let count = queue.count(of: visibleChanges)
+        if SampleStage.isOpen, count == 0, imagesSubtitle == nil { return SampleText.emptyReview }
         if count == 0, let images = imagesSubtitle { return images }
         var changes = count == 1 ? String(localized: "1 change") : String(localized: "\(count) changes")
         if let images = imagesCountTitle { changes += " · " + images }

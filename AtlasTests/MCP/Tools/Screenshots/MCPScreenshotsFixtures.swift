@@ -15,9 +15,9 @@ enum MCPScreenshotsFixtures {
 
     /// A workspace on `document`, and the services that keep it (with a
     /// document center of their own).
-    static func workspace(_ document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard) -> (MCPWorkspace, CenteredScreenshotsServices) {
+    static func workspace(_ document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard) -> (MCPWorkspace, CenteredScreenshotsServices) {
         let screenshots = CenteredScreenshotsServices(document: document)
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         return (MCPTestFixtures.workspace(storePage: storePage), screenshots)
     }
@@ -33,7 +33,7 @@ enum MCPScreenshotsFixtures {
     /// The sample document with the stale p3 first and template v4 that
     /// narrowed the device.
     static var staleDocument: ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.history = ScreenshotsSampleData.staleHistory
         document.proposals.insert(ScreenshotsSampleData.staleProposal, at: 0)
         return document

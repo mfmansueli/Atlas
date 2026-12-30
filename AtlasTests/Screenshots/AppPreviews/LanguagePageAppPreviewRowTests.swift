@@ -106,9 +106,9 @@ struct LanguagePageAppPreviewRowTests {
     // MARK: - The view model
 
     @Test func theMacPageListsTheMacAppPreviewInNowAndSuggested() async {
-        var live = ScreenshotsDebugDocuments.live
+        var live = ScreenshotsSampleDocuments.live
         live.previewSets.append(Self.macSet())
-        let services = FakeScreenshotsServices(document: ScreenshotsDebugDocuments.standard, live: live)
+        let services = FakeScreenshotsServices(document: ScreenshotsSampleDocuments.standard, live: live)
         let context = ScreenshotsContext(primaryLocale: .englishUS, version: ScreenshotsTestFixtures.editableVersion, localizations: [.englishUS: "loc-en"])
         let model = ScreenshotsViewModel(app: ScreenshotsTestFixtures.app, services: services, context: context)
         await model.load()

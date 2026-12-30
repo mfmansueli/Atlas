@@ -83,7 +83,7 @@ struct ProposeProductPageTextsToolTests {
     }
 
     @Test func languagesThatCanNotTakeATextAreSkippedWithWhy() async throws {
-        let prompts = try #require(DebugProductPagesData.snapshot.pages.first { $0.id == PageID.prompts })
+        let prompts = try #require(SampleProductPagesData.snapshot.pages.first { $0.id == PageID.prompts })
         let queued = try #require(fixtures.builder.textChange("Ein neuer Impuls jeden Abend.", locale: "de-DE", of: prompts, source: .you))
         fixtures.changes.upsert(queued)
         let outcome = try await fixtures.call(fixtures.textsTool, Fixtures.textsArguments(PageID.prompts, [
@@ -121,7 +121,7 @@ struct ProposeProductPageTextsToolTests {
         #expect(inReview.result["status"] == "refused")
         #expect(inReview.result["reason"]?.stringValue?.contains("is with App Review") == true)
 
-        let therapists = try #require(DebugProductPagesData.snapshot.pages.first { $0.id == PageID.therapists })
+        let therapists = try #require(SampleProductPagesData.snapshot.pages.first { $0.id == PageID.therapists })
         fixtures.changes.upsert(fixtures.builder.deleteChange(of: therapists))
         let deleted = try await fixtures.call(fixtures.textsTool, Fixtures.textsArguments(PageID.therapists, german))
         #expect(deleted.result["reason"]?.stringValue?.contains("deleted when the person pushes") == true)

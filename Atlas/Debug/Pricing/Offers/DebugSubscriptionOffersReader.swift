@@ -12,8 +12,8 @@ import Foundation
 struct DebugSubscriptionOffersReader: PurchaseExtrasReading, OneTimeCodeValuesReading {
     func extras(for product: PricingProduct) async throws -> PurchaseExtras {
         switch product.id {
-        case DebugPricingCatalog.lumenMonthlyID: SubscriptionOffersSampleData.extras
-        case DebugPricingCatalog.lumenLifetimeID: InAppPurchaseOfferCodesSampleData.extras
+        case SamplePricingCatalog.lumenMonthlyID: SubscriptionOffersSampleData.extras
+        case SamplePricingCatalog.lumenLifetimeID: InAppPurchaseOfferCodesSampleData.extras
         default: PurchaseExtras(offersRead: true)
         }
     }

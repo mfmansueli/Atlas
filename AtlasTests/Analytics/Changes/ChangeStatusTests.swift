@@ -130,9 +130,9 @@ struct ChangeStatusTests {
     }
 
     @Test func lumensPushesEachHaveAState() throws {
-        let model = AnalyticsViewModel(app: DebugFixtures.lumen, store: DebugAnalyticsData.store(), services: DebugAnalyticsServices())
-        model.configure(sellsSubscriptions: true, changes: ChangeLog.changes(for: AppIDs.lumen, in: DebugAnalyticsData.pushRecords))
-        model.setContext(DebugAnalyticsData.context)
+        let model = AnalyticsViewModel(app: DebugFixtures.lumen, store: SampleAnalyticsData.store(), services: SampleAnalyticsServices())
+        model.configure(sellsSubscriptions: true, changes: ChangeLog.changes(for: AppIDs.lumen, in: SampleAnalyticsData.pushRecords))
+        model.setContext(SampleAnalyticsData.context)
         let prices = try #require(model.changes.first { $0.kind == .prices })
         #expect(ChangeStatus.make(prices, result: model.results[prices.id]) == .pricing)
         let screenshots = try #require(model.changes.first { $0.kind == .screenshots })

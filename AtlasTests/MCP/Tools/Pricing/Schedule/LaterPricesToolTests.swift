@@ -21,7 +21,7 @@ struct LaterPricesToolTests {
         var arguments = arguments
         arguments["appId"] = .string(Fixtures.lumen)
         arguments["productId"] = .string(Fixtures.annual)
-        return try await Fixtures.call(tool, arguments, changes: changes, pricing: DebugPricingServices(hasLaterPrices: true))
+        return try await Fixtures.call(tool, arguments, changes: changes, pricing: SamplePricingServices(hasLaterPrices: true))
     }
 
     private func territory(_ code: String) async throws -> JSONValue {

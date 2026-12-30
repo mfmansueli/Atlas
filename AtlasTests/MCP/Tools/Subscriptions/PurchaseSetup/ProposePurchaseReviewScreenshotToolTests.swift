@@ -43,7 +43,7 @@ struct ProposePurchaseReviewScreenshotToolTests {
         #expect(change.awaitingAcceptance != nil, "An assistant's image waits for Accept")
         let step = try #require(change.requests.first.flatMap(PurchaseReviewScreenshotPush.init))
         #expect(step.owner == .inAppPurchase)
-        #expect(step.ownerID == DebugPricingCatalog.lumenLifetimeID)
+        #expect(step.ownerID == SamplePricingCatalog.lumenLifetimeID)
         #expect(step.checksum == file.checksum)
         #expect(FileManager.default.fileExists(atPath: step.path))
         #expect(PurchaseReviewScreenshotChangeBuilder.owns(change))

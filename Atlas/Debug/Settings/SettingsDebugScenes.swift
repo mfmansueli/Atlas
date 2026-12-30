@@ -120,7 +120,7 @@ enum SettingsDebugScenes {
     /// The saved keys a scene starts with: both sample keys for Settings,
     /// none elsewhere (the connect scenes start empty).
     static func credentialsStore(for id: String) -> DebugCredentialsStore {
-        guard ids.contains(id) else { return DebugCredentialsStore() }
+        guard ids.contains(id) || SampleAppDebugScenes.hasAccount(id) else { return DebugCredentialsStore() }
         let northpier = id == "set-accounts-own" ? SetupDebugScenes.ownCredentials : AppStoreConnectCredentials(
             issuerID: DebugFixtures.issuerID,
             keyID: DebugFixtures.northpier.keyID,

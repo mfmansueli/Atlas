@@ -18,7 +18,7 @@ struct DebugPricingProductFactsReader: PricingProductFactsReading {
         return PricingProductFacts(
             availableTerritoryCount: TerritoryCatalog.standard.count,
             availableInNewTerritories: true,
-            isFamilySharable: product.id == DebugPricingCatalog.lumenLifetimeID
+            isFamilySharable: product.id == SamplePricingCatalog.lumenLifetimeID
         )
     }
 }

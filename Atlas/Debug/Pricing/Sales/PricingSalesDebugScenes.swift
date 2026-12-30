@@ -6,7 +6,7 @@
 #if DEBUG
 import SwiftUI
 
-/// Lumen Plus Annual's page with each sales state (`DebugPricingSales`),
+/// Lumen Plus Annual's page with each sales state (`SamplePricingSales`),
 /// and Results for a change read from App Store Connect.
 ///
 /// - `pr-prod-sales`: sales read: Europe with traffic, Portugal thin,
@@ -23,7 +23,7 @@ enum PricingSalesDebugScenes {
         "pr-prod-sales", "pr-prod-sales-none", "pr-prod-sales-role", "pr-prod-sales-off", "pr-prod-sales-unread", "pr-prod-results-read",
     ]
 
-    private static let annual = DebugPricingCatalog.lumenAnnualID
+    private static let annual = SamplePricingCatalog.lumenAnnualID
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -35,7 +35,7 @@ enum PricingSalesDebugScenes {
         case "pr-prod-sales-unread": salesScene(.notRead)
         case "pr-prod-results-read":
             PricingDebugScenes.scene(
-                services: DebugPricingServices(priceChanges: DebugPricingSales.readChanges(productID: annual)),
+                services: SamplePricingServices(priceChanges: SamplePricingSales.readChanges(productID: annual)),
                 launch: page(PricingDebugLaunch(productTab: .results, today: PricingSampleData.date("2026-11-23"))),
                 pushRecords: []
             )
@@ -45,10 +45,10 @@ enum PricingSalesDebugScenes {
 
     @MainActor
     private static func salesScene(_ availability: PricingSalesData.Availability) -> AnyView {
-        let product = DebugPricingCatalog.catalog(for: DebugPricingSales.appID).product(id: annual)
-        let sales = product.map { DebugPricingSales.salesData(for: $0, availability: availability) }
+        let product = SamplePricingCatalog.catalog(for: SamplePricingSales.appID).product(id: annual)
+        let sales = product.map { SamplePricingSales.salesData(for: $0, availability: availability) }
         return PricingDebugScenes.scene(
-            services: DebugPricingServices(canReadSales: sales?.canRead ?? false, sales: sales),
+            services: SamplePricingServices(canReadSales: sales?.canRead ?? false, sales: sales),
             launch: page(PricingDebugLaunch())
         )
     }

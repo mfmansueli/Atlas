@@ -28,7 +28,7 @@ struct ScreenshotsViewModelTests {
     }
 
     @Test func theFailedDocumentCountsFourteenLocales() async {
-        let (model, _) = await ScreenshotsTestFixtures.viewModel(ScreenshotsDebugDocuments.failedChecks)
+        let (model, _) = await ScreenshotsTestFixtures.viewModel(ScreenshotsSampleDocuments.failedChecks)
         #expect(model.scopeTitle == "14 of 50 locales localized")
         #expect(model.statusText == "117 not pushed · 23 checks failed · both display types")
     }
@@ -71,7 +71,7 @@ struct ScreenshotsViewModelTests {
     }
 
     @Test func choosingAStarterSavesVersionOne() async throws {
-        let (model, services) = await ScreenshotsTestFixtures.viewModel(ScreenshotsDebugDocuments.document(for: .noTemplate))
+        let (model, services) = await ScreenshotsTestFixtures.viewModel(ScreenshotsSampleDocuments.document(for: .noTemplate))
         #expect(!model.hasTemplate)
         #expect(model.statusText == "No template yet")
         await model.chooseStarter(.band)

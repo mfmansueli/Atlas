@@ -13,7 +13,7 @@ struct EngagementArchive: Hashable, Sendable, Codable {
     static let keptDays = 200
     /// How much of each file Atlas reads: 2 added Get taps, media views,
     /// unique counts and downloads without a page; 3 the in-app event pages.
-    static let currentReader = 3
+    static let currentReader = 4
 
     /// By territory, source and device (the Standard reports).
     var facts: [EngagementFact] = []

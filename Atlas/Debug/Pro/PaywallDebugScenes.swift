@@ -25,7 +25,7 @@ enum PaywallDebugScenes {
         guard ids.contains(id) else { return nil }
         switch id {
         case "free-sp":
-            return AnyView(DebugMainScene(section: .storePage, suggestions: SuggestionsDebugData.store(), isFree: true))
+            return AnyView(DebugMainScene(section: .storePage, suggestions: SuggestionsSampleData.store(), isFree: true))
         case "free-pr":
             return AnyView(DebugMainScene(section: .subscriptionPricing, isFree: true))
         default:

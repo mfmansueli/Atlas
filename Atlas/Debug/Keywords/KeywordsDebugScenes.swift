@@ -54,11 +54,11 @@ enum KeywordsDebugScenes {
 
     /// One for the launch: a scene is made again on every render, and the
     /// page and the release card have to follow the same version.
-    @MainActor private static let writing = DebugReleaseState(.prepare)
-    @MainActor private static let inReview = DebugReleaseState(.review)
-    @MainActor private static let lookups = Dictionary(uniqueKeysWithValues: ids.map { ($0, KeywordsDebugData.lookup(search(for: $0))) })
+    @MainActor private static let writing = SampleReleaseState(.prepare)
+    @MainActor private static let inReview = SampleReleaseState(.review)
+    @MainActor private static let lookups = Dictionary(uniqueKeysWithValues: ids.map { ($0, KeywordsSampleData.lookup(search(for: $0))) })
 
-    private static func search(for id: String) -> KeywordsDebugData.Search {
+    private static func search(for id: String) -> KeywordsSampleData.Search {
         switch id {
         case "kw-limit": .asksForPause
         case "kw-full": .isFull
@@ -71,21 +71,21 @@ enum KeywordsDebugScenes {
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard ids.contains(id) else { return nil }
-        let phase: DebugReleasePhase = id == "kw-lock" ? .review : .prepare
+        let phase: SampleReleasePhase = id == "kw-lock" ? .review : .prepare
         let state = id == "kw-lock" ? inReview : writing
-        var storePage = DebugStorePageServices(releaseState: state)
+        var storePage = SampleStorePageServices(releaseState: state)
         storePage.storeSearch = lookups[id] ?? .none
-        storePage.englishTexts = [.subtitle: KeywordsDebugData.subtitle]
+        storePage.englishTexts = [.subtitle: KeywordsSampleData.subtitle]
         storePage.englishTexts[.keywords] = sentKeywords(for: id)
         if ["kw-uk", "kw-ukp", "kw-country"].contains(id) { storePage.missingLocales = [.englishUK] }
-        storePage.opening = DebugStorePageServices.Opening { open($0, for: id) }
+        storePage.opening = SampleStorePageServices.Opening { open($0, for: id) }
         var services = WorkspaceServices.debug
         services.storePage = storePage
-        services.release = DebugReleaseServices(state: state)
+        services.release = SampleReleaseServices(state: state)
         let queued = queuedKeywords(for: id)
         let scene = SuggestionsDebugScenes.with(.connected, DebugMainScene(
             services: services, section: .storePage, pendingChanges: queued.map(changes) ?? [], suggestions: suggestions(for: id),
-            release: DebugReleaseData.store(phase), presentedSheet: queued == nil ? nil : .review
+            release: SampleReleaseData.store(phase), presentedSheet: queued == nil ? nil : .review
         ))
         guard UserDefaults.standard.bool(forKey: "AtlasDebugIncreaseContrast") else { return scene }
         return AnyView(scene.environment(\._colorSchemeContrast, .increased))
@@ -96,8 +96,8 @@ enum KeywordsDebugScenes {
     /// The keywords App Store Connect has after the push.
     private static func sentKeywords(for id: String) -> String? {
         switch id {
-        case "kw-done": KeywordsDebugData.swappedKeywords
-        case "kw-adone", "kw-adonep": KeywordsDebugData.addedKeywords
+        case "kw-done": KeywordsSampleData.swappedKeywords
+        case "kw-adone", "kw-adonep": KeywordsSampleData.addedKeywords
         default: nil
         }
     }
@@ -105,8 +105,8 @@ enum KeywordsDebugScenes {
     /// The keywords waiting in Review & Push, which opens on them.
     private static func queuedKeywords(for id: String) -> String? {
         switch id {
-        case "kw-rp": KeywordsDebugData.swappedKeywords
-        case "kw-rpa": KeywordsDebugData.addedKeywords
+        case "kw-rp": KeywordsSampleData.swappedKeywords
+        case "kw-rpa": KeywordsSampleData.addedKeywords
         default: nil
         }
     }
@@ -114,7 +114,7 @@ enum KeywordsDebugScenes {
     private static func changes(_ keywords: String) -> [PendingChange] {
         var listing = StorePageSampleData.fetchedListing
         listing.edit(.keywords, in: .englishUS, to: keywords)
-        return DebugStorePageContent.pendingChanges(for: listing)
+        return SampleStorePageContent.pendingChanges(for: listing)
     }
 
     @MainActor
@@ -122,7 +122,7 @@ enum KeywordsDebugScenes {
         let store = FieldSuggestionStore()
         guard id == "kw-sug" || id == "kw-acc" else { return store }
         store.add(
-            appID: DebugFixtures.AppID.lumen, target: .storePage(.englishUS, .keywords), value: KeywordsDebugData.swappedKeywords,
+            appID: DebugFixtures.AppID.lumen, target: .storePage(.englishUS, .keywords), value: KeywordsSampleData.swappedKeywords,
             reason: "Lumen has daily prompts, and none of your words says so.", source: .assistant(client: StorePageSampleData.assistantClient)
         )
         return store

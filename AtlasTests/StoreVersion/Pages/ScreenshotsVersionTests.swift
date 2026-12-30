@@ -24,11 +24,11 @@ struct ScreenshotsVersionTests {
     }
 
     private func model(
-        _ read: [StorePageVersion], document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard
+        _ read: [StorePageVersion], document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard
     ) async -> ScreenshotsViewModel {
         versions.note(versions: read, for: app.id)
         let model = ScreenshotsViewModel(
-            app: app, services: FakeScreenshotsServices(document: document, live: ScreenshotsDebugDocuments.live),
+            app: app, services: FakeScreenshotsServices(document: document, live: ScreenshotsSampleDocuments.live),
             context: ScreenshotsContext(primaryLocale: .englishUS, version: ScreenshotsTestFixtures.editableVersion), versions: versions
         )
         await model.load()

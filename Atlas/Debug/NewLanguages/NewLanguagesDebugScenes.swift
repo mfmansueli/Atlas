@@ -66,9 +66,9 @@ enum NewLanguagesDebugScenes {
     /// The sample services with Lumen's project languages.
     @MainActor
     private static func services(_ opening: (@MainActor (StorePageViewModel) async -> Void)? = nil) -> WorkspaceServices {
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.appSupport = DebugAppSupport.center()
-        storePage.opening = opening.map(DebugStorePageServices.Opening.init)
+        storePage.opening = opening.map(SampleStorePageServices.Opening.init)
         var services = WorkspaceServices.debug
         services.storePage = storePage
         return services

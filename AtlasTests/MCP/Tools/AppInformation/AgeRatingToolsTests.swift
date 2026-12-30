@@ -14,9 +14,9 @@ import Testing
 @MainActor
 @Suite("Age rating tools")
 struct AgeRatingToolsTests {
-    private let services = DebugAppInformationServices()
+    private let services = SampleAppInformationServices()
     private let changes = ChangeQueue()
-    private let lumen = "6450000001"
+    private let lumen = "0450000001"
 
     private func context() -> MCPToolContext {
         MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: services), clientName: "Claude Code")
@@ -36,8 +36,8 @@ struct AgeRatingToolsTests {
 
     /// What the answers add up to beside Apple's own value, each named.
     @Test func getAgeRatingHasEachRegionsRatingAndApples() async throws {
-        var official = DebugAppInformationServices()
-        official.lumenContent = DebugAppInformationContent.ageRatingOfficial
+        var official = SampleAppInformationServices()
+        official.lumenContent = SampleAppInformationContent.ageRatingOfficial
         let context = MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: official), clientName: "Claude Code")
         let regions = try #require(try await GetAgeRatingTool().call(MCPToolArguments(["appId": "Lumen"]), in: context).result["regions"])
         #expect(regions["brazil"] == ["fromAnswers": "AL", "apple": "12+"])

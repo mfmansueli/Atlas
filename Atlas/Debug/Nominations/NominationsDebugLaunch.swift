@@ -26,7 +26,7 @@ struct NominationsDebugLaunch {
     /// Before the first read: board 70's today.
     @MainActor
     func prepare(_ model: NominationsViewModel) {
-        model.now = { DebugNominationsData.now }
+        model.now = { SampleNominationsData.now }
     }
 
     @MainActor

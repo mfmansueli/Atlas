@@ -3,7 +3,6 @@
 //  Atlas
 //
 
-#if DEBUG
 import Foundation
 
 // The prototype’s `MTX`, verbatim: what the sample translator returns.
@@ -161,4 +160,3 @@ extension StorePageSampleData {
         """,
     ]
 }
-#endif

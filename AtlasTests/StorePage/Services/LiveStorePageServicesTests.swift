@@ -14,7 +14,7 @@ import Testing
 struct LiveStorePageServicesTests {
     private typealias Canned = StorePageCannedResponses
 
-    private let app = StoreApp(id: "6450000001", name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
+    private let app = StoreApp(id: "0450000001", name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
 
     private func services(_ transport: FakeHTTPTransport, store: InMemoryMachineTranslationStore = InMemoryMachineTranslationStore()) -> LiveStorePageServices {
         LiveStorePageServices(
@@ -60,13 +60,13 @@ struct LiveStorePageServicesTests {
         let content = try await services(transport).inAppTexts(for: app)
 
         #expect(transport.requests.map { $0.url?.path() } == [
-            "/v1/apps/6450000001/subscriptionGroups",
+            "/v1/apps/0450000001/subscriptionGroups",
             "/v1/subscriptionGroups/grp/versions",
             "/v1/subscriptionGroups/grp/subscriptionGroupLocalizations",
             "/v1/subscriptionGroups/grp/subscriptions",
             "/v1/subscriptions/sub1/versions",
             "/v1/subscriptionVersions/sv2/localizations",
-            "/v1/apps/6450000001/inAppPurchasesV2",
+            "/v1/apps/0450000001/inAppPurchasesV2",
             "/v2/inAppPurchases/iap1/versions",
             "/v2/inAppPurchases/iap1/inAppPurchaseLocalizations",
         ])

@@ -8,23 +8,23 @@ import Foundation
 @testable import Atlas
 
 /// The release tools over the sample account's Lumen Journal 1.4 in one
-/// phase (`DebugReleaseData`), with their own proposal store and the
+/// phase (`SampleReleaseData`), with their own proposal store and the
 /// sample's clock (Nov 16, 2026).
 @MainActor
 struct MCPReleaseFixtures {
     let release = FakeReleaseServices()
     let proposals = ReleaseProposalStore()
     let changes = ChangeQueue()
-    var suggestions = DebugReleaseData.suggestions()
+    var suggestions = SampleReleaseData.suggestions()
     var services: WorkspaceServices
 
-    init(_ phase: DebugReleasePhase, encryption: EncryptionAnswer? = nil) {
+    init(_ phase: SampleReleasePhase, encryption: EncryptionAnswer? = nil) {
         services = ReleaseDebugScenes.services(phase, encryption: encryption)
-        services.inAppEvents = DebugInAppEventsServices(events: nil)
-        release.status = DebugReleaseData.status(phase)
+        services.inAppEvents = SampleInAppEventsServices(events: nil)
+        release.status = SampleReleaseData.status(phase)
         services.release = release
-        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: release.status?.submission.map { [$0] } ?? [])
-        proposals.now = { DebugReleaseData.today }
+        release.reviewSnapshot = SampleReviewSnapshots.snapshot(submissions: release.status?.submission.map { [$0] } ?? [])
+        proposals.now = { SampleReleaseData.today }
     }
 
     private static let lumen: [String: JSONValue] = ["appId": "Lumen"]
@@ -45,14 +45,14 @@ struct MCPReleaseFixtures {
 
     func get(_ arguments: [String: JSONValue] = [:]) async throws -> JSONValue {
         var tool = GetReleaseTool(proposals: proposals)
-        tool.now = { DebugReleaseData.today }
+        tool.now = { SampleReleaseData.today }
         let outcome = try await tool.call(MCPToolArguments(Self.lumen.merging(arguments) { _, new in new }), in: context())
         return outcome.result
     }
 
     func propose(_ action: String, _ arguments: [String: JSONValue] = [:], client: String = "Claude Code") async throws -> JSONValue {
         var tool = ProposeReleaseActionTool(proposals: proposals)
-        tool.now = { DebugReleaseData.today }
+        tool.now = { SampleReleaseData.today }
         var all: [String: JSONValue] = ["appId": "Lumen", "action": .string(action), "reason": "Approved this morning; the event starts Friday."]
         all.merge(arguments) { _, new in new }
         let outcome = try await tool.call(MCPToolArguments(all), in: context(client: client))

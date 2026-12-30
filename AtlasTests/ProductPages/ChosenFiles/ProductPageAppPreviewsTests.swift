@@ -14,7 +14,7 @@ import Testing
 @MainActor
 @Suite("Product page App Previews")
 struct ProductPageAppPreviewsTests {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     private static func video(_ name: String, _ width: Int, _ height: Int, seconds: Double = 24) -> ProductPageChosenVideo {
         ProductPageChosenVideo(fileName: name, data: Data(repeating: 7, count: 64), pixelSize: PixelSize(width: width, height: height), seconds: seconds)

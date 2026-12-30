@@ -22,7 +22,7 @@ enum ExtrasReviewFixtures {
         let kinds: [AutopilotArtworkKind] = size == .wide ? [.wide] : [.header, .search]
         var extras = ScreenshotExtras(
             directionName: "Calm Paper", madeAt: Date(timeIntervalSince1970: 1_800_000_000), artworkSize: size,
-            artworkTemplate: ScreenshotsDebugDocuments.standard.template, previewLanguages: previews ? .primary : nil
+            artworkTemplate: ScreenshotsSampleDocuments.standard.template, previewLanguages: previews ? .primary : nil
         )
         extras.artwork = locales.flatMap { code in
             kinds.map { kind in

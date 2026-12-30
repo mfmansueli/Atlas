@@ -8,13 +8,13 @@ import CoreGraphics
 import Foundation
 
 /// `ScreenshotPushServices` for DEBUG scenes: uploads go to a simulated
-/// App Store Connect (`DebugScreenshotUploadTransport`), backups and state
+/// App Store Connect (`SampleScreenshotUploadTransport`), backups and state
 /// stay in memory, and the Oct 12 push's kept sets are there to restore.
 /// A scene can start pushing once the plans load, or open Restore Previous
 /// Screenshots… when Activity appears. Never contacts App Store Connect.
 @MainActor
 final class DebugScreenshotPushServices: ScreenshotPushServices {
-    let transport: DebugScreenshotUploadTransport
+    let transport: SampleScreenshotUploadTransport
     let images: DebugScreenshotImages
     let backups: any ScreenshotBackupStore
     let state: any ScreenshotPushStateStore = InMemoryScreenshotPushStateStore()
@@ -24,20 +24,20 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
     private var autoPushExtras: Bool
     private var restoreOnOpen: ScreenshotRestorePresentation?
     private var opensTest: ProductPageTestPlacement?
-    private let storePage = DebugStorePageServices()
+    private let storePage = SampleStorePageServices()
     /// The asset library the sheet lists and deletes from, kept while the
     /// scene runs.
     let libraryFiles = DebugAssetLibraryFiles()
 
     init(
-        live: LiveScreenshots = ScreenshotsDebugDocuments.live,
-        script: DebugScreenshotUploadScript = DebugScreenshotUploadScript(),
+        live: LiveScreenshots = ScreenshotsSampleDocuments.live,
+        script: SampleScreenshotUploadScript = SampleScreenshotUploadScript(),
         images: DebugScreenshotImages,
         autoPush: Bool = false,
         restoreOnOpen: ScreenshotRestorePresentation? = nil,
         extrasScript: DebugExtrasScript = DebugExtrasScript()
     ) {
-        transport = DebugScreenshotUploadTransport(live: live, script: script)
+        transport = SampleScreenshotUploadTransport(live: live, script: script)
         self.images = images
         backups = DebugKeptScreenshots(images: images, prefills: true)
         self.autoPush = autoPush
@@ -85,7 +85,7 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
     /// (U.K.)'s hand-uploaded ones.
     func sampleImage(_ id: String, pixelWidth: Int) -> CGImage? {
         if let image = images.liveImage(id: id, pixelWidth: pixelWidth) { return image }
-        guard let source = ScreenshotsDebugDocuments.legacySource(for: id) else { return nil }
+        guard let source = ScreenshotsSampleDocuments.legacySource(for: id) else { return nil }
         return images.legacyImage(locale: source.locale, displayType: source.displayType, slot: source.slot, pixelWidth: pixelWidth)?.0
     }
 

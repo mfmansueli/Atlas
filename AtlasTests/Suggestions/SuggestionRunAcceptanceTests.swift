@@ -25,7 +25,7 @@ struct SuggestionRunAcceptanceTests {
             apps: [storeApp, lumen],
             changes: changes,
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: SampleAppInformationServices()
         )
     }
 

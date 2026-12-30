@@ -12,8 +12,8 @@ import Testing
 @MainActor
 @Suite("Custom Product Pages list")
 struct ProductPagesListTests {
-    typealias Sample = DebugProductPagesData
-    typealias PageID = DebugProductPagesData.PageID
+    typealias Sample = SampleProductPagesData
+    typealias PageID = SampleProductPagesData.PageID
 
     @Test func visiblePagesComeFirstThenDraftsRejectedAndHidden() async throws {
         let model = await ProductPagesTestModel.make()

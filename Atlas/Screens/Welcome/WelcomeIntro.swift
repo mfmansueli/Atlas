@@ -12,6 +12,8 @@ import SwiftUI
 struct WelcomeIntro: View {
     let layout: WelcomeLayout
     let onGetStarted: () -> Void
+    /// Try a Sample App; nil hides it.
+    var onTrySample: (() -> Void)?
 
     var body: some View {
         VStack(spacing: layout.isShort ? 10 : 14) {
@@ -32,10 +34,18 @@ struct WelcomeIntro: View {
                 .heroButton()
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("welcome.getStarted")
-                Label("You’ll need an App Store Connect key. It never leaves this Mac.", systemImage: "lock")
-                    .font(.footnote)
-                    .foregroundStyle(Palette.label2)
-                    .multilineTextAlignment(.center)
+                if let onTrySample {
+                    Button(SampleText.tryIt, action: onTrySample)
+                        .secondaryButton()
+                        .accessibilityIdentifier("welcome.trySample")
+                }
+                Label(
+                    String(localized: "To connect, you’ll need an App Store Connect key. It never leaves this Mac.", comment: "kind:label"),
+                    systemImage: "lock"
+                )
+                .font(.footnote)
+                .foregroundStyle(Palette.label2)
+                .multilineTextAlignment(.center)
             }
             .padding(.top, 2)
         }

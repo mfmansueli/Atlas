@@ -286,7 +286,8 @@ final class ClaudeCodeLauncher {
             helper = .atlasReplaced(onDisk: onDisk)
             return failedRun(purpose, appID: appID, appName: appName, prompt: prompt, failure: .atlasReplaced(onDisk: onDisk))
         }
-        guard canStart, let helperURL else { return nil }
+        // The sample's app has no project to work in.
+        guard !SampleGuide.stops(purpose, appID: appID), canStart, let helperURL else { return nil }
         guard runner.exists(helperURL) else {
             helper = .notInstalled
             return nil

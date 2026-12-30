@@ -42,18 +42,24 @@ struct ListingFieldValidatorTests {
         #expect(arabic.message == "2 characters over the limit.")
     }
 
-    @Test func overTheByteLimit() {
+    @Test func overTheKeywordLimit() {
         let keywords = "tagebuch, stimmung,dankbarkeit,reflexion,schreiben,achtsamkeit,gewohnheit,erinnerungen,rückblick,notizen,stimmung"
         let validation = ListingFieldValidator.validate(keywords, for: .keywords)
-        #expect(validation == .overLimit(count: 114, limit: ListingTextLimit(100, unit: .bytes)))
+        #expect(validation == .overLimit(count: 113, limit: ListingTextLimit(100, unit: .codeUnits)))
+        #expect(validation.message == "13 characters over the limit.")
+        #expect(validation.accessibilityLabel == "Over the limit, 113 of 100 characters")
+    }
+
+    /// The notes for App Review are still counted in bytes.
+    @Test func overTheByteLimit() {
+        let validation = ListingFieldValidator.validate(String(repeating: "é", count: 57), limit: ListingTextLimit(100, unit: .bytes), isURL: false)
         #expect(validation.message == "14 bytes over. Each accented letter or CJK character counts as 2–3 bytes.")
-        #expect(validation.accessibilityLabel == "Over the limit, 114 of 100 bytes")
     }
 
     @Test func atTheLimitIsFine() {
         #expect(ListingFieldValidator.validate(String(repeating: "a", count: 30), for: .name) == .valid)
-        #expect(ListingFieldValidator.validate(String(repeating: "é", count: 50), for: .keywords) == .valid)
-        #expect(ListingFieldValidator.validate(String(repeating: "é", count: 51), for: .keywords).isBlocking)
+        #expect(ListingFieldValidator.validate(String(repeating: "é", count: 100), for: .keywords) == .valid)
+        #expect(ListingFieldValidator.validate(String(repeating: "é", count: 101), for: .keywords).isBlocking)
     }
 
     @Test(arguments: ["", "  ", "\n"])
@@ -106,11 +112,11 @@ struct ListingFieldValidatorTests {
         #expect(name.text == "15 / 30")
         #expect(name.accessibilityLabel == "15 of 30 characters")
         #expect(!name.isOverLimit)
-        let keywords = ListingFieldCounter(String(repeating: "ü", count: 57), limit: ListingTextLimit(100, unit: .bytes))
-        #expect(keywords.text == "114 / 100 bytes")
-        #expect(keywords.isOverLimit)
-        #expect(keywords.overBy == 14)
-        #expect(keywords.accessibilityLabel == "Over the limit, 114 of 100 bytes")
+        let notes = ListingFieldCounter(String(repeating: "ü", count: 57), limit: ListingTextLimit(100, unit: .bytes))
+        #expect(notes.text == "114 / 100 bytes")
+        #expect(notes.isOverLimit)
+        #expect(notes.overBy == 14)
+        #expect(notes.accessibilityLabel == "Over the limit, 114 of 100 bytes")
     }
 
     /// A subscription's description takes 55: Alba's 54-character English

@@ -23,7 +23,7 @@ struct ProposalsSheetHeader: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Spacing.large)
-                if let client {
+                if let client, showsConnection(client) {
                     connectionPill(client)
                 }
             }
@@ -45,6 +45,9 @@ struct ProposalsSheetHeader: View {
     private var client: String? {
         viewModel.selected?.client ?? viewModel.proposals.last?.client
     }
+
+    /// An assistant can be connected; the sample can't.
+    private func showsConnection(_ client: String) -> Bool { !SampleStage.isOrigin(client) }
 
     private func status(of client: String) -> MCPPairedClientStatus? {
         assistants.pairedClients.first { $0.name == client }.map(assistants.status(of:))

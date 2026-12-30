@@ -105,7 +105,7 @@ struct GetProductPagesToolTests {
 
     @Test func suggestionsAreListedWithTheirStatus() async throws {
         fixtures.store.dismiss("grat", for: MCPProductPagesFixtures.appID)
-        fixtures.store.add([DebugProductPagesData.refusedSuggestion], for: MCPProductPagesFixtures.appID)
+        fixtures.store.add([SampleProductPagesData.refusedSuggestion], for: MCPProductPagesFixtures.appID)
         let suggestions = try #require(try await fixtures.call(fixtures.getTool, ["appId": "Lumen Journal"]).result["suggestions"])
 
         let pages = try #require(suggestions["pages"]?.arrayValue)
@@ -130,7 +130,7 @@ struct GetProductPagesToolTests {
     }
 
     @Test func queuedEditsAreShownAndAPageQueuedForDeletionIsGone() async throws {
-        let snapshot = DebugProductPagesData.snapshot
+        let snapshot = SampleProductPagesData.snapshot
         let prompts = try #require(snapshot.pages.first { $0.id == PageID.prompts })
         let mood = try #require(snapshot.pages.first { $0.id == PageID.mood })
         let therapists = try #require(snapshot.pages.first { $0.id == PageID.therapists })
@@ -197,7 +197,7 @@ struct GetProductPagesToolTests {
 
     @Test func withoutAnApprovedVersionNoKeywordsCanBeChosen() async throws {
         var fixtures = fixtures
-        fixtures.services = DebugProductPagesServices(hasNoApprovedVersion: true)
+        fixtures.services = SampleProductPagesServices(hasNoApprovedVersion: true)
         let result = try await fixtures.call(fixtures.getTool, ["appId": "Lumen Journal"]).result
         #expect(result["keywords"] == [:])
         #expect(result["defaultPage"]?["approvedVersion"] == .null)
@@ -206,7 +206,7 @@ struct GetProductPagesToolTests {
 
     @Test func atTheLimitNextSaysNoMorePages() async throws {
         var fixtures = fixtures
-        fixtures.services = DebugProductPagesServices(isAtLimit: true)
+        fixtures.services = SampleProductPagesServices(isAtLimit: true)
         let result = try await fixtures.call(fixtures.getTool, ["appId": "Lumen Journal"]).result
         #expect(result["pageLimit"]?["pages"] == 70)
         #expect(result["pageLimit"]?["roomFor"] == 0)
@@ -218,7 +218,7 @@ struct GetProductPagesToolTests {
 
     @Test func aFailedReadSaysWhy() async throws {
         var fixtures = fixtures
-        fixtures.services = DebugProductPagesServices(error: .rateLimited)
+        fixtures.services = SampleProductPagesServices(error: .rateLimited)
         await #expect(throws: MCPToolError.self) {
             try await fixtures.call(fixtures.getTool, ["appId": "Lumen Journal"])
         }

@@ -19,7 +19,7 @@ struct ProductPagesPushDebugScenesTests {
             NavigationDebugLaunch.hidesSidebar = false
         }
         #expect(ProductPagesDebugScenes.view(for: id) != nil)
-        #expect(ProductPagesDebugLaunch.pending?.pageID == DebugProductPagesData.PageID.privateDiary)
+        #expect(ProductPagesDebugLaunch.pending?.pageID == SampleProductPagesData.PageID.privateDiary)
         #expect(ProductPagesDebugLaunch.pending?.opensReview == true)
     }
 

@@ -16,7 +16,7 @@ struct ReportAppSupportToolTests {
     private static let appID = DebugFixtures.AppID.lumen
 
     private func workspace(_ center: AppSupportCenter?) -> MCPWorkspace {
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.appSupport = center
         return MCPTestFixtures.workspace(storePage: storePage)
     }

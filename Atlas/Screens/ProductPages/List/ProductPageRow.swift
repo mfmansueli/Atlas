@@ -14,6 +14,7 @@ struct ProductPageRow: View {
     @Bindable var viewModel: ProductPagesViewModel
     let page: ProductPage
     let isCompact: Bool
+    let showsSubscribers: Bool
 
     static let nameMinimum: CGFloat = 180
     static let statusWidth: CGFloat = 150
@@ -22,6 +23,8 @@ struct ProductPageRow: View {
     static let copyWidth: CGFloat = 40
     static let subscribersWidth: CGFloat = 120
     static let trialToPaidWidth: CGFloat = 110
+    /// Both subscriber columns, with the gap before each.
+    static let subscriberColumnsWidth: CGFloat = subscribersWidth + trialToPaidWidth + 2 * Spacing.medium
 
     var body: some View {
         HStack(alignment: isCompact ? .top : .center, spacing: Spacing.medium) {
@@ -55,7 +58,7 @@ struct ProductPageRow: View {
             ProductPageFunnelText(numbers: viewModel.numbers(of: page), emptyText: viewModel.noNumbersText(for: page))
                 .frame(width: Self.funnelWidth, alignment: .leading)
             rate.frame(width: Self.rateWidth, alignment: .leading)
-            if viewModel.hasSubscriberNumbers {
+            if showsSubscribers {
                 ProductPageSubscribersCells(
                     subscribers: viewModel.subscribers(of: page), average: viewModel.averageTrialToPaid,
                     widths: (Self.subscribersWidth, Self.trialToPaidWidth)

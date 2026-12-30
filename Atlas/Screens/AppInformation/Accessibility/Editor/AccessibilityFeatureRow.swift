@@ -41,7 +41,7 @@ struct AccessibilityFeatureRow: View {
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let suggestion {
-                    Text("\(suggestion.client): \(suggestion.rationale) Code alone can’t prove support; check it with the feature on.")
+                    Text("\(suggestion.client.asSubject): \(suggestion.rationale) Code alone can’t prove support; check it with the feature on.")
                         .font(.footnote)
                         .foregroundStyle(Palette.label2)
                         .fixedSize(horizontal: false, vertical: true)

@@ -55,7 +55,7 @@ struct WorkspaceReadToolsTests {
         let records = [
             PushRecord(date: now.addingTimeInterval(-3600), appID: lumen.id, appName: lumen.name, title: "Older", pushed: []),
             PushRecord(date: now, appID: lumen.id, appName: lumen.name, title: "Newer", pushed: []),
-            PushRecord(date: now, appID: "6450000003", appName: "Tempo Metronome", title: "Other app", pushed: []),
+            PushRecord(date: now, appID: "0450000003", appName: "Tempo Metronome", title: "Other app", pushed: []),
         ]
         workspace.pushHistory = { records }
         let outcome = try await call(GetPushHistoryTool(), ["appId": "Lumen Journal", "limit": 1], workspace: workspace)

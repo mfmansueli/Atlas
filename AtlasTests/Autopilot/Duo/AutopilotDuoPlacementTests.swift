@@ -18,7 +18,7 @@ import Testing
 struct AutopilotDuoPlacementTests {
     private static func placed(_ screens: AutopilotDuoScreens, _ both: AutopilotDuoBoth) -> (AutopilotRun, ScreenshotsDocument) {
         let run = StudioDebugDuoStates.run(.ready, screens, both)
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         AutopilotLocalizer.place(run, in: &document)
         return (run, document)
     }

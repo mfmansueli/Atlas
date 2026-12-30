@@ -12,7 +12,7 @@ import Testing
 struct ScreenshotProposalsViewModelTests {
     private let app = ScreenshotsTestFixtures.app
 
-    private func sheet(_ document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard, selecting id: String? = nil) async
+    private func sheet(_ document: ScreenshotsDocument = ScreenshotsSampleDocuments.standard, selecting id: String? = nil) async
         -> (ScreenshotProposalsViewModel, CenteredScreenshotsServices)
     {
         let services = CenteredScreenshotsServices(document: document)
@@ -32,7 +32,7 @@ struct ScreenshotProposalsViewModelTests {
     }
 
     private var staleDocument: ScreenshotsDocument {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.history = ScreenshotsSampleData.staleHistory
         document.proposals.insert(ScreenshotsSampleData.staleProposal, at: 0)
         return document
@@ -114,7 +114,7 @@ struct ScreenshotProposalsViewModelTests {
     }
 
     @Test func aDecisionReachesTheOpenScreenshotsView() async {
-        let services = CenteredScreenshotsServices(document: ScreenshotsDebugDocuments.standard)
+        let services = CenteredScreenshotsServices(document: ScreenshotsSampleDocuments.standard)
         let screen = await openScreen(services)
         #expect(screen.matrix.cells.values.contains { $0.proposal != nil })
 
@@ -129,7 +129,7 @@ struct ScreenshotProposalsViewModelTests {
     }
 
     @Test func acceptedCaptionsReadProposedByTheAssistantUntilEdited() async throws {
-        let services = CenteredScreenshotsServices(document: ScreenshotsDebugDocuments.standard)
+        let services = CenteredScreenshotsServices(document: ScreenshotsSampleDocuments.standard)
         let screen = await openScreen(services)
         let sheet = ScreenshotProposalsViewModel(app: app, services: services, primaryLocale: .englishUS, selecting: "p2")
         await sheet.load()

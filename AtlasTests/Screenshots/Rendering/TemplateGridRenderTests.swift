@@ -35,8 +35,8 @@ struct TemplateGridRenderTests {
     @Test func renderTheGrid() throws {
         let countries = Set(Self.locales.map(\.regionCode) + ["US"])
         let engine = ScreenshotLayoutEngine(
-            catalog: ScreenshotFontCatalog(), ratings: DebugStoreProof.storeRatings(countries: countries),
-            reviews: DebugStoreProof.storeReviews(countries: countries)
+            catalog: ScreenshotFontCatalog(), ratings: SampleStoreProof.storeRatings(countries: countries),
+            reviews: SampleStoreProof.storeReviews(countries: countries)
         )
         let mock = MockLumenCaptureRenderer()
         let only = Self.list("GRID_ONLY")

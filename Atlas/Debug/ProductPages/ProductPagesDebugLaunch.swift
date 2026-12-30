@@ -12,7 +12,7 @@ import Foundation
 struct ProductPagesDebugLaunch {
     @MainActor static var pending: ProductPagesDebugLaunch?
 
-    typealias PageID = DebugProductPagesData.PageID
+    typealias PageID = SampleProductPagesData.PageID
 
     /// The page the editor opens on; nil shows the list.
     var pageID: ProductPage.ID?
@@ -49,12 +49,12 @@ struct ProductPagesDebugLaunch {
             model.queue.discard(id: model.builder.newPageChangeID(draftID: PageID.privateDiary))
             model.store.removeDrafts([PageID.privateDiary], for: model.app.id)
             snapshot.pages.removeAll { $0.id == PageID.privateDiaryPushed }
-            snapshot.pages.append(DebugProductPagesData.pushedPrivateDiary(state))
+            snapshot.pages.append(SampleProductPagesData.pushedPrivateDiary(state))
             model.replaceSnapshot(snapshot)
         }
         if !editsApproved.isEmpty {
             model.queue.upsert(contentsOf: editsApproved)
-            if let pageID { model.startNewVersion(of: model.page(pageID) ?? DebugProductPagesData.pages[0]) }
+            if let pageID { model.startNewVersion(of: model.page(pageID) ?? SampleProductPagesData.pages[0]) }
         }
         model.expandedSuggestionID = expandedSuggestionID
         model.device = device

@@ -10,7 +10,7 @@ import Foundation
 /// Connect, Private diary made in Atlas and two suggested pages.
 @MainActor
 enum ProductPagesTestModel {
-    typealias Sample = DebugProductPagesData
+    typealias Sample = SampleProductPagesData
 
     static func make(
         _ services: FakeProductPagesServices = FakeProductPagesServices(),

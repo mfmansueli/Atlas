@@ -15,7 +15,7 @@ import Testing
 @Suite("Extras push")
 struct ExtrasPushControllerTests {
     private func harness() throws -> ScreenshotPushControllerHarness {
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.extras = ExtrasReviewFixtures.extras()
         let harness = ScreenshotPushControllerHarness(document: document)
         let folder = harness.screenshots.extrasFolder(for: harness.app)
@@ -38,7 +38,7 @@ struct ExtrasPushControllerTests {
         var extras = ExtrasReviewFixtures.extras()
         extras.artwork = []
         extras.artworkSize = nil
-        var document = ScreenshotsDebugDocuments.standard
+        var document = ScreenshotsSampleDocuments.standard
         document.history = nil
         document.extras = extras
         let harness = ScreenshotPushControllerHarness(document: document)

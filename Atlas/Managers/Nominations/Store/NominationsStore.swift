@@ -13,7 +13,7 @@ import Observation
 /// Nominations, the sidebar's count and the MCP tools read it.
 @MainActor
 @Observable
-final class NominationsStore {
+final class NominationsStore: AppKeyedStore {
     static let shared = NominationsStore(directory: sharedDirectory)
 
     static var defaultDirectory: URL {
@@ -242,5 +242,13 @@ final class NominationsStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try? decoder.decode(NominationsArchive.self, from: data)
+    }
+
+    // MARK: - Start Over in the Sample App
+
+    func takeOut(_ appID: StoreApp.ID) -> @MainActor () -> Void {
+        let kept = archive(for: appID)
+        update(appID) { $0 = NominationsArchive() }
+        return { self.update(appID) { $0 = kept } }
     }
 }

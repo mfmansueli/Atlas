@@ -16,7 +16,7 @@ struct ScreenshotsDocumentCenterTests {
         var owner: Owner? = Owner()
         var received: [ScreenshotsDocument] = []
         try center.observe("1", owner: #require(owner)) { received.append($0) }
-        let document = ScreenshotsDebugDocuments.standard
+        let document = ScreenshotsSampleDocuments.standard
         center.didLoad(document, appID: "1")
         #expect(received.isEmpty)
         var changed = document
@@ -34,11 +34,11 @@ struct ScreenshotsDocumentCenterTests {
     }
 
     @Test func countsWaitingProposalsPerAppFromLoadedDocumentsAndTheDisk() {
-        let disk = InMemoryScreenshotsDocumentStore(documents: ["2": ScreenshotsDebugDocuments.standard])
+        let disk = InMemoryScreenshotsDocumentStore(documents: ["2": ScreenshotsSampleDocuments.standard])
         let center = ScreenshotsDocumentCenter(diskStore: disk)
         center.didLoad(.empty(primary: "en-US"), appID: "1")
         #expect(center.waitingClients(in: ["1", "2", "3"]) == ["2": ["Claude Code", "Claude Code"]])
-        var decided = ScreenshotsDebugDocuments.standard
+        var decided = ScreenshotsSampleDocuments.standard
         decided.rejectProposal("p1", date: .now)
         center.didSave(decided, appID: "2")
         #expect(center.waitingClients(in: ["2"]) == ["2": ["Claude Code"]])
@@ -46,7 +46,7 @@ struct ScreenshotsDocumentCenterTests {
 
     @Test func opensTheSheetOnlyForAppsItCanRead() async {
         let center = ScreenshotsDocumentCenter()
-        let services = CenteredScreenshotsServices(document: ScreenshotsDebugDocuments.standard, center: center)
+        let services = CenteredScreenshotsServices(document: ScreenshotsSampleDocuments.standard, center: center)
         #expect(!center.canOpenProposals(appID: ScreenshotsTestFixtures.app.id))
         center.openProposals(appID: ScreenshotsTestFixtures.app.id)
         #expect(center.presentedProposals == nil)
@@ -59,7 +59,7 @@ struct ScreenshotsDocumentCenterTests {
 
     @Test func theLibraryOpensTheSheetForAppsNobodyLoaded() {
         let center = ScreenshotsDocumentCenter()
-        let services = CenteredScreenshotsServices(document: ScreenshotsDebugDocuments.standard, center: center)
+        let services = CenteredScreenshotsServices(document: ScreenshotsSampleDocuments.standard, center: center)
         let app = ScreenshotsTestFixtures.app
         center.librarySource = { appID in
             appID == app.id ? ScreenshotsDocumentCenter.Source(app: app, services: services, primaryLocale: .englishUS) : nil

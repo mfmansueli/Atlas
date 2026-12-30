@@ -63,10 +63,10 @@ enum EventArtworkDebugScenes {
         DebugEventArtworkSetup.pending = scene.setup
         InAppEventsDebugLaunch.pending = scene.launch
         var services = WorkspaceServices.debug
-        services.inAppEvents = DebugInAppEventsServices(events: DebugInAppEventsData.events(moodStartsIn: 10))
+        services.inAppEvents = SampleInAppEventsServices(events: SampleInAppEventsData.events(moodStartsIn: 10))
         return AnyView(DebugMainScene(
             services: services, selectedAppID: Concepts.appID, section: .inAppEvents, pendingChanges: scene.pending,
-            events: DebugInAppEventsData.store(), artwork: studio, isFree: scene.isFree
+            events: SampleInAppEventsData.store(), artwork: studio, isFree: scene.isFree
         ))
     }
 
@@ -130,7 +130,7 @@ enum EventArtworkDebugScenes {
     private static func used() -> EventArtworkRun {
         var run = Concepts.run(step: .check)
         run.usedConceptID = "a"
-        run.usedAt = DebugReviewsData.today.addingTimeInterval(-60)
+        run.usedAt = SampleReviewsData.today.addingTimeInterval(-60)
         run.queuedChangeIDs = Concepts.usedChanges().map(\.id)
         return run
     }

@@ -22,10 +22,10 @@ struct PushRecordHasResultsTests {
     @Test(
         "Measured offers have results",
         arguments: [
-            "introductoryOffer.6450000001.lumen.annual",
-            "promotionalOffer.6450000001.lumen.annual.winter",
-            "winBackOffer.6450000001.lumen.annual.123",
-            "offerCode.6450000001.lumen.annual.SPRING",
+            "introductoryOffer.0450000001.lumen.annual",
+            "promotionalOffer.0450000001.lumen.annual.winter",
+            "winBackOffer.0450000001.lumen.annual.123",
+            "offerCode.0450000001.lumen.annual.SPRING",
         ]
     )
     func measuredOffers(id: String) {
@@ -37,19 +37,19 @@ struct PushRecordHasResultsTests {
 
     @Test("A store-page push has none")
     func storePageHasNone() {
-        let listing = change("storePage.6450000001.version.v1.en-US.description", section: .storePage)
+        let listing = change("storePage.0450000001.version.v1.en-US.description", section: .storePage)
         #expect(!listing.hasResults)
         #expect(!PushRecord(date: .now, appID: appID, appName: "Lumen", title: "Push", pushed: [listing]).hasResults)
     }
 
     @Test("An offer ID outside Subscription Pricing isn't measured")
     func otherSection() {
-        #expect(!change("offerCode.6450000001.lumen.life.SPRING", section: .storePage).isMeasuredOffer)
+        #expect(!change("offerCode.0450000001.lumen.life.SPRING", section: .storePage).isMeasuredOffer)
     }
 
     @Test("Prices still have results")
     func pricesHaveResults() {
-        let price = change(PriceChangeFactory.changeID(productID: DebugPricingCatalog.lumenAnnualID, territoryID: "USA"))
+        let price = change(PriceChangeFactory.changeID(productID: SamplePricingCatalog.lumenAnnualID, territoryID: "USA"))
         #expect(price.hasResults)
     }
 }

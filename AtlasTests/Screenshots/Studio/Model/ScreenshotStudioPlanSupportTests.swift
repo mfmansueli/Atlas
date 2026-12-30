@@ -147,7 +147,7 @@ struct ScreenshotStudioPlanSupportTests {
         #expect(reported.studio.devices == [.iPhone, .iPhoneDuo, .iPad, .watch, .visionPro])
         let plain = await Self.model(nil, support: nil)
         #expect(plain.studio.devices == [.iPhone, .iPhoneDuo, .iPad])
-        let everyDevice = await StudioTestFixtures.screenshots(center: nil, document: DebugEveryDevice.document)
+        let everyDevice = await StudioTestFixtures.screenshots(center: nil, document: SampleEveryDevice.document)
         #expect(everyDevice.studio.devices == [.iPhone, .iPhoneDuo, .iPad, .watch, .visionPro])
     }
 }

@@ -68,7 +68,7 @@ extension ScreenshotStudioModel {
             let count = run.candidates(for: screen.id).count
             items.append(StudioViewerItem(
                 id: "watch.\(screen.id)", title: String(localized: "\(offset + 1) · \(screen.name) · Apple Watch"),
-                subtitle: count > 1 ? String(localized: "Best of \(count), ranked by \(client)") : String(localized: "Ranked by \(client)"),
+                subtitle: count > 1 ? String(localized: "Best of \(count), ranked by \(client.inSentence)") : String(localized: "Ranked by \(client.inSentence)"),
                 content: .capture(picked)
             ))
         }

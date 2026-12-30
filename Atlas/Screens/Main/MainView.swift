@@ -17,7 +17,7 @@ struct MainView: View {
     @State private var viewModel: AppListViewModel
     @State private var summaries: AppSummaryStore
     @State private var navigator: WorkspaceNavigator
-    @State private var sectionModels = WorkspaceSectionModels()
+    @State private var sectionModels: WorkspaceSectionModels
     /// What covers the whole window, e.g. an event's artwork full size.
     @State private var cover = WindowCover()
     @State private var isSyncing: Bool
@@ -68,6 +68,9 @@ struct MainView: View {
     @Environment(PushHistory.self) private var pushHistory: PushHistory?
     /// The menu bar's view of what runs and what waits; nil in previews.
     @Environment(BackgroundWork.self) private var background: BackgroundWork?
+    /// The Sample App; nil in previews and DEBUG scenes.
+    @Environment(SampleSession.self) private var sample: SampleSession?
+    @Environment(\.isSampleApp) private var isSampleApp
 
     init(
         credentials: AppStoreConnectCredentials,
@@ -77,7 +80,8 @@ struct MainView: View {
         onAddKey: @escaping () -> Void = {},
         onFirstSyncFinished: @escaping () -> Void = {},
         onCancelFirstSync: (() -> Void)? = nil,
-        onTeamNameFound: @escaping (String) -> Void = { _ in }
+        onTeamNameFound: @escaping (String) -> Void = { _ in },
+        kept: MainWindowState? = nil
     ) {
         self.init(
             services: .live(client: AppStoreConnectClient(credentials: credentials)),
@@ -91,7 +95,8 @@ struct MainView: View {
             onTeamNameFound: onTeamNameFound,
             prefetchesSections: true,
             tourDefaults: FirstRunTour.liveDefaults,
-            startsTourOnFirstRun: true
+            startsTourOnFirstRun: true,
+            kept: kept
         )
     }
 
@@ -113,7 +118,8 @@ struct MainView: View {
         onTeamNameFound: @escaping (String) -> Void = { _ in },
         prefetchesSections: Bool = false,
         tourDefaults: UserDefaults? = nil,
-        startsTourOnFirstRun: Bool = false
+        startsTourOnFirstRun: Bool = false,
+        kept: MainWindowState? = nil
     ) {
         self.services = services
         self.prefetchesSections = prefetchesSections
@@ -127,9 +133,18 @@ struct MainView: View {
         self.onCancelFirstSync = onCancelFirstSync
         self.onTeamNameFound = onTeamNameFound
         _isSyncing = State(initialValue: isFirstSync)
-        _viewModel = State(initialValue: AppListViewModel(services: services.appList, selectedAppID: selectedAppID))
-        _summaries = State(initialValue: AppSummaryStore(services: services))
-        let navigator = WorkspaceNavigator(section: section)
+        // A window the Sample App covered comes back as it was.
+        let make: () -> MainWindowState.Content = {
+            MainWindowState.Content(
+                viewModel: AppListViewModel(services: services.appList, selectedAppID: selectedAppID), summaries: AppSummaryStore(services: services),
+                navigator: WorkspaceNavigator(section: section), sectionModels: WorkspaceSectionModels()
+            )
+        }
+        let window = kept?.content(or: make) ?? make()
+        _viewModel = State(initialValue: window.viewModel)
+        _summaries = State(initialValue: window.summaries)
+        _sectionModels = State(initialValue: window.sectionModels)
+        let navigator = window.navigator
         #if DEBUG
         // A scene with the sidebar hidden, as the design's 860-point boards.
         if NavigationDebugLaunch.hidesSidebar { _columnVisibility = State(initialValue: .detailOnly) }
@@ -166,6 +181,11 @@ struct MainView: View {
                 )
                 .pageControlSize()
             })
+            // What the Sample App only shows: it needs the person's own app.
+            .sheet(item: $navigator.sampleNeed) { need in
+                SampleNeedsSheet(need: need)
+                    .pageControlSize()
+            }
             // Show Output, for runs Atlas started from any screen.
             .sheet(item: shownRun) { run in
                 ClaudeCodeRunOutputSheet(runID: run.id)
@@ -196,7 +216,7 @@ struct MainView: View {
             .task { configurePush() }
             .task { configureRefresh() }
             .task { attachAssistants() }
-            .onDisappear { assistants.workspace = nil }
+            .onDisappear(perform: detachAssistants)
             .task { await loadLibrary { navigator.noteFirstRead(problem: $0) } }
             // What the menu bar shows and the checks it makes on its own
             // (reviews, versions in flight, analytics reports).
@@ -377,7 +397,8 @@ struct MainView: View {
                 summaries.invalidate(appID)
             }
             navigator.refreshAfterChange()
-            if let toast = WorkspaceToast.goesLive(appIDs: appIDs, records: pushHistory?.records ?? []) { navigator.toast = toast }
+            // In the sample nothing goes live: the push itself said so.
+            if !SampleStage.isOpen, let toast = WorkspaceToast.goesLive(appIDs: appIDs, records: pushHistory?.records ?? []) { navigator.toast = toast }
         }
         push.screenshots.attach(ScreenshotPushWorkspace(teamName: teamName, services: services, apps: loadedApps))
     }
@@ -392,10 +413,25 @@ struct MainView: View {
             navigator.toast = .connected(client)
         }
     }
+}
+
+// MARK: - The library and background work
+
+extension MainView {
+    /// The window's account went away. Under the Sample App it's only
+    /// covered: assistants go on seeing its apps.
+    private func detachAssistants() {
+        if !isSampleApp, sample?.isShown == true, session?.credentials != nil { return }
+        // Another window attached itself already (the sample closed).
+        if isSampleApp, assistants.workspace?.isSample == false { return }
+        assistants.workspace = nil
+    }
 
     /// Lets connected assistants read and propose for this account, and
     /// the toolbar open any app's screenshot proposals.
     private func attachAssistants() {
+        // With an account, assistants see its apps and never the sample.
+        guard !isSampleApp || session?.credentials == nil else { return }
         // So a project folder that builds another app is asked about.
         launcher.bundleIDLookup = { [viewModel] appID in viewModel.apps.first { $0.id == appID }?.bundleID }
         services.screenshots.documentCenter?.librarySource = { [viewModel, services] appID in
@@ -418,14 +454,11 @@ struct MainView: View {
             pushHistory: { [pushHistory] in pushHistory?.records ?? [] },
             translationSource: { [translation] in translation.sourceLocaleCode },
             isPro: { [pro] in pro.map { !$0.isFree } },
-            linkAccount: { [session] in session?.campaignLinkAccount }
+            linkAccount: { [session] in session?.campaignLinkAccount },
+            isSample: isSampleApp
         )
     }
-}
 
-// MARK: - The library and background work
-
-extension MainView {
     /// The run Show Output shows, as the sheet's item.
     private var shownRun: Binding<ShownRun?> {
         Binding { launcher.shownRunID.map(ShownRun.init) } set: { launcher.shownRunID = $0?.id }

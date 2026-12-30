@@ -89,9 +89,9 @@ final class PricingReviewShotsAfterPushTests {
     }
 
     @Test func thePushIsAnnouncedWithEachStateReadBack() async throws {
-        let ids = Set([DebugPricingCatalog.lumenMonthlyID, DebugPricingCatalog.lumenAnnualID])
+        let ids = Set([SamplePricingCatalog.lumenMonthlyID, SamplePricingCatalog.lumenAnnualID])
         let annualState = ReviewShotProductState(code: ReviewShotProductState.missingMetadata, gaps: [.groupLocalization])
-        let model = await model(uploaded: ids, states: [DebugPricingCatalog.lumenAnnualID: annualState])
+        let model = await model(uploaded: ids, states: [SamplePricingCatalog.lumenAnnualID: annualState])
         let products = model.reviewShotProducts
         #expect(model.reviewShotProductState(for: products[1]) == annualState)
         #expect(model.reviewShotProductState(for: products[2]) == nil, "Not uploaded: not read back")

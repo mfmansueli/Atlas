@@ -98,7 +98,7 @@ enum PricingDebugScenes {
                 previewTerritoryID: "BRA", opensPreviewMenu: id == "pr-prev-menu"
             ))
         case "pr-prev-loading":
-            scene(services: DebugPricingServices(sheetDelay: .seconds(3600), launch: PricingDebugLaunch(showsProducts: true)))
+            scene(services: SamplePricingServices(sheetDelay: .seconds(3600), launch: PricingDebugLaunch(showsProducts: true)))
         case "pricing-suggest":
             scene(launch: PricingDebugLaunch(countries: PricesByCountryDebugLaunch(popoverTerritory: "BRA")))
         case "pricing-breakdown":
@@ -120,16 +120,16 @@ enum PricingDebugScenes {
     private static func stateScene(_ id: String) -> AnyView? {
         switch id {
         case "pricing-nosales":
-            scene(services: DebugPricingServices(canReadSales: false))
+            scene(services: SamplePricingServices(canReadSales: false))
         case "pricing-skeleton":
-            scene(services: DebugPricingServices(sheetDelay: .seconds(3600), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
+            scene(services: SamplePricingServices(sheetDelay: .seconds(3600), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
         case "pricing-refresh":
             // Long enough for a UI test, which sees the window 4 seconds in.
-            scene(services: DebugPricingServices(sheetDelay: .seconds(8), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
+            scene(services: SamplePricingServices(sheetDelay: .seconds(8), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
         case "pricing-nosubs":
             scene(app: AppIDs.quiet, pricingModes: DebugWorkspace.pricingModes.merging([AppIDs.quiet: .showSuggestions]) { $1 })
         case "iap":
-            scene(launch: PricingDebugLaunch(productID: DebugPricingCatalog.lumenLifetimeID))
+            scene(launch: PricingDebugLaunch(productID: SamplePricingCatalog.lumenLifetimeID))
         case "price-br":
             scene(launch: PricingDebugLaunch(analyticsTerritory: "BR"))
         case "pr-newsub-noshot":
@@ -188,30 +188,30 @@ enum PricingDebugScenes {
         }
         if let sheet = SubscriptionOfferDebugSheet(rawValue: id) {
             return scene(launch: PricingDebugLaunch(
-                productID: DebugPricingCatalog.lumenMonthlyID, productTab: .offers, hasSampleOffers: true, offerSheet: sheet
+                productID: SamplePricingCatalog.lumenMonthlyID, productTab: .offers, hasSampleOffers: true, offerSheet: sheet
             ))
         }
         if let sheet = InAppPurchaseOfferCodeDebugSheet(rawValue: id) {
             return scene(launch: PricingDebugLaunch(
-                productID: DebugPricingCatalog.lumenLifetimeID, productTab: .offers, hasSampleOffers: true, inAppPurchaseOfferSheet: sheet
+                productID: SamplePricingCatalog.lumenLifetimeID, productTab: .offers, hasSampleOffers: true, inAppPurchaseOfferSheet: sheet
             ))
         }
         if id == "iap-offers" {
             return scene(launch: PricingDebugLaunch(
-                productID: DebugPricingCatalog.lumenLifetimeID, productTab: .offers,
+                productID: SamplePricingCatalog.lumenLifetimeID, productTab: .offers,
                 offerID: ExistingInAppPurchaseOfferCode.offerID(InAppPurchaseOfferCodesSampleData.offerCode.id), hasSampleOffers: true
             ))
         }
         if id == "offers-all" {
             return scene(launch: PricingDebugLaunch(
-                productID: DebugPricingCatalog.lumenMonthlyID, productTab: .offers,
+                productID: SamplePricingCatalog.lumenMonthlyID, productTab: .offers,
                 offerID: ExistingOfferCode.offerID(SubscriptionOffersSampleData.offerCode.id), hasSampleOffers: true
             ))
         }
         let sheet: PricingDebugSheet? = switch id {
         case "new-iap": .newInAppPurchase
-        case "intro-offer": .introductoryOffer(productID: DebugPricingCatalog.lumenMonthlyID)
-        case "review-screenshot": .reviewScreenshot(productID: DebugPricingCatalog.lumenLifetimeID)
+        case "intro-offer": .introductoryOffer(productID: SamplePricingCatalog.lumenMonthlyID)
+        case "review-screenshot": .reviewScreenshot(productID: SamplePricingCatalog.lumenLifetimeID)
         default: nil
         }
         guard let sheet else { return nil }
@@ -221,7 +221,7 @@ enum PricingDebugScenes {
     /// Lumen Annual's push on Oct 26, 2026 on top of the usual history.
     @MainActor
     private static func resultsScene(today: Date) -> AnyView {
-        let records = [DebugPricingResults.annualPush()].compactMap(\.self) + DebugWorkspace.pushRecords
+        let records = [SamplePricingResults.annualPush()].compactMap(\.self) + DebugWorkspace.pushRecords
         return scene(launch: PricingDebugLaunch(productTab: .results, today: today), pushRecords: records)
     }
 
@@ -258,13 +258,13 @@ enum PricingDebugScenes {
     @MainActor
     static func scene(
         app: StoreApp.ID = AppIDs.lumen,
-        services pricing: DebugPricingServices? = nil,
+        services pricing: SamplePricingServices? = nil,
         launch: PricingDebugLaunch? = nil,
         pricingModes: [StoreApp.ID: PricingMode] = DebugWorkspace.pricingModes,
         pushRecords: [PushRecord] = DebugWorkspace.pushRecords
     ) -> AnyView {
         var services = WorkspaceServices.debug
-        var pricingServices = pricing ?? DebugPricingServices()
+        var pricingServices = pricing ?? SamplePricingServices()
         if let launch { pricingServices.launch = launch }
         services.pricing = pricingServices
         return AnyView(DebugMainScene(

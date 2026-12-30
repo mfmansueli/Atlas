@@ -46,7 +46,7 @@ enum SetupDebugScenes {
         case "co-an":
             AnalyticsDebugLaunch.pending = AnalyticsDebugLaunch(tab: .subscriptions)
             return AnyView(DebugMainScene(
-                section: .analytics, analytics: DebugAnalyticsData.store(vendorNumber: "", hasSales: false), keyInUse: ownCredentials
+                section: .analytics, analytics: SampleAnalyticsData.store(vendorNumber: "", hasSales: false), keyInUse: ownCredentials
             ))
         case "co-refused":
             refuse(isRead: true, path: "/v1/nominations")

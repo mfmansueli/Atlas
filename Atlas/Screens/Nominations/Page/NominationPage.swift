@@ -148,7 +148,7 @@ struct NominationPage: View {
     private func createdText(_ nomination: Nomination) -> String? {
         guard let date = nomination.createdDate?.formatted(.dateTime.month(.abbreviated).day()) else { return nil }
         if let client = nomination.suggestedBy {
-            return String(localized: "Suggested \(date) by \(client), accepted", comment: "kind:description")
+            return String(localized: "Suggested \(date) by \(client.inSentence), accepted", comment: "kind:description")
         }
         guard let person = nomination.createdBy else { return String(localized: "Created \(date)", comment: "kind:description") }
         return String(localized: "Created \(date) by \(person)", comment: "kind:description")

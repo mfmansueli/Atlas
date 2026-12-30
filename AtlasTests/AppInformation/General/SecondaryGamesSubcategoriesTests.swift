@@ -91,7 +91,7 @@ struct SecondaryGamesSubcategoriesTests {
     }
 
     @Test func theSlotNeedsGamesAsTheSecondaryCategory() throws {
-        let lumen = DebugAppInformationContent.lumen(versionID: nil)
+        let lumen = SampleAppInformationContent.lumen(versionID: nil)
         #expect(!slots(lumen).canSuggest(.field(.secondaryGamesSubcategories)))
         #expect(slots(lumen).change(.field(.secondaryGamesSubcategories), to: "GAMES_WORD", source: claude) == nil)
 
@@ -121,7 +121,7 @@ struct SecondaryGamesSubcategoriesTests {
 
     @Test func pickingThemUnderTheSecondaryCategory() async {
         let queue = ChangeQueue()
-        let viewModel = AppInformationViewModel(app: app, services: DebugAppInformationServices(), queue: queue, suggestions: FieldSuggestionStore())
+        let viewModel = AppInformationViewModel(app: app, services: SampleAppInformationServices(), queue: queue, suggestions: FieldSuggestionStore())
         await viewModel.load()
         viewModel.setSecondaryCategory("GAMES")
         #expect(viewModel.general?.isSecondaryGame == true)

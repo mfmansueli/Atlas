@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Board 78 (header and search artwork) as DEBUG scenes
 /// (`-AtlasDebugScene <id>`), named after the prototype, on Lumen Journal
-/// with `DebugStoreArtwork.live`:
+/// with `SampleStoreArtwork.live`:
 ///
 /// - `sh2`: Screenshots in English (U.S.): header and search artwork live,
 ///   the On the App Store preview beside the page with Now · Suggested.
@@ -63,11 +63,11 @@ enum StoreArtworkDebugScenes {
         await model.loadLiveArtwork()
         switch id {
         case "sh2-add":
-            await model.addStoreArtwork(DebugStoreArtwork.file(.header, locale: "fr-FR", name: "Lumen header FR.png"), place: .header, locale: "fr-FR")
+            await model.addStoreArtwork(SampleStoreArtwork.file(.header, locale: "fr-FR", name: "Lumen header FR.png"), place: .header, locale: "fr-FR")
         case "sh2-new", "sh2-rp":
-            await model.addStoreArtwork(DebugStoreArtwork.file(.header, locale: "de-DE", name: "Lumen header DE v2.png"), place: .header, locale: "de-DE")
+            await model.addStoreArtwork(SampleStoreArtwork.file(.header, locale: "de-DE", name: "Lumen header DE v2.png"), place: .header, locale: "de-DE")
             if id == "sh2-new" {
-                await model.addStoreArtwork(DebugStoreArtwork.file(.search, locale: "de-DE", name: "Lumen search DE.png"), place: .search, locale: "de-DE")
+                await model.addStoreArtwork(SampleStoreArtwork.file(.search, locale: "de-DE", name: "Lumen search DE.png"), place: .search, locale: "de-DE")
             } else {
                 await model.deleteStoreArtwork(.header, locale: "ja")
             }
@@ -80,9 +80,9 @@ enum StoreArtworkDebugScenes {
     }
 
     @MainActor
-    private static func services() -> DebugScreenshotsServices {
-        let screenshots = DebugScreenshotsServices(documentCenter: ScreenshotsDocumentCenter.shared)
-        screenshots.storeArtwork = DebugStoreArtwork.live
+    private static func services() -> SampleScreenshotsServices {
+        let screenshots = SampleScreenshotsServices(documentCenter: ScreenshotsDocumentCenter.shared)
+        screenshots.storeArtwork = SampleStoreArtwork.live
         screenshots.drawsPushedLiveSets = true
         return screenshots
     }
@@ -92,9 +92,9 @@ enum StoreArtworkDebugScenes {
         ScreenshotsDocumentCenter.shared.diskStore = nil
         LiveArtworkMemo.shared.forget(appID: DebugFixtures.AppID.lumen)
         let screenshots = services()
-        screenshots.opening = ScreenshotsDebugOpening(opening)
+        screenshots.opening = ScreenshotsSampleOpening(opening)
         screenshots.opensLanguagePage = true
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = screenshots
         var services = WorkspaceServices.debug
         services.storePage = storePage
@@ -107,10 +107,10 @@ enum StoreArtworkDebugScenes {
     @MainActor
     private static func preview(section: AppWorkspaceSection, locale: StoreLocale) -> AnyView {
         LiveArtworkMemo.shared.forget(appID: DebugFixtures.AppID.lumen)
-        var storePage = DebugStorePageServices()
+        var storePage = SampleStorePageServices()
         storePage.screenshots = services()
         if section == .storePage {
-            storePage.opening = DebugStorePageServices.Opening { $0.openEditor(locale) }
+            storePage.opening = SampleStorePageServices.Opening { $0.openEditor(locale) }
         }
         var services = WorkspaceServices.debug
         services.storePage = storePage

@@ -15,13 +15,13 @@ import Testing
 struct InAppEventsDatesDebugScenesTests {
     typealias Scenes = InAppEventsDatesDebugScenes
 
-    private static let now = DebugReviewsData.today
+    private static let now = SampleReviewsData.today
 
     @Test func sevenDaysOfGratitudeIsReadyButForItsCardsDate() {
         let event = Scenes.sevenDays
         #expect(event.reviewNeeds(now: Self.now) == [.publishStartPassed])
         #expect(InAppEventChangeBuilder.datesEditProblem(of: event) == nil)
-        #expect(event.dates?.suggestedPublishStart(now: Self.now, calendar: .gmtGregorian) == DebugInAppEventsData.date(month: 11, day: 18, hour: 12))
+        #expect(event.dates?.suggestedPublishStart(now: Self.now, calendar: .gmtGregorian) == SampleInAppEventsData.date(month: 11, day: 18, hour: 12))
     }
 
     @Test func theQueuedSceneHoldsDatesThatFixIt() throws {
