@@ -49,6 +49,18 @@ enum ReportDimension: String, Hashable, Sendable, Codable, CaseIterable {
     case recentDownload
     /// What was tapped on the web preview.
     case engagementType
+    /// "Auto-renew on", "Auto-renew off"; empty for a churned subscription.
+    case autoRenew
+    /// "App purchase", "In-app purchases".
+    case purchaseType
+    /// The app's or the in-app purchase's name.
+    case content
+    /// Its Apple ID, which says whether it's a subscription.
+    case contentID
+
+    /// The columns only the Detailed files have; every other one is in the
+    /// Standard files too.
+    static let detailedOnly: Set<ReportDimension> = [.referrer, .campaign, .page]
 
     /// The names Apple's files use, the first one this report has wins.
     var columnNames: [String] {
@@ -78,6 +90,10 @@ enum ReportDimension: String, Hashable, Sendable, Codable, CaseIterable {
         case .downloadType: ["Download Type"]
         case .recentDownload: ["App Download Date"]
         case .engagementType: ["Engagement Type"]
+        case .autoRenew: ["Auto-Renew Status"]
+        case .purchaseType: ["Purchase Type"]
+        case .content: ["Content Name"]
+        case .contentID: ["Content Apple Identifier"]
         }
     }
 }

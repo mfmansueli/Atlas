@@ -13,7 +13,7 @@ enum ListingImportProblem: Hashable, Sendable {
     /// could mean (`pt` → Brazil, Portugal).
     case unknownLocale(code: String, suggestions: [StoreLocale], skippedCount: Int)
     case unknownField(name: String, skippedCount: Int)
-    /// Version fields while the version is read-only.
+    /// Version fields while the version can't change.
     case notEditable(version: String, skippedCount: Int)
     case overLimit(key: ListingFieldKey, count: Int, limit: ListingTextLimit)
     case invalidURL(key: ListingFieldKey)
@@ -32,11 +32,11 @@ enum ListingImportProblem: Hashable, Sendable {
         case let .unknownField(name, skippedCount):
             String(localized: "“\(name)” isn’t a store page field.") + " " + Self.skipped(skippedCount, of: .values)
         case let .notEditable(version, skippedCount):
-            String(localized: "Version \(version) is read-only.") + " " + Self.skipped(skippedCount, of: .fields)
+            String(localized: "Version \(version) can’t change now.", comment: "kind:error · importing texts") + " " + Self.skipped(skippedCount, of: .fields)
         case let .overLimit(key, count, limit):
             overLimitMessage(key: key, count: count, limit: limit)
         case let .invalidURL(key):
-            String(localized: "\(key.locale.name) \(key.field.sentenceTitle) isn’t a full https:// address. Skipped.")
+            String(localized: "\(key.locale.name) \(key.field.sentenceTitle) isn’t a full web address. Skipped.", comment: "kind:error · importing texts")
         }
     }
 

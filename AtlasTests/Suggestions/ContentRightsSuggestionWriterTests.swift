@@ -94,13 +94,15 @@ struct ContentRightsSuggestionWriterTests {
         #expect(written.change?.blockedReason == nil)
     }
 
-    @Test func aVersionInReviewDoesntLockIt() throws {
+    /// Apple takes content rights only with a version that can change;
+    /// Copyright at any time.
+    @Test func aVersionInReviewLocksItButNotCopyright() throws {
         var inReview = content
         inReview.version = StorePageVersion(id: "v2", listingVersion: ListingVersion("1.4", state: .waitingForReview), platform: "IOS")
         #expect(!inReview.isVersionEditable)
-        let written = try #require(AppInformationSuggestionWriter.change(field, to: yesID, in: values(inReview), source: claude))
-        #expect(written.change != nil)
-        #expect(AppInformationSuggestionWriter.change(.copyright, to: "© 2027", in: values(inReview), source: claude) == nil)
+        #expect(AppInformationSuggestionWriter.change(field, to: yesID, in: values(inReview), source: claude) == nil)
+        let written = try #require(AppInformationSuggestionWriter.change(.copyright, to: "© 2027", in: values(inReview), source: claude))
+        #expect(written.change?.newValue == "© 2027")
     }
 }
 #endif

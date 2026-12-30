@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class ReleaseUITests: XCTestCase {
     private var app: XCUIApplication!
+    private let version = "version.lumen-v14"
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -26,90 +27,83 @@ final class ReleaseUITests: XCTestCase {
         XCTAssertTrue(element("overview.version").waitForExistence(timeout: 15))
         XCTAssertTrue(waitFor("overview.version.title", "3 things left before you submit 1.4"))
         XCTAssertEqual(element("overview.version.answer").label, "Answer 2 Questions…")
-        XCTAssertEqual(element("overview.row.whatsNew").label, "Write What’s New. Italian has none")
+        XCTAssertTrue(element("overview.row.whatsNew").label.hasPrefix("What’s New in Italian"), element("overview.row.whatsNew").label)
         XCTAssertFalse(element("overview.version.submit").exists, "What’s missing comes first")
         attach("rel-prep")
         element("overview.row.encryption").click()
         XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 10), "The Submit sheet asks the encryption question")
     }
 
-    func testTheSheetSaysExactlyWhatIsMissingUntilItIsThere() {
+    /// What Apple needs is asked first, one question per page; then the
+    /// list, and one button with how many go.
+    func testTheQuestionsComeBeforeTheList() {
         app.launch(debugScene: "rel-sheet")
         XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 20))
-        XCTAssertEqual(text(of: element("submit.title")), "Submit Lumen Journal 1.4 for App Review")
-        XCTAssertEqual(text(of: element("submit.footer")), "To submit, add What’s New in Italian and answer the encryption question.")
-        XCTAssertFalse(element("submit.submit").isEnabled)
-        XCTAssertTrue(element("submit.encryption.needed").exists)
-        XCTAssertFalse(element("submit.build.213").isEnabled, "A build Apple is still processing can’t be chosen")
+        XCTAssertTrue(waitFor("submit.title", "What’s New in Italian"))
+        XCTAssertTrue(waitFor("submit.sentence", "1 of 2"))
+        XCTAssertTrue(element("submit.whatsNew.suggestion").exists, "Claude Code wrote it: it’s here to read")
+        XCTAssertEqual(element("submit.continue").label, "Accept and Continue")
+        XCTAssertFalse(element("submit.submit").exists)
         attach("rel-sheet")
 
-        element("submit.whatsNew.accept.it").click()
-        let footer = element("submit.footer")
-        let needed = "To submit, answer the encryption question."
-        let encryptionOnly = NSPredicate(format: "value == %@ OR label == %@", needed, needed)
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: encryptionOnly, object: footer)], timeout: 15), .completed, text(of: footer))
+        element("submit.continue").click()
+        XCTAssertTrue(waitFor("submit.title", "Does 1.4 use encryption?"))
+        XCTAssertFalse(element("submit.continue").isEnabled, "Apple’s question is the person’s to answer")
         element("submit.encryption.exempt").click()
+        element("submit.continue").click()
+
+        XCTAssertTrue(waitFor("submit.title", "Ready to submit"))
+        // The accepted What's New isn't pushed yet: it goes first.
+        XCTAssertTrue(element("submit.text.sentFirst").exists)
         let submit = element("submit.submit")
         XCTAssertTrue(submit.isEnabled)
-        // The accepted What's New isn't pushed yet: it goes with the submission.
-        XCTAssertEqual(submit.label, "Push and Submit for Review")
+        XCTAssertTrue(submit.label.hasPrefix("Submit "), submit.label)
         attach("rel-sheet-ok")
         submit.click()
         XCTAssertTrue(element("submit.sheet").waitForNonExistence(timeout: 20))
-        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple"))
+        // With the Mood Calendar, which was ready too.
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 and 1 more are waiting for Apple"))
     }
 
-    /// Screenshots, App Review information, Age Rating and App Compliance
-    /// each have their own mark and page: unanswered Age Rating questions
-    /// keep Submit off, App Compliance is named without stopping it, and
-    /// Open goes to the question.
-    func testEachCheckHasItsOwnMarkAndPage() {
+    /// Unanswered Age Rating questions come before the list too.
+    func testAgeRatingQuestionsAreAskedInTheSheet() {
         app.launch(debugScene: "rel-sheet-blocked")
         XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 20))
-        let ageRating = element("submit.check.ageRating")
-        XCTAssertTrue(ageRating.waitForExistence(timeout: 15))
-        // The sheet reads App Information when nothing has yet.
-        let missing = NSPredicate(format: "label BEGINSWITH %@", "Age Rating, missing.")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: missing, object: ageRating)], timeout: 20), .completed, ageRating.label)
-        XCTAssertTrue(element("submit.check.appCompliance").label.hasPrefix("App Compliance, missing."), element("submit.check.appCompliance").label)
-        XCTAssertTrue(element("submit.check.reviewInformation").label.hasPrefix("App Review information, ready."))
-        XCTAssertTrue(element("submit.check.screenshots").exists)
-        let footer = text(of: element("submit.footer"))
-        XCTAssertTrue(footer.contains("Age Rating questions"), footer)
-        XCTAssertFalse(footer.contains("App Compliance"), "App Compliance doesn't stop Submit: \(footer)")
-        XCTAssertFalse(element("submit.submit").isEnabled)
+        XCTAssertTrue(element("submit.continue").waitForExistence(timeout: 20))
+        XCTAssertFalse(element("submit.submit").exists)
         attach("rel-sheet-blocked")
-
-        element("submit.check.ageRating.open").click()
-        XCTAssertTrue(element("submit.sheet").waitForNonExistence(timeout: 10))
-        XCTAssertTrue(element("appInformation.ageRating").waitForExistence(timeout: 15))
     }
 
-    /// A build uploaded after the app was opened shows: the sheet reads
-    /// the builds when it opens, every minute after, and on Check Again.
-    func testTheSheetLooksForNewBuilds() {
-        app.launch(debugScene: "rel-sheet")
-        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 15))
-        XCTAssertTrue(element("submit.build.212").waitForExistence(timeout: 5))
-        let checkAgain = element("submit.checkBuilds")
-        XCTAssertTrue(checkAgain.waitForExistence(timeout: 10), "Reading the builds on opening ends with Check Again")
-        checkAgain.click()
-        XCTAssertTrue(checkAgain.waitForExistence(timeout: 10))
-        XCTAssertTrue(element("submit.build.212").exists)
+    /// The build comes from the version's row, and one Apple is still
+    /// processing can't be chosen.
+    func testTheBuildIsChosenFromTheVersionsRow() {
+        app.launch(debugScene: "su-ready")
+        let change = element("submit.row.\(version).button")
+        XCTAssertTrue(change.waitForExistence(timeout: 20))
+        change.click()
+        XCTAssertTrue(waitFor("submit.title", "Build for 1.4"))
+        XCTAssertTrue(element("submit.build.212").isSelected)
+        XCTAssertFalse(element("submit.build.213").isEnabled)
+        attach("su-bld")
+        element("submit.build.211").click()
+        element("submit.use").click()
+        XCTAssertTrue(waitFor("submit.title", "Ready to submit"))
+        XCTAssertTrue(waitFor("submit.check.\(version)", "build 211"))
     }
 
-    func testChangesNotPushedYetGoWithTheSubmission() {
-        app.launch(debugScene: "rel-sheet-push")
-        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 20))
-        let push = element("submit.pushChanges")
-        XCTAssertTrue(push.exists)
-        XCTAssertTrue(text(of: push).contains("Push 4 changes with this submission"), text(of: push))
-        attach("rel-sheet-push")
+    func testChangesNotPushedYetGoFirst() {
+        app.launch(debugScene: "su-push")
+        let waiting = element("submit.text.sentFirst")
+        XCTAssertTrue(waiting.waitForExistence(timeout: 20))
+        XCTAssertTrue(text(of: waiting).contains("4 changes"), text(of: waiting))
+        attach("su-push")
+        element("submit.row.sentFirst.button").click()
+        XCTAssertTrue(element("review.sheet").waitForExistence(timeout: 10), "Read Them… opens Review & Push")
     }
 
     func testWaitingForReviewCanBeCanceled() {
         app.launch(debugScene: "rel-wait")
-        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple", timeout: 15))
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 and 1 more are waiting for Apple", timeout: 15))
         XCTAssertEqual(element("overview.version.step.2").label, "Step 2, Apple reviews it, now")
         attach("rel-wait")
         element("overview.version.cancel").click()
@@ -180,7 +174,7 @@ final class ReleaseUITests: XCTestCase {
         element("overview.version.cancel").click()
         element("overview.version.confirm").click()
         XCTAssertTrue(element("overview.version.error").waitForExistence(timeout: 10))
-        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple"), "Nothing changed")
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 and 1 more are waiting for Apple"), "Nothing changed")
     }
 
     private func element(_ identifier: String) -> XCUIElement {

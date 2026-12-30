@@ -21,6 +21,8 @@ final class AppPreviewUploads {
         /// As it plays, its transform applied; nil when Atlas can't read it.
         var pixelSize: PixelSize?
         var seconds: Double?
+        /// Everything Atlas read of it; nil when it can't read the file.
+        var facts: AppPreviewFacts?
     }
 
     let token: String

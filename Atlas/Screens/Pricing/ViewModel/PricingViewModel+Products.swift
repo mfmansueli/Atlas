@@ -68,15 +68,10 @@ extension PricingViewModel {
             unreadProductIDs.remove(product.id)
         } catch {
             guard !Task.isCancelled else { return }
-            if PricingReadFailure.isProductFailure(error) {
-                productErrors[product.id] = PricingReadFailure.text(productName: product.name)
-                unreadProductIDs.insert(product.id)
-            } else {
-                productErrors[product.id] = AppleErrorCopy(
-                    String(localized: "\(product.name)’s prices didn’t load.", comment: "kind:error"), error: error
-                ).text
-                unreadProductIDs.remove(product.id)
-            }
+            productErrors[product.id] = PricingReadFailure.isProductFailure(error)
+                ? PricingReadFailure.text(productName: product.name)
+                : AppleErrorCopy(String(localized: "\(product.name)’s prices didn’t load.", comment: "kind:error"), error: error).text
+            if PricingReadFailure.canTryAgain(error) { unreadProductIDs.insert(product.id) } else { unreadProductIDs.remove(product.id) }
         }
     }
 
@@ -187,8 +182,12 @@ extension PricingViewModel {
     /// Follows the strategy for each product; returns how to undo it, or
     /// nil when nothing was written.
     private func accept(_ products: [PricingProduct]) async -> (() -> Void)? {
-        let matrices = products.compactMap { productMatrices[$0.id] }.filter { !$0.isReadOnly }
-        guard !matrices.isEmpty else { return nil }
+        let writable = products.compactMap { productMatrices[$0.id] }.filter { !$0.isReadOnly }
+        let matrices = writable.filter { WaysToPayWait.stop(in: queue, productID: $0.product.id) == nil }
+        guard !matrices.isEmpty else {
+            if let held = writable.first { showWaysToPayWait(productID: held.product.id) }
+            return nil
+        }
         let prefixes = matrices.map { PriceChangeFactory.changeID(productID: $0.product.id, territoryID: "") }
         let owned: (PendingChange) -> Bool = { [app] change in
             change.appID == app.id && change.section == .subscriptionPricing && prefixes.contains { change.id.hasPrefix($0) }
@@ -212,6 +211,15 @@ extension PricingViewModel {
             productsQueueDidChange()
             matrix?.queueDidChange()
         }
+    }
+
+    /// Says why nothing was set, when Ways to Pay holds the prices.
+    @discardableResult
+    func showWaysToPayWait(productID: String) -> Bool {
+        guard let stop = WaysToPayWait.stop(in: queue, productID: productID) else { return false }
+        toastUndo = nil
+        toast = ToastMessage(text: stop, actionTitle: String(localized: "Review & Push", comment: "kind:button"))
+        return true
     }
 
     private func show(_ text: String, undo: @escaping () -> Void) {

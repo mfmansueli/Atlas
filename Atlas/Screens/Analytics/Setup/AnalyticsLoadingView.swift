@@ -18,7 +18,7 @@ struct AnalyticsLoadingView: View {
         let message = LoadingCopy.analytics(appName: appName)
         VStack(spacing: Spacing.large) {
             HStack(spacing: Spacing.small) {
-                ForEach(AnalyticsKPI.Kind.allCases, id: \.self) { _ in
+                ForEach(AnalyticsKPI.Kind.allCases.filter { $0 != .purchases }, id: \.self) { _ in
                     SkeletonCard(height: Metrics.skeletonFunnelStageHeight, lines: 1)
                 }
             }

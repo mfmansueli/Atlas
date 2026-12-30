@@ -84,7 +84,8 @@ extension OverviewSectionView {
         _ results: [ResultEntry], page: StorePageContent?, shownAbove: Set<OverviewRowContent.ID>
     ) -> OverviewLaterContent {
         let gatherer = NextUpGatherer(
-            changes: changes, suggestions: suggestions, analytics: analytics, reviews: reviewsStore, isFree: pro?.isFree == true
+            changes: changes, suggestions: suggestions, analytics: analytics, reviews: reviewsStore, isFree: pro?.isFree == true,
+            offSale: OffSaleReader(summaries: summaries) { [sectionModels] in sectionModels?.models(for: $0).appInformation }.notices
         )
         var sections = NextUpGatherer.sectionCounts(counts)
         if complianceAnswers > 0 { sections[.appInformation] = complianceAnswers }
@@ -109,11 +110,13 @@ extension OverviewSectionView {
             app: app, navigator: navigator, changes: changes, suggestions: suggestions, analytics: analytics, workspace: assistants.workspace,
             release: release, plan: planCoordinator, sheets: sheets, results: resultEntries,
             questions: { [release] in
-                release.map { OverviewVersionFacts.questions(release: $0, blockers: $0.submissionBlockers) } ?? []
+                release.map { OverviewVersionFacts.questions(release: $0) } ?? []
             },
-            storePage: { [app, services, changes, suggestions, summaries, push, sectionModels] in
+            storePage: { [app, services, changes, versions, suggestions, summaries, sectionModels] in
                 await sectionModels?.models(for: app.id).loadedStorePage {
-                    StorePageViewModel(app: app, services: services, queue: changes, suggestions: suggestions, summaries: summaries, push: push)
+                    StorePageViewModel(
+                        app: app, services: services, queue: changes, versions: versions, suggestions: suggestions, summaries: summaries
+                    )
                 }
             },
             checkAgain: { await checkReviewRisks() }
@@ -154,7 +157,9 @@ extension OverviewSectionView {
     func checkReviewRisks() async {
         let center = ReviewRiskCenter.shared
         guard let workspace = assistants.workspace, !center.checking.contains(app.id) else { return }
-        let loader = ReviewRiskFactsLoader(services: workspace.services, changes: workspace.changes, apps: workspace.apps, launcher: launcher)
+        let loader = ReviewRiskFactsLoader(
+            services: workspace.services, changes: workspace.changes, versions: versions, apps: workspace.apps, launcher: launcher
+        )
         await center.check(app, loader: loader, refresh: true)
     }
 }

@@ -71,10 +71,10 @@ struct AppStoreConnectClientNominationsTests {
     }
 
     @Test func onlyAParameterErrorCounts() {
-        #expect(AppStoreConnectClient.isParameterError(.server(statusCode: 400, code: "PARAMETER_ERROR.INVALID", detail: nil)))
-        #expect(AppStoreConnectClient.isParameterError(.server(statusCode: 400, code: "PARAMETER_ERROR", detail: nil)))
-        #expect(!AppStoreConnectClient.isParameterError(.server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: nil)))
-        #expect(!AppStoreConnectClient.isParameterError(.forbidden(detail: nil)))
-        #expect(!AppStoreConnectClient.isParameterError(.rejected(statusCode: 409, code: "ENTITY_ERROR", detail: nil)))
+        #expect(AppStoreConnectError.server(statusCode: 400, code: "PARAMETER_ERROR.INVALID", detail: nil).isParameterError)
+        #expect(AppStoreConnectError.server(statusCode: 400, code: "PARAMETER_ERROR", detail: nil).isParameterError)
+        #expect(!AppStoreConnectError.server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: nil).isParameterError)
+        #expect(!AppStoreConnectError.forbidden(detail: nil).isParameterError)
+        #expect(!AppStoreConnectError.rejected(statusCode: 409, code: "ENTITY_ERROR", detail: nil).isParameterError)
     }
 }

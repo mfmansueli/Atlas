@@ -7,7 +7,7 @@ import Foundation
 import Observation
 
 /// The Screenshots section (⌘3) of one app: reads the version Store Page
-/// would show (the newest editable one, else the live one) and keeps the
+/// would show (the next one, else the live one) and keeps the
 /// screenshots model on it, with the store texts the App Store preview
 /// draws.
 @MainActor
@@ -21,12 +21,13 @@ final class ScreenshotsSectionModel {
     private(set) var screenshots: ScreenshotsViewModel?
     private(set) var errorMessage: String?
     private(set) var isLoading = false
-    @ObservationIgnored private weak var push: PushController?
+    /// Every page's versions, told what this reads.
+    let versions: StoreVersionStore?
 
-    init(app: StoreApp, services: any StorePageServices, push: PushController? = nil) {
+    init(app: StoreApp, services: any StorePageServices, versions: StoreVersionStore? = nil) {
         self.app = app
         self.services = services
-        self.push = push
+        self.versions = versions
     }
 
     /// The app's icon once it's known, for the section and its screenshots
@@ -38,6 +39,14 @@ final class ScreenshotsSectionModel {
         screenshots?.takeIcon(icon)
     }
 
+    /// Another page read a newer version, or a newer state of this one.
+    var isBehindVersions: Bool {
+        guard let shown = content?.version, let context = versions?.context(for: app.id, platform: shown.platformOrIOS),
+              let current = context.next.apple ?? context.live
+        else { return false }
+        return current.id != shown.id || current.state != shown.state
+    }
+
     /// Reads the version's texts and IDs, then makes the screenshots model
     /// the first time, or moves it to another version, or reloads it.
     func load() async {
@@ -46,6 +55,7 @@ final class ScreenshotsSectionModel {
         do {
             let loaded = try await services.content(for: app, versionID: nil)
             content = loaded
+            versions?.note(loaded, for: app.id)
             errorMessage = nil
             var context = ScreenshotsContext(content: loaded)
             await context.readPlatformLocalizations(in: loaded) { [app, services] id in
@@ -61,7 +71,7 @@ final class ScreenshotsSectionModel {
                     await screenshots.load()
                 }
             } else {
-                let screenshots = ScreenshotsViewModel(app: app, services: services.screenshots, context: context)
+                let screenshots = ScreenshotsViewModel(app: app, services: services.screenshots, context: context, versions: versions)
                 screenshots.tab = services.screenshots.initialTab
                 screenshots.showsLanguagePage = services.screenshots.opensLanguagePage
                 self.screenshots = screenshots
@@ -69,7 +79,7 @@ final class ScreenshotsSectionModel {
             screenshots?.studio.storeTexts = StudioStoreTexts(content: loaded)
             screenshots?.storeContent = loaded
         } catch {
-            errorMessage = StorePageErrorReporter.report(error, to: push)
+            errorMessage = StorePageErrorReporter.message(for: error)
         }
     }
 }

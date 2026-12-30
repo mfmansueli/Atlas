@@ -10,6 +10,28 @@ import Foundation
 // New in two languages and its App Review notes, written before App Store
 // Connect has it.
 extension DebugReviewData {
+    /// The Promotional Text of the version on the App Store, which goes on
+    /// its own.
+    static var livePromotionalText: PendingChange {
+        let path = "/v1/appStoreVersionLocalizations/debug-live-en"
+        return PendingChange(
+            id: "storePage.\(DebugFixtures.AppID.lumen).version.debug-live.en-US.promotionalText",
+            appID: DebugFixtures.AppID.lumen,
+            section: .storePage,
+            group: ListingChangeBuilder.liveGroup(.englishUS),
+            title: ListingField.promotionalText.title,
+            oldValue: "Weekly Reflections are here.",
+            newValue: "New this week: reviews in a widget.",
+            requests: [PushRequest(method: .patch, path: path, body: nil)],
+            restoreRequests: [PushRequest(method: .patch, path: path, body: nil)]
+        )
+    }
+
+    /// App Store Connect not taking a new version.
+    static let versionRefusal = AppStoreConnectError.rejected(
+        statusCode: 409, code: "STATE_ERROR", detail: "You can’t create a new version now."
+    )
+
     static var newVersionChanges: [PendingChange] {
         let assistant = ChangeSource.assistant(client: "Claude Code")
         let appID = DebugFixtures.AppID.lumen

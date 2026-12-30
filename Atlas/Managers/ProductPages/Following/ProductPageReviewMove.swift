@@ -14,7 +14,8 @@ struct ProductPageReviewMove: Hashable, Sendable {
     let pageName: String
     let state: ProductPageState
 
-    /// In Review, Approved and Rejected are told; the others aren't news.
+    /// In Review, Accepted, Approved and Rejected are told; the others
+    /// aren't news.
     var isTold: Bool {
         switch state {
         case .inReview, .approved, .accepted, .rejected: true
@@ -29,7 +30,12 @@ struct ProductPageReviewMove: Hashable, Sendable {
         return switch state {
         case .inReview:
             String(localized: "App Review is looking at \(appName)’s page “\(pageName)”.")
-        case .approved, .accepted:
+        case .accepted:
+            String(
+                localized: "Apple accepted \(appName)’s page “\(pageName)”. It isn’t out yet: something else you sent with it needs a change.",
+                comment: "kind:notification · a custom product page, accepted but not approved"
+            )
+        case .approved:
             String(localized: "Apple approved \(appName)’s page “\(pageName)”.")
         case .rejected:
             String(localized: "App Review sent back \(appName)’s page “\(pageName)”. Reason in App Store Connect.")

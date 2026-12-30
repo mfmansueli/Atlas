@@ -58,7 +58,7 @@ final class LivePricingSales {
         // not price changes of their own.
         let testing = tests.tests(for: appID).filter { $0.productID == product.id && $0.state == .running }
         let readings = readings(of: sheet, startDays: startDays).filter { reading in
-            !testing.contains { $0.territoryIDs.contains(reading.key) && $0.windows == nil }
+            !testing.contains { $0.territoryIDs.contains(reading.key) && ($0.windows == nil || $0.holdsPrices(on: now())) }
         }
         keepTestWindows(of: product, appID: appID, reader: reader, baseTerritoryID: sheet.baseTerritoryID, canRead: sales.canRead)
         history.update(appID) { history in

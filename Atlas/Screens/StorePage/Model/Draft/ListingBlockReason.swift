@@ -16,7 +16,7 @@ enum ListingBlockReason: Hashable, Sendable {
     var message: String {
         switch self {
         case .overLimit: String(localized: "Over the limit · fix it in Store Page")
-        case .invalidURL: String(localized: "Not a valid https URL")
+        case .invalidURL: String(localized: "Not a full web address", comment: "kind:error · Review & Push row of a URL")
         case let .conflict(client): String(localized: "You and \(client) both changed this field. Pick the one to push.")
         }
     }

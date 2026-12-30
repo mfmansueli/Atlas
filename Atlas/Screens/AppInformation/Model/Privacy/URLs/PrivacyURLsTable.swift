@@ -11,7 +11,8 @@ import Foundation
 /// The Privacy Policy URL is a Store Page field, so its changes are Store
 /// Page's own, made by `ListingChangeBuilder` with the same ids and writes:
 /// an edit here shows in Store Page and the other way round. The User
-/// Privacy Choices URL only exists here; its changes are App Information's.
+/// Privacy Choices URL and the Apple TV Privacy Policy only exist here; their
+/// changes are App Information's.
 struct PrivacyURLsTable: Hashable, Sendable {
     let appID: StoreApp.ID
     let content: PrivacyURLsContent
@@ -19,6 +20,8 @@ struct PrivacyURLsTable: Hashable, Sendable {
     private(set) var listing: StoreListing
     /// Queued choices URLs by locale.
     private(set) var queuedChoices: [StoreLocale: String] = [:]
+    /// Queued Apple TV Privacy Policies by locale.
+    private(set) var queuedTVPolicies: [StoreLocale: String] = [:]
 
     /// Store Page's builder for app-level fields. App Privacy never edits a
     /// version's fields, so the version is a placeholder no change matches.
@@ -43,6 +46,7 @@ struct PrivacyURLsTable: Hashable, Sendable {
         listing = StoreListing(
             appName: "",
             version: ListingVersion("", state: .readyForDistribution),
+            appInfoState: content.appInfoState ?? .prepareForSubmission,
             primaryLocale: content.primaryLocale,
             locales: locales
         )
@@ -51,6 +55,7 @@ struct PrivacyURLsTable: Hashable, Sendable {
         let choices = choicesBuilder
         for remote in content.locales {
             queuedChoices[remote.locale] = choices.queuedPrivacyChoicesURL(remote.locale, in: changes)
+            queuedTVPolicies[remote.locale] = choices.queuedTVPolicy(remote.locale, in: changes)
         }
     }
 

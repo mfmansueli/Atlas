@@ -8,7 +8,7 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// A retention message's image (PNG, 3840 wide, 160 to 2160 tall, no
+/// A retention message's image (PNG, 3840 × 2160 or 5244 × 2950, no
 /// transparency) and retention offers: their terms, names, IDs and
 /// Apple's limit of 10 a subscription.
 @MainActor
@@ -16,26 +16,26 @@ import Testing
 struct RetentionImageAndOfferTests {
     // MARK: - Images
 
-    @Test func onlyAnOpaquePNG3840WideFits() {
-        #expect(RetentionImageRule.problems(width: 3840, height: 1000, isPNG: true, hasAlpha: false).isEmpty)
-        #expect(RetentionImageRule.problems(width: 3840, height: 160, isPNG: true, hasAlpha: false).isEmpty)
+    @Test func onlyAnOpaquePNGInOneOfApplesTwoSizesFits() {
         #expect(RetentionImageRule.problems(width: 3840, height: 2160, isPNG: true, hasAlpha: false).isEmpty)
-        #expect(RetentionImageRule.problems(width: 3000, height: 1000, isPNG: true, hasAlpha: false) == [.wrongWidth(3000)])
-        #expect(RetentionImageRule.problems(width: 3840, height: 2161, isPNG: true, hasAlpha: false) == [.wrongHeight(2161)])
-        #expect(RetentionImageRule.problems(width: 3840, height: 159, isPNG: true, hasAlpha: false) == [.wrongHeight(159)])
-        #expect(RetentionImageRule.problems(width: 3840, height: 1000, isPNG: false, hasAlpha: true) == [.notPNG, .transparency])
+        #expect(RetentionImageRule.problems(width: 5244, height: 2950, isPNG: true, hasAlpha: false).isEmpty)
+        let short = PixelSize(width: 3840, height: 1000)
+        #expect(RetentionImageRule.problems(width: 3840, height: 1000, isPNG: true, hasAlpha: false) == [.wrongSize(short)])
+        #expect(RetentionImageProblem.wrongSize(short).message == "It’s 3840 × 1000. Apple takes 3840 × 2160 or 5244 × 2950.")
+        #expect(RetentionImageRule.problems(width: 2160, height: 3840, isPNG: true, hasAlpha: false).count == 1, "Not turned")
+        #expect(RetentionImageRule.problems(width: 3840, height: 2160, isPNG: false, hasAlpha: true) == [.notPNG, .transparency])
     }
 
     @Test func aFileIsReadForItsSizeAndTransparency() throws {
-        let opaque = try RetentionTestFixtures.png(width: 3840, height: 1000)
-        let clear = try RetentionTestFixtures.png(width: 3840, height: 1000, alpha: true)
+        let opaque = try RetentionTestFixtures.png(width: 3840, height: 2160)
+        let clear = try RetentionTestFixtures.png(width: 3840, height: 2160, alpha: true)
         defer {
             try? FileManager.default.removeItem(at: opaque)
             try? FileManager.default.removeItem(at: clear)
         }
         let image = try #require(RetentionImageRule.image(at: opaque, name: "Moonrise"))
         #expect(image.pixelWidth == 3840)
-        #expect(image.pixelHeight == 1000)
+        #expect(image.pixelHeight == 2160)
         #expect(image.fits)
         #expect(image.localPath == opaque.path)
         #expect(RetentionImageRule.image(at: clear)?.problems == [.transparency])

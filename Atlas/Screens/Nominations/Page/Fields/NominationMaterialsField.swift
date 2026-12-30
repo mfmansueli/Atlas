@@ -68,6 +68,7 @@ struct NominationMaterialsField: View {
                         Spacer(minLength: Spacing.small)
                         Button("Add") { onChange(links + [link.url]) }
                             .controlSize(.small)
+                            .disabled(isFull)
                             .accessibilityIdentifier("nominations.materials.addKnown")
                     }
                 }
@@ -103,9 +104,13 @@ struct NominationMaterialsField: View {
             }
         } else {
             Button("Add Link…") { isAdding = true }
+                .disabled(isFull)
                 .accessibilityIdentifier("nominations.materials.add")
         }
     }
+
+    /// Apple takes five.
+    private var isFull: Bool { links.count >= NominationField.materials.maximumCount ?? .max }
 
     private func add() {
         let link = draft.trimmingCharacters(in: .whitespacesAndNewlines)

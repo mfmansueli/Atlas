@@ -44,7 +44,7 @@ struct ViewerSidePanel: View {
                 .font(.body.weight(.semibold))
             Spacer(minLength: Spacing.small)
             if let cell {
-                Pill(text: cell.state.title, style: pillStyle(cell.state))
+                Pill(text: viewModel.stateTitle(of: cell), style: pillStyle(cell.state))
                     .fixedSize()
             }
         }

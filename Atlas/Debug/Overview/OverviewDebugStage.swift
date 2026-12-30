@@ -19,7 +19,7 @@ enum OverviewDebugStage {
         isSet = true
         ReviewRiskCenter.shared.load(Data.report(risks(for: id)), for: Data.appID)
         OverviewDebugLaunch.pending = launch(for: id)
-        ReleaseDebugLaunch.pending = ReleaseDebugLaunch(encryption: .exempt)
+        ReleaseDebugLaunch.pending = ReleaseDebugLaunch(encryption: .exempt, now: today(for: id))
         switch id {
         case "ov-part": answer(2)
         case "ov-q-check": answer(4)
@@ -31,6 +31,12 @@ enum OverviewDebugStage {
             ChangeAppStore.shared.insert(Data.planLink)
         default: break
         }
+    }
+
+    /// `ov-due-past` is eight days after Apple's date.
+    static func today(for id: String) -> Date {
+        guard id == "ov-due-past" else { return DebugReleaseData.today }
+        return Calendar.gregorianHere.date(byAdding: .day, value: 8, to: AgeRatingDeadline.lastDay()) ?? .now
     }
 
     private static func risks(for id: String) -> [ReviewRisk] {
@@ -73,14 +79,17 @@ enum OverviewDebugStage {
     static func services(for id: String) -> WorkspaceServices {
         var services = ReleaseDebugScenes.services(phase(for: id), encryption: .exempt)
         if var information = services.appInformation as? DebugAppInformationServices {
-            let asks = !["ov-risks", "ov-ready", "ov-quiet"].contains(id)
+            let isDue = id == "ov-due" || id == "ov-due-past"
+            // Out on the App Store, only those two scenes still wait on
+            // Apple's questions.
+            let asks = isDue || (phase(for: id) == .prepare && !["ov-risks", "ov-ready"].contains(id))
             var content = information.lumenContent ?? DebugAppInformationContent.lumen(versionID: nil)
             if asks {
-                for question in unanswered { content.ageRating.apiValues[question.apiKey] = nil }
+                for question in isDue ? AgeRatingDeadline.questions : unanswered { content.ageRating.apiValues[question.apiKey] = nil }
             }
             content.ageRating.answers = AgeRatingAnswers(attributes: content.ageRating.apiValues)
             information.lumenContent = content
-            information.lumenCompliance = asks ? DebugAppInformationContent.traderAsked : DebugAppInformationContent.settledCompliance
+            information.lumenCompliance = asks && !isDue ? DebugAppInformationContent.traderAsked : DebugAppInformationContent.settledCompliance
             services.appInformation = information
         }
         let notes = services.appInformation.notes
@@ -108,11 +117,13 @@ enum OverviewDebugStage {
         switch id {
         case "ov-waiting": .waiting
         case "ov-review": .review
+        case "ov-accepted": .accepted
         case "ov-rejected", "ov-fixes", "ov-message": .rejected
         case "ov-approved": .pending
+        case "ov-approved-apple": .processing
         case "ov-phased", "ov-crash": .phased
         case "ov-paused": .paused
-        case "ov-live", "ov-new", "ov-plan-done", "ov-quiet": .live
+        case "ov-live", "ov-due", "ov-due-past", "ov-new", "ov-plan-done", "ov-quiet": .live
         default: .prepare
         }
     }

@@ -40,6 +40,28 @@ struct BackgroundNeedsBuilderTests {
         #expect(Set(needs.map(\.id)).count == needs.count)
     }
 
+    /// Purchase pictures (board 110) come with event artwork's, and say when
+    /// none arrived.
+    @Test func purchasePicturesSayHowManyOrThatNoneCame() {
+        let annual = PromotedPurchaseOwner(kind: .subscription, id: "1")
+        let lifetime = PromotedPurchaseOwner(kind: .inAppPurchase, id: "2")
+        var facts = BackgroundAppFacts(appID: "1", appName: "Lumen Journal", approvedVersion: "2.4")
+        facts.readyArtwork = [.init(eventID: "winter", eventName: "Winter", count: 3)]
+        facts.purchasePictures = [
+            .init(owner: annual, purchaseName: "Annual", count: 1), .init(owner: lifetime, purchaseName: "Lifetime", count: 0),
+        ]
+        let needs = BackgroundNeedsBuilder.needs(for: [facts], namesApps: false)
+        #expect(needs.map(\.title) == [
+            "3 concepts are ready for “Winter”", "A picture is ready for “Annual”", "No picture arrived for “Lifetime”", "Lumen Journal 2.4 was approved",
+        ])
+        #expect(needs.map(\.detail).dropFirst().prefix(2) == ["Choose the one the App Store shows", "Make it again, or choose a file"])
+        #expect(needs.map(\.systemImage).dropFirst().prefix(2) == ["photo", "exclamationmark.triangle"])
+        #expect(needs[1].destination == .promoted(appID: "1"))
+        #expect(needs[1].destination.appID == "1")
+        #expect(needs[1].needsYou)
+        #expect(Set(needs.map(\.id)).count == needs.count)
+    }
+
     /// Board 46 after the SF Symbols pass: every line has its symbol in the
     /// menu's symbol column.
     @Test func everyLineHasItsSymbol() {

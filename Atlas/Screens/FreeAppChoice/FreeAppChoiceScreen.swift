@@ -22,6 +22,8 @@ struct FreeAppChoiceScreen: View {
     @Environment(ChangeQueue.self) private var changes
     @Environment(PricingModeStore.self) private var pricingModes
     @Environment(FieldSuggestionStore.self) private var suggestions
+    /// Every app's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
 
     var body: some View {
         FreeAppChoiceView(choice: choice, onManage: manage, onTryPro: tryPro, onBack: onBack)
@@ -42,6 +44,7 @@ struct FreeAppChoiceScreen: View {
             appID: app.id,
             suggestions: suggestions,
             screenshots: ScreenshotsDocumentCenter.shared,
+            captionsWait: versions?.captionsWait(for: app.id) ?? false,
             pricing: SectionBadgeCounts.pricingCount(appID: app.id, summaries: summaries, modes: pricingModes, changes: changes, retention: .shared),
             extras: SectionBadgeCounts.Extras(releaseProposals: ReleaseProposalStore.shared.pending(for: app.id).count)
         ).total

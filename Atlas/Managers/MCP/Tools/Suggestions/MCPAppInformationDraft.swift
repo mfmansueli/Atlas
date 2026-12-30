@@ -5,10 +5,10 @@
 
 import Foundation
 
-/// One app's General, Age Rating, Accessibility, App Privacy URLs and App
-/// Review values as an assistant sees them: App Store Connect's for the newest editable
-/// version (else the live one), with everything already queued laid on
-/// top, as App Information shows them. The demo password is never read.
+/// One app's General, App Tags, Age Rating, Accessibility, App Privacy URLs and App
+/// Review values as an assistant sees them: the next version's
+/// (`MCPVersionTarget`), with everything already queued laid on top, as App
+/// Information shows them. The demo password is never read.
 @MainActor
 struct MCPAppInformationDraft {
     let app: StoreApp
@@ -17,36 +17,41 @@ struct MCPAppInformationDraft {
     var content: AppInformationContent { slots.content }
     var builder: AppInformationChangeBuilder { slots.builder }
     var general: GeneralValues { slots.general }
-    /// A new version waiting in Review & Push whose App Review details and
-    /// version fields these are: what's written is queued tied to it.
-    var queuedVersion: QueuedAppVersion?
+    /// Which version these values are.
+    private(set) var versionTarget = MCPVersionTarget()
+    /// The next version, while App Store Connect doesn't have it: what's
+    /// written into it is queued tied to it, and starts it.
+    var queuedVersion: QueuedAppVersion? { versionTarget.local }
 
-    /// Accessibility is read only when `includesAccessibility`, and App
-    /// Privacy's URLs only when `includesPrivacyURLs`; what can't be read
-    /// can't take suggestions.
-    /// The version being prepared, or with `version` a new one waiting in
-    /// Review & Push (`MCPVersionTarget`).
+    /// Accessibility is read only when `includesAccessibility`, App
+    /// Privacy's URLs only when `includesPrivacyURLs`, and Apple's tags only
+    /// when `includesTags`; what can't be read can't take suggestions.
+    /// The next version, or the one `version` names; `reach` says which it
+    /// may name besides a next one.
     static func load(
         app identifier: String,
         version: String? = nil,
+        reach: MCPVersionTarget.Reach = .next,
         in workspace: MCPWorkspace,
         includesAccessibility: Bool = true,
-        includesPrivacyURLs: Bool = false
+        includesPrivacyURLs: Bool = false,
+        includesTags: Bool = false
     ) async throws -> MCPAppInformationDraft {
         let app = try await workspace.app(matching: identifier)
         let services = workspace.services.appInformation
         var content: AppInformationContent
-        var queued: QueuedAppVersion?
+        let target: MCPVersionTarget
         do {
             content = try await services.content(for: app, versionID: nil)
-            queued = try MCPVersionTarget.queued(
-                version, app: app, shown: content.version?.versionString, versions: content.versions, in: workspace
-            )
-            if let queued {
-                if let base = queued.baseVersionID(among: content.versions), base != content.version?.id {
-                    content = try await services.content(for: app, versionID: base)
-                }
-                content = queued.appInformationContent(from: content)
+            workspace.versions?.note(content, for: app.id)
+            let versions = content.versions.isEmpty ? [content.version].compactMap(\.self) : content.versions
+            target = try MCPVersionTarget.resolve(version, reach: reach, among: versions, app: app, in: workspace.changes)
+            if let id = target.versionID, id != content.version?.id { content = try await services.content(for: app, versionID: id) }
+            // App Review details can change at any time: before the next
+            // version is started, they stay with the one App Store Connect
+            // has, as on App Information.
+            if let local = target.local {
+                content = local.appInformationContent(from: content, keepsReview: target.localState == .notStarted)
             }
         } catch let error as MCPToolError {
             throw error
@@ -55,13 +60,18 @@ struct MCPAppInformationDraft {
         }
         let accessibility = includesAccessibility ? try? await services.accessibility(for: app) : nil
         var privacyURLs = includesPrivacyURLs ? try? await services.privacyURLs(for: app) : nil
-        if let queued, let base = privacyURLs { privacyURLs = queued.privacyURLsContent(from: base) }
+        if let local = target.local, let base = privacyURLs { privacyURLs = local.privacyURLsContent(from: base) }
+        // Without the app info: only the page's preview needs its texts.
+        let tags = includesTags ? try? await services.appTags(for: app, appInfoID: nil) : nil
+        if let tags { workspace.changes.noteAppTags(tags.tags, for: app.id) }
         let builder = AppInformationChangeBuilder(appID: app.id, ids: content.ids, versionString: content.version?.versionString)
         var draft = MCPAppInformationDraft(
             app: app,
-            slots: AppInformationSlotValues(content: content, accessibility: accessibility, builder: builder, changes: [], privacyURLs: privacyURLs)
+            slots: AppInformationSlotValues(
+                content: content, accessibility: accessibility, builder: builder, changes: [], privacyURLs: privacyURLs, tags: tags
+            )
         )
-        draft.queuedVersion = queued
+        draft.versionTarget = target
         return draft.with(changes: draft.queuedChanges(in: workspace.changes))
     }
 
@@ -70,10 +80,11 @@ struct MCPAppInformationDraft {
         var draft = MCPAppInformationDraft(
             app: app,
             slots: AppInformationSlotValues(
-                content: content, accessibility: slots.accessibility, builder: builder, changes: changes, privacyURLs: slots.privacyURLs
+                content: content, accessibility: slots.accessibility, builder: builder, changes: changes, privacyURLs: slots.privacyURLs,
+                tags: slots.tags
             )
         )
-        draft.queuedVersion = queuedVersion
+        draft.versionTarget = versionTarget
         return draft
     }
 
@@ -90,9 +101,12 @@ struct MCPAppInformationDraft {
         }
     }
 
-    /// `change` as it's queued: tied to the new version it writes into.
-    func queueable(_ change: PendingChange) -> PendingChange {
-        queuedVersion?.tie(change) ?? change
+    /// Queues `change`: waiting with the next version when it writes into
+    /// one App Store Connect doesn't have. Content rights do too, since they
+    /// change only with a new version.
+    func queue(_ change: PendingChange, in queue: ChangeQueue) {
+        let isContentRights = change.id == builder.changeID(.general, AppInformationChangeBuilder.GeneralKey.contentRights)
+        queue.upsert(contentsOf: [change], waitingFor: queuedVersion, always: isContentRights, showsPlatform: versionTarget.showsPlatform)
     }
 
     /// The field's value as shown, as stored (categories by id).
@@ -105,19 +119,22 @@ struct MCPAppInformationDraft {
         slots.liveValue(.field(field))
     }
 
-    /// Version-level fields of a version in review or live.
+    /// Fields Apple doesn't let change while the version is in review or
+    /// live.
     func isLocked(_ field: AppInformationSuggestionField) -> Bool {
-        field.isVersionLevel && !content.isVersionEditable
+        !content.canEdit(field)
     }
 
     var versionJSON: JSONValue {
         guard let version = content.version else { return .null }
-        guard queuedVersion == nil else { return MCPListingDraft.queuedVersionJSON(version.versionString) }
-        return [
+        if let local = versionTarget.localJSON { return local }
+        var json: [String: JSONValue] = [
             "versionString": .string(version.versionString),
             "state": .string(version.state.title),
             "editable": .bool(version.isEditable),
         ]
+        if let reason = version.listingVersion.lockReason { json["note"] = .string(reason) }
+        return .object(json)
     }
 
     /// "Lumen Journal · App Review · Notes".

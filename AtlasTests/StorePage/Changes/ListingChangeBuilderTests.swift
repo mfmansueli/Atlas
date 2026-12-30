@@ -64,6 +64,30 @@ struct ListingChangeBuilderTests {
         #expect(change.conflictCheck == nil)
     }
 
+    @Test("A new language with a subtitle and no name waits for the name; its version texts don't")
+    func aNewLocaleNeedsAName() {
+        var listing = listing
+        listing.edit(.subtitle, in: .french, to: "Notes privées")
+        listing.edit(.keywords, in: .french, to: "journal")
+        var changes = builder.changes(for: listing)
+        #expect(changes.map(\.id) == ["storePage.app1.appInfo.info.fr-FR.new", "storePage.app1.version.v2.fr-FR.new"])
+        #expect(changes.map { $0.blockedReason != nil } == [true, false])
+        #expect(changes[0].blockedReason?.hasPrefix("Add a name first") == true)
+
+        listing.edit(.name, in: .french, to: "  ")
+        #expect(builder.changes(for: listing)[0].blockedReason != nil)
+        listing.edit(.name, in: .french, to: "Lumen : Journal")
+        changes = builder.changes(for: listing)
+        #expect(changes.allSatisfy { $0.blockedReason == nil })
+    }
+
+    @Test("A subtitle for a language App Store Connect has needs no new name")
+    func anExistingLocaleKeepsItsName() throws {
+        var listing = listing
+        listing.edit(.subtitle, in: .german, to: "Neu")
+        #expect(try #require(builder.changes(for: listing).first).blockedReason == nil)
+    }
+
     @Test func aBlockedFieldBlocksItsNewLocale() throws {
         var listing = listing
         listing.edit(.name, in: .french, to: String(repeating: "n", count: 31))

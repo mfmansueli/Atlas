@@ -41,13 +41,21 @@ struct ChangeLogTests {
         #expect(search.title == "New subtitle · English (U.S.)")
         #expect(search.localeCodes == ["en-US"])
         #expect(search.oldValue == "Mood journal")
-        #expect(search.stage == .pageViews)
-        #expect(search.stageTitle == "Tap-through from search")
+        #expect(search.stage == .impressions)
+        #expect(search.stageTitle == "Times shown in search")
         #expect(changes[1].title == "New description · 2 languages")
         #expect(changes[1].stage == .downloads)
         #expect(changes[2].title == "Prices · 2 countries")
         #expect(changes[2].stage == nil)
         #expect(changes[3].stage == .trials)
+    }
+
+    /// Creating a version isn't something people see: its texts are.
+    @Test func aNewVersionIsntAChangeToMeasure() {
+        let version = change("appStoreVersion.1.IOS", section: .storePage, title: "Version 1.4")
+        #expect(ChangeLog.changes(in: record([version])).isEmpty)
+        let keywords = change("storePage.1.version.v.en-US.keywords", section: .storePage, title: "English (U.S.) · Keywords")
+        #expect(ChangeLog.changes(in: record([version, keywords])).map(\.kind) == [.searchText])
     }
 
     @Test func aScreenshotPushIsAChangeAndARestoreIsNot() {
@@ -87,12 +95,14 @@ struct ChangeLogTests {
         )
     }
 
-    private func subtitle(back: Int) -> MeasuredChange {
-        MeasuredChange(id: "s", date: Data.through.adding(-back).date, kind: .searchText, title: "New subtitle", localeCodes: ["en-US"])
+    /// Judged by a share, the page opens from search. A search text is
+    /// judged by how often search shows the app: `ChangeReachTests`.
+    private func screenshots(back: Int) -> MeasuredChange {
+        MeasuredChange(id: "s", date: Data.through.adding(-back).date, kind: .screenshots, title: "New screenshots", localeCodes: ["en-US"])
     }
 
     @Test func aFinishedResultComparesTwentyEightDaysEitherSide() throws {
-        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(screenshots(back: 30), dataset: dataset, context: .empty))
         #expect(result.state == .final)
         #expect(result.before.length == 28)
         #expect(result.after.length == 28)
@@ -106,7 +116,7 @@ struct ChangeLogTests {
     }
 
     @Test func anEarlyReadSaysWhichDayItIs() throws {
-        let result = try #require(ChangeResult.make(subtitle(back: 19), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(screenshots(back: 19), dataset: dataset, context: .empty))
         // Seventeen days Apple has finished; final three days after the 28th.
         #expect(result.state == .measuring(day: 17, ends: Data.through.adding(11).date))
         #expect(result.statusText == "Day 17 of 28")
@@ -118,13 +128,13 @@ struct ChangeLogTests {
             Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 1110, views: 52), Data.fact(back: 33, impressions: 1020, views: 41),
             Data.fact(back: 80, impressions: 1),
         ]
-        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(screenshots(back: 30), dataset: dataset, context: .empty))
         #expect(result.main.comparison.outcome == .same)
         dataset.engagement = [
             Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 90, views: 4), Data.fact(back: 33, impressions: 80, views: 3),
             Data.fact(back: 80, impressions: 1),
         ]
-        let few = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        let few = try #require(ChangeResult.make(screenshots(back: 30), dataset: dataset, context: .empty))
         #expect(few.isTooFew)
         #expect(few.statusText == "Too few to tell")
     }
@@ -132,7 +142,7 @@ struct ChangeLogTests {
     @Test func aChangeOlderThanTheDataHasNoBefore() throws {
         var dataset = dataset
         dataset.engagement = [Data.fact(back: 0, impressions: 5000, views: 200), Data.fact(back: 10, impressions: 5000, views: 200)]
-        let result = try #require(ChangeResult.make(subtitle(back: 60), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(screenshots(back: 60), dataset: dataset, context: .empty))
         #expect(result.state == .noBefore)
     }
 
@@ -151,7 +161,7 @@ struct ChangeLogTests {
             primaryLocale: StoreLocaleCatalog.locale(code: "en-US"),
             pageLocales: ["en-US", "de-DE"].compactMap(StoreLocaleCatalog.locale(code:))
         )
-        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: context))
+        let result = try #require(ChangeResult.make(screenshots(back: 30), dataset: dataset, context: context))
         // Germany sees the German page, so its numbers stay out.
         #expect(result.main.after.measured?.count == 2440)
         #expect(result.main.after.measured?.total == 106_100)
@@ -164,7 +174,7 @@ struct ChangeLogTests {
             Data.fact(back: 0, impressions: 1), Data.fact(back: 3, impressions: 106_100, views: 2440),
             Data.fact(back: 39, impressions: 103_200, views: 1960),
         ]
-        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(screenshots(back: 30), dataset: dataset, context: .empty))
         // Apple's data starts 9 days before the push, not 28.
         #expect(result.before.length == 9)
         #expect(result.before.first == Data.through.adding(-39))
@@ -172,18 +182,18 @@ struct ChangeLogTests {
         #expect(result.beforeCoverage == .partial(days: 9))
         #expect(result.partialBeforeText?.contains("9 days") == true)
         #expect(result.state == .final)
-        let json = GetAnalyticsChangesTool.json(subtitle(back: 30), result: result)
+        let json = GetAnalyticsChangesTool.json(screenshots(back: 30), result: result)
         #expect(json["result"]?["beforeDays"] == .int(9))
         #expect(json["result"]?["partialBefore"] == .bool(true))
     }
 
     @Test func aFullBeforeHasNoPartialLine() throws {
-        let result = try #require(ChangeResult.make(subtitle(back: 30), dataset: dataset, context: .empty))
+        let result = try #require(ChangeResult.make(screenshots(back: 30), dataset: dataset, context: .empty))
         #expect(result.beforeCoverage == .full)
         #expect(result.partialBeforeText == nil)
         var none = dataset
         none.engagement = [Data.fact(back: 0, impressions: 5000, views: 200), Data.fact(back: 10, impressions: 5000, views: 200)]
-        let noBefore = try #require(ChangeResult.make(subtitle(back: 60), dataset: none, context: .empty))
+        let noBefore = try #require(ChangeResult.make(screenshots(back: 60), dataset: none, context: .empty))
         #expect(noBefore.beforeCoverage == .none)
         #expect(noBefore.before.length == 28)
     }

@@ -7,7 +7,8 @@ import SwiftUI
 
 /// The top of App Information (board 88), over the page strip: the open
 /// page's sentence and, under it in blue, how many suggestions wait and
-/// about how long they take; on the right Accept n on This Page
+/// about how long they take (on App Tags, how many tags show while none
+/// waits there); on the right Accept n on This Page
 /// (secondary), Accept All Pages with the total in a purple badge
 /// (primary, README-DS §4) and the ⋯ menu. Asking Claude Code is the
 /// toolbar's Suggest Answers… (board 57); the request's host stays here.
@@ -21,12 +22,19 @@ struct AppInformationTopBar: View {
 
     var body: some View {
         SectionHeader(subtitle: viewModel.page.summary(appName: viewModel.app.name, version: viewModel.content?.version?.versionString)) {
-            if viewModel.isLoaded {
-                Text(AppInformationReviewEstimate.text(for: model.totalCount))
+            if page == .appTags, model.hereCount == 0 {
+                if let summary = viewModel.tagsSummary {
+                    Text(summary)
+                        .atlasTextStyle(.subheadline)
+                        .foregroundStyle(Palette.label2)
+                        .accessibilityIdentifier("appInformation.tagsSummary")
+                }
+            } else if viewModel.isLoaded {
+                let count = page == .appTags ? model.hereCount : model.totalCount
+                Text(AppInformationReviewEstimate.text(for: count))
                     .atlasTextStyle(.subheadline)
-                    .foregroundStyle(model.totalCount > 0 ? Palette.accentText : Palette.label2)
-                    .lineLimit(1)
-                    .accessibilityLabel(Text(AppInformationReviewEstimate.accessibilityText(for: model.totalCount)))
+                    .foregroundStyle(count > 0 ? Palette.accentText : Palette.label2)
+                    .accessibilityLabel(Text(AppInformationReviewEstimate.accessibilityText(for: count)))
                     .accessibilityIdentifier("appInformation.estimate")
             }
         } trailing: {
@@ -113,8 +121,8 @@ struct AppInformationTopBar: View {
                 model: viewModel.suggestionBar(for: scopes, assistant: assistants.assistantStatus.clientName),
                 filter: $viewModel.suggestionFilter,
                 showsOnlyFields: $viewModel.showsOnlySuggestedFields,
-                // Accessibility and Privacy URLs always show every row.
-                showsFieldsToggle: page != .accessibility && page != .appPrivacy,
+                // Accessibility, App Tags and Privacy URLs always show every row.
+                showsFieldsToggle: page != .accessibility && page != .appPrivacy && page != .appTags,
                 onDismissAll: { viewModel.dismissAllSuggestions(in: scopes) },
                 onRestore: { viewModel.restoreDismissedSuggestions(in: scopes) }
             )

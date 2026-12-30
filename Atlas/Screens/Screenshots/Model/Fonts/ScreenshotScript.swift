@@ -22,6 +22,18 @@ enum ScreenshotScript: String, Codable, Hashable, Sendable, CaseIterable, Identi
     case korean = "ko"
     case thai
     case devanagari
+    case bangla
+    case gujarati
+    case gurmukhi
+    case kannada
+    case malayalam
+    case odia
+    case tamil
+    case telugu
+
+    /// India's other scripts, which the App Store took later: templates
+    /// saved before don't name a font for them.
+    static let addedLater: Set<ScreenshotScript> = [.bangla, .gujarati, .gurmukhi, .kannada, .malayalam, .odia, .tamil, .telugu]
 
     var id: String { rawValue }
 
@@ -33,7 +45,8 @@ enum ScreenshotScript: String, Codable, Hashable, Sendable, CaseIterable, Identi
     private static let byLocale: [String: ScreenshotScript] = [
         "ar-SA": .arabic, "he": .hebrew, "ja": .japanese, "ko": .korean, "zh-Hans": .simplifiedChinese,
         "zh-Hant": .traditionalChinese, "th": .thai, "hi": .devanagari, "ru": .cyrillic, "uk": .cyrillic,
-        "el": .greek, "vi": .vietnamese,
+        "el": .greek, "vi": .vietnamese, "ur-PK": .arabic, "mr-IN": .devanagari, "bn-BD": .bangla, "gu-IN": .gujarati,
+        "pa-IN": .gurmukhi, "kn-IN": .kannada, "ml-IN": .malayalam, "or-IN": .odia, "ta-IN": .tamil, "te-IN": .telugu,
     ]
 
     var title: String {
@@ -50,6 +63,14 @@ enum ScreenshotScript: String, Codable, Hashable, Sendable, CaseIterable, Identi
         case .korean: String(localized: "Korean")
         case .thai: String(localized: "Thai")
         case .devanagari: String(localized: "Devanagari")
+        case .bangla: String(localized: "Bangla", comment: "kind:section-title")
+        case .gujarati: String(localized: "Gujarati", comment: "kind:section-title")
+        case .gurmukhi: String(localized: "Gurmukhi", comment: "kind:section-title · the script Punjabi is written in")
+        case .kannada: String(localized: "Kannada", comment: "kind:section-title")
+        case .malayalam: String(localized: "Malayalam", comment: "kind:section-title")
+        case .odia: String(localized: "Odia", comment: "kind:section-title")
+        case .tamil: String(localized: "Tamil", comment: "kind:section-title")
+        case .telugu: String(localized: "Telugu", comment: "kind:section-title")
         }
     }
 
@@ -79,6 +100,14 @@ enum ScreenshotScript: String, Codable, Hashable, Sendable, CaseIterable, Identi
         case .korean: "한국어"
         case .thai: "กขคงจฉ"
         case .devanagari: "कखगघङच"
+        case .bangla: "কখগঘঙচ"
+        case .gujarati: "કખગઘઙચ"
+        case .gurmukhi: "ਕਖਗਘਙਚ"
+        case .kannada: "ಕಖಗಘಙಚ"
+        case .malayalam: "കഖഗഘങച"
+        case .odia: "କଖଗଘଙଚ"
+        case .tamil: "கஙசஞடண"
+        case .telugu: "కఖగఘఙచ"
         }
     }
 }

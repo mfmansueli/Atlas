@@ -39,7 +39,7 @@ extension ProductPageTestRun {
     }
 
     /// The treatment and each language's variant on it, then the start
-    /// if asked. A draft that ends up empty is deleted.
+    /// if asked and Apple doesn't have to review it. A draft that ends up empty is deleted.
     private func fill(_ experiment: ProductPageExperiment) async -> ProductPageTestOutcome {
         let tester = environment.tester
         let request = request
@@ -81,6 +81,11 @@ extension ProductPageTestRun {
             )
             if request.startsTest {
                 step = .starting
+                created.needsReview = await needsReview(experiment)
+            }
+            // Nothing goes to App Review from here: a test Apple has to look
+            // at is submitted with everything else.
+            if request.startsTest, !created.needsReview {
                 do {
                     try await call { try await tester.startProductPageExperiment(id: experiment.id) }
                     created.isStarted = true
@@ -94,6 +99,15 @@ extension ProductPageTestRun {
             let removal = await removeDraft(experiment)
             return .failed(Self.text(for: error, then: removal))
         }
+    }
+
+    /// Read once the artwork is on it, which is what Apple looks at. A test
+    /// that can't be read counts as one that needs it.
+    private func needsReview(_ experiment: ProductPageExperiment) async -> Bool {
+        let tester = environment.tester
+        let appID = request.appID
+        let tests = try? await call { try await tester.productPageExperiments(appID: appID) }
+        return tests?.first { $0.id == experiment.id }?.reviewRequired != false
     }
 
     /// One language: the treatment's page in it, the variant uploaded and

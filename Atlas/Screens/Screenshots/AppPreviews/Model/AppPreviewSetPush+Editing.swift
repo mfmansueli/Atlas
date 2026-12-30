@@ -19,7 +19,10 @@ extension AppPreviewSetPush.Content {
         appID: StoreApp.ID, localizationID: String, locale: String, displayType: ScreenshotDisplayType, live: LiveAppPreviewSet?
     ) -> Self {
         let slots = (live?.previews ?? []).map { Slot(liveID: $0.id, fileName: $0.fileName) }
-        return Self(appID: appID, localizationID: localizationID, locale: locale, displayType: displayType, slots: slots, deletedIDs: [])
+        return Self(
+            appID: appID, localizationID: localizationID, locale: locale, displayType: displayType, slots: slots, deletedIDs: [],
+            originals: live?.originals ?? []
+        )
     }
 
     var hasRoom: Bool { slots.count < Self.capacity }

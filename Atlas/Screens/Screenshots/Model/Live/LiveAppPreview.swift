@@ -14,13 +14,34 @@ struct LiveAppPreview: Codable, Hashable, Sendable, Identifiable {
     var fileName: String
     /// "00:00:05:00".
     var posterFrameTimeCode: String?
-    /// `previewImage`: the poster frame's URL with `{w}`, `{h}` and `{f}`
+    /// `previewFrameImage`: the poster frame's URL with `{w}`, `{h}` and `{f}`
     /// placeholders; nil until Apple has processed the movie, and in
     /// previews read before Atlas asked for it.
     var posterURLTemplate: String?
     var posterPixelSize: PixelSize?
     /// `videoUrl`: where the processed movie streams from.
     var videoURL: URL?
+    /// `videoDeliveryState`: where Apple's processing is; nil in previews
+    /// read before Atlas asked for it.
+    var deliveryState: ScreenshotDeliveryState?
+
+    /// Apple refused the video after the upload: nobody sees it.
+    var isRefused: Bool { deliveryState?.isFailed ?? false }
+
+    /// What its tile says instead of where it is, while Apple hasn't
+    /// finished with the video.
+    var processingTitle: String? {
+        guard let deliveryState, !deliveryState.isComplete else { return nil }
+        return deliveryState.isFailed
+            ? String(localized: "Apple couldn’t process it", comment: "kind:badge · an App Preview")
+            : String(localized: "Apple is processing it", comment: "kind:badge · an App Preview")
+    }
+
+    /// Apple's own words for why it refused the video.
+    var refusalDetails: String? {
+        let texts = (deliveryState?.errors ?? []).compactMap { $0.description ?? $0.code }
+        return texts.isEmpty ? nil : texts.joined(separator: "\n")
+    }
 
     /// The poster frame at `width` pixels wide as PNG, when App Store
     /// Connect gave its template.

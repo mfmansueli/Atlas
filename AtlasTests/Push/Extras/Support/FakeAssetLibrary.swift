@@ -32,6 +32,10 @@ final class FakeAssetLibrary: AssetLibraryPushing {
         /// Creating a placement for this file is refused once with
         /// `STATE_ERROR.INVALID_STATE`.
         var refusedPlacements: Set<String> = []
+        /// Placing this file works, but its answer is lost once.
+        var unansweredPlacements: Set<String> = []
+        /// The connection drops at the first delete of a placement.
+        var losesFirstDelete = false
         /// Reserving finds the Mac offline.
         var offline: Set<String> = []
         /// The first call gets a 429.
@@ -165,6 +169,7 @@ final class FakeAssetLibrary: AssetLibraryPushing {
     func deleteAssetLibraryPlacement(id: String) async throws {
         try limitOnce()
         log("delete \(id)")
+        if script.losesFirstDelete, spend("delete") { throw URLError(.networkConnectionLost) }
         state.withLock { state in
             for key in state.placements.keys { state.placements[key]?.removeAll { $0.id == id } }
         }
@@ -183,7 +188,7 @@ final class FakeAssetLibrary: AssetLibraryPushing {
         if let limit = script.refData.groupLimit(placementType: placementType, placementGroup: placementGroup), count >= limit {
             throw AppStoreConnectError.rejected(statusCode: 409, code: "ENTITY_ERROR.ATTRIBUTE.INVALID", detail: "The group is full")
         }
-        return state.withLock { state in
+        let made = state.withLock { state in
             let placement = AssetLibraryPlacement(
                 id: "p-\(state.nextID)", placementType: placementType, placementGroup: placementGroup, state: "PARENT_PREPARE_FOR_SUBMISSION", asset: asset
             )
@@ -191,6 +196,8 @@ final class FakeAssetLibrary: AssetLibraryPushing {
             state.placements[localizationID, default: []].append(placement)
             return placement
         }
+        if let name = Self.matching(fileName, script.unansweredPlacements), spend("unanswered|\(name)") { throw URLError(.timedOut) }
+        return made
     }
 
     func orderAssetLibraryPlacements(_ ids: [String], placementGroup: String, localizationID: String) async throws {

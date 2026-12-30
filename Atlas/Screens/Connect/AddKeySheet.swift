@@ -22,12 +22,18 @@ struct AddKeySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var added: AddedKey?
     @State private var size = AddKeySheetLayout.current
+    /// "Add a Team Key…" from a page an own key can't read; nil opens on
+    /// the kind used last.
+    private let keyKind: AppStoreConnectKeyKind?
     private let prefill: (@MainActor (ConnectViewModel) -> Void)?
     private let startsChecking: Bool
 
     /// DEBUG scenes open straight on the done step, or with the form
     /// filled in (and, for `addkey-check`, the check started).
-    init(added: AddedKey? = nil, prefill: (@MainActor (ConnectViewModel) -> Void)? = nil, startsChecking: Bool = false) {
+    init(
+        keyKind: AppStoreConnectKeyKind? = nil, added: AddedKey? = nil, prefill: (@MainActor (ConnectViewModel) -> Void)? = nil, startsChecking: Bool = false
+    ) {
+        self.keyKind = keyKind
         _added = State(initialValue: added)
         self.prefill = prefill
         self.startsChecking = startsChecking
@@ -59,6 +65,10 @@ struct AddKeySheet: View {
         let kept = session.account?.name
         return ConnectView(
             checker: TeamNamingKeyChecker(base: keyChecker, lookup: teamNameLookup),
+            keyKind: keyKind,
+            defaults: Self.defaults,
+            keyFinder: .forThisLaunch,
+            asksForTeamKey: keyKind == .team,
             onCancel: { dismiss() },
             keptTeam: kept,
             layout: layout,
@@ -71,8 +81,13 @@ struct AddKeySheet: View {
                     return
                 }
                 try session.add(credentials, check: check)
-                added = AddedKey(keyID: credentials.keyID, check: check, keptTeam: kept)
+                added = AddedKey(keyID: credentials.keyID, kind: credentials.kind, check: check, keptTeam: kept)
             }
         )
+    }
+
+    /// Remembers the kind of key; DEBUG scenes and the tests' host don't.
+    private static var defaults: UserDefaults? {
+        DownloadsKeyFinder.forThisLaunch == nil ? nil : .standard
     }
 }

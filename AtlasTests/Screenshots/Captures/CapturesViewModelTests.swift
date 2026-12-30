@@ -52,7 +52,7 @@ struct CapturesViewModelTests {
         #expect(document.captures.captures.allSatisfy { $0.importedAt != nil && $0.source == .fastlane })
         #expect(model.captures.session == nil)
         #expect(model.tab == .sets)
-        #expect(model.notice == "52 captures imported for 10 locales. The other 29 locales will show English (U.S.) screenshots unless you add them.")
+        #expect(model.notice == "52 captures imported for 10 locales. The other 40 locales will show English (U.S.) screenshots unless you add them.")
     }
 
     @Test func aLaterImportKeepsTheScope() async throws {

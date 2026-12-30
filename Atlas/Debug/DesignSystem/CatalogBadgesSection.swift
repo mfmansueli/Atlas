@@ -21,7 +21,7 @@ struct CatalogBadgesSection: View {
                     SuggestionBadge(count: 2, tone: .neutral)
                 }
                 FlowLayout(spacing: Spacing.small) {
-                    Pill(text: "Live", style: .neutral)
+                    Pill(text: "On the App Store", style: .neutral)
                     Pill(text: "Not pushed", systemImage: "circle.fill", style: .accent)
                     Pill(text: "Suggested", style: .machineTranslated)
                     Pill(text: "Needs an answer", style: .warning)

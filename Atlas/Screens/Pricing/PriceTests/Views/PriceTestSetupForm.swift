@@ -166,13 +166,14 @@ struct PriceTestSetupForm: View {
     // MARK: - Length and subscribers
 
     private var length: some View {
-        let ends = Calendar.gmtGregorian.date(byAdding: .day, value: PriceTest.days, to: viewModel.today()) ?? viewModel.today()
+        // Apple starts a pushed price the day after.
+        let ends = Calendar.gmtGregorian.date(byAdding: .day, value: PriceTest.days + 1, to: viewModel.today()) ?? viewModel.today()
         return VStack(alignment: .leading, spacing: Spacing.tiny) {
             Text("Length", comment: "kind:field-label")
                 .atlasTextStyle(.headline)
             Text("28 days · ends about \(PricingText.date(ends))", comment: "kind:sheet-body")
                 .atlasTextStyle(.callout)
-            Text("The same 28 days Results compares. Then the old prices come back on their own.", comment: "kind:sheet-body")
+            Text("The same 28 days Results compares. The old prices come back with a second push.", comment: "kind:sheet-body")
                 .atlasTextStyle(.subheadline)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)

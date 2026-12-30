@@ -53,11 +53,11 @@ enum HelpFixTopic: String, CaseIterable, Hashable, Sendable {
     static func topic(for error: AppStoreConnectError) -> HelpFixTopic {
         switch error {
         case .invalidPrivateKey, .unauthorized: .keyRefused
-        case .forbidden: .notAllowed
+        case .forbidden: error.isAgreementRefusal ? .refused : .notAllowed
         case .notFound: .notFound
         case .rateLimited: .hourlyLimit
         case .rejected: .refused
-        case let .server(statusCode, _, _) where statusCode >= 500: .appleDown
+        case let .server(statusCode, _, _, _) where statusCode >= 500: .appleDown
         case .server: .refused
         case .invalidResponse, .unexpectedPayload: .appleDown
         }

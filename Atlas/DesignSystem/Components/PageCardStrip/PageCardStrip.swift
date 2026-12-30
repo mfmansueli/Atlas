@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// A strip of page cards that scrolls sideways (board 88; README-DS §16):
-/// App Information's seven pages, Analytics' six views. It fades out on
+/// App Information's eight pages, Analytics' seven views. It fades out on
 /// the right with a round arrow that scrolls on, fades in on the left once
 /// scrolled (so the first card in view never shows cut), and scrolls to the open
 /// card when the selection changes (without moving when the screen opens).
@@ -86,7 +86,14 @@ struct PageCardStrip<ID: Hashable>: View {
                     .accessibilityIdentifier("\(identifier).more")
                 }
             }
-            .onAppear { proxy.scrollTo(selection, anchor: .center) }
+            // Once the cards are wider than the strip: before that there's
+            // nothing to scroll. Without motion: the screen is opening.
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentSize.width > geometry.containerSize.width + 1 && geometry.containerSize.width > 0
+            } action: { _, overflows in
+                guard overflows else { return }
+                Task { proxy.scrollTo(selection, anchor: .center) }
+            }
             .onChange(of: selection) { _, new in scroll(proxy, to: new, anchor: .center) }
         }
         .frame(height: Metrics.pageCardHeight + 2 * Spacing.tiny)

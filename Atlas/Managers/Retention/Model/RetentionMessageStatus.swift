@@ -6,7 +6,7 @@
 import Foundation
 
 /// A message's pill in the list and the editor: a Draft, waiting In Review
-/// & Push, In Review at Apple, Live once App Review approved it, or
+/// & Push, In Review at Apple, In use once App Review approved it, or
 /// Rejected.
 enum RetentionMessageStatus: Hashable, Sendable {
     case draft
@@ -20,7 +20,7 @@ enum RetentionMessageStatus: Hashable, Sendable {
         case .draft: String(localized: "Draft")
         case .queued: String(localized: "In Review & Push")
         case .inReview: String(localized: "In Review")
-        case .live: String(localized: "Live")
+        case .live: String(localized: "In use", comment: "kind:pill · a retention message subscribers see at Cancel Subscription")
         case .rejected: String(localized: "Rejected")
         }
     }
@@ -42,7 +42,8 @@ enum RetentionMessageStatus: Hashable, Sendable {
         case .queued: String(localized: "Waiting in Review & Push")
         case .inReview: String(localized: "Waiting for Review")
         case .live: String(localized: "Approved by App Review; subscribers see it")
-        case .rejected: String(localized: "Rejected by App Review; change it and push again")
+        case .rejected:
+            String(localized: "Rejected by App Review. Change it and submit it again", comment: "kind:tooltip · a retention message’s status")
         }
     }
 }

@@ -13,35 +13,12 @@ import Testing
 @Suite("Release · App Store Connect")
 struct LiveReleaseServicesTests {
     private static let done = CannedHTTPResponse(statusCode: 200, body: #"{"data":{"type":"x","id":"x"}}"#)
-    private static let noContent = CannedHTTPResponse(statusCode: 204, body: "")
-    private static let createdSubmission = CannedHTTPResponse(statusCode: 201, body: #"{"data":{"type":"reviewSubmissions","id":"sub1"}}"#)
     private static let none = CannedHTTPResponse(statusCode: 200, body: #"{"data":null}"#)
-    private static let noneOpen = CannedHTTPResponse(statusCode: 200, body: #"{"data":[]}"#)
-    private static let phased = CannedHTTPResponse(
-        statusCode: 200, body: #"{"data":{"type":"appStoreVersionPhasedReleases","id":"ph1","attributes":{"phasedReleaseState":"INACTIVE"}}}"#
-    )
-    private static let openWithTheVersion = CannedHTTPResponse(statusCode: 200, body: #"""
-    {"data":[{"type":"reviewSubmissions","id":"sub7","attributes":{"state":"READY_FOR_REVIEW"},
-    "relationships":{"appStoreVersionForReview":{"data":{"type":"appStoreVersions","id":"v14"}}}}]}
-    """#)
-    private static let openEmpty = CannedHTTPResponse(
-        statusCode: 200, body: #"{"data":[{"type":"reviewSubmissions","id":"sub7","attributes":{"state":"READY_FOR_REVIEW"}}]}"#
-    )
-    private static let moodItem = CannedHTTPResponse(statusCode: 200, body: #"""
-    {"data":[{"type":"reviewSubmissionItems","id":"i1","attributes":{"state":"READY_FOR_REVIEW"},
-    "relationships":{"appEvent":{"data":{"type":"appEvents","id":"event-mood"}}}}]}
-    """#)
-
-    /// What App Store Connect has while submitting: the version's phased
-    /// release and its open submission, read before either is made.
-    private static func reads(
-        phased: CannedHTTPResponse = none, open: CannedHTTPResponse = noneOpen, items: CannedHTTPResponse = noneOpen
-    ) -> [(text: String, response: CannedHTTPResponse)] {
-        [("v14/appStoreVersionPhasedRelease", phased), ("/apps/42/reviewSubmissions", open), ("/reviewSubmissions/sub7/items", items)]
-    }
 
     private func services(_ transport: FakeHTTPTransport) -> LiveReleaseServices {
-        LiveReleaseServices(client: AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport))
+        var client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        client.readRetry = .never
+        return LiveReleaseServices(client: client)
     }
 
     private func body(_ request: URLRequest) -> [String: Any] {
@@ -65,16 +42,6 @@ struct LiveReleaseServicesTests {
             versionString: id, platform: platform, appStoreState: nil, appVersionState: state, createdDate: created, copyright: nil,
             releaseType: nil, earliestReleaseDate: nil
         ))
-    }
-
-    private func plan(
-        build: String = "b212", attached: String? = "b212", uses: Bool? = nil, timing: ReleaseTiming = .manual, isPhased: Bool = true,
-        events: [String] = []
-    ) -> SubmissionPlan {
-        SubmissionPlan(
-            appID: "42", versionID: "v14", platform: "IOS", buildID: build, attachedBuildID: attached, usesNonExemptEncryption: uses,
-            timing: timing, isPhased: isPhased, eventIDs: events
-        )
     }
 
     // MARK: - Which version
@@ -108,171 +75,27 @@ struct LiveReleaseServicesTests {
         #expect(LiveReleaseServices.followed([iOS], platform: "TV_OS")?.id == "1.4")
     }
 
-    // MARK: - Submitting
-
-    @Test func submittingSetsTheReleaseThenSendsOneSubmission() async throws {
-        let transport = FakeHTTPTransport([Self.done, Self.done, Self.createdSubmission, Self.done, Self.done], routes: Self.reads())
-        try await services(transport).submit(plan())
-        #expect(calls(transport) == [
-            "PATCH /v1/appStoreVersions/v14",
-            "POST /v1/appStoreVersionPhasedReleases",
-            "POST /v1/reviewSubmissions",
-            "POST /v1/reviewSubmissionItems",
-            "PATCH /v1/reviewSubmissions/sub1",
-        ])
-        let sent = writes(transport)
-        let release = body(sent[0])["attributes"] as? [String: Any]
-        #expect(release?["releaseType"] as? String == "MANUAL")
-        #expect(release?["earliestReleaseDate"] is NSNull)
-        let item = body(sent[3])["relationships"] as? [String: Any]
-        #expect(((item?["appStoreVersion"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "v14")
-        #expect(((item?["reviewSubmission"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "sub1")
-        #expect((body(sent[4])["attributes"] as? [String: Any])?["submitted"] as? Bool == true)
-    }
-
-    @Test func anotherBuildTheEncryptionAnswerAndEventsGoFirst() async throws {
-        let transport = FakeHTTPTransport(
-            Array(repeating: Self.done, count: 3) + [Self.createdSubmission] + Array(repeating: Self.done, count: 3), routes: Self.reads()
-        )
-        let date = Date(timeIntervalSince1970: 1_794_830_400)
-        try await services(transport).submit(plan(
-            build: "b213", uses: false, timing: .scheduled(date), isPhased: false, events: ["event-mood"]
-        ))
-        #expect(calls(transport) == [
-            "PATCH /v1/appStoreVersions/v14/relationships/build",
-            "PATCH /v1/builds/b213",
-            "PATCH /v1/appStoreVersions/v14",
-            "POST /v1/reviewSubmissions",
-            "POST /v1/reviewSubmissionItems",
-            "POST /v1/reviewSubmissionItems",
-            "PATCH /v1/reviewSubmissions/sub1",
-        ])
-        let sent = writes(transport)
-        #expect((body(sent[1])["attributes"] as? [String: Any])?["usesNonExemptEncryption"] as? Bool == false)
-        let release = body(sent[2])["attributes"] as? [String: Any]
-        #expect(release?["releaseType"] as? String == "SCHEDULED")
-        #expect(release?["earliestReleaseDate"] as? String == "2026-11-16T12:00:00Z")
-        let event = body(sent[5])["relationships"] as? [String: Any]
-        #expect(((event?["appEvent"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "event-mood")
-    }
-
-    @Test func anOpenSubmissionIsReusedAndAPhasedReleaseNotWantedIsRemoved() async throws {
-        let transport = FakeHTTPTransport(
-            [Self.done, Self.noContent, Self.done], routes: Self.reads(phased: Self.phased, open: Self.openWithTheVersion, items: Self.moodItem)
-        )
-        try await services(transport).submit(plan(isPhased: false, events: ["event-mood"]))
-        // The version and the event are in it already: only submit it.
-        #expect(calls(transport) == [
-            "PATCH /v1/appStoreVersions/v14",
-            "DELETE /v1/appStoreVersionPhasedReleases/ph1",
-            "PATCH /v1/reviewSubmissions/sub7",
-        ])
-    }
-
-    /// SimProps's second Submit: the first had made the phased release and
-    /// an empty submission before it stopped. Neither is made again.
-    @Test func whatAnEarlierAttemptMadeIsUsedNotMadeAgain() async throws {
-        let transport = FakeHTTPTransport([Self.done, Self.done, Self.done], routes: Self.reads(phased: Self.phased, open: Self.openEmpty))
-        try await services(transport).submit(plan())
-        #expect(calls(transport) == [
-            "PATCH /v1/appStoreVersions/v14",
-            "POST /v1/reviewSubmissionItems",
-            "PATCH /v1/reviewSubmissions/sub7",
-        ])
-    }
-
-    /// SimProps 1.0.0 after its rejection: the submission with unresolved
-    /// issues still carries the version and is sent again, not a new empty
-    /// one App Store Connect refuses.
-    @Test func aRejectedVersionsSubmissionIsSentAgain() async throws {
-        let rejected = CannedHTTPResponse(statusCode: 200, body: #"""
-        {"data":[{"type":"reviewSubmissions","id":"sub7","attributes":{"state":"UNRESOLVED_ISSUES"},
-        "relationships":{"appStoreVersionForReview":{"data":{"type":"appStoreVersions","id":"v14"}}}}]}
-        """#)
-        let transport = FakeHTTPTransport([Self.done, Self.done], routes: Self.reads(phased: Self.phased, open: rejected))
-        try await services(transport).submit(plan())
-        #expect(calls(transport) == ["PATCH /v1/appStoreVersions/v14", "PATCH /v1/reviewSubmissions/sub7"])
-    }
-
-    /// A submission that carries the version but can't take more (sent
-    /// already) doesn't stand in for the new one: the new one gets the
-    /// version.
-    @Test func aNewSubmissionAlwaysGetsTheVersion() async throws {
-        let sent = CannedHTTPResponse(statusCode: 200, body: #"""
-        {"data":[{"type":"reviewSubmissions","id":"sub7","attributes":{"state":"WAITING_FOR_REVIEW"},
-        "relationships":{"appStoreVersionForReview":{"data":{"type":"appStoreVersions","id":"v14"}}}}]}
-        """#)
-        let transport = FakeHTTPTransport([Self.done, Self.createdSubmission, Self.done, Self.done], routes: Self.reads(phased: Self.phased, open: sent))
-        try await services(transport).submit(plan())
-        #expect(calls(transport) == [
-            "PATCH /v1/appStoreVersions/v14",
-            "POST /v1/reviewSubmissions",
-            "POST /v1/reviewSubmissionItems",
-            "PATCH /v1/reviewSubmissions/sub1",
-        ])
-    }
-
-    @Test func aFailedStepStopsBeforeSubmitting() async {
-        let refused = CannedHTTPResponse(statusCode: 409, body: #"""
-        {"errors":[{"status":"409","code":"STATE_ERROR","title":"Not allowed","detail":"The build is invalid."}]}
-        """#)
-        let transport = FakeHTTPTransport([refused])
-        let error = await #expect(throws: SubmissionFailure.self) {
-            try await services(transport).submit(plan())
-        }
-        #expect(error?.step == .release)
-        #expect(error?.submissionID == nil)
-        #expect(error?.underlying == .rejected(statusCode: 409, code: "STATE_ERROR", detail: "The build is invalid."))
-        #expect(transport.requests.count == 1)
-    }
-
-    /// Alba 1.2.0: App Store Connect took the version into the new
-    /// submission, then refused an event without a deep link. The failure
-    /// says which step, which event, and what the draft holds.
-    @Test func aRefusedEventNamesItAndTheDraftLeft() async {
-        let refused = CannedHTTPResponse(statusCode: 409, body: #"""
-        {"errors":[{"status":"409","code":"ENTITY_ERROR.ATTRIBUTE.REQUIRED","title":"An attribute value is required.",
-        "detail":"You must provide a value for the attribute 'deepLink' with this request"}]}
-        """#)
-        let transport = FakeHTTPTransport(
-            [Self.done, Self.createdSubmission, Self.done, Self.done, refused], routes: Self.reads(phased: Self.phased)
-        )
-        let error = await #expect(throws: SubmissionFailure.self) {
-            try await services(transport).submit(plan(events: ["event-gratitude", "event-mood"]))
-        }
-        #expect(error?.step == .addEvent("event-mood"))
-        #expect(error?.submissionID == "sub1")
-        #expect(error?.hasVersion == true)
-        #expect(error?.eventIDs == ["event-gratitude"])
-        #expect(error?.message.contains("'deepLink'") == true)
-        // Nothing was sent to App Review.
-        #expect(!calls(transport).contains("PATCH /v1/reviewSubmissions/sub1"))
-    }
-
-    /// An event unticked after a refused try leaves the draft it was added
-    /// to, so Submit sends the version without it.
-    @Test func anUntickedEventLeavesTheReusedDraft() async throws {
-        let transport = FakeHTTPTransport(
-            [Self.done, Self.noContent, Self.done], routes: Self.reads(phased: Self.phased, open: Self.openWithTheVersion, items: Self.moodItem)
-        )
-        try await services(transport).submit(plan(events: []))
-        #expect(calls(transport) == [
-            "PATCH /v1/appStoreVersions/v14",
-            "DELETE /v1/reviewSubmissionItems/i1",
-            "PATCH /v1/reviewSubmissions/sub7",
-        ])
-    }
-
     // MARK: - After submitting
 
     @Test func cancelingAndSubmittingAgainUpdateTheSubmission() async throws {
         // The second answers the look at whether Apple took it out.
-        let transport = FakeHTTPTransport([Self.done, Self.none, Self.done])
+        let transport = FakeHTTPTransport([Self.done, Self.none, Self.done, Self.done])
         try await services(transport).cancelSubmission("sub1")
-        try await services(transport).resubmit("sub1")
-        #expect(calls(transport) == ["PATCH /v1/reviewSubmissions/sub1", "PATCH /v1/reviewSubmissions/sub1"])
+        try await services(transport).resubmit("sub1", fixed: ["i1"])
+        #expect(calls(transport) == [
+            "PATCH /v1/reviewSubmissions/sub1", "PATCH /v1/reviewSubmissionItems/i1", "PATCH /v1/reviewSubmissions/sub1",
+        ])
         #expect((body(writes(transport)[0])["attributes"] as? [String: Any])?["canceled"] as? Bool == true)
-        #expect((body(writes(transport)[1])["attributes"] as? [String: Any])?["submitted"] as? Bool == true)
+        #expect((body(writes(transport)[1])["attributes"] as? [String: Any])?["resolved"] as? Bool == true)
+        #expect((body(writes(transport)[2])["attributes"] as? [String: Any])?["submitted"] as? Bool == true)
+    }
+
+    /// Apple keeps an item that's taken out of a sent review, marked.
+    @Test func takingARejectedItemOutMarksItRemoved() async throws {
+        let transport = FakeHTTPTransport([Self.done])
+        try await services(transport).takeOut("i1")
+        #expect(calls(transport) == ["PATCH /v1/reviewSubmissionItems/i1"])
+        #expect((body(writes(transport)[0])["attributes"] as? [String: Any])?["removed"] as? Bool == true)
     }
 
     /// App Store Connect takes a submission out after it answers: the
@@ -312,15 +135,6 @@ struct LiveReleaseServicesTests {
         #expect(Set(calls(transport)) == ["PATCH /v1/appStoreVersionPhasedReleases/ph1"])
         let states = transport.requests.map { (body($0)["attributes"] as? [String: Any])?["phasedReleaseState"] as? String }
         #expect(states == ["PAUSED", "ACTIVE", "COMPLETE"])
-    }
-
-    @Test func eventsCanGoToAppReviewOnTheirOwn() async throws {
-        let transport = FakeHTTPTransport([Self.createdSubmission, Self.done, Self.done])
-        let app = StoreApp(id: "42", name: "Lumen", bundleID: "dev.lumen", sku: nil, primaryLocale: "en-US")
-        try await services(transport).submitEvents(["event-winter"], for: app, platform: "IOS")
-        #expect(calls(transport) == ["POST /v1/reviewSubmissions", "POST /v1/reviewSubmissionItems", "PATCH /v1/reviewSubmissions/sub1"])
-        try await services(transport).submitEvents([], for: app, platform: "IOS")
-        #expect(transport.requests.count == 3)
     }
 
     @Test func buildsAndPhasedReleasesAreReadFromTheirResources() {

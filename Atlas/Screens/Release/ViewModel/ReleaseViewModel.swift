@@ -19,6 +19,8 @@ final class ReleaseViewModel {
     let queue: ChangeQueue
     let suggestions: FieldSuggestionStore
     let push: PushController
+    /// Every page's versions, told what this reads.
+    let versions: StoreVersionStore?
 
     // MARK: - Loaded
 
@@ -43,11 +45,28 @@ final class ReleaseViewModel {
     var isSubmitting = false
     /// "Pushing 5 changes…", "Submitting…".
     var submitProgress: String?
-    var submitError: String?
-    /// The last Submit that didn't go, behind `submitError`: reading the
-    /// events again takes it away once what it named is fixed, or marks it
-    /// as the last attempt's.
-    var submitFailure: SubmitFailureNote?
+    /// Why the last Submit didn't go, Apple's words under Details.
+    var submitError: AppleErrorCopy?
+    /// What App Review has and what could go next; nil until it's read.
+    var review: ReviewSnapshot?
+    var isReadingReview = false
+    /// The last read didn't work: the sheet says it doesn't know the rest.
+    var reviewFailed = false
+    @ObservationIgnored var reviewReadAt: Date?
+    @ObservationIgnored var reviewRefreshCount = 0
+    /// Unchecked in the sheet, the version too (`ReviewItem.id`).
+    var leftOut: Set<String> = []
+    /// What an assistant proposed to send with the version, until the sheet
+    /// has read what's ready.
+    @ObservationIgnored var proposedItems: Set<String>?
+    /// What App Store Connect refused, until the item changes.
+    var refusals: [String: ReviewRefusal] = [:]
+    /// The submission Submit just sent: "Sent a moment ago."
+    var justSentID: VersionSubmission.ID?
+    /// The submission Cancel Submission… asks about; nil is the version's.
+    var cancelingID: VersionSubmission.ID?
+    /// The Submit sheet is open: its confirmations show in it, not behind.
+    var isSheetOpen = false
 
     // MARK: - Card actions
 
@@ -88,12 +107,19 @@ final class ReleaseViewModel {
     /// What assistants proposed for the version over MCP, waiting on the
     /// card for the person's Confirm.
     @ObservationIgnored var proposals: ReleaseProposalStore = .shared
+    /// Apple's questions answered here and not sent yet.
+    @ObservationIgnored var questionDrafts: OverviewQuestionDraftStore = .shared
+    /// Product pages followed through App Review, and what assistants
+    /// suggested to submit.
+    @ObservationIgnored var pageStore: ProductPagesStore = .shared
+    @ObservationIgnored var pageSuggestions: ProductPageReviewSuggestionStore = .shared
+    @ObservationIgnored var eventSuggestions: InAppEventSubmitSuggestionStore = .shared
 
     /// `events` keeps the checks of the events' deep links, as In-App
     /// Events does.
     init(
         app: StoreApp, services: WorkspaceServices, store: ReleaseStore, queue: ChangeQueue, suggestions: FieldSuggestionStore, push: PushController,
-        events: InAppEventsStore = .shared
+        versions: StoreVersionStore? = nil, events: InAppEventsStore = .shared
     ) {
         self.app = app
         self.services = services
@@ -101,12 +127,21 @@ final class ReleaseViewModel {
         self.queue = queue
         self.suggestions = suggestions
         self.push = push
+        self.versions = versions
         eventsStore = events
+        now = { store.now() }
     }
 
     // MARK: - Reading
 
     var phase: ReleasePhase? { status?.phase }
+
+    /// Every page's versions on this one's platform; nil before they were
+    /// read.
+    var versionContext: StoreVersionContext? {
+        guard let version = status?.version else { return nil }
+        return versions?.context(for: app.id, platform: version.platform ?? StorePageVersion.iOSPlatform)
+    }
 
     /// "1.4".
     var versionString: String { status?.version.versionString ?? "" }
@@ -117,7 +152,11 @@ final class ReleaseViewModel {
     /// For the sidebar's footer and the toolbar's title: the status once
     /// read, else what was last seen.
     var summary: VersionStatusSummary? {
-        if let status { return VersionStatusSummary(versionString: status.version.versionString, phase: status.phase) }
+        if let status {
+            let rejected = status.phase == .accepted ? status.submission?.rejectedItems.count ?? 0 : 0
+            return VersionStatusSummary(versionString: status.version.versionString, phase: status.phase, releaseDate: status.version.timing.date)
+                .holding(rejected: rejected)
+        }
         return store.snapshot(for: app.id).map { VersionStatusSummary(versionString: $0.versionString, phase: $0.phase) }
     }
 
@@ -144,6 +183,7 @@ final class ReleaseViewModel {
             // Submitted again: another rejection would have another reason.
             if let loaded, loaded.phase != .rejected { RejectionStore.shared.remove(for: app.id) }
             if let loaded {
+                versions?.note(loaded.version, for: app.id)
                 if let moved = store.note(loaded, for: app.id) { announce(moved, version: loaded.version.versionString) }
                 await loadDetails(of: loaded)
             }
@@ -173,48 +213,40 @@ final class ReleaseViewModel {
         }
         let pickedByPerson = options.buildID != Self.defaultBuildID(in: current)
         status = loaded
-        options.productIDs = Self.keptProductIDs(options.productIDs, before: current, now: loaded)
         let stillChoosable = loaded.builds.contains { $0.id == options.buildID && $0.isSelectable }
         guard !pickedByPerson || !stillChoosable else { return }
         options.buildID = Self.defaultBuildID(in: loaded)
         if let known = knownEncryption { options.encryption = known }
     }
 
-    /// The build the sheet starts with: the attached one, else the newest
-    /// that's ready.
+    /// The build the sheet starts with: the newest that's ready.
     static func defaultBuildID(in status: ReleaseStatus) -> ReleaseBuild.ID? {
-        let selectable = status.builds.filter(\.isSelectable)
-        return selectable.first { $0.id == status.attachedBuildID }?.id ?? selectable.first?.id
+        status.builds.first(where: \.isSelectable)?.id
     }
 
-    /// What only the card before submitting and the sheet need: the
-    /// events (also while a submission carries some), and the texts. The
+    /// The events, which can go with the version or without it, and what
+    /// only the card before submitting and the sheet need: the texts. The
     /// sheet's choices start over from App Store Connect's, except while a
     /// Submit runs (a push it makes reads the version again midway).
     private func loadDetails(of status: ReleaseStatus) async {
-        let isBeforeSubmitting = status.phase == .prepare || status.phase == .rejected
-        if isBeforeSubmitting || status.submission?.eventIDs.isEmpty == false, await readEvents() {
-            reviewLastFailure()
+        await readEvents()
+        guard status.phase == .prepare || status.phase == .rejected else { return }
+        if let read = try? await services.storePage.content(for: app, versionID: status.version.id) {
+            content = read
+            versions?.note(read, for: app.id)
         }
-        guard isBeforeSubmitting else { return }
-        content = await (try? services.storePage.content(for: app, versionID: status.version.id)) ?? content
         if !isSubmitting { resetOptions() }
     }
 
-    /// The sheet's choices as App Store Connect has them: the attached
-    /// build (else the newest that's ready), how the version is released,
-    /// the encryption answer already given, and the events ticked before.
+    /// The sheet's choices to start with: the newest build that's ready,
+    /// how App Store Connect says the version is released, and the encryption answer already given.
     func resetOptions() {
         guard let status else { return }
         var options = SubmissionOptions()
         options.buildID = Self.defaultBuildID(in: status)
         options.timing = status.version.timing.kind
         options.releaseDate = status.version.timing.date ?? defaultReleaseDate
-        options.pushesChanges = true
-        let kept = Set(store.eventIDs(for: app.id))
-        let inSubmission = Set(status.submission?.eventIDs ?? [])
-        options.eventIDs = Set(offeredEvents.map(\.id)).intersection(kept.union(inSubmission))
-        options.productIDs = Set(status.productsToSubmit.map(\.id))
+        options.isPhased = !status.isFirstVersion
         self.options = options
         self.options.encryption = knownEncryption
     }
@@ -236,12 +268,16 @@ final class ReleaseViewModel {
         status?.builds.first { $0.id == options.buildID }
     }
 
+    /// Another build may carry another encryption answer.
+    func useBuild(_ build: ReleaseBuild) {
+        options.buildID = build.id
+        if let known = knownEncryption { options.encryption = known }
+    }
+
     /// Reads the events again when the sheet opens: a deep link, art or
-    /// dates added on the event's page and pushed since show there, and the
-    /// last Submit's failure goes once that fixed it.
+    /// dates added on the event's page and pushed since show there.
     func refreshEvents() async {
-        guard await readEvents() else { return }
-        reviewLastFailure()
+        await readEvents()
     }
 
     /// Reads the app's events; keeps the ones read before when it fails.
@@ -259,28 +295,11 @@ final class ReleaseViewModel {
         return true
     }
 
-    /// After the events are read again, outside a Submit: the last
-    /// Submit's failure goes when what it named is fixed (dates that had
-    /// passed, moved ahead), else it shows as the last attempt's.
-    func reviewLastFailure() {
-        guard !isSubmitting, var note = submitFailure else { return }
-        if note.isCleared(by: events, now: now()) {
-            submitFailure = nil
-            submitError = nil
-            return
-        }
-        guard !note.isFromLastAttempt else { return }
-        note.isFromLastAttempt = true
-        submitFailure = note
-        submitError = note.shownText(now: now())
-    }
-
-    /// The events ticked to go with the version, for the card and for
-    /// In-App Events' "Goes with 1.4".
+    /// The events with App Review beside the version, for In-App Events'
+    /// "Goes with 1.4".
     var eventsGoingWithVersion: [InAppEvent] {
         let inSubmission = Set(status?.submission?.eventIDs ?? [])
-        let ticked = phase == .prepare || phase == .rejected ? Set(store.eventIDs(for: app.id)) : []
-        return events.filter { inSubmission.contains($0.id) || (ticked.contains($0.id) && $0.canSubmit(now: now())) }
+        return events.filter { inSubmission.contains($0.id) }
     }
 
     // MARK: - Telling
@@ -299,6 +318,11 @@ final class ReleaseViewModel {
         case .prepare, .waitingForReview: return nil
         case .inReview: return String(localized: "App Review is looking at \(name).")
         case .rejected: return String(localized: "App Review sent \(name) back. Its message is in App Store Connect.")
+        case .accepted:
+            return String(
+                localized: "Apple accepted \(name). Something else you sent with it still needs a change.",
+                comment: "kind:notification · version accepted, another item of the submission isn’t"
+            )
         case .pendingDeveloperRelease: return String(localized: "\(name) is approved and waiting for you to release it.")
         case .pendingAppleRelease: return String(localized: "\(name) is approved. Apple releases it.")
         case .phased: return String(localized: "\(name) is on the App Store, rolling out over 7 days.")
@@ -308,11 +332,13 @@ final class ReleaseViewModel {
 
     #if DEBUG
     /// DEBUG scenes and tests: the status as if just read.
-    func load(status: ReleaseStatus, content: StorePageContent?, events: [InAppEvent]) {
+    func load(status: ReleaseStatus, content: StorePageContent?, events: [InAppEvent], review: ReviewSnapshot? = nil) {
         self.status = status
         self.content = content
         self.events = events
+        self.review = review
         hasLoaded = true
+        versions?.note(status.version, for: app.id)
         store.note(status, for: app.id)
         resetOptions()
     }

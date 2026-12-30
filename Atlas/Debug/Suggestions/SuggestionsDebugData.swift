@@ -151,7 +151,7 @@ enum SuggestionsDebugData {
             Item(
                 .storePage(.englishUS, .promotionalText),
                 "Weekly reflections are here: your best moments, gathered on one calm page every Sunday.",
-                "Promotional text can change without a new review. This announces 1.4’s main feature, from CHANGELOG.md.",
+                "Promotional Text can change without a new review. This announces 1.4’s main feature, from CHANGELOG.md.",
                 .assistant(client: client)
             ),
             Item(

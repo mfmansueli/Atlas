@@ -155,6 +155,21 @@ enum DebugInAppEventsData {
 
     static let events = [winter, mood, gratitude]
 
+    /// The same with Mood Calendar's two weeks starting `days` from today,
+    /// whatever day a scene runs: an event whose dates have passed can't go
+    /// with a version.
+    static func events(moodStartsIn days: Double) -> [InAppEvent] {
+        let start = Date.now.addingTimeInterval(days * 86400)
+        return events.map { event in
+            guard event.id == moodID else { return event }
+            var event = event
+            event.schedules = [InAppEventSchedule(
+                territories: territories, publishStart: start, eventStart: start, eventEnd: start.addingTimeInterval(14 * 86400)
+            )]
+            return event
+        }
+    }
+
     static let gratitudeResults = InAppEventResults(
         pageViews: 2140, opens: 1060, downloads: 312,
         note: "From Apple’s App Analytics, Oct 31 – Nov 7. Too few downloads in most countries to compare them."

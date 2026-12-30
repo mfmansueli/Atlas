@@ -27,9 +27,7 @@ extension InAppEventChangeBuilder {
     /// it can.
     static func datesEditProblem(of event: InAppEvent) -> String? {
         let name = event.referenceName
-        guard event.state.isEditable else {
-            return String(localized: "“\(name)” is \(event.state.rawValue): only a draft, an event ready for review or a rejected one can change.")
-        }
+        if let problem = InAppEventEditing.stateProblem(of: event) { return problem }
         guard !event.schedules.isEmpty, event.schedules.allSatisfy({ !$0.territories.isEmpty }) else {
             return String(localized: """
             Atlas doesn’t know where “\(name)” shows, so it can’t change its dates. Change them in App Store Connect.
@@ -47,14 +45,21 @@ extension InAppEventChangeBuilder {
         return nil
     }
 
+    /// Whether `dates` move only what can change on `event` at `now`
+    /// (`InAppEventEditing`).
+    static func canChange(_ event: InAppEvent, to dates: InAppEventDates, now: Date) -> Bool {
+        let editable = InAppEventEditing(event, now: now).dates
+        return datesEditProblem(of: event) == nil && InAppEventDateField.allCases.allSatisfy { editable.contains($0) || dates[$0] == event.dates?[$0] }
+    }
+
     /// The change that gives `event` the `dates`; nil when they're what
     /// App Store Connect has, or Atlas can't change them
-    /// (`datesEditProblem`). Blocked while they break a rule at `now`.
+    /// (`datesEditProblem`, `canChange`). Blocked while they break a rule at `now`.
     func datesChange(
         to dates: InAppEventDates, of event: InAppEvent, now: Date, source: ChangeSource, reason: String = "",
         format: InAppEventDateText = .current
     ) -> PendingChange? {
-        guard Self.datesEditProblem(of: event) == nil, let old = event.dates, dates != old,
+        guard Self.canChange(event, to: dates, now: now), let old = event.dates, dates != old,
               let request = Self.datesRequest(eventID: event.id, schedules: event.schedules, dates: dates),
               let restore = Self.datesRequest(eventID: event.id, schedules: event.schedules, dates: old)
         else { return nil }
@@ -65,7 +70,7 @@ extension InAppEventChangeBuilder {
             title: String(localized: "Dates"),
             oldValue: Self.datesText(old, format), newValue: Self.datesText(dates, format),
             source: source,
-            blockedReason: dates.broken(now: now).first?.text(dates, format),
+            blockedReason: dates.broken(now: now, changing: InAppEventEditing(event, now: now).dates).first?.text(dates, format),
             requests: [request], restoreRequests: [restore],
             conflictCheck: ConflictCheck(
                 path: "\(path)?fields[\(Self.eventType)]=\(Self.schedulesAttribute)",
@@ -105,14 +110,15 @@ extension InAppEventChangeBuilder {
         to dates: InAppEventDates, of event: InAppEvent, now: Date, source: ChangeSource, reason: String = "",
         format: InAppEventDateText = .current
     ) -> ChangeAlternative? {
-        guard Self.datesEditProblem(of: event) == nil, let old = event.dates,
+        guard Self.canChange(event, to: dates, now: now), let old = event.dates,
               let request = Self.datesRequest(eventID: event.id, schedules: event.schedules, dates: dates),
               let restore = Self.datesRequest(eventID: event.id, schedules: event.schedules, dates: old)
         else { return nil }
         let note = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return ChangeAlternative(
             newValue: Self.datesText(dates, format), source: source, requests: [request], restoreRequests: [restore],
-            note: note.isEmpty ? nil : note, blockedReason: dates.broken(now: now).first?.text(dates, format)
+            note: note.isEmpty ? nil : note,
+            blockedReason: dates.broken(now: now, changing: InAppEventEditing(event, now: now).dates).first?.text(dates, format)
         )
     }
 

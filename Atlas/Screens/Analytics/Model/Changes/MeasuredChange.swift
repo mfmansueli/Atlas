@@ -51,10 +51,11 @@ struct MeasuredChange: Hashable, Sendable, Identifiable {
         }
     }
 
-    /// "Tap-through from search", "Page views per impression"…
+    /// "Times shown in search", "Tap-through from search"…
     var stageTitle: String {
         switch kind {
-        case .searchText: String(localized: "Tap-through from search")
+        case .searchText: String(localized: "Times shown in search", comment: "kind:label · After Changes, what a new name, subtitle or keywords should move")
+        case .screenshots: String(localized: "Tap-through from search", comment: "kind:label · After Changes, what new screenshots should move")
         case .prices: String(localized: "Starts and proceeds, per country")
         default: stage?.rateTitle ?? ""
         }

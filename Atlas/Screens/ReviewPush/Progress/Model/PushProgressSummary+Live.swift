@@ -14,7 +14,8 @@ extension PushProgressSummary {
         let extras = push.screenshots.extras.run
         var entries: [PushProgressEntry] = []
         if push.phase != .idle {
-            entries += push.items.map { PushProgressEntry(item: $0, artwork: artwork($0)) }
+            let steps = push.versionSteps
+            entries += push.items.map { PushProgressEntry(item: $0, artwork: artwork($0), isVersionStep: steps.contains($0.id)) }
         }
         if let shots {
             entries += shots.items.map(PushProgressEntry.init(upload:))

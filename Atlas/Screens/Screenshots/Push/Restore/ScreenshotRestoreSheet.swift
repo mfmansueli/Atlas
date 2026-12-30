@@ -13,6 +13,8 @@ struct ScreenshotRestoreSheet: View {
     let record: PushRecord
     /// The locale to start on; the first with kept screenshots otherwise.
     var locale: String?
+    /// As tall as Review & Push leaves it; the locales scroll.
+    let height: CGFloat
     let onQueued: () -> Void
 
     @Environment(PushController.self) private var push
@@ -69,7 +71,7 @@ struct ScreenshotRestoreSheet: View {
             .buttonBorderShape(.capsule)
             .padding(Spacing.large)
         }
-        .frame(width: 760, height: 540)
+        .frame(width: Metrics.reviewRestoreSheetWidth, height: height)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("restore.sheet")
         .task {

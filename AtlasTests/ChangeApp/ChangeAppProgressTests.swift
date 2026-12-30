@@ -66,8 +66,8 @@ struct ChangeAppProgressTests {
     }
 
     @Test func theFailedStepsLineSaysWhereItStopped() {
-        #expect(ChangeAppSheetState.stepsLine(report: LoopDebugData.failed, reached: .build) == "Read ✓ · Change ✓ · Build failed · Tests not run")
-        #expect(ChangeAppSheetState.stepsLine(report: nil, reached: .change) == "Read ✓ · Change failed · Build not run · Tests not run")
+        #expect(ChangeAppSheetState.stepsLine(report: LoopDebugData.failed, reached: .build) == "Read done · Change done · Build failed · Tests not run")
+        #expect(ChangeAppSheetState.stepsLine(report: nil, reached: .change) == "Read done · Change failed · Build not run · Tests not run")
     }
 
     @Test func theDiffRowsCarryTheirPills() {

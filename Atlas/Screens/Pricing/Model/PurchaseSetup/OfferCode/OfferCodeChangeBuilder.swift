@@ -81,12 +81,14 @@ struct OfferCodeChangeBuilder {
             title: String(localized: "Add the offer code “\(code.trimmedName)” to \(subscription.name)"),
             detail: String(localized: "Redeemed with a code in the App Store, your app or by link."),
             source: source,
-            fields: SubscriptionOfferChanges.fields(fields, source: source, evidence: evidence)
+            fields: SubscriptionOfferChanges.fields(fields, cautions: code.cautions(today: date), source: source, evidence: evidence)
         )
         return change
     }
 
-    /// A custom code for an offer code App Store Connect has.
+    /// A custom code for an offer code App Store Connect has; the same code
+    /// again for one it has already gives it more redemptions or a later
+    /// last day.
     func customCodeChange(
         _ custom: NewCustomCode,
         for code: ExistingOfferCode,
@@ -97,14 +99,14 @@ struct OfferCodeChangeBuilder {
         at date: Date = .now
     ) -> PendingChange {
         let typed = SubscriptionOfferRules.customCode(custom.code)
+        let wording = CustomCodeWording(typed: typed, offerName: code.name, batches: code.customCodes)
         var change = SubscriptionOfferChanges.change(.init(
             id: Self.changeID(appID: app.id, productID: subscription.productID, offerCodeID: code.id, what: "custom.\(typed)"),
-            app: app, subscription: subscription,
-            title: String(localized: "Offer code “\(code.name)” · custom code"),
-            oldValue: String(localized: "None"), newValue: custom.summary, source: source, problems: problems,
+            app: app, subscription: subscription, title: wording.title,
+            oldValue: wording.oldValue, newValue: custom.summary, source: source, problems: problems,
             requests: [custom.request(offerCodeID: code.id)], date: date
         ))
-        if !evidence.isEmpty { change.groupNote = evidence.joined(separator: " · ") }
+        change.groupNote = SubscriptionOfferChanges.note(cautions: custom.cautions(today: date), evidence: evidence)
         return change
     }
 
@@ -125,7 +127,7 @@ struct OfferCodeChangeBuilder {
             oldValue: String(localized: "None"), newValue: batch.summary, source: source, problems: problems,
             requests: [batch.request(offerCodeID: code.id)], date: date
         ))
-        if !evidence.isEmpty { change.groupNote = evidence.joined(separator: " · ") }
+        change.groupNote = SubscriptionOfferChanges.note(cautions: batch.cautions(today: date), evidence: evidence)
         return change
     }
 

@@ -37,6 +37,22 @@ enum AtlasNotifications {
         )
     }
 
+    /// The assistant's pictures for a purchase came in while the person was
+    /// off the Promoted page: one is to be chosen.
+    static func picturesArrived(_ run: PromotedPictureRun, notifier: AtlasNotifier = .shared) {
+        guard run.step == .ready, run.isNews else { return }
+        let body = run.pictures.count == 1
+            ? String(localized: "A picture for “\(run.purchaseName)” is ready. See it in Pricing, under Promoted.", comment: "kind:notification")
+            : String(
+                localized: "\(run.pictures.count) pictures for “\(run.purchaseName)” are ready. Choose the one the App Store shows.",
+                comment: "kind:notification"
+            )
+        notifier.post(
+            .needsYou, title: String(localized: "Pictures are ready", comment: "kind:notification"), body: body,
+            identifier: "pictures.\(run.key.appID).\(run.key.owner.id)"
+        )
+    }
+
     /// App Review moved custom product pages: one notification per page,
     /// under Settings → Notifications' "App Review changes a version's or
     /// an event's status". Returns what was said, for the toast.

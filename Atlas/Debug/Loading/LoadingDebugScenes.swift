@@ -81,7 +81,7 @@ enum LoadingDebugScenes {
         case "submit-loading":
             var release = DebugReleaseServices()
             release.laterStatusDelay = hold
-            ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opensSubmit: true)
+            ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opens: .version)
             return main(section: .overview) { $0.release = release }
         case "assets-loading":
             let model = AssetLibraryModel(appID: DebugFixtures.AppID.lumen, appName: "Lumen Journal", manager: DebugAssetLibraryFiles(delay: hold))

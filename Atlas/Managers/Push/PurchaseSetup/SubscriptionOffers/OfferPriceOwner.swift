@@ -29,23 +29,15 @@ enum OfferPriceOwner: Hashable, Sendable {
         }
     }
 
-    /// `GET` where it's sold.
-    var availabilityPath: String {
+    /// The countries and regions it's sold in (a subscription's plan paid at
+    /// once); empty when there are none.
+    @MainActor
+    func territoryIDs(via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void) async throws -> [String] {
         switch self {
         case let .subscription(id):
-            "/v1/subscriptions/\(id)/subscriptionAvailability?fields%5BsubscriptionAvailabilities%5D=availableInNewTerritories"
+            try await SubscriptionAvailabilityReader(subscriptionID: id).territoryIDs(via: transport, note: note)
         case let .inAppPurchase(id):
-            "/v2/inAppPurchases/\(id)/inAppPurchaseAvailability?fields%5BinAppPurchaseAvailabilities%5D=availableInNewTerritories"
-        }
-    }
-
-    /// `GET` an availability's territories.
-    func availableTerritoriesPath(availabilityID: String) -> String {
-        switch self {
-        case .subscription:
-            IntroductoryOfferEverywhere.availableTerritoriesPath(availabilityID: availabilityID)
-        case .inAppPurchase:
-            "/v1/inAppPurchaseAvailabilities/\(availabilityID)/availableTerritories?fields%5Bterritories%5D=currency&limit=200"
+            try await InAppPurchaseAvailabilityReader(purchaseID: id).availability(via: transport, note: note)?.territoryIDs ?? []
         }
     }
 

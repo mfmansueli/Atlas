@@ -9,16 +9,25 @@ import Foundation
 /// (board 58): it goes out by itself after the wait only when the rule
 /// sends, the rating and language are allowed, Claude read no topic that
 /// waits and was sure, and it passes App Review's rules for replies;
-/// otherwise it waits for the person, with the reason.
+/// otherwise it waits for the person, with the reason. A reply Apple's
+/// model wrote never goes out by itself, whatever the rule says.
 enum AutoReplyDecision {
     static func state(
-        for review: AppReview, text: String, topics: Set<AutoReplyTopic>, isUnsure: Bool, rule: AutoReplyRule, now: Date
+        for review: AppReview, text: String, topics: Set<AutoReplyTopic>, isUnsure: Bool, rule: AutoReplyRule, now: Date, source: String = ""
     ) -> AutoReplyDraftState {
         guard rule.mode == .sendAllowed else { return .drafted }
+        if !maySendByItself(source: source) { return .needsYou(reason: appleModelReason) }
         if let reason = waitReason(for: review, text: text, topics: topics, isUnsure: isUnsure, rule: rule, now: now) {
             return .needsYou(reason: reason)
         }
         return .scheduled(sendAt: now.addingTimeInterval(rule.delay.interval))
+    }
+
+    /// Whether replies from `source` may go out without the person.
+    static func maySendByItself(source: String) -> Bool { !AppleModelSource.isSource(source) }
+
+    static var appleModelReason: String {
+        String(localized: "Apple’s model wrote it, so you send it", comment: "kind:other · why an automatic reply waits, after “Waits for you:”")
     }
 
     /// Why it can't go out by itself, nil when it can.

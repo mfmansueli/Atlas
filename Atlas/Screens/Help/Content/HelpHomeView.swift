@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// Atlas Help's home: search, searches to try, the four Start here
-/// articles as cards, every group's articles, and Contact Support….
+/// articles as cards, every group's articles, Contact Support…, and the
+/// support page and privacy policy on the web.
 struct HelpHomeView: View {
     let library: HelpLibrary
     @Environment(HelpNavigation.self) private var navigation
@@ -57,6 +58,7 @@ struct HelpHomeView: View {
                 Button("Contact Support…") { HelpSupport.contactSupport() }
                     .accessibilityIdentifier("help.contact")
             }
+            AppLinksRow(identifier: "help.links")
         }
     }
 

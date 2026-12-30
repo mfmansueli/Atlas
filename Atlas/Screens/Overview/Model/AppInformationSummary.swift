@@ -40,15 +40,21 @@ struct AppInformationSummary: Hashable, Sendable {
         var localeCount: Int
         var policyCount: Int
         var choicesCount: Int
+        /// Locales of a tvOS app without the Apple TV Privacy Policy.
+        var missingTVPolicyCount: Int
 
-        init(localeCount: Int, policyCount: Int, choicesCount: Int) {
+        init(localeCount: Int, policyCount: Int, choicesCount: Int, missingTVPolicyCount: Int = 0) {
             self.localeCount = localeCount
             self.policyCount = policyCount
             self.choicesCount = choicesCount
+            self.missingTVPolicyCount = missingTVPolicyCount
         }
 
         init(table: PrivacyURLsTable) {
-            self.init(localeCount: table.locales.count, policyCount: table.policyCount, choicesCount: table.choicesCount)
+            self.init(
+                localeCount: table.locales.count, policyCount: table.policyCount, choicesCount: table.choicesCount,
+                missingTVPolicyCount: table.missingTVPolicyLocales.count
+            )
         }
 
         /// Locales without a valid Privacy Policy URL.
@@ -57,6 +63,10 @@ struct AppInformationSummary: Hashable, Sendable {
 
     /// e.g. "4+", "9+"; nil when no questionnaire has been answered.
     var ageRating: String?
+    /// Age Rating's questions App Store Connect has no answer for.
+    var unansweredAgeRating: [AgeRatingQuestion] = []
+    /// Where Apple keeps an app that's on the App Store off sale.
+    var offSale: [OffSaleNotice] = []
     /// The primary category's name, for the App Store page preview.
     var category: String?
     var privacy = Privacy()

@@ -86,7 +86,7 @@ final class CaptureRecaptureUITests: XCTestCase {
         }
         XCTAssertTrue(text(of: log).contains(made), text(of: log))
         XCTAssertFalse(element("autopilot.problem").exists, "Nothing for the person: Atlas made the simulator")
-        XCTAssertFalse(app.staticTexts.matching(Self.says("report_capture_problem")).firstMatch.exists)
+        XCTAssertFalse(text(of: log).contains("report_capture_problem"), text(of: log))
         attachScreenshot("Making it · iPhone Duo's simulator made by Atlas")
     }
 

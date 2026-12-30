@@ -12,11 +12,11 @@ struct ReviewViewerItem: Hashable, Identifiable {
     var id: String
     /// "German · iPhone · 2 Week", "German · Header 21:9".
     var title: String
-    /// "New · replaces what’s live · 1320 × 2868".
+    /// "New · replaces the current one · 1320 × 2868".
     var subtitle: String
-    /// A screenshot's live side: "Live now on App Store Connect · 1320 ×
-    /// 2868", or what shows there without one ("Nothing live here: the
-    /// push adds it"). Nil for the extras, which have one side.
+    /// A screenshot's live side: "In App Store Connect now · 1320 ×
+    /// 2868", or what shows there without one ("Nothing in this position
+    /// now: the push adds it"). Nil for the extras, which have one side.
     var liveSubtitle: String?
     var content: ReviewViewerContent
 

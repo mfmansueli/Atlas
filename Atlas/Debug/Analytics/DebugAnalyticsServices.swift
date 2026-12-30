@@ -24,11 +24,14 @@ struct DebugAnalyticsServices: AnalyticsServices {
         return AnalyticsRequestStatus(requestIDs: ["debug"], hasOngoing: true)
     }
 
-    func askForReports(appID _: StoreApp.ID) async throws {
+    func askForReports(appID _: StoreApp.ID, snapshotAgain _: Bool) async throws -> [String] {
         if keyCannotAsk { throw AppStoreConnectError.forbidden(detail: nil) }
+        return ["debug"]
     }
 
-    func stopReports(appID _: StoreApp.ID) async throws {}
+    func askForSnapshot(appID _: StoreApp.ID) async throws -> String? { nil }
+
+    func stopReports(appID _: StoreApp.ID, requestIDs _: [String]?) async throws {}
 
     func downloadEngagement(appID _: StoreApp.ID, known: Set<String>) async throws -> [EngagementBatch] {
         guard deliversOnCheck, !known.contains(Self.flowInstance) else { return [] }

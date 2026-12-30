@@ -5,7 +5,8 @@
 
 import Foundation
 
-/// What a limit counts. Only keywords are limited in bytes.
+/// What a limit counts. Only keywords and the notes for App Review are
+/// limited in bytes.
 enum ListingLimitUnit: Hashable, Sendable {
     case characters
     case bytes

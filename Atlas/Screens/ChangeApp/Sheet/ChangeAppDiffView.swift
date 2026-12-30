@@ -32,6 +32,7 @@ struct ChangeAppDiffView: View {
                         .atlasTextStyle(.callout)
                     }
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("changeApp.checks")
             }
             nextStep

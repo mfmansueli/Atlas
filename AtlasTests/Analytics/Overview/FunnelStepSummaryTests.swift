@@ -85,6 +85,10 @@ struct FunnelStepSummaryTests {
         let summary = FunnelStepSummary.make(first, isNew: false)
         #expect(summary.sentence == "3 against 1 before")
         #expect(summary.verdict == nil)
+        #expect(summary.plainWord == "Too few to tell")
+        // Enough to say it: 1,020 against 1,000.
+        first.countComparison = AnalyticsStatistics.compareCounts(1020, previous: 1000)
+        #expect(FunnelStepSummary.make(first, isNew: false).verdict == .same)
     }
 
     @Test func underThreeSaysAnUpperBoundNotVerySure() {

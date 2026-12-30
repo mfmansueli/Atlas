@@ -13,9 +13,6 @@ import Foundation
 struct LiveProductPagesServices: ProductPagesServices {
     let client: AppStoreConnectClient
 
-    private static let liveStates: Set<String> = ["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"]
-    private static let doneStates: Set<String> = liveStates.union(["REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE", "DEVELOPER_REMOVED_FROM_SALE"])
-
     func pages(for app: StoreApp) async throws -> ProductPagesSnapshot {
         async let pagesRead = client.customProductPages(appID: app.id)
         async let defaultRead = defaultPage(for: app)
@@ -36,16 +33,6 @@ struct LiveProductPagesServices: ProductPagesServices {
 
     func defaultScreenshots(localizationID: String, locale: String) async throws -> [LiveScreenshotSet] {
         try await client.liveScreenshotSets(localizationID: localizationID, locale: locale)
-    }
-
-    func submit(versionID: String, of app: StoreApp) async throws {
-        try await client.submitCustomProductPageVersion(versionID, appID: app.id, platform: "IOS")
-    }
-
-    var canCancelSubmission: Bool { true }
-
-    func cancelSubmission(versionID: String, of app: StoreApp) async throws {
-        try await client.cancelCustomProductPageSubmission(versionID: versionID, appID: app.id, platform: "IOS")
     }
 
     // MARK: - Reading
@@ -69,16 +56,15 @@ struct LiveProductPagesServices: ProductPagesServices {
         }
     }
 
-    /// The version a new page starts from (the one being prepared, else
-    /// the live one) with its promotional texts, and the live version's
-    /// keywords in each language.
+    /// The version a new page starts from (App Store Connect's next one,
+    /// else the one on the App Store) with its promotional texts, and the
+    /// live version's keywords in each language. Which versions those are is
+    /// every page's answer (`StorePages.pair`).
     private func defaultPage(for app: StoreApp) async throws -> ProductPageDefault {
-        let versions = try await client.appStoreVersions(appID: app.id)
-            .filter { ($0.attributes.platform ?? "IOS") == "IOS" }
-            .sorted { ($0.attributes.createdDate ?? "") > ($1.attributes.createdDate ?? "") }
-        let live = versions.first { Self.liveStates.contains($0.attributes.state ?? "") }
-        let preparing = versions.first { !Self.doneStates.contains($0.attributes.state ?? "") }
-        guard let template = preparing ?? live else { return ProductPageDefault() }
+        let resources = try await client.appStoreVersions(appID: app.id)
+        let versions = StorePageVersion.pickerVersions(from: resources.compactMap { StorePageContentLoader.version($0, isFirstVersion: false) })
+        let (live, next) = StorePages.pair(on: StorePageVersion.iOSPlatform, in: versions)
+        guard let template = next ?? live else { return ProductPageDefault() }
         let templateTexts = try await client.appStoreVersionLocalizations(versionID: template.id)
         let liveTexts = if let live, live.id != template.id { try await client.appStoreVersionLocalizations(versionID: live.id) } else { templateTexts }
         let keywords = Dictionary(
@@ -92,8 +78,8 @@ struct LiveProductPagesServices: ProductPagesServices {
             )
         }
         return ProductPageDefault(
-            versionID: template.id, versionString: template.attributes.versionString,
-            approvedVersionString: live?.attributes.versionString, languages: languages
+            versionID: template.id, versionString: template.versionString,
+            approvedVersionString: live?.versionString, languages: languages
         )
     }
 }

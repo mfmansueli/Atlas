@@ -9,6 +9,7 @@ import Foundation
 /// step: which team it opens, its apps, and the team that stays in use.
 struct AddedKey: Equatable, Sendable {
     var keyID: String
+    var kind: AppStoreConnectKeyKind
     /// Nil when App Store Connect didn't name the team.
     var teamName: String?
     var appCount: Int
@@ -16,8 +17,9 @@ struct AddedKey: Equatable, Sendable {
     /// The team the main window stays on until the person switches.
     var keptTeam: String
 
-    init(keyID: String, check: KeyAccessCheck, keptTeam: String) {
+    init(keyID: String, kind: AppStoreConnectKeyKind = .team, check: KeyAccessCheck, keptTeam: String) {
         self.keyID = keyID
+        self.kind = kind
         teamName = check.teamName
         appCount = check.appCount
         appNames = check.appNames ?? []
@@ -41,7 +43,10 @@ struct AddedKey: Equatable, Sendable {
         case 1: String(localized: "Its app is in the app switcher, under its own team.", comment: "kind:done-state")
         default: String(localized: "Its \(appCount) apps are in the app switcher, under their own team.", comment: "kind:done-state")
         }
-        return apps + " " + String(localized: "Atlas stays in \(keptTeam) until you switch.", comment: "kind:done-state")
+        let stays = String(localized: "Atlas stays in \(keptTeam) until you switch.", comment: "kind:done-state")
+        guard kind == .individual else { return apps + " " + stays }
+        let limit = String(localized: "It can’t read sales or subscribers: Apple keeps them for team keys.", comment: "kind:done-state")
+        return [apps, limit, stays].joined(separator: " ")
     }
 
     /// "3 of 3 · Trailhead, Ledgerly, Kiln", or nil without names.

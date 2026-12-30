@@ -97,6 +97,8 @@ struct OfferCountsReader: Sendable {
             }
         case .paidStart:
             counts.directPurchases += quantity
+        case .paidFromOffer:
+            counts.allPaidFromOffers += quantity
         case .cancellation where event.paidPeriods == 0:
             if isOffered { counts.trialsEnded += quantity }
         default:

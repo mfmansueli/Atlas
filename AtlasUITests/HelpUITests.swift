@@ -27,6 +27,8 @@ final class HelpUITests: XCTestCase {
         XCTAssertTrue(element("help.link.fix").exists)
         XCTAssertTrue(element("help.nav.keys").exists)
         XCTAssertTrue(app.buttons["help.contact"].exists)
+        XCTAssertTrue(element("help.links.privacyPolicy").exists)
+        XCTAssertTrue(element("help.links.supportPage").exists)
         XCTAssertFalse(app.buttons["help.back"].isEnabled)
         attach("help-home")
         element("help.card.connect").click()
@@ -119,7 +121,9 @@ final class HelpUITests: XCTestCase {
     func testFixAProblemOpensAtItsHeading() {
         app.launch(debugScene: "help-fix-heading")
         XCTAssertTrue(waitForText("Fix a problem", in: element("help.article.title"), timeout: 15))
-        let heading = app.staticTexts["The key can’t do that"].firstMatch
+        let heading = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR value == %@", "The key can’t do that", "The key can’t do that")
+        ).firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         XCTAssertTrue(heading.isHittable)
         attach("help-fix-heading")

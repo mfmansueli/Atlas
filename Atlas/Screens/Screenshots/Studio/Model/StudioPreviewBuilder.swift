@@ -27,13 +27,16 @@ struct StudioPreviewBuilder {
     /// The checksums of what Atlas pushed: a live Apple Watch or
     /// Apple Vision Pro set is Atlas's only when all of it is here.
     var pushedChecksums: Set<String> = []
+    /// Where the current set is: what people see, in the next version, or
+    /// with Apple.
+    var place = ScreenshotsPlace.onAppStore
 
     /// Rendered, not pushed: the header's New is enabled.
     var hasNewSet: Bool {
         matrix.hasTemplate && matrix.pendingCount > 0
     }
 
-    /// New without a new set shows Live.
+    /// New without a new set shows Current.
     var effectiveChoice: StudioSetChoice {
         choice == .new && hasNewSet ? .new : .live
     }
@@ -66,7 +69,7 @@ struct StudioPreviewBuilder {
             return
         }
         guard let found = liveSet() else {
-            preview.note = String(localized: "Nothing live yet")
+            preview.note = String(localized: "No screenshots yet")
             preview.searchNote = String(localized: "Search results show the first screenshots once there are some.")
             return
         }
@@ -81,11 +84,14 @@ struct StudioPreviewBuilder {
         }
         if found.fellBack {
             let name = localeInfo(locale)?.shortName ?? locale
-            preview.note = String(localized: "Live now · \(name) falls back to \(primaryLocale.name)")
+            preview.note = placed(String(localized: "\(name) uses \(primaryLocale.name)’s", comment: "kind:caption · Screenshots, a language without its own"))
         } else if found.display != displayType {
-            preview.note = String(localized: "Live now · no \(displayType.shortTitle) screenshots, so \(displayType.shortTitle) shows these")
+            preview.note = placed(String(
+                localized: "no \(displayType.shortTitle) screenshots, so \(displayType.shortTitle) shows these",
+                comment: "kind:caption · Screenshots, a device without its own"
+            ))
         } else {
-            preview.note = String(localized: "Live now · \(madeTitle(locale: locale, display: found.display))")
+            preview.note = placed(madeTitle(locale: locale, display: found.display))
         }
         preview.searchNote = String(localized: "The first screenshots, at the size search results show them.")
     }
@@ -98,7 +104,7 @@ struct StudioPreviewBuilder {
         let primarySet = live.set(locale: primaryLocale.code, displayType: display).flatMap { $0.screenshots.isEmpty ? nil : $0 }
         preview.searchNote = Self.searchNote(on: display, hasShots: own ?? primarySet != nil)
         guard let set = own ?? primarySet else {
-            preview.note = String(localized: "Live now · no \(display.title) screenshots")
+            preview.note = placed(String(localized: "no \(display.title) screenshots", comment: "kind:caption · Screenshots, a device without its own"))
             preview.emptyText = display == .watch
                 ? String(localized: "No Apple Watch screenshots yet; the product page shows the iPhone set.")
                 : String(localized: "No Apple Vision Pro screenshots yet. Add at least one to submit for visionOS.")
@@ -114,7 +120,7 @@ struct StudioPreviewBuilder {
         }
         if fellBack {
             let name = localeInfo(locale)?.shortName ?? locale
-            preview.note = String(localized: "Live now · \(name) falls back to \(primaryLocale.name)")
+            preview.note = placed(String(localized: "\(name) uses \(primaryLocale.name)’s", comment: "kind:caption · Screenshots, a language without its own"))
         } else {
             let count = set.screenshots.count
             let language = localeInfo(set.locale)?.shortName ?? set.locale
@@ -126,7 +132,7 @@ struct StudioPreviewBuilder {
             }
             let isAtlass = set.screenshots.allSatisfy { $0.checksum.map(pushedChecksums.contains) ?? false }
             let made = isAtlass ? String(localized: "made with Atlas") : String(localized: "added by hand")
-            preview.note = String(localized: "Live now · \(shots), \(made)")
+            preview.note = placed("\(shots), \(made)")
         }
     }
 
@@ -165,6 +171,9 @@ struct StudioPreviewBuilder {
         }
         return .live(shot)
     }
+
+    /// "On the App Store · made with Atlas".
+    private func placed(_ text: String) -> String { "\(place.title) · \(text)" }
 
     /// "added by hand" or "made with Atlas".
     private func madeTitle(locale: String, display: ScreenshotDisplayType) -> String {

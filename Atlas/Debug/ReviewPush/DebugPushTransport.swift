@@ -37,6 +37,7 @@ final class DebugPushTransport: PushTransport {
         if let failure = failures.first(where: { request.path.contains($0.key) || body.contains($0.key) }) {
             throw failure.value
         }
+        if let preview = DebugPriceChangePreview.answer(to: request) { return AppStoreConnectResponse(data: preview, rateLimit: rateLimit) }
         let created = #"{"data":{"type":"debug","id":"debug-\#(UUID().uuidString)"}}"#
         return AppStoreConnectResponse(data: Data((request.method == .post ? created : "{}").utf8), rateLimit: rateLimit)
     }

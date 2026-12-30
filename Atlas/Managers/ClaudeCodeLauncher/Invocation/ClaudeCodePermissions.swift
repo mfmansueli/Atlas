@@ -55,6 +55,9 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
     /// new `atlas/` branch, build and test it, and commit there. Never main,
     /// never merges, never pushes, never archives or uploads.
     case changeApp
+    /// Make the Picture… in Pricing → Promoted: read the project, and upload
+    /// a picture it already has to the promoted picture link.
+    case promotedPicture
 
     /// `--tools`: the built-in tools available at all.
     var tools: [String] {
@@ -63,7 +66,7 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         // Agent: one native-speaker agent per language (`NativeTranslationFlow`),
         // with the same tools and rules as the run.
         case .readProject, .chat: ["Read", "Grep", "Glob", "Bash", Self.agentTool]
-        case .autopilot, .eventArtwork, .deepLinkCheck, .pageCaptures, .reviewShots: ["Read", "Grep", "Glob", "Bash"]
+        case .autopilot, .eventArtwork, .promotedPicture, .deepLinkCheck, .pageCaptures, .reviewShots: ["Read", "Grep", "Glob", "Bash"]
         case .deepLinkWork, .reviewShotsStoreKit, .encryptionKey, .changeApp: ["Read", "Grep", "Glob", "Edit", "Write", "Bash"]
         }
     }
@@ -80,6 +83,9 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         case .eventArtwork:
             // Art goes to the event art upload link, and nowhere else.
             return atlas + reading + Self.uploadRules(port: port, path: "/event-artwork/")
+        case .promotedPicture:
+            // Pictures go to their own link, and nowhere else.
+            return atlas + reading + Self.uploadRules(port: port, path: MCPEndpoint.promotedPicturePath)
         case .autopilot:
             let building = [
                 "Bash(xcodebuild:*)",
@@ -173,7 +179,7 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
     /// on every start until the simulator was restarted.
     var denyRules: [String] {
         switch self {
-        case .atlasOnly, .readProject, .eventArtwork, .chat: []
+        case .atlasOnly, .readProject, .eventArtwork, .promotedPicture, .chat: []
         case .autopilot: ["Bash(xcrun simctl io * screenConfig*)"]
         case .deepLinkCheck, .deepLinkWork, .pageCaptures, .reviewShots, .reviewShotsStoreKit:
             Self.uploadCommands + ["Bash(xcrun simctl io * screenConfig*)"]
@@ -210,7 +216,7 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         ]
         if [
             .readProject, .chat, .eventArtwork, .deepLinkCheck, .deepLinkWork, .encryptionKey, .pageCaptures, .reviewShots, .reviewShotsStoreKit,
-            .changeApp,
+            .changeApp, .promotedPicture,
         ].contains(self) {
             lines.append(
                 "Find files with Glob and Grep and read them with Read. Run each allowed command on its own: "
@@ -232,6 +238,13 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
                     + "render_event_artwork: JavaScript doesn't run in its renderer. If the project's own renderer would make "
                     + "better art, such as a video loop, give its command in one sentence in your last message, for the "
                     + "person to continue this session in Terminal."
+            )
+        }
+        if self == .promotedPicture {
+            lines.append(
+                "To use a picture that's already in this project, upload it with exactly: curl -s --data-binary @<file> "
+                    + "'<promotedPictureUploadURL from get_promoted_purchases>?name=<file name>'. You can't run scripts or write "
+                    + "files here: draw pictures as one static page of HTML, CSS and inline SVG for render_promoted_picture."
             )
         }
         if self == .deepLinkCheck || self == .deepLinkWork {
@@ -373,6 +386,7 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
         case .reviewShotsStoreKit: String(localized: "Pricing review screenshots with StoreKit")
         case .chat: String(localized: "Chat with the assistant")
         case .changeApp: String(localized: "Change the App…", comment: "kind:label · a run's permissions in Settings")
+        case .promotedPicture: String(localized: "Promoted purchase pictures", comment: "kind:label · a run's permissions in Settings")
         }
     }
 
@@ -380,16 +394,24 @@ enum ClaudeCodePermissions: Hashable, Sendable, CaseIterable {
     var detail: String {
         switch self {
         case .atlasOnly: String(localized: "Atlas’s tools only")
-        case .readProject: String(localized: "Atlas’s tools, reading the project, read-only git")
+        case .readProject: String(
+                localized: "Atlas’s tools, reading the project and its git history",
+                comment: "kind:description · Settings → AI Assistants, what Claude Code may do"
+            )
         case .autopilot: String(localized: "Also xcodebuild, xcrun simctl and uploads to Atlas")
         case .eventArtwork: String(localized: "Reading the project, and uploads of its art to Atlas")
+        case .promotedPicture:
+            String(localized: "Reading the project, and uploads of its pictures to Atlas", comment: "kind:description · a run's permissions in Settings")
         case .deepLinkCheck: String(localized: "Reading the project, xcodebuild and xcrun simctl; never uploads")
         case .deepLinkWork: String(localized: "Also edits files in the project folder; never uploads")
         case .encryptionKey: String(localized: "Edits the app target’s build settings or Info.plist; never builds, uploads or pushes")
         case .pageCaptures: String(localized: "Reading the project, xcodebuild, xcrun simctl and uploads of captures to Atlas")
         case .reviewShots: String(localized: "Reading the project, xcodebuild, xcrun simctl and uploads of review screenshots to Atlas")
         case .reviewShotsStoreKit: String(localized: "Also adds a StoreKit configuration in the project folder; never uploads a build")
-        case .chat: String(localized: "Atlas’s tools, reading the project, read-only git; asks you in the chat")
+        case .chat: String(
+                localized: "Atlas’s tools, reading the project and its git history; asks you in the chat",
+                comment: "kind:description · Settings → AI Assistants, what Claude Code may do"
+            )
         case .changeApp:
             String(
                 localized: "Edits the project on a new atlas/ branch, builds, tests and commits there; never main, never pushes or uploads",

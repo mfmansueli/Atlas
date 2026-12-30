@@ -19,6 +19,16 @@ struct AdaptiveGridLayoutTests {
         #expect(AdaptiveGridLayout.columnCount(width: 0, minimumWidth: 270, spacing: 14) == 1)
     }
 
+    /// SwiftUI asks how wide the cards could get with a width that has no
+    /// end: that once crashed Pricing's offer results.
+    @Test func aWidthWithNoEndDoesntCrash() {
+        let most = AdaptiveGridLayout.mostColumns
+        #expect(AdaptiveGridLayout.columnCount(width: .infinity, minimumWidth: 270, spacing: 14) == most)
+        #expect(AdaptiveGridLayout.columnCount(width: .greatestFiniteMagnitude, minimumWidth: 270, spacing: 14) == most)
+        #expect(AdaptiveGridLayout.columnCount(width: .nan, minimumWidth: 270, spacing: 14) == most)
+        #expect(AdaptiveGridLayout.columnWidth(width: .infinity, columns: most, spacing: 14) == .infinity)
+    }
+
     @Test func columnsShareTheWidth() {
         #expect(AdaptiveGridLayout.columnWidth(width: 838, columns: 3, spacing: 14) == 270)
         #expect(AdaptiveGridLayout.columnWidth(width: 200, columns: 1, spacing: 14) == 200)

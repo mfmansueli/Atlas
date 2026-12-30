@@ -32,35 +32,73 @@ extension ChangeResult {
     }
 
     /// The sides over `periods`, counted the way the change should move
-    /// them: search only for search text, the languages it changed.
+    /// them: search only for search text and screenshots, the languages it
+    /// changed.
     private static func make(
         _ change: MeasuredChange, dataset: AnalyticsDataset, context: AnalyticsContext,
         periods: (before: AnalyticsPeriod, after: AnalyticsPeriod), state: State, beforeDays: Int
     ) -> ChangeResult? {
         guard let stage = change.stage else { return nil }
-        var filter = FactFilter(source: change.kind.source)
-        let territories = context.territories(showing: change.localeCodes)
-        if !territories.isEmpty { filter.territories = territories }
-        let totalsBefore = dataset.totals(in: periods.before, filter: filter)
-        let totalsAfter = dataset.totals(in: periods.after, filter: filter)
-        // Sales aren't split by source: the other steps use the territories only.
-        var open = filter
-        open.source = nil
-        let openBefore = dataset.totals(in: periods.before, filter: open)
-        let openAfter = dataset.totals(in: periods.after, filter: open)
-        func side(_ stage: FunnelStage, title: String, _ lhs: FunnelTotals, _ rhs: FunnelTotals) -> Side? {
-            guard stage.previous != nil, FunnelReport.gap(for: stage, in: dataset) == nil else { return nil }
-            return Side(
-                title: title, before: lhs.rate(stage), after: rhs.rate(stage),
-                comparison: AnalyticsStatistics.compare(
-                    count: rhs.rateCount(stage), total: rhs.rateTotal(stage), previousCount: lhs.rateCount(stage), previousTotal: lhs.rateTotal(stage)
+        let territories = context.territories(changedBy: change.localeCodes)
+        // Sales aren't split by source: the steps after use the territories only.
+        let open = FactFilter(territories: territories.isEmpty ? nil : territories)
+        var filter = open
+        filter.source = change.kind.source
+        let main = stage == .impressions
+            ? reach(of: change, dataset: dataset, context: context, periods: periods)
+            : side(stage, title: change.stageTitle, dataset: dataset, periods: periods, filter: filter)
+        guard let main else { return nil }
+        let others = change.kind.otherStages.compactMap { other in
+            other == .pageViews && change.kind == .searchText
+                ? side(
+                    other, title: String(localized: "Tap-through from search", comment: "kind:label · After Changes, a new search text’s second number"),
+                    dataset: dataset, periods: periods, filter: filter
                 )
-            )
+                : side(other, title: other.rateTitle, dataset: dataset, periods: periods, filter: open)
         }
-        guard let main = side(stage, title: change.stageTitle, totalsBefore, totalsAfter) else { return nil }
-        let others = change.kind.otherStages.compactMap { side($0, title: $0.rateTitle, openBefore, openAfter) }
         return ChangeResult(
             change: change, state: state, before: periods.before, after: periods.after, main: main, others: others, beforeDays: beforeDays
+        )
+    }
+
+    /// One step's rate on both sides, with the smallest change it could show.
+    private static func side(
+        _ stage: FunnelStage, title: String, dataset: AnalyticsDataset,
+        periods: (before: AnalyticsPeriod, after: AnalyticsPeriod), filter: FactFilter
+    ) -> Side? {
+        guard stage.previous != nil, FunnelReport.gap(for: stage, in: dataset) == nil else { return nil }
+        let before = dataset.totals(in: periods.before, filter: filter)
+        let after = dataset.totals(in: periods.after, filter: filter)
+        var side = Side(
+            title: title, before: before.rate(stage), after: after.rate(stage),
+            comparison: AnalyticsStatistics.compare(
+                count: after.rateCount(stage), total: after.rateTotal(stage),
+                previousCount: before.rateCount(stage), previousTotal: before.rateTotal(stage)
+            )
+        )
+        guard let total = before.rateTotal(stage), let share = side.before.fraction else { return side }
+        let daily = Double(total) / Double(max(periods.before.length, 1))
+        side.perWeek = daily * 7
+        side.smallest = AnalyticsStatistics.smallestChange(
+            share: share, previousTotal: total, total: Int((daily * Double(ResultsEvaluator.windowDays)).rounded())
+        )
+        return side
+    }
+
+    /// How often the change's source showed the app where its languages
+    /// show, against the countries that can't show them.
+    private static func reach(
+        of change: MeasuredChange, dataset: AnalyticsDataset, context: AnalyticsContext, periods: (before: AnalyticsPeriod, after: AnalyticsPeriod)
+    ) -> Side? {
+        guard dataset.hasEngagement else { return nil }
+        let (reach, smallest) = ChangeReach.make(
+            dataset, source: change.kind.source, territories: context.territories(changedBy: change.localeCodes),
+            elsewhere: context.territories(without: change.localeCodes), periods: periods
+        )
+        return Side(
+            title: change.stageTitle,
+            comparison: PeriodComparison(outcome: reach.comparison.outcome, points: nil, zScore: reach.comparison.zScore),
+            reach: reach, smallest: smallest, perWeek: reach.before.perWeek
         )
     }
 }

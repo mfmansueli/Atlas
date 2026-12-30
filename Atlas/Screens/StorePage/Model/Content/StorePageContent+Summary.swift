@@ -15,6 +15,8 @@ extension StorePageContent {
             versionString: version.versionString,
             versionState: version.state.title,
             hasEditableVersion: editableVersion != nil,
+            versions: versions,
+            appInfoState: version.state.isLive ? nil : appInfoState,
             localeCount: coverage.localeCount,
             localeCodes: locales.map(\.code),
             totalLocaleCount: coverage.catalogCount,

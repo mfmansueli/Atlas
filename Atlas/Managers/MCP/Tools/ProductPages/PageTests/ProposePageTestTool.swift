@@ -28,7 +28,8 @@ struct ProposePageTestTool: MCPTool {
         one per test), trafficProportion (percent of visitors who see the treatment, 1–100, default 50), treatment \
         (variant: the Autopilot run's variant for that placement, see testable.variant; library: images already in \
         the app's library, with assets [{locale, assetId}] from testable.library), locales (default: every language \
-        the treatment has), startsTest (true sends it to App Review once made; default false keeps a draft), and a \
+        the treatment has), startsTest (true starts it once made when Apple doesn't have to review it; a test with new artwork joins what's \
+        ready in the person's Submit sheet instead; default false keeps a draft), and a \
         reason with evidence. It waits in Review & Push for the person, who opens it prefilled and creates it; \
         status "queued" with proposalId. With treatment variant and no variant yet, Atlas asks the run for one \
         (variant: "asked"): call next_step, design it, send it with propose_artwork_variant. Refused (status \
@@ -55,7 +56,7 @@ struct ProposePageTestTool: MCPTool {
                     "description": "treatment library: one image per language.",
                 ],
                 "locales": ["type": "array", "items": ["type": "string"], "description": "The languages to test; default all."],
-                "startsTest": ["type": "boolean", "description": "Send it to App Review once made. Default false (a draft)."],
+                "startsTest": ["type": "boolean", "description": "Start it once made, when Apple doesn't have to review it. Default false (a draft)."],
                 "reason": MCPToolDefinition.why("Why this test, for the person."),
                 "evidence": ["type": "array", "items": evidenceSchema, "description": "What it's based on."],
                 "testId": MCPToolDefinition.string("deleteDraft: the draft's testId from get_page_tests."),

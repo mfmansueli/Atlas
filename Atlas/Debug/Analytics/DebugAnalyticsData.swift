@@ -271,6 +271,9 @@ enum DebugAnalyticsData {
         )
     }
 
+    /// Lumen 1.4 is out, in phases: Apple's reports are about it and 1.3.
+    @MainActor static let release = DebugReleaseState(.phased)
+
     /// A store with the sample apps as the design's boards have them:
     /// Lumen, Tempo, Parcel Pal and Quiet Timer ready, Habitat waiting
     /// since Nov 10, Fieldnote off.

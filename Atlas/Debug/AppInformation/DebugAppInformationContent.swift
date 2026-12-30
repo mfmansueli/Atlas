@@ -13,17 +13,12 @@ import Foundation
 /// exempt encryption only. Accessibility comes in the design's states
 /// (`AccessibilitySample`). Other sample apps get their released version.
 enum DebugAppInformationContent {
-    static let editableVersionID = "lumen-v14"
-    static let liveVersionID = "lumen-v13"
-    static let appInfoID = "lumen-info-next"
+    static let liveVersionID = DebugStorePageContent.liveVersionID
     static let ageRatingDeclarationID = "lumen-age"
     static let reviewDetailID = "lumen-review-14"
     static let buildID = "lumen-build-42"
 
-    static let versions = [
-        StorePageVersion(id: editableVersionID, listingVersion: ListingVersion("1.4", state: .prepareForSubmission), platform: "IOS"),
-        StorePageVersion(id: liveVersionID, listingVersion: ListingVersion("1.3", state: .readyForDistribution), platform: "IOS"),
-    ]
+    static let versions = DebugReleasePhase.prepare.versions
 
     static let general = GeneralValues(
         primaryCategory: "LIFESTYLE",
@@ -55,36 +50,69 @@ enum DebugAppInformationContent {
         for question in AgeRatingQuestion.allCases where !unanswered.contains(question) {
             values[question.apiKey] = question.defaultAnswer.apiValue
         }
-        return AgeRatingValues(answers: AgeRatingAnswers(attributes: values), override: nil, currentRating: "4+", apiValues: values)
+        return AgeRatingValues(
+            answers: AgeRatingAnswers(attributes: values), override: nil, currentRating: "4+", territories: territoryRatings, apiValues: values
+        )
     }
 
-    static func lumen(versionID: String?) -> AppInformationContent {
-        let version = versions.first { $0.id == versionID } ?? versions[0]
-        let isEditable = version.isEditable
+    /// Apple's own rating in each country, for what's saved now.
+    static var territoryRatings: AgeRatingTerritoryValues {
+        var values = Dictionary(uniqueKeysWithValues: TerritoryCatalog.standard.territories.map { ($0.id, "FOUR_PLUS") })
+        values.merge(["BRA": "L", "KOR": "ALL", "VNM": "ZERO_ZERO"]) { _, new in new }
+        return AgeRatingTerritoryValues(values: values)
+    }
+
+    /// Lumen where Apple shows other ratings than its answers add up to:
+    /// Brazil's own, and France's 18+.
+    static var ageRatingOfficial: AppInformationContent {
+        var content = lumen(versionID: nil)
+        for question in AgeRatingQuestion.allCases { content.ageRating.apiValues[question.apiKey] = question.defaultAnswer.apiValue }
+        content.ageRating.answers = AgeRatingAnswers(attributes: content.ageRating.apiValues)
+        content.ageRating.territories?.values.merge(["BRA": "TWELVE_PLUS", "FRA": "EIGHTEEN_PLUS"]) { _, new in new }
+        return content
+    }
+
+    /// Lumen with every question answered but the two Apple wants by
+    /// January 12, 2027.
+    static var ageRatingDue: AppInformationContent {
+        var content = lumen(versionID: nil)
+        for question in AgeRatingQuestion.allCases {
+            content.ageRating.apiValues[question.apiKey] = AgeRatingDeadline.questions.contains(question) ? nil : question.defaultAnswer.apiValue
+        }
+        content.ageRating.answers = AgeRatingAnswers(attributes: content.ageRating.apiValues)
+        return content
+    }
+
+    /// `phase` is where Lumen's versions are: 1.4 being prepared by
+    /// default.
+    static func lumen(versionID: String?, phase: DebugReleasePhase = .prepare) -> AppInformationContent {
+        let version = phase.version(id: versionID)
+        let isNext = !version.state.isLive
         return AppInformationContent(
-            versions: versions,
+            versions: phase.versions,
             version: version,
             ids: AppInformationResourceIDs(
                 appID: DebugFixtures.AppID.lumen,
-                appInfoID: appInfoID,
+                appInfoID: isNext ? DebugStorePageContent.appInfoID : DebugStorePageContent.liveAppInfoID,
                 ageRatingDeclarationID: ageRatingDeclarationID,
                 versionID: version.id,
-                reviewDetailID: isEditable ? reviewDetailID : "lumen-review-13"
+                reviewDetailID: isNext ? reviewDetailID : "lumen-review-13"
             ),
             general: general,
             ageRating: ageRating,
             review: review,
             export: ExportComplianceValues(
-                buildID: isEditable ? buildID : "lumen-build-37",
-                buildNumber: isEditable ? "42" : "37",
+                buildID: isNext ? buildID : "lumen-build-37",
+                buildNumber: isNext ? "42" : "37",
                 usesNonExemptEncryption: false
-            )
+            ),
+            appInfoState: phase.appInfoState(of: version)
         )
     }
 
     /// Any other sample app: one live version, answered and complete.
     static func released(_ app: StoreApp, versionString: String) -> AppInformationContent {
-        let version = StorePageVersion(id: "\(app.id)-live", listingVersion: ListingVersion(versionString, state: .readyForDistribution), platform: "IOS")
+        let version = StorePageVersion(id: "version-\(versionString)", listingVersion: ListingVersion(versionString, state: .readyForDistribution), platform: "IOS")
         var ageRating = ageRating
         for question in AgeRatingQuestion.allCases {
             ageRating.apiValues[question.apiKey] = question.defaultAnswer.apiValue
@@ -96,7 +124,8 @@ enum DebugAppInformationContent {
             general: GeneralValues(primaryCategory: "PRODUCTIVITY", contentRights: .doesNotUseThirdPartyContent, copyright: "© 2026 Northpier Studio"),
             ageRating: ageRating,
             review: review,
-            export: ExportComplianceValues(buildID: "\(app.id)-build", buildNumber: "12", usesNonExemptEncryption: false)
+            export: ExportComplianceValues(buildID: "\(app.id)-build", buildNumber: "12", usesNonExemptEncryption: false),
+            appInfoState: .readyForDistribution
         )
     }
 }

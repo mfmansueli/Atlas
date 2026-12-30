@@ -9,10 +9,10 @@ import Foundation
 /// running or waiting for its result follows from the date
 /// (`PriceTestPhase`).
 enum PriceTestState: String, Hashable, Codable, Sendable {
-    /// Both price changes wait in Review & Push.
+    /// The test price waits in Review & Push.
     case queued
-    /// Pushed: the test price is live until day 28, then the old prices
-    /// come back by themselves.
+    /// Pushed: the test price is live until the old prices, a push of their
+    /// own, start again (`PriceTestReturn`).
     case running
     /// Ended before day 28: no result.
     case endedEarly

@@ -10,7 +10,9 @@ import Foundation
 /// deleting one, checked like New Promotional Offer… in Pricing and queued
 /// for review.
 struct ProposePromotionalOfferTool: MCPTool {
+    /// Without `territories`: a promotional offer runs everywhere.
     private static let properties: [String: JSONValue] = MCPOfferTermsArguments.properties
+        .filter { $0.key != "territories" }
         .merging(MCPOfferTermsArguments.reasonProperties) { $1 }
         .merging([
             "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
@@ -38,9 +40,9 @@ struct ProposePromotionalOfferTool: MCPTool {
         discount or free time the app offers its current or lapsed subscribers with a signed StoreKit offer, under \
         offerIdentifier. mode, duration, numberOfPeriods and price (US dollars, equalized everywhere else; \
         territoryPrices sets some apart) work as in propose_introductory_offer; a paid price is below the \
-        subscription's. A subscription takes up to 10. action update_prices gives one it has a new price or \
-        territories (mode and duration can't change: delete it and create another); the territories it prices \
-        apart (get_subscriptions' territoryPrices) keep their prices unless territoryPrices is given ({} prices none \
+        subscription's. It runs in every territory the subscription is sold in. A subscription takes up to 10. action \
+        update_prices gives one it has a new price (mode and duration can't change: delete it and create another); the \
+        territories it prices apart (get_subscriptions' territoryPrices) keep their prices unless territoryPrices is given ({} prices none \
         apart). action delete removes one. Anything App Store Connect would refuse is refused with the reasons \
         (status "refused"); an accepted proposal is queued for the person (status "queued"), and proposing again for \
         the same offer replaces it. Paid offers are refused for apps set to Keep my prices. Nothing reaches App Store \
@@ -82,6 +84,9 @@ struct ProposePromotionalOfferTool: MCPTool {
 
     private func updatePrices(_ arguments: MCPToolArguments, in context: MCPSubscriptionOfferContext, evidence: [String]) throws -> MCPToolOutcome {
         guard let existing = try existing(arguments, in: context) else { return context.refused([notFoundReason(arguments, in: context)]) }
+        guard arguments.values["territories"] == nil else {
+            return context.refused([SubscriptionOfferProblem.promotionalOffersRunEverywhere.message])
+        }
         var terms = existing.terms
         if terms.mode != .freeTrial {
             guard let value = arguments.values["price"], let price = MCPPriceValue.decimal(from: value) else {

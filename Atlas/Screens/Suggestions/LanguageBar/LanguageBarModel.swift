@@ -29,6 +29,9 @@ struct LanguageBarModel: Equatable, Sendable {
     /// one's content with nothing to review: "Uses English (U.S.)
     /// screenshots". Nil: they stay under Up to date.
     var reuseGroupTitle: String?
+    /// What the picker says under the language in place of what waits there,
+    /// where a language isn't edited: "On the App Store", "Sent to Apple".
+    var statusText: String?
 
     var currentEntry: LanguageBarEntry? { entries.first { $0.locale == current } }
     var hereCount: Int { currentEntry?.count ?? 0 }
@@ -45,6 +48,12 @@ struct LanguageBarModel: Equatable, Sendable {
         default: String(localized: "\(hereCount) suggestions here")
         }
     }
+
+    /// Under the language's name in the picker.
+    var pickerLine: String { statusText ?? hereText }
+
+    /// That line is about suggestions, so it's purple.
+    var marksSuggestionsHere: Bool { statusText == nil && hereCount > 0 }
 
     /// "27 more in 5 other languages", beside the arrows. Nothing once
     /// every language is reviewed: the button beside it says so (Alba's bar
@@ -80,6 +89,12 @@ struct LanguageBarModel: Equatable, Sendable {
     var acceptAllAccessibilityText: String {
         guard totalCount > 0 else { return String(localized: "Every language is reviewed") }
         let how = acceptsAtOnce ? String(localized: "accepts right away") : String(localized: "shows them first")
+        if totalCount == 1 {
+            return String(localized: "Accept all languages: 1 suggestion in 1 language, \(how)", comment: "kind:accessibility · Accept All Languages")
+        }
+        if withSuggestions.count == 1 {
+            return String(localized: "Accept all languages: \(totalCount) suggestions in 1 language, \(how)", comment: "kind:accessibility · Accept All Languages")
+        }
         return String(localized: "Accept all languages: \(totalCount) suggestions in \(withSuggestions.count) languages, \(how)")
     }
 
@@ -89,8 +104,8 @@ struct LanguageBarModel: Equatable, Sendable {
     }
 
     var pickerAccessibilityText: String {
-        guard countsSuggestions else { return String(localized: "Language: \(current.name). Choose another language.") }
-        return String(localized: "Language: \(current.name). \(hereText). Choose another language.")
+        guard countsSuggestions || statusText != nil else { return String(localized: "Language: \(current.name). Choose another language.") }
+        return String(localized: "Language: \(current.name). \(pickerLine). Choose another language.")
     }
 
     /// The next language with suggestions, wrapping around.
@@ -137,7 +152,7 @@ struct LanguageBarModel: Equatable, Sendable {
         return groups.filter { !$0.entries.isEmpty }
     }
 
-    /// "39 languages", beside Find a language.
+    /// "50 languages", beside Find a language.
     var countText: String {
         entries.count == 1 ? String(localized: "1 language", comment: "kind:description")
             : String(localized: "\(entries.count) languages", comment: "kind:description")

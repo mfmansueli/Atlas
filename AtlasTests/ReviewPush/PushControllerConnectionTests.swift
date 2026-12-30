@@ -17,7 +17,7 @@ struct PushControllerConnectionTests {
 
     @Test func theBannerLeavesWhenTheConnectionComesBack() {
         push.connectionChanged(isOnline: false)
-        _ = StorePageErrorReporter.report(URLError(.notConnectedToInternet), to: push)
+        push.report(.offline)
         #expect(push.notice == .offline)
         push.connectionChanged(isOnline: true)
         #expect(push.notice == nil)
@@ -25,8 +25,7 @@ struct PushControllerConnectionTests {
 
     @Test func aTimeoutWhileOnlineIsntOffline() {
         push.connectionChanged(isOnline: true)
-        _ = StorePageErrorReporter.report(URLError(.timedOut), to: push)
-        _ = AppInformationErrorReporter.report(URLError(.cannotConnectToHost), to: push)
+        push.report(.offline)
         #expect(push.notice == nil)
     }
 

@@ -14,4 +14,7 @@ struct ReportsDownload: Hashable, Sendable {
     /// For a listed report with no daily instance: the weekly and monthly
     /// ones Apple made instead, when there are any.
     var weeklyOrMonthly: [AppleReportKind: Int] = [:]
+    /// Why some instances weren't read (Apple's hourly limit): the others
+    /// are kept, and these are asked for at the next check.
+    var failure: AppleErrorCopy?
 }

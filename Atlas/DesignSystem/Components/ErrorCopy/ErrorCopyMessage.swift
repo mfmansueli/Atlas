@@ -17,21 +17,8 @@ struct ErrorCopyMessage: View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
             InlineMessage.error(copy.summary)
             if let details = copy.details {
-                Button(String(localized: "Details", comment: "kind:button")) {
-                    showsDetails.toggle()
-                }
-                .buttonStyle(.link)
-                .font(.callout)
-                .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
-                    Text(details)
-                        .font(.callout)
-                        .foregroundStyle(Palette.label2)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 360, alignment: .leading)
-                        .padding(Spacing.medium)
-                }
-                .accessibilityHint(Text(String(localized: "Shows Apple’s own message.", comment: "kind:accessibility-label")))
+                ErrorCopyDetailsButton(details: details, isPresented: $showsDetails)
+                    .font(.callout)
             }
             if let topic = copy.fixTopic {
                 FixProblemLink(topic: topic)

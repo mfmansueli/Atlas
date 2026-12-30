@@ -55,6 +55,7 @@ struct PricesByCountryTable: View {
         }
         // Rows hold row-sized (24 pt) controls.
         .controlSize(.regular)
+        .environment(\.defaultMinListRowHeight, isNarrow ? Metrics.countriesNarrowRowHeight : Metrics.countriesRowHeight)
         .contextMenu(forSelectionType: Territory.ID.self) { _ in
             EmptyView()
         } primaryAction: { ids in
@@ -182,7 +183,8 @@ struct PricesByCountryTable: View {
             onOpen: { open(row) },
             onAccept: { onAccept(row) },
             onDismiss: { viewModel.dismissCountrySuggestion(productID: productID, territoryID: row.id) },
-            onUndo: { viewModel.undoCountryChange(productID: productID, territoryID: row.id) }
+            onUndo: { viewModel.undoCountryChange(productID: productID, territoryID: row.id) },
+            onCancelScheduled: { Task { await viewModel.cancelScheduledPrice(productID: productID, territoryID: row.id) } }
         )
     }
 

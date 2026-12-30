@@ -25,7 +25,9 @@ struct PricingResultsPage: View {
         .leavesChatRoom()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Again whenever a push or Review & Push drops the reading.
-        .task(id: viewModel.offerResults == nil) { await viewModel.loadOfferResults() }
+        // Not a task(id:): the reading's start changes that id, which would
+        // cancel the reading and show it as failed.
+        .onChange(of: viewModel.offerResults == nil, initial: true) { Task { await viewModel.loadOfferResults() } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pricing.offerResults")
     }

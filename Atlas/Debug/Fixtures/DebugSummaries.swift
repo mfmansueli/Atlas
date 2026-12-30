@@ -27,13 +27,16 @@ enum DebugSummaries {
         }
     }
 
-    static func storePage(for appID: StoreApp.ID) -> StorePageSummary {
+    /// `phase` is where Lumen's versions are.
+    static func storePage(for appID: StoreApp.ID, phase: DebugReleasePhase = .prepare) -> StorePageSummary {
         switch appID {
         case AppIDs.lumen:
             StorePageSummary(
-                versionString: "1.4",
-                versionState: "Prepare for Submission",
-                hasEditableVersion: true,
+                versionString: phase.version.versionString,
+                versionState: phase.version.state.title,
+                hasEditableVersion: phase.version.isEditable,
+                versions: phase.versions,
+                appInfoState: phase.version.state.isLive ? nil : phase.appInfoState(of: phase.version),
                 localeCount: 10,
                 localeCodes: StorePageSampleData.presentLocales.map(\.code),
                 completeness: 0.88,
@@ -42,7 +45,7 @@ enum DebugSummaries {
                 overLimitCount: 1
             )
         case AppIDs.habitat: released(locales: 18, completeness: 0.91, missing: 9)
-        case AppIDs.tempo: released(locales: 39, completeness: 0.94, missing: 21)
+        case AppIDs.tempo: released(locales: 50, completeness: 0.94, missing: 21)
         case AppIDs.fieldnote: released(locales: 6, completeness: 0.94, missing: 3)
         case AppIDs.parcel: released(locales: 2, completeness: 1, missing: 0)
         default: released(locales: 12, completeness: 0.9, missing: 6)
@@ -56,8 +59,9 @@ enum DebugSummaries {
     private static func released(locales: Int, completeness: Double, missing: Int) -> StorePageSummary {
         StorePageSummary(
             versionString: "2.3",
-            versionState: "Ready for Distribution",
+            versionState: "On the App Store",
             hasEditableVersion: false,
+            versions: [StorePageVersion(id: "version-2.3", listingVersion: ListingVersion("2.3", state: .readyForDistribution), platform: "IOS")],
             localeCount: locales,
             completeness: completeness,
             missingCount: missing,

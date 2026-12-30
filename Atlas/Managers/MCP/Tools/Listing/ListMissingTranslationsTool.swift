@@ -13,7 +13,7 @@ struct ListMissingTranslationsTool: MCPTool {
         title: "List missing translations",
         description: """
         Lists the store-listing fields that are empty in a locale while the primary locale has text, for the \
-        newest editable version of an app: per locale, each field with its source text in the primary locale and \
+        next version of an app: per locale, each field with its source text in the primary locale and \
         its limit. Fields already proposed or waiting in review don't count as missing. URLs (copyAsIs) are \
         copied, not translated. For several languages, start begin_translation with them: one native-speaker agent \
         writes each language. For one field in one language, send it with propose_listing_text.
@@ -55,12 +55,7 @@ struct ListMissingTranslationsTool: MCPTool {
             "missingCount": .int(count),
             "locales": .array(entries),
         ]
-        if !listing.version.isEditable {
-            result["note"] = .string("""
-            Version \(listing.version.versionString) is read-only, so only name, subtitle and privacyPolicyUrl can be \
-            proposed until the person creates a new version.
-            """)
-        }
+        if let reason = listing.version.lockReason { result["note"] = .string(reason) }
         return .read(.object(result), target: draft.target)
     }
 }

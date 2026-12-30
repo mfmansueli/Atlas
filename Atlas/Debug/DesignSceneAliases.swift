@@ -43,6 +43,11 @@ enum DesignSceneAliases {
         "e-partial": "ov-plan-done",
         "e-err": "ov-plan-err",
         "e-bar": "ov-bar",
+        // Board 111: Check Words, as the redesigned Store Page opens it.
+        "nv-words": "kw-pub",
+        "nv-words-ads": "kw-sug",
+        // Board 113: Connect goes on to the same screens.
+        "connect-2": "co-pick",
         // Board 105: the new Overview.
         "o-a": "ov-a",
         "o-a-part": "ov-part",
@@ -59,6 +64,10 @@ enum DesignSceneAliases {
         "o-q": "ov-q",
         "o-qs": "ov-q-check",
         "o-url": "ov-link",
+        // Board 107: Submit, in the clickable app.
+        "nv-submit": "su-ready",
+        "nv-submit-ask": "su-enc",
+        "nv-submit-nover": "su-nover",
         // Board 100: Change the App….
         "f": "change-app",
         "f-run": "change-app-run",
@@ -75,6 +84,9 @@ enum DesignSceneAliases {
         "es-pr": "pricing-nosubs",
         "es-find": "pr-prod-find-none",
         "es-pr-results": "pr-prod-results-none",
+        // Board 109: campaign links, in the clickable app.
+        "nv-links": "lk-first",
+        "nv-links-list": "lk-list",
     ]
 
     /// The id Atlas knows the scene by.

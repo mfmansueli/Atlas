@@ -16,13 +16,17 @@ extension StorePageViewModel {
     /// What the app's Xcode project supports, as its assistant reported it.
     var appSupport: AppSupportCenter? { services.appSupport }
 
-    /// The locales App Store Connect has for the version: the App Store page.
-    var storeLocales: [StoreLocale] { content?.locales ?? [] }
+    /// The locales App Store Connect has for the next version, or the live
+    /// one it starts from: the App Store page.
+    var storeLocales: [StoreLocale] { nextContent?.locales ?? [] }
 
     /// Every language the project has and the App Store page doesn't, said
     /// Not Now to or not, added here or not.
-    var projectLocalesNotOnStore: Set<StoreLocale> {
-        Set(missingProjectLanguages.compactMap(\.storeLocale))
+    var projectLocalesNotOnStore: Set<StoreLocale> { projectLocales(notIn: storeLocales) }
+
+    func projectLocales(notIn locales: [StoreLocale]) -> Set<StoreLocale> {
+        let missing = appSupport?.missingLanguages(for: app.id, storeLocales: locales.map(\.code)) ?? []
+        return Set(missing.compactMap(\.storeLocale))
     }
 
     /// The project's languages the App Store page doesn't have, in the
@@ -34,7 +38,7 @@ extension StorePageViewModel {
     /// The languages to suggest: in the project, not on the App Store, not
     /// added yet and not said Not Now to. Only while the version can change.
     var pendingLanguages: [ProjectLanguage] {
-        guard isVersionEditable, let listing, let appSupport else { return [] }
+        guard isVersionEditable, let listing = nextListing, let appSupport else { return [] }
         return appSupport.pendingLanguages(for: app.id, storeLocales: storeLocales.map(\.code)).filter { language in
             language.storeLocale.map { !listing.contains($0) } ?? false
         }
@@ -48,14 +52,14 @@ extension StorePageViewModel {
 
     /// A project language added as a new page that isn't pushed yet.
     func isAddedLanguage(_ locale: StoreLocale) -> Bool {
-        listing?.contains(locale) == true && !storeLocales.contains(locale) && projectLocalesNotOnStore.contains(locale)
+        nextListing?.contains(locale) == true && !storeLocales.contains(locale) && projectLocalesNotOnStore.contains(locale)
     }
 
     /// Not on the App Store yet: a language to suggest, or one added here
     /// (from the project or with Add Locale). The picker marks it New.
     func isNewLanguage(_ locale: StoreLocale) -> Bool {
-        guard listing != nil, !storeLocales.contains(locale) else { return false }
-        return isPendingLanguage(locale) || listing?.contains(locale) == true
+        guard nextListing != nil, !storeLocales.contains(locale) else { return false }
+        return isPendingLanguage(locale) || nextListing?.contains(locale) == true
     }
 
     /// Project languages added and not pushed, in the picker's order.
@@ -81,7 +85,7 @@ extension StorePageViewModel {
     /// the new ones (added here or suggested from the project), in the
     /// project's order and then by name.
     var newEditorLocales: [StoreLocale] {
-        guard let listing else { return [] }
+        guard let listing = nextListing else { return [] }
         let order = (appSupport?.profile(for: app.id)?.languages ?? []).compactMap(\.storeLocale)
         let new = listing.displayLocales.filter { !storeLocales.contains($0) } + pendingLocales
         return new.sorted { lhs, rhs in
@@ -96,13 +100,13 @@ extension StorePageViewModel {
 
     /// "Lumen Journal’s 1.4 build".
     private var buildName: String {
-        guard let version = content?.version.versionString else { return String(localized: "\(app.name)’s build") }
+        guard let version = context?.nextNumber else { return String(localized: "\(app.name)’s build") }
         return String(localized: "\(app.name)’s \(version) build")
     }
 
     /// "English", as in "see the English page".
     private var primaryLanguageName: String {
-        (listing?.primaryLocale ?? .englishUS).languageName
+        (nextListing?.primaryLocale ?? .englishUS).languageName
     }
 
     /// On an App Store language's tab: "Lumen Journal’s 1.4 build supports
@@ -193,7 +197,7 @@ extension StorePageViewModel {
     /// "Found in Lumen Journal 1.4: Localizable.xcstrings in the Xcode
     /// project. Adding one creates its App Store page when you push."
     var newLanguagesSheetSubtitle: String {
-        let subject = [app.name, content?.version.versionString].compactMap(\.self).joined(separator: " ")
+        let subject = [app.name, context?.nextNumber].compactMap(\.self).joined(separator: " ")
         let source = appSupport?.profile(for: app.id)?.languageSource ?? String(localized: "the string catalogs")
         return String(localized: "Found in \(subject): \(source) in the Xcode project. Adding one creates its App Store page when you push.")
     }
@@ -246,7 +250,8 @@ extension StorePageViewModel {
     /// created when you push, with whatever text it has by then. Undo, on
     /// the toast or in Edit, takes them back out.
     func addLanguages(_ locales: [StoreLocale], toast text: String? = nil) {
-        guard var edited = listing else { return }
+        guard var edited = nextListing else { return }
+        tab = .next
         let added = locales.filter { !edited.contains($0) }
         guard !added.isEmpty else { return }
         for locale in added {
@@ -271,13 +276,13 @@ extension StorePageViewModel {
     func declineLanguage(_ locale: StoreLocale) {
         appSupport?.decline(locale.code, for: app.id)
         refreshSuggestions()
-        if editorLocale == locale { editorLocale = listing?.primaryLocale }
+        if editorLocale == locale { editorLocale = nextListing?.primaryLocale }
     }
 
     /// "Don’t Add" on an added language's tab: its page won't be created,
     /// its text goes, and the suggestions it took are open again.
     func removeLanguage(_ locale: StoreLocale) {
-        guard var edited = listing, edited.contains(locale), !storeLocales.contains(locale) else { return }
+        guard var edited = nextListing, edited.contains(locale), !storeLocales.contains(locale) else { return }
         for field in ListingField.allCases {
             _ = suggestions.undoAcceptance(of: .storePage(locale, field), appID: app.id)
         }

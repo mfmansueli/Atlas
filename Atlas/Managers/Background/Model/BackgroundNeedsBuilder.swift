@@ -6,8 +6,8 @@
 import Foundation
 
 /// Words the menu bar's "Needs you" lines from each app's facts, in the
-/// design's order: what Autopilot waits on, event artwork concepts to
-/// choose from, a version App Review sent back or that can't be submitted
+/// design's order: what Autopilot waits on, event artwork concepts and
+/// purchase pictures to choose from, a version App Review sent back or that can't be submitted
 /// yet, an approved version to release, reviews with suggested
 /// replies, new Analytics findings, then release actions an assistant
 /// proposed and suggestions to accept. With more than one app in the library each
@@ -32,17 +32,7 @@ enum BackgroundNeedsBuilder {
                     systemImage: systemImage(for: turn)
                 ))
             }
-            for ready in facts.readyArtwork {
-                artwork.append(BackgroundNeed(
-                    id: "event-artwork-\(facts.appID)-\(ready.eventID)",
-                    title: ready.count == 1
-                        ? String(localized: "A concept is ready for “\(ready.eventName)”")
-                        : String(localized: "\(ready.count) concepts are ready for “\(ready.eventName)”"),
-                    detail: prefix + String(localized: "Choose one to finish the event’s images"),
-                    destination: .eventArtwork(appID: facts.appID, eventID: ready.eventID),
-                    systemImage: "photo"
-                ))
-            }
+            artwork += artworkNeeds(for: facts, prefix: prefix) + pictureNeeds(for: facts, prefix: prefix)
             approved += versionNeeds(for: facts, prefix: prefix)
             if let version = facts.approvedVersion {
                 approved.append(BackgroundNeed(
@@ -79,6 +69,48 @@ enum BackgroundNeedsBuilder {
             suggestions += suggestionNeeds(for: facts, prefix: prefix)
         }
         return autopilot + artwork + approved + reviews + findings + suggestions
+    }
+
+    /// Events with concepts to choose from.
+    private static func artworkNeeds(for facts: BackgroundAppFacts, prefix: String) -> [BackgroundNeed] {
+        facts.readyArtwork.map { ready in
+            BackgroundNeed(
+                id: "event-artwork-\(facts.appID)-\(ready.eventID)",
+                title: ready.count == 1
+                    ? String(localized: "A concept is ready for “\(ready.eventName)”")
+                    : String(localized: "\(ready.count) concepts are ready for “\(ready.eventName)”"),
+                detail: prefix + String(localized: "Choose one to finish the event’s images"),
+                destination: .eventArtwork(appID: facts.appID, eventID: ready.eventID),
+                systemImage: "photo"
+            )
+        }
+    }
+
+    /// Purchases with pictures to choose from, or whose assistant ended
+    /// without one.
+    private static func pictureNeeds(for facts: BackgroundAppFacts, prefix: String) -> [BackgroundNeed] {
+        facts.purchasePictures.map { pictures in
+            let hasNone = pictures.count == 0
+            let detail = hasNone
+                ? String(localized: "Make it again, or choose a file", comment: "kind:description · menu bar Needs you line")
+                : String(localized: "Choose the one the App Store shows", comment: "kind:description · menu bar Needs you line")
+            return BackgroundNeed(
+                id: "purchase-picture-\(facts.appID)-\(pictures.owner.key)",
+                title: pictureTitle(pictures),
+                detail: prefix + detail,
+                destination: .promoted(appID: facts.appID),
+                systemImage: hasNone ? "exclamationmark.triangle" : "photo"
+            )
+        }
+    }
+
+    private static func pictureTitle(_ pictures: BackgroundAppFacts.PurchasePictures) -> String {
+        switch pictures.count {
+        case 0: String(localized: "No picture arrived for “\(pictures.purchaseName)”", comment: "kind:title · menu bar Needs you line")
+        case 1: String(localized: "A picture is ready for “\(pictures.purchaseName)”", comment: "kind:title · menu bar Needs you line")
+        default:
+            String(localized: "\(pictures.count) pictures are ready for “\(pictures.purchaseName)”", comment: "kind:title · menu bar Needs you line")
+        }
     }
 
     /// A version App Review sent back, or one that can't be submitted yet:

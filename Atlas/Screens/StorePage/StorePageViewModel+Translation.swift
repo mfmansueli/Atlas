@@ -5,13 +5,22 @@
 
 import Foundation
 
-// Translate Missing, Send What's New to Every Locale, and the suggestions.
+// Translate Missing, Send What's New to Every Locale, and the suggestions:
+// into the next version. Asked from the App Store tab, they show it.
 extension StorePageViewModel {
     /// Opens "Translate missing fields" for a scope (everything by default).
     func presentTranslate(scope: TranslationScope = .everything, includeFilled: Bool = false) {
-        guard listing != nil else { return }
+        tab = .next
+        guard isVersionEditable, nextListing != nil else { return sayWhyLocked() }
         translation.prepare(scope: scope, includeFilled: includeFilled)
         sheet = .translate
+    }
+
+    /// Suggest Texts or Translate, asked from somewhere that didn't know
+    /// Apple has the version: a toast says so.
+    func sayWhyLocked() {
+        guard let reason = context?.lockReason else { return }
+        toast = ToastMessage(text: reason)
     }
 
     /// "Translate from English (U.S.)…" on an empty locale.
@@ -34,7 +43,7 @@ extension StorePageViewModel {
     /// The suggestions' Done: accepted ones become pending changes tagged
     /// machine-translated.
     func finishSuggestions() {
-        guard var listing, let review = translation.finish() else { return }
+        guard var listing = nextListing, let review = translation.finish() else { return }
         let count = listing.apply(review)
         commit(listing)
         if count > 0 {

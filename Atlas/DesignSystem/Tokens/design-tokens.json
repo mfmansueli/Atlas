@@ -175,6 +175,12 @@
       "highContrastLight": "#3D3D42",
       "highContrastDark": "#D4D4DA"
     },
+    "knob": {
+      "light": "#FFFFFF",
+      "dark": "#636369",
+      "highContrastLight": "#FFFFFF",
+      "highContrastDark": "#6B6B72"
+    },
     "label3": {
       "light": "#9A9AA0",
       "dark": "#6E6E75",
@@ -399,6 +405,7 @@
   "radius": {
     "flag": 4,
     "badge": 4,
+    "checkbox": 5,
     "menuRow": 6,
     "field": 8,
     "banner": 10,
@@ -451,6 +458,16 @@
     "changeChartHeight": 200,
     "changeResultsRowWidth": 640,
     "originTile": 22
+  },
+  "campaignLinks": {
+    "$description": "Board 109 / README-DS §23: Analytics → Links. Steps are numbered in 18 pt accent-tint circles. The table is Link · Opens · Downloads · Copy: Downloads is 92 wide, Copy 78, and Link and Opens share the rest 1.7 to 1.3. The New Link sheet is 520 wide; the provider number's field in Settings → Accounts 120.",
+    "stepNumber": 18,
+    "downloadsColumn": 116,
+    "copyColumn": 78,
+    "nameShare": 1.7,
+    "opensShare": 1.3,
+    "newLinkSheetWidth": 520,
+    "providerNumberField": 120
   },
   "motion": {
     "fast": {
@@ -833,6 +850,17 @@
     "chevron": 24,
     "partMinWidth": 150
   },
+  "reviewSheet": {
+    "$description": "README-DS §15. Review & Push's sheet: 800 × 660, or 860 × 690 with images, and never taller than the window less 52 pt, where only its list scrolls (at 860 × 560 it's 508 tall). The title and the footer's sentence keep 200 pt; the controls beside them give way first. Restore Previous Screenshots opens over it at 760 × 540 and is never taller than it.",
+    "width": 800,
+    "height": 660,
+    "imagesWidth": 860,
+    "imagesHeight": 690,
+    "windowMargin": 52,
+    "textMinWidth": 200,
+    "restoreWidth": 760,
+    "restoreHeight": 540
+  },
   "overview": {
     "$description": "README-DS §19. The Overview page: at most 760 pt wide and centred; the version card's padding (18, 20 at the sides from spacing), its three 18 pt steps joined by 34 pt lines (16 on a narrow page) 1.5 pt thick; number tiles with 14 pt above and below; rows with a 26 pt lead and a 14 pt symbol whose hover reaches 8 pt past the text; an open row's text at most 600 pt wide. QuestionSheet: 560 pt, 5 pt progress parts, 48 pt choices with a 16 pt radio and a 1.5 pt accent edge when chosen.",
     "pageWidth": 760,
@@ -856,5 +884,112 @@
     "rejectionMessageHeight": 180,
     "skeletonCardHeight": 148,
     "skeletonTileHeight": 104
+  },
+  "submit": {
+    "$description": "README-DS §21 (board 107). The Submit sheet: 620 pt wide for the list and what's inside a review, 520 for the build and the release, 440 for Take It Out's question. Rows never lower than 48 pt, a 16 pt checkbox (radius.checkbox) or a 22 pt lead with a 12 pt symbol. At 860 × 560 the sheet leaves 52 pt of the window and only its list scrolls. What's New is written in 120 pt.",
+    "sheetWidth": 620,
+    "choiceWidth": 520,
+    "takeOutWidth": 440,
+    "rowHeight": 48,
+    "checkboxSize": 16,
+    "leadSize": 22,
+    "leadSymbol": 12,
+    "windowMargin": 52,
+    "textHeight": 120
+  },
+  "storeVersion": {
+    "$description": "README-DS §20 (board 106). On the App Store | Next Version: a fill2 track, radius 14, 3 pt around and between tabs of 46 pt, at least 190 wide, radius 11, a 16 pt symbol 10 pt from the text; the chosen tab in knob. The bar under it: radius popover, 6 pt above and below, 10 at the end, never lower than 50, a 0.5 line round it (1 with Increase Contrast), its buttons on the next line when its text would have less than 240 pt, the text 1 pt under the title, and the language picker at the top whatever is beside it. The row over it is never lower than 32. 10 pt between blocks. A text to read: 13 pt above and below, 5 pt under its label, 58 pt high while it loads. The preview is 290 wide and shows from a 900 pt page; a text of it that's suggested or changed has a 1.5 line under it.",
+    "tabsRadius": 14,
+    "tabsPadding": 3,
+    "tabRadius": 11,
+    "tabMinWidth": 190,
+    "tabHeight": 46,
+    "tabIcon": 16,
+    "tabIconGap": 10,
+    "barMinHeight": 50,
+    "barTextMinWidth": 240,
+    "barTextSpacing": 1,
+    "barTrailing": 10,
+    "edge": 0.5,
+    "edgeContrast": 1,
+    "headerMinHeight": 32,
+    "blockSpacing": 10,
+    "readTextPadding": 13,
+    "readTextSpacing": 5,
+    "readTextSkeletonHeight": 58,
+    "previewWidth": 290,
+    "previewMinPageWidth": 900,
+    "previewUnderline": 1.5
+  },
+  "waysToPay": {
+    "$description": "README-DS §26 (board 112). Ways to Pay: a card per way. A table row to read is 32 high, one with a field 42; fields are 26 high, 120 wide for the month's price, 90 for a price in a table, 54 for seats, and the remove button's column 24. Apple's range: a 6 pt accentTint track with a 14 pt accent knob in 22 pt. Choose Countries… is a 520 wide sheet with a list 160 high, a question 420, and When the prices start a 300 popover. Change Country… lists countries in 260. A card's buttons go under its title when that has less than 280, and under the footer's sentence at 200. The note on a country's price that can't be set is 320 wide.",
+    "rowHeight": 32,
+    "fieldRowHeight": 42,
+    "fieldHeight": 26,
+    "priceFieldWidth": 120,
+    "tableFieldWidth": 90,
+    "seatsFieldWidth": 54,
+    "removeColumnWidth": 24,
+    "rangeTrack": 6,
+    "rangeKnob": 14,
+    "rangeHeight": 22,
+    "countriesSheetWidth": 520,
+    "countriesListHeight": 160,
+    "confirmationSheetWidth": 420,
+    "startsPopoverWidth": 300,
+    "countryListHeight": 260,
+    "titleMinWidth": 280,
+    "summaryMinWidth": 200,
+    "stopNoteWidth": 320
+  },
+  "words": {
+    "$description": "README-DS §25 (board 111), Check Words. A word's chip: 24 pt high, 10 pt at its sides, 6 pt between chips. Popularity: a 34 × 4 bar in accent, 7 pt before its number, in a column of at least 96. The table: the word's column is 1.1 of the others, 8 pt above and below a row and 6 around the header. The word's apps are 284 wide, 16 from the table, and go right below the words when the table would get under 460 (a 760 pt page). 14 pt between cards, 2 pt between a note's title and text. Sheets: Try a word 520, Connect Apple Ads 500, Change Country 420 with a 260 pt list.",
+    "chipHeight": 24,
+    "chipPadding": 10,
+    "chipSpacing": 6,
+    "popularityBarWidth": 34,
+    "popularityBarHeight": 4,
+    "popularityBarGap": 7,
+    "popularityColumnMinWidth": 96,
+    "wordColumnShare": 1.1,
+    "rowPadding": 8,
+    "headerPadding": 6,
+    "appsWidth": 284,
+    "tableMinWidth": 460,
+    "columnsSpacing": 16,
+    "cardSpacing": 14,
+    "noteSpacing": 2,
+    "tryWordWidth": 520,
+    "connectWidth": 500,
+    "countryWidth": 420,
+    "countryListHeight": 260
+  },
+  "promoted": {
+    "$description": "README-DS §24 (board 110). Pricing → Promoted: a purchase's picture is 44 pt with a 10 pt radius in the list and in the App Store preview, which is 284 wide and hides under a 760 pt page; rows start with a 14 pt handle, and a rejected row's buttons go below its text when they don't fit beside it. The sheets are 560 wide with a 112 pt picture, radius 22, two buttons 150 wide, at most 220 pt of purchases before they scroll, and at most 460 pt above the footer before that scrolls too.",
+    "previewWidth": 284,
+    "previewMinPageWidth": 760,
+    "pictureSize": 44,
+    "pictureRadius": 10,
+    "handleWidth": 14,
+    "sheetWidth": 560,
+    "sheetBodyMaxHeight": 460,
+    "sheetPictureSize": 112,
+    "sheetPictureRadius": 22,
+    "choicesMaxHeight": 220,
+    "sheetButtonWidth": 150
+  },
+  "appTags": {
+    "$description": "README-DS §22 (board 108). App Tags: rows at least 48 pt with 10 above and below, 11 between the name, its state and the switch. The app as the App Store shows it is 284 wide and shows from a 760 pt page: a card of radius 16 with 14 inside and 11 between its icon (44), name, Get (24 high) and tags. A tag is 20 high, 5 from the next.",
+    "rowMinHeight": 48,
+    "rowPadding": 10,
+    "rowGap": 11,
+    "previewWidth": 284,
+    "previewMinPageWidth": 760,
+    "previewPadding": 14,
+    "previewGap": 11,
+    "previewIcon": 44,
+    "previewButton": 24,
+    "chipHeight": 20,
+    "chipSpacing": 5
   }
 }

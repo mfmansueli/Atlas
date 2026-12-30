@@ -15,7 +15,7 @@ struct ReleaseProposalBanner: View {
     let viewModel: ReleaseViewModel
     let proposal: ReleaseProposal
     /// Opens the Submit sheet.
-    let onSubmit: () -> Void
+    let onSubmit: (SubmitIntent) -> Void
 
     @State private var showsEvidence = false
 
@@ -100,6 +100,6 @@ struct ReleaseProposalBanner: View {
     }
 
     private func confirm() {
-        if viewModel.confirmProposal(proposal) { onSubmit() }
+        if let intent = viewModel.confirmProposal(proposal) { onSubmit(intent) }
     }
 }

@@ -12,7 +12,8 @@ enum SuggestionSource: Hashable, Codable, Sendable {
     /// subtitle and keywords, empty fields other languages fill, dates and
     /// the previous version's values. Always on.
     case builtIn
-    /// A connected assistant, over MCP (`suggest_fields`), e.g. "Claude Code".
+    /// A connected assistant, over MCP (`suggest_fields`), e.g. "Claude
+    /// Code", or Apple's model on this Mac (`AppleModelSource`).
     case assistant(client: String)
     /// The AI provider whose key is in Settings → Translation.
     case aiProvider
@@ -21,7 +22,7 @@ enum SuggestionSource: Hashable, Codable, Sendable {
     var title: String {
         switch self {
         case .builtIn: String(localized: "Built-in")
-        case let .assistant(client): client
+        case let .assistant(client): AppleModelSource.isSource(client) ? AppleModelSource.title : client
         case .aiProvider: String(localized: "AI provider")
         }
     }
@@ -41,6 +42,8 @@ enum SuggestionSource: Hashable, Codable, Sendable {
     var suggestionPhrase: String {
         switch self {
         case .builtIn: String(localized: "a built-in suggestion")
+        case let .assistant(client) where AppleModelSource.isSource(client):
+            String(localized: "a suggestion from Apple’s model", comment: "kind:other · as in “Accepted a suggestion from Apple’s model.”")
         case let .assistant(client): String(localized: "\(client)’s suggestion")
         case .aiProvider: String(localized: "the AI provider’s suggestion")
         }

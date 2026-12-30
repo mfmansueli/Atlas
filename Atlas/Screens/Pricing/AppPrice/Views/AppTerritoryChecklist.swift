@@ -10,6 +10,8 @@ import SwiftUI
 struct AppTerritoryChecklist: View {
     let territories: [AppTerritory]
     @Binding var selection: Set<String>
+    /// Lower where more goes under it.
+    var listHeight: CGFloat = 240
 
     @State private var search = ""
 
@@ -43,7 +45,7 @@ struct AppTerritoryChecklist: View {
                 }
                 .padding(.vertical, Spacing.xxSmall)
             }
-            .frame(height: 240)
+            .frame(height: listHeight)
             .background(Palette.content, in: RoundedRectangle(cornerRadius: Radius.menuRow, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.menuRow, style: .continuous).strokeBorder(Palette.separator, lineWidth: 0.5))
             Text("\(territories.count { selection.contains($0.id) }) of \(territories.count) selected")

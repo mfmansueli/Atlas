@@ -26,20 +26,29 @@ final class StartingPricesTransport: PushTransport {
         + "&fields%5BsubscriptionPricePoints%5D=customerPrice&limit=8000"
     static let equalizations = "/v1/subscriptionPricePoints/p2/equalizations?include=territory"
         + "&fields%5BsubscriptionPricePoints%5D=customerPrice,territory&fields%5Bterritories%5D=currency&limit=200"
-    static let prices = "/v1/subscriptions/sub1/prices?include=territory&fields%5BsubscriptionPrices%5D=territory"
+    static let prices = "/v1/subscriptions/sub1/prices?include=territory&fields%5BsubscriptionPrices%5D=planType,territory"
         + "&fields%5Bterritories%5D=currency&limit=200"
 
     private let state = Mutex(State())
     private let territories: Int
     private let priced: [String]
+    private let pricedMonthly: [String]
+    private let refusesPlan: Bool
     private let patchFailure: (any Error)?
     private let failingPatch: Int
     private let delay: Duration
 
-    /// `patchFailure` is thrown by the `failingPatch`th `PATCH` (1-based).
-    init(territories: Int = 174, priced: [String] = [], patchFailure: (any Error)? = nil, failingPatch: Int = 1, delay: Duration = .milliseconds(5)) {
+    /// `patchFailure` is thrown by the `failingPatch`th `PATCH` (1-based);
+    /// `refusesPlan` refuses every price that names its plan. The territories
+    /// of `pricedMonthly` have a price for the year paid monthly.
+    init(
+        territories: Int = 174, priced: [String] = [], pricedMonthly: [String] = [], refusesPlan: Bool = false,
+        patchFailure: (any Error)? = nil, failingPatch: Int = 1, delay: Duration = .milliseconds(5)
+    ) {
         self.territories = territories
         self.priced = priced
+        self.pricedMonthly = pricedMonthly
+        self.refusesPlan = refusesPlan
         self.patchFailure = patchFailure
         self.failingPatch = failingPatch
         self.delay = delay
@@ -64,6 +73,9 @@ final class StartingPricesTransport: PushTransport {
         }
         try? await Task.sleep(for: delay)
         state.withLock { $0.inFlight -= 1 }
+        if refusesPlan, let body = request.body, String(bytes: body, encoding: .utf8)?.contains("planType") == true {
+            throw AppStoreConnectError.rejected(statusCode: 409, code: "ENTITY_ERROR.ATTRIBUTE.UNKNOWN", detail: "'planType' isn't an attribute here.")
+        }
         if patch == failingPatch, let patchFailure { throw patchFailure }
         return AppStoreConnectResponse(data: Data(), rateLimit: nil)
     }
@@ -75,14 +87,20 @@ final class StartingPricesTransport: PushTransport {
         case Self.equalizations:
             #"{"data":[\#((1..<(territories + 1)).map { Self.resource("e\($0)", Self.territory($0)) }.joined(separator: ","))]}"#
         case Self.prices:
-            #"{"data":[\#(priced.enumerated().map { Self.resource("price\($0.offset)", $0.element) }.joined(separator: ","))]}"#
+            #"{"data":[\#(pricesHad.joined(separator: ","))]}"#
         default:
             "{}"
         }
         return AppStoreConnectResponse(data: Data(body.utf8), rateLimit: nil)
     }
 
-    private static func resource(_ id: String, _ territory: String) -> String {
-        #"{"id":"\#(id)","relationships":{"territory":{"data":{"type":"territories","id":"\#(territory)"}}}}"#
+    /// The prices it has: some answers don't say the plan.
+    private var pricesHad: [String] {
+        priced.map { Self.resource("price-\($0)", $0) } + pricedMonthly.map { Self.resource("monthly-\($0)", $0, plan: "MONTHLY") }
+    }
+
+    private static func resource(_ id: String, _ territory: String, plan: String? = nil) -> String {
+        let attributes = plan.map { #""planType":"\#($0)""# } ?? ""
+        return #"{"id":"\#(id)","attributes":{\#(attributes)},"relationships":{"territory":{"data":{"type":"territories","id":"\#(territory)"}}}}"#
     }
 }

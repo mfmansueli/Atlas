@@ -8,11 +8,13 @@ import Foundation
 // Which Pricing changes set a price, so Results and the price ladders
 // apply: a subscription's `price.<product>.<territory>` and an in-app
 // purchase's `iapPrice.<product>`. Offers, offer codes, price tests and
-// new products live in the same section but set no price.
+// new products live in the same section but set no price, and neither does
+// cancelling a price that hasn't started.
 extension PendingChange {
     var isPriceChange: Bool {
-        guard section == .subscriptionPricing else { return false }
-        let subscription = PriceChangeFactory.changeID(productID: "", territoryID: "").dropLast(2)
+        guard section == .subscriptionPricing, !cancelsScheduledPrice else { return false }
+        // "price.": without the dot, a price test's "pricetest." would count too.
+        let subscription = PriceChangeFactory.changeID(productID: "", territoryID: "").dropLast()
         return id.hasPrefix(subscription) || id.hasPrefix(InAppPurchaseCountryPrices.idPrefix)
     }
 

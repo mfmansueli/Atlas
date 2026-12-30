@@ -51,7 +51,7 @@ struct NewSubscriptionCreate: Hashable, Sendable {
     static func mayBeTaken(_ refusal: AppStoreConnectError) -> Bool {
         switch refusal {
         case .rejected: true
-        case let .server(statusCode, _, _): statusCode == 400
+        case let .server(statusCode, _, _, _): statusCode == 400
         default: false
         }
     }

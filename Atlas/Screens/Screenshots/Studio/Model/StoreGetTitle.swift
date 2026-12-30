@@ -14,6 +14,8 @@ enum StoreGetTitle {
         "nb": "Hent", "nl": "Download", "no": "Hent", "pl": "Pobierz", "pt": "Obter", "ro": "Obține",
         "ru": "Загрузить", "sk": "Získať", "sv": "Hämta", "th": "รับ", "tr": "Al", "uk": "Завантажити",
         "vi": "Nhận", "zh-Hans": "获取", "zh-Hant": "取得",
+        "bn": "পান", "gu": "મેળવો", "kn": "ಪಡೆಯಿರಿ", "ml": "നേടുക", "mr": "मिळवा", "or": "ପାଆନ୍ତୁ", "pa": "ਪ੍ਰਾਪਤ ਕਰੋ",
+        "sl": "Prenesi", "ta": "பெறு", "te": "పొందండి", "ur": "حاصل کریں",
     ]
 
     /// "Laden" for `de-DE`; English for a language it doesn't know.

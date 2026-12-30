@@ -7,7 +7,8 @@ import Foundation
 
 /// Checks an assistant's price for one territory like an edit in the
 /// matrix, then queues it, withdraws the assistant's earlier proposal when
-/// the price is today's, or says why it can't.
+/// the price is today's (or takes away the one scheduled there), or says
+/// why it can't.
 @MainActor
 struct MCPPriceProposer {
     enum Outcome: Equatable {
@@ -28,13 +29,19 @@ struct MCPPriceProposer {
     var queue: ChangeQueue { sheet.workspace.changes }
 
     func propose(_ price: Decimal, in territory: Territory) -> Outcome {
-        let ladder = sheet.ladder(for: territory)
-        guard let point = ladder.point(at: price) else { return Self.notAPricePoint(price, in: territory, ladder: ladder) }
         guard let current = sheet.sheet.prices[territory.id]?.current else {
             return .refused(reason: MCPPriceProposal.unknownTerritoryMessage(territory.id, product: sheet.product), nearest: [])
         }
+        if let wait = WaysToPayWait.stop(in: queue, productID: sheet.product.id) { return .refused(reason: wait, nearest: []) }
+        let isToday = !PricingRow.differs(price, current.customerPrice)
+        // Today's price can still take a scheduled one away, but not one
+        // that changes the prices for groups.
+        let stop = isToday && sheet.sheet.scheduled[territory.id] == nil ? nil : sheet.sheet.stop(at: price, in: territory)
+        if let stop { return .refused(reason: "\(stop) \(Self.useWaysToPay)", nearest: []) }
+        let ladder = sheet.ladder(for: territory)
+        guard let point = isToday ? current : ladder.point(at: price) else { return Self.notAPricePoint(price, in: territory, ladder: ladder) }
         let existing = sheet.queuedChange(for: territory)
-        guard PricingRow.differs(point.customerPrice, current.customerPrice) else { return withdraw(existing) }
+        guard !isToday || sheet.sheet.scheduled[territory.id] != nil else { return withdraw(existing) }
         if let existing, existing.source != source, queuedPrice(existing, in: territory) == point.customerPrice {
             return .unchanged(note: String(localized: "That price already waits in Review & Push; nothing new was queued."), withdrew: false)
         }
@@ -58,6 +65,9 @@ struct MCPPriceProposer {
         }
         return propose(equalized.customerPrice, in: territory)
     }
+
+    /// The tool that changes the other ways to pay.
+    static let useWaysToPay = "Use propose_ways_to_pay."
 
     /// The base territory's price is what the others follow.
     static func baseRefusal(_ territory: Territory) -> String {

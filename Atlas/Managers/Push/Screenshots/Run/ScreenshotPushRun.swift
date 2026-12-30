@@ -47,6 +47,17 @@ final class ScreenshotPushRun {
     /// Called when a round ends, to record what it did.
     @ObservationIgnored var onFinish: @MainActor (ScreenshotPushRun) async -> Void = { _ in }
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// The versions made for the images, by app (`+NextVersion`).
+    @ObservationIgnored var versionIDs: [StoreApp.ID: String] = [:]
+    /// Reads of those versions' sets, shared by the sets that wait.
+    @ObservationIgnored var versionReads: [String: Task<ScreenshotSetMove.Target, any Error>] = [:]
+    /// The sets that are in the App Asset Library, by plan group ID
+    /// (`Library/`), and what was read of it.
+    @ObservationIgnored var librarySets: [String: ScreenshotLibrarySet] = [:]
+    @ObservationIgnored var libraryRefData: AssetLibraryRefData?
+    @ObservationIgnored var libraryIDs: [StoreApp.ID: String] = [:]
+    /// Which round it is: a retry reads them again.
+    @ObservationIgnored private(set) var round = 0
     let groupOrder: [String]
 
     /// `selection` limits the push to those images; nil sends them all.
@@ -68,8 +79,9 @@ final class ScreenshotPushRun {
             }
         }
         self.items = items
+        // Sets that wait for a version don't hold a place others can use.
+        groupOrder = order.filter { sets[$0]?.group.waitsForVersion != true } + order.filter { sets[$0]?.group.waitsForVersion == true }
         self.sets = sets
-        groupOrder = order
     }
 
     // MARK: - Progress
@@ -112,10 +124,13 @@ final class ScreenshotPushRun {
             return String(localized: "\(doneCount) of \(totalCount) done")
         case .finished:
             if removedForFailedCount > 0 {
-                return String(localized: "\(failedCount) failed, and \(removedForFailedCount) live removed to make room. Restore them from Activity.")
+                return String(localized: "\(failedCount) failed, and \(removedForFailedCount) removed to make room. Restore them from Activity.", comment: "kind:description · a screenshot push")
             }
-            if failedCount == 1 { return String(localized: "1 failed. Its live screenshot wasn’t touched.") }
-            if failedCount > 1 { return String(localized: "\(failedCount) failed. Their live screenshots weren’t touched.") }
+            if failedCount == 1 { return String(
+                localized: "1 failed. Its current screenshot wasn’t touched.",
+                comment: "kind:description · a screenshot push"
+            ) }
+            if failedCount > 1 { return String(localized: "\(failedCount) failed. Their current screenshots weren’t touched.", comment: "kind:description · a screenshot push") }
             let notSent = totalCount - doneCount
             if notSent > 0 { return String(localized: "\(notSent) not sent. They stay in Review & Push.") }
             if replacedSomething { return String(localized: "Old screenshots were kept on this Mac. Restore them from Activity.") }
@@ -130,6 +145,7 @@ final class ScreenshotPushRun {
         phase = .running
         stopReason = nil
         isCancelling = false
+        round += 1
         roundItemIDs = Set(items.filter { $0.status == .queued }.map(\.id))
         task = Task { [weak self] in
             await self?.sendQueuedSets()
@@ -143,22 +159,23 @@ final class ScreenshotPushRun {
         isCancelling = true
     }
 
-    /// Sends the failed images again. Copies already kept and sets already
-    /// made are reused.
+    /// Sends the failed images again, those whose version wasn't created and
+    /// what waited for a failed one of its set. Copies already kept and sets
+    /// already made are reused.
     func retryFailed() {
-        retry { $0.isFailure }
+        retry { $0.status.isFailure || waitsForVersion($0) || waitsForSet($0) }
     }
 
     /// Sends everything that didn't go: failed, cancelled, or not sent
     /// because the push stopped.
     func retryUnsent() {
-        retry { $0.isFinished && $0 != .done }
+        retry { $0.status.isFinished && $0.status != .done }
     }
 
-    private func retry(where isIncluded: (ScreenshotUploadStatus) -> Bool) {
+    private func retry(where isIncluded: (ScreenshotUploadItem) -> Bool) {
         guard phase == .finished else { return }
         var retried = false
-        for index in items.indices where isIncluded(items[index].status) {
+        for index in items.indices where isIncluded(items[index]) {
             items[index].status = .queued
             items[index].screenshotID = nil
             retried = true

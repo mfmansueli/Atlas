@@ -15,10 +15,9 @@ struct StorePageViewModelTests {
     private func makeModel(
         services: FakeStorePageServices = FakeStorePageServices(),
         queue: ChangeQueue = ChangeQueue(),
-        summaries: AppSummaryStore? = nil,
-        push: PushController? = nil
+        summaries: AppSummaryStore? = nil
     ) async -> StorePageViewModel {
-        let model = StorePageViewModel(app: app, services: services, queue: queue, summaries: summaries, push: push)
+        let model = StorePageViewModel(app: app, services: services, queue: queue, summaries: summaries)
         await model.load()
         return model
     }
@@ -37,42 +36,26 @@ struct StorePageViewModelTests {
         #expect(model.mode == .editor)
     }
 
-    @Test func failedLoadSaysWhyAndReportsTheRateLimitToTheBanner() async {
+    @Test func failedLoadSaysWhyOnThePage() async {
         let services = FakeStorePageServices()
         services.error = AppStoreConnectError.rateLimited
-        let queue = ChangeQueue()
-        let push = PushController(queue: queue, history: PushHistory())
-        let model = await makeModel(services: services, queue: queue, push: push)
-        #expect(!model.isLoaded)
-        #expect(model.errorMessage != nil)
-        guard case .rateLimited = push.notice else {
-            Issue.record("expected the rate-limit banner, got \(String(describing: push.notice))")
-            return
-        }
-    }
-
-    @Test func pickingTheLiveVersionMakesVersionFieldsReadOnly() async {
-        let services = FakeStorePageServices()
         let model = await makeModel(services: services)
-        await model.selectVersion("v19")
-        #expect(services.contentRequests.last == "v19")
-        #expect(model.content?.version.id == "v19")
-        #expect(!model.isVersionEditable)
-        #expect(!model.canEdit(.description))
-        #expect(model.canEdit(.name))
+        #expect(!model.isLoaded)
+        #expect(model.errorMessage == StorePageErrorReporter.message(for: AppStoreConnectError.rateLimited))
     }
 
-    @Test func noEditableVersionShowsTheNoVersionPageUntilAskedForTheLiveOne() async {
+    @Test func withOnlyTheLiveVersionItShowsWhatPeopleSee() async {
         let model = await makeModel(services: FakeStorePageServices(contents: [StorePageContentFixtures.liveOnly]))
-        #expect(model.showsNoVersionPage)
-        model.showsReadOnlyVersion = true
-        #expect(!model.showsNoVersionPage)
-        #expect(model.canEdit(.subtitle))
+        #expect(model.content?.version.id == "v19")
+        #expect(model.tab == .live)
+        #expect(!model.canEdit(.description))
+        #expect(!model.canEdit(.name))
+        #expect(model.canEdit(.promotionalText))
     }
 
     @Test func loadingTurnsANewLocaleThatIsThereNowIntoEdits() async {
         let queue = ChangeQueue(changes: ListingChangeBuilderStaleCreationTests.queuedFrenchPage)
-        let services = FakeStorePageServices(contents: [ListingChangeBuilderStaleCreationTests.contentWithFrench])
+        let services = FakeStorePageServices(contents: [ListingChangeBuilderStaleCreationTests.contentWithFrench, StorePageContentFixtures.live])
         let model = await makeModel(services: services, queue: queue)
 
         #expect(!queue.changes.contains { $0.id.hasSuffix(".new") })
@@ -175,7 +158,7 @@ struct StorePageViewModelTests {
     @Test func readOnlyFieldsIgnoreEdits() async {
         let queue = ChangeQueue()
         let model = await makeModel(queue: queue)
-        await model.selectVersion("v19")
+        model.tab = .live
         model.edit(.description, in: .german, to: "Neu")
         #expect(queue.changes.isEmpty)
     }
@@ -261,5 +244,6 @@ struct StorePageViewModelTests {
         #expect(StorePageViewModel.handles(.search))
         #expect(!StorePageViewModel.handles(.reviewSuggestions))
         #expect(!StorePageViewModel.handles(.editPriceSchedule(productID: nil)))
+        #expect(!StorePageViewModel.handles(.showPromoted))
     }
 }

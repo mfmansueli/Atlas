@@ -63,7 +63,7 @@ enum RetentionAskKind: Hashable {
         case .shorten:
             String(localized: "\(client) writes a shorter version and adds it to Review & Push.")
         case .image:
-            String(localized: "\(client) makes a 3840 × 1000 image. It joins the Asset Library when you push the message.")
+            String(localized: "\(client) makes a 3840 × 2160 image. It joins the Asset Library when you push the message.")
         }
     }
 }

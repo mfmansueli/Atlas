@@ -60,7 +60,8 @@ struct MCPSuggestionSession {
                 includesAccessibility: items.contains {
                     $0.page.flatMap(SuggestFieldsTool.page(named:)) == .accessibility || AppInformationSuggestionField.accessibilityURL.isNamed($0.field)
                 },
-                includesPrivacyURLs: items.contains { $0.page.flatMap(SuggestFieldsTool.page(named:)) == .appPrivacy }
+                includesPrivacyURLs: items.contains { $0.page.flatMap(SuggestFieldsTool.page(named:)) == .appPrivacy },
+                includesTags: items.contains { $0.page.flatMap(SuggestFieldsTool.page(named:)) == .appTags }
             )
             : nil
         let storeTexts = items.compactMap { item -> (String, ListingField)? in
@@ -114,31 +115,14 @@ struct MCPSuggestionSession {
         _ = listing.commit(to: context.workspace.changes)
     }
 
-    // MARK: - A new version in Review & Push
+    // MARK: - A next version App Store Connect doesn't have
 
-    /// A change for a new version that waits in Review & Push (its version
-    /// fields, or its app info's: categories, age rating): there's no page
-    /// to show a suggestion on, so it's queued with the version.
+    /// A change for another platform's next version (its version fields, or
+    /// its app info's: categories, age rating): no page shows a suggestion
+    /// for it, so it's queued with the version.
     private static func waits(_ change: PendingChange?, in draft: MCPAppInformationDraft) -> Bool {
-        guard let queued = draft.queuedVersion, let change else { return false }
+        guard !draft.versionTarget.takesSuggestions, let queued = draft.queuedVersion, let change else { return false }
         return queued.mentions(change)
-    }
-
-    static func waitsNote(_ version: QueuedAppVersion) -> String {
-        String(localized: """
-        Version \(version.versionString) is queued in Review & Push, so this waits there with it, as the assistant’s: when the person pushes, Atlas creates the version, then writes this into it. Discarding the version discards it.
-        """)
-    }
-
-    /// An applied Yes to third-party content: only the person can say they
-    /// have the rights.
-    static var rightsNote: String {
-        String(localized: "It waits in Review & Push until the person confirms in Atlas that they have the rights to the third-party content.")
-    }
-
-    /// An applied Sign-in required: the password is the person's to type.
-    static var passwordNote: String {
-        String(localized: "The person types the demo account’s password in Atlas: it’s never read or sent over MCP.")
     }
 
     // MARK: - Store Page
@@ -149,7 +133,7 @@ struct MCPSuggestionSession {
         if listing?.listing.value(field, in: locale) == item.value {
             result["status"] = "unchanged"
             noteSettled(.storePage(locale, field))
-        } else if applies || listing?.queuedVersion != nil, var draft = listing, draft.listing.contains(locale) {
+        } else if applies || listing?.versionTarget.takesSuggestions == false, var draft = listing, draft.listing.contains(locale) {
             _ = StoreTextGuidelineAllowance.$current.withValue(allowance) {
                 draft.propose(item.value, for: field, locale: locale.code, by: context.clientName)
             }
@@ -176,7 +160,7 @@ struct MCPSuggestionSession {
         let (field, locale) = try storeField(of: item)
         switch ListingFieldValidator.validate(item.value, for: field) {
         case let .overLimit(count, limit): throw .overLimit(count: count, limit: limit)
-        case .invalidURL: throw .invalidValue(String(localized: "Not a full https:// URL."))
+        case .invalidURL: throw .invalidValue(String(localized: "Not a full web address, like https://example.com.", comment: "kind:error"))
         case .empty: throw .invalidValue(String(localized: "The value is empty."))
         case .valid:
             let issues = allowance.allowed(StoreTextGuidelineCheck.issues(in: item.value, for: field), in: field)
@@ -189,6 +173,8 @@ struct MCPSuggestionSession {
                 throw .invalidValue(reason)
             }
             if let refusal = MCPNaturalCheck.refusal(item.layers, for: field) { throw .invalidValue(refusal) }
+            // What's said about a keyword is what was counted (README-DS §25).
+            if field == .keywords, let refusal = KeywordReasonCheck.refusal([item.reason, item.layers?.details]) { throw .invalidValue(refusal) }
             return (field, locale)
         }
     }
@@ -203,7 +189,7 @@ struct MCPSuggestionSession {
             throw .unknownLocale(self.listing?.unknownLocaleMessage(code) ?? code)
         }
         guard context.allows(.storeText) else { throw .notPermitted(.storeText) }
-        guard listing.canEdit(field) else { throw .locked(version: listing.version.versionString) }
+        guard listing.canEdit(field) else { throw .locked(listing.version) }
         return (field, locale)
     }
 
@@ -220,12 +206,12 @@ struct MCPSuggestionSession {
                   applies || Self.waits(written.change, in: draft)
         {
             let changes = context.workspace.changes
-            if let change = written.change { changes.upsert(draft.queueable(change)) } else { changes.discard(id: written.id) }
+            if let change = written.change { draft.queue(change, in: changes) } else { changes.discard(id: written.id) }
             // A device's next feature builds on this one.
             information = draft.with(changes: draft.queuedChanges(in: changes))
             result["status"] = "applied"
             result["changeId"] = .string(written.id)
-            if let queued = draft.queuedVersion, Self.waits(written.change, in: draft) { result["note"] = .string(Self.waitsNote(queued)) }
+            if let queued = draft.queuedVersion, changes.change(id: written.id).map(queued.isTied) == true { result["note"] = .string(Self.waitsNote(queued)) }
             if slot == .field(.contentRights), written.change?.blockedReason != nil { result["note"] = .string(Self.rightsNote) }
             if slot == .field(.demoAccountRequired), value == AppInformationSuggestionField.yesAnswer { result["note"] = .string(Self.passwordNote) }
             noteSettled(slot.target)
@@ -241,17 +227,15 @@ struct MCPSuggestionSession {
         of item: MCPSuggestionItem
     ) throws(MCPSuggestionRefusal) -> (AppInformationSuggestionSlot, String, MCPAppInformationDraft) {
         let (slot, draft) = try informationSlot(of: item)
-        if case .privacyChoicesURL = slot {
-            // Optional: "" clears it.
-            let value = slot.normalized(item.value) ?? ""
-            guard value.isEmpty || ListingFieldValidator.isValidURL(value) else {
-                throw .invalidValue(String(localized: "Not a full https:// URL."))
-            }
-            return (slot, value, draft)
-        }
+        if slot.scope.page == .appPrivacy { return try (slot, privacyValue(item.value, for: slot), draft) }
         guard case let .field(field) = slot else {
             guard let value = slot.normalized(item.value) else {
                 throw .invalidAnswer(String(localized: "“\(item.value)” isn’t an answer to \(item.field). The answers are \(slot.choiceList)."))
+            }
+            if case let .appTag(name) = slot, let table = draft.slots.tagsTable,
+               let refusal = MCPAppTagCheck(table: table, open: store.open(for: app.id, scope: .appInformation(.appTags))).refusal(name, to: value, item: item)
+            {
+                throw .invalidValue(refusal)
             }
             return (slot, value, draft)
         }
@@ -261,7 +245,8 @@ struct MCPSuggestionSession {
                 : String(localized: "The value is empty."))
         }
         if field.isURL, let problem = AccessibilityURLValidator.problem(in: value) { throw .invalidValue(problem) }
-        if let limit = field.limit, value.count > limit { throw .overLimit(count: value.count, limit: ListingTextLimit(limit)) }
+        if let limit = field.limit, limit.isExceeded(by: value) { throw .overLimit(count: limit.count(value), limit: limit) }
+        if let problem = field.reviewField?.problem(in: value) { throw .invalidValue(problem) }
         if field == .release, value == ReleaseOption.scheduled.rawValue, draft.general.earliestReleaseDate == nil {
             throw .invalidValue(String(localized: "“On a date” needs a date, which the person picks in Atlas."))
         }
@@ -288,95 +273,15 @@ struct MCPSuggestionSession {
         case .field(.accessibilityURL):
             guard draft.slots.canSuggest(slot) else { throw .invalidValue(String(localized: "\(app.name)’s accessibility couldn’t be read.")) }
         case let .field(field):
-            guard !draft.isLocked(field) else { throw .locked(version: draft.content.version?.versionString ?? "") }
+            guard !draft.isLocked(field) else { throw .locked(draft.content.version?.listingVersion) }
         case .ageRating, .accessibility:
             guard draft.slots.canSuggest(slot) else {
                 throw .invalidValue(String(localized: "App Store Connect has no age rating questionnaire for \(app.name) yet."))
             }
-        case .privacyChoicesURL:
-            // `slot(of:)` checked the language.
+        case .privacyChoicesURL, .appleTVPolicy, .appTag:
+            // `slot(of:)` checked the language, that the app has tvOS, or the tag.
             break
         }
-    }
-
-    /// Why Games subcategories can't be suggested: the primary (or, for
-    /// the secondary pair, the secondary) category isn't Games.
-    private func notAGame(secondary: Bool, in draft: MCPAppInformationDraft) -> String {
-        guard secondary else {
-            let category = AppCategory.name(for: draft.general.primaryCategory)
-            return String(localized: "Games subcategories need Games as the primary category, and \(app.name)’s is \(category).")
-        }
-        let category = draft.general.secondaryCategory.map { AppCategory.name(for: $0) } ?? String(localized: "none")
-        return String(localized: "Secondary Games subcategories need Games as the secondary category, and \(app.name)’s is \(category).")
-    }
-
-    /// What an item names: a General or App Review field (on any page when
-    /// it names none), an Age Rating question, a feature on the device it
-    /// names (the only one, when the app has one) or the accessibility URL,
-    /// or a language's User Privacy Choices URL.
-    private static func slot(of item: MCPSuggestionItem, in draft: MCPAppInformationDraft) throws(MCPSuggestionRefusal) -> AppInformationSuggestionSlot {
-        let page = item.page.flatMap(SuggestFieldsTool.page(named:))
-        switch page {
-        case .ageRating:
-            guard let question = AgeRatingQuestion.allCases.first(where: { $0.rawValue.caseInsensitiveCompare(item.field) == .orderedSame }) else {
-                throw .unknownField(item.field, known: AgeRatingQuestion.allCases.map(\.rawValue))
-            }
-            return .ageRating(question)
-        case .accessibility:
-            return try accessibilitySlot(of: item, in: draft)
-        case .appPrivacy:
-            return try privacySlot(of: item, in: draft)
-        default:
-            let field = AppInformationSuggestionField.allCases.first { $0.isNamed(item.field) }
-            guard let field, page == nil || page == field.page else {
-                throw .unknownField(item.field, known: AppInformationSuggestionField.allCases.filter { page == nil || $0.page == page }.map(\.rawValue))
-            }
-            return .field(field)
-        }
-    }
-
-    /// The accessibility URL, the app's for every device, or a feature on
-    /// the device the item names.
-    private static func accessibilitySlot(
-        of item: MCPSuggestionItem,
-        in draft: MCPAppInformationDraft
-    ) throws(MCPSuggestionRefusal) -> AppInformationSuggestionSlot {
-        let unread = String(localized: "\(draft.app.name)’s accessibility couldn’t be read.")
-        if AppInformationSuggestionField.accessibilityURL.isNamed(item.field) {
-            guard draft.slots.accessibility != nil else { throw .invalidValue(unread) }
-            return .field(.accessibilityURL)
-        }
-        let families = draft.slots.accessibilityFamilies
-        guard !families.isEmpty else { throw .invalidValue(unread) }
-        let devices = families.map(\.mcpName).joined(separator: ", ")
-        guard let family = item.device.flatMap(DeviceFamily.init(mcpName:)) ?? (families.count == 1 ? families.first : nil) else {
-            throw .invalidValue(String(localized: "Accessibility suggestions need a device: \(devices)."))
-        }
-        guard families.contains(family) else {
-            throw .invalidValue(String(localized: "\(draft.app.name) doesn’t run on \(family.name). Its devices are \(devices)."))
-        }
-        guard let feature = family.features.first(where: { $0.rawValue.caseInsensitiveCompare(item.field) == .orderedSame }) else {
-            throw .unknownField(item.field, known: family.features.map(\.rawValue))
-        }
-        return .accessibility(family, feature)
-    }
-
-    /// The User Privacy Choices URL in the language the item names, one
-    /// App Privacy has.
-    private static func privacySlot(of item: MCPSuggestionItem, in draft: MCPAppInformationDraft) throws(MCPSuggestionRefusal) -> AppInformationSuggestionSlot {
-        let field = AppInformationSuggestionSlot.privacyChoicesField
-        guard field.caseInsensitiveCompare(item.field) == .orderedSame else { throw .unknownField(item.field, known: [field]) }
-        guard let urls = draft.slots.privacyURLs else {
-            throw .invalidValue(String(localized: "\(draft.app.name)’s privacy URLs couldn’t be read."))
-        }
-        let codes = urls.locales.map(\.locale.code).joined(separator: ", ")
-        guard let code = item.locale else {
-            throw .unknownLocale(String(localized: "The User Privacy Choices URL is set per language: pass a locale (\(codes))."))
-        }
-        guard let locale = StoreLocaleCatalog.locale(code: code), urls.remote(locale) != nil else {
-            throw .unknownLocale(String(localized: "\(draft.app.name)’s App Privacy has no \(code). Its languages are \(codes)."))
-        }
-        return .privacyChoicesURL(locale)
     }
 
     /// The result's field, page and device, as MCP names them.
@@ -386,7 +291,10 @@ struct MCPSuggestionSession {
             "page": .string(SuggestFieldsTool.mcpPageName(slot.scope.page?.rawValue ?? "")),
         ]
         if case let .accessibility(family, _) = slot { json["device"] = .string(family.mcpName) }
-        if case let .privacyChoicesURL(locale) = slot { json["locale"] = .string(locale.code) }
+        switch slot {
+        case let .privacyChoicesURL(locale), let .appleTVPolicy(locale): json["locale"] = .string(locale.code)
+        case .field, .appTag, .ageRating, .accessibility: break
+        }
         return json
     }
 
@@ -433,17 +341,5 @@ struct MCPSuggestionSession {
     /// A field that needed no suggestion counts toward the run.
     private func noteSettled(_ target: SuggestionTarget) {
         store.noteSettled(target, appID: app.id, source: .assistant(client: context.clientName), runID: runID)
-    }
-
-    /// "Lumen Journal · de-DE · Subtitle", "Lumen Journal · App Review ·
-    /// Notes", "Lumen Journal · Accessibility · Apple Watch · VoiceOver".
-    private func target(of item: MCPSuggestionItem) -> String {
-        switch item.area {
-        case .storePage:
-            return [app.name, item.locale, ListingField.matching(item.field)?.title ?? item.field].compactMap(\.self).joined(separator: " · ")
-        case .appInformation:
-            guard let slot = information.flatMap({ try? Self.slot(of: item, in: $0) }) else { return [app.name, item.field].joined(separator: " · ") }
-            return [app.name, slot.scope.title, slot.title].joined(separator: " · ")
-        }
     }
 }

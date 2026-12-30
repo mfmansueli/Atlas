@@ -54,12 +54,12 @@ extension ReleaseViewModel {
     ) {
         appInformationModel = { models().appInformation.flatMap { $0.isLoaded ? $0 : nil } }
         screenshotsModel = { models().screenshots?.screenshots }
-        readAppInformation = { [app, services, queue, suggestions, push] in
+        readAppInformation = { [app, services, queue, versions, suggestions, push] in
             let kept = models()
             await kept.finishWarming(.appInformation)
             if kept.appInformation?.isLoaded == true { return }
             let information = kept.appInformation ?? AppInformationViewModel(
-                app: app, services: services.appInformation, queue: queue, suggestions: suggestions, summaries: summaries, push: push
+                app: app, services: services.appInformation, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries, push: push
             )
             kept.appInformation = information
             await AppInformationSectionView.read(information, into: kept, refreshCount: refreshCount())

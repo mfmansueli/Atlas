@@ -17,8 +17,8 @@ enum RetentionMCPJSON {
             "messagesPerApp": .int(RetentionLimits.messagesPerApp),
             "offersPerSubscription": .int(RetentionLimits.offersPerSubscription),
             "image": .string(String(localized: """
-            PNG, \(RetentionLimits.imageWidth) pixels wide and \(RetentionLimits.imageHeights.lowerBound) to \
-            \(RetentionLimits.imageHeights.upperBound) tall, no transparency; it shows in light and dark mode.
+            PNG, \(RetentionLimits.imageSizes.map(\.title).joined(separator: " or ")), no transparency; it shows in light \
+            and dark mode.
             """)),
         ]
     }

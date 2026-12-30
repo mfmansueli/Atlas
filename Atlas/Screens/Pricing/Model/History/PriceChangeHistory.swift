@@ -11,6 +11,9 @@ import Foundation
 struct PriceChangeHistory: Hashable, Codable, Sendable {
     /// Days on each side of a change.
     static let windowDays = 28
+    /// A scheduled price starts on its day in each territory's own time, so
+    /// a read can come up to a day after the date and still find the old one.
+    private static let startTolerance: TimeInterval = 86400
 
     var records: [PriceChangeRecord] = []
     /// Product ID → territory (alpha-3) → the last price read.
@@ -32,6 +35,15 @@ struct PriceChangeHistory: Hashable, Codable, Sendable {
 
     // MARK: - Recording
 
+    /// A push took the territories' scheduled prices away, or put others in
+    /// their place: the pushed changes that hadn't started by `date` never
+    /// happen.
+    mutating func dropUnstarted(_ territoryIDs: Set<String>, productID: String, at date: Date) {
+        records.removeAll {
+            $0.origin == .pushed && $0.productID == productID && territoryIDs.contains($0.territoryID) && $0.date > date && $0.recordedOn < date
+        }
+    }
+
     /// Pushed changes. A push's change for a territory is recorded once.
     mutating func add(pushed: [PriceChangeRecord]) {
         for record in pushed {
@@ -44,9 +56,10 @@ struct PriceChangeHistory: Hashable, Codable, Sendable {
 
     /// Notes the prices a read found for `productID`. A territory whose
     /// price differs from the last one read changed in between: a push Atlas
-    /// recorded since then with that price is the same change; anything else
-    /// is recorded as read, dated by Apple's start date when there is one.
-    /// The first read of a territory only remembers its price.
+    /// recorded since then with that price, or one that started since then,
+    /// is the same change; anything else is recorded as read, dated by
+    /// Apple's start date when there is one. The first read of a territory
+    /// only remembers its price.
     mutating func noteRead(productID: String, prices: [String: PriceChangeReading], at now: Date) {
         var byTerritory = known[productID] ?? [:]
         for (territoryID, reading) in prices {
@@ -55,7 +68,7 @@ struct PriceChangeHistory: Hashable, Codable, Sendable {
             guard let last, last.currencyCode == reading.currencyCode, last.price != reading.price else { continue }
             let pushed = records.contains {
                 $0.origin == .pushed && $0.productID == productID && $0.territoryID == territoryID
-                    && $0.newPrice == reading.price && $0.recordedOn >= last.readOn
+                    && $0.newPrice == reading.price && max($0.recordedOn, $0.date + Self.startTolerance) >= last.readOn
             }
             guard !pushed else { continue }
             records.append(PriceChangeRecord(

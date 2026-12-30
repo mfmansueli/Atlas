@@ -39,9 +39,22 @@ struct PushItem: Identifiable, Hashable, Sendable {
     /// another (`OfferCodeCodesCreate`). Kept across a retry, even after
     /// an edit.
     var oneTimeBatchesBefore: [String: Set<String>] = [:]
+    /// The prices Apple scheduled for this change, by territory
+    /// (`SubscriptionPriceOutcome`). Kept across a retry.
+    var madePrices: [String: ScheduledSubscriptionPrice] = [:]
+    /// Territories whose scheduled price was deleted for a new one that
+    /// isn't in yet: a retry goes on with the new one. Kept across a retry,
+    /// even after an edit.
+    var takenPrices: Set<String> = []
+    /// The ID a scheduled price got when it was put back, by territory: a
+    /// retry deletes that one. Kept like `takenPrices`.
+    var putBackPriceIDs: [String: String] = [:]
     /// How far a long step of a sending change got, e.g. "Prices · 40 of
     /// 175"; nil otherwise.
     var progressNote: String?
+    /// What's still true of a done change, e.g. "Apple is processing it.":
+    /// a file App Store Connect has and hasn't finished with.
+    var doneNote: String?
     /// The change's steps, for its row when it's opened.
     private(set) var outline: [PushStepOutline]
     /// Where the countries or languages of a step stand, by the index of
@@ -84,6 +97,7 @@ struct PushItem: Identifiable, Hashable, Sendable {
         sentAhead = earlier.sentAhead
         createdID = earlier.createdID
         createdIDs = earlier.createdIDs
+        madePrices = earlier.madePrices
         parts = earlier.parts
     }
 
@@ -93,6 +107,7 @@ struct PushItem: Identifiable, Hashable, Sendable {
         sentAhead = []
         createdID = nil
         createdIDs = [:]
+        madePrices = [:]
         parts = [:]
     }
 }

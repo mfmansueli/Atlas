@@ -17,8 +17,9 @@ struct StorePageSectionView: View {
     let services: any StorePageServices
 
     @Environment(ChangeQueue.self) private var queue
+    /// Every page's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(AppSummaryStore.self) private var summaries
-    @Environment(PushController.self) private var push
     @Environment(WorkspaceNavigator.self) private var navigator
     @Environment(FieldSuggestionStore.self) private var suggestions
     @Environment(AppPreferences.self) private var preferences
@@ -46,6 +47,9 @@ struct StorePageSectionView: View {
         }
         .onChange(of: navigator.intent) { handleIntent() }
         .onChange(of: queue.changes) { viewModel?.queueDidChange() }
+        // Another page read the version since, or it was started, renamed
+        // or given up somewhere else.
+        .onChange(of: viewModel?.context) { viewModel?.versionsDidChange() }
     }
 
     /// The kept model before `open()` has run, so a section read ahead (or
@@ -64,13 +68,18 @@ struct StorePageSectionView: View {
             model.takeIcon(app.icon)
             model.checksRepeatedWords = preferences.checksRepeatedWords
             viewModel = model
-            // The queue may have changed while another section showed.
+            // The queue and the versions may have changed while another
+            // section showed.
             model.queueDidChange()
+            model.versionsDidChange()
+            model.pageDidOpen()
             handleIntent()
             if kept?.needsLoad(.storePage, refreshCount: navigator.refreshCount) == true { await load(model) }
             return
         }
-        let model = StorePageViewModel(app: app, services: services, queue: queue, suggestions: suggestions, summaries: summaries, push: push)
+        let model = StorePageViewModel(
+            app: app, services: services, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries
+        )
         model.checksRepeatedWords = preferences.checksRepeatedWords
         kept?.storePage = model
         viewModel = model

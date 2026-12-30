@@ -109,15 +109,20 @@ extension InAppEventsViewModel {
         case let .goesWithVersion(version):
             return event.state.isSubmitted
                 ? String(localized: "Submitted with \(version). Changes wait for next review.")
-                : String(localized: "Goes to App Review with \(version).")
-        case .waitingForReview, .inReview, .approved, .live:
-            return String(localized: "In review or live. Changes wait for the next review.")
+                : String(localized: "Goes to Apple with \(version).", comment: "kind:status · an event's footer, e.g. “Goes to Apple with 1.4.”")
+        case .approved, .live:
+            return approvedFooter(of: event)
+        case .waitingForReview, .inReview, .accepted:
+            return String(
+                localized: "In review or on the App Store. Changes wait for the next review.", comment: "kind:hint · an In-App Event’s details"
+            )
         case .ended, .archived:
             return String(localized: "Duplicate it to run it again next year.")
         case .draft, .rejected:
-            // What waits in Review & Push counts as there; never "Ready"
-            // while the "Before App Review" list has a need open.
-            var missing = reviewItems(of: event).filter { $0.state != .queued }.map { item in
+            // What waits in Review & Push counts as there (Submit sends it
+            // first); never "Ready" while the "Before App Review" list has a
+            // need open.
+            let missing = reviewItems(of: event).filter { $0.state != .queued }.map { item in
                 switch item.kind {
                 case let .need(need):
                     item.state == .suggested ? String(localized: "accept or \(need.footerText)") : need.footerText
@@ -125,44 +130,40 @@ extension InAppEventsViewModel {
                     String(localized: "make \(app.name) open its deep link")
                 }
             }
-            if pendingCount > 0 { missing.append(String(localized: "push its changes")) }
-            guard !missing.isEmpty else { return String(localized: "Ready. Submit it without a new version.") }
+            guard !missing.isEmpty else {
+                return pendingCount > 0
+                    ? String(localized: "Ready. Submitting sends its changes first.", comment: "kind:status · an event’s footer")
+                    : String(localized: "Ready. Submit it without a new version.")
+            }
             return String(localized: "To submit: \(missing.formatted(.list(type: .and))). No new version needed.")
         }
+    }
+
+    /// What Apple still lets change once an event is approved; with its
+    /// card out, the dates say it.
+    private func approvedFooter(of event: InAppEvent) -> String {
+        if editing(of: event).details.contains(.priority) {
+            return String(localized: "Approved. Its dates and priority can still change.", comment: "kind:hint · an In-App Event’s footer")
+        }
+        return String(localized: "On the App Store.", comment: "kind:status · an In-App Event’s footer")
     }
 
     /// The footer's button: what it says and whether it can be pressed.
     var footerButton: (title: String, isEnabled: Bool)? {
         guard let event = selectedEvent else { return nil }
         switch status(of: event) {
-        case .goesWithVersion: return (String(localized: "Open Submission"), true)
+        case .goesWithVersion, .waitingForReview, .inReview, .accepted:
+            return (String(localized: "See What’s Inside", comment: "kind:button · opens the review an event or a version is in"), true)
         case .ended, .archived: return (String(localized: "Duplicate Event"), true)
-        case .draft, .rejected: return (String(localized: "Submit Event…"), canSubmitOnItsOwn(event) && pendingCount == 0 && !isSubmitting)
-        case .waitingForReview, .inReview, .approved, .live: return nil
+        case .draft, .rejected: return (String(localized: "Submit for Review…"), canSubmit(event))
+        case .approved, .live: return nil
         }
     }
 
-    /// Everything App Review needs, and a deep link the app's project
-    /// claims (or one Atlas can't check).
-    func canSubmitOnItsOwn(_ event: InAppEvent) -> Bool {
-        event.canSubmit(now: now()) && !linkClaim(of: event).blocksSubmit
-    }
-
-    /// Sends the selected event to App Review on its own.
-    func submitSelectedEvent(using release: any ReleaseServices, platform: String?) async {
-        guard let event = selectedEvent, canSubmitOnItsOwn(event), !isSubmitting else { return }
-        isSubmitting = true
-        actionError = nil
-        defer { isSubmitting = false }
-        do {
-            try await release.submitEvents([event.id], for: app, platform: platform)
-            InAppEventSubmitSuggestionStore.shared.remove(for: app.id, eventID: event.id)
-            toast = ToastMessage(text: String(localized: "“\(ReleaseViewModel.displayName(of: event))” submitted. App Review usually takes a day."))
-            undo = nil
-            await load(force: true)
-        } catch {
-            actionError = AppleErrorCopy(String(localized: "The event wasn’t submitted.", comment: "kind:error"), error: error).text
-        }
+    /// Everything App Review needs is there or waits in Review & Push, and
+    /// the app's project claims its deep link (or Atlas can't check it).
+    func canSubmit(_ event: InAppEvent) -> Bool {
+        reviewItems(of: event).allSatisfy { $0.state == .queued } && !linkClaim(of: event).blocksSubmit
     }
 
     /// Duplicate Event: a new draft with every language's texts, starting

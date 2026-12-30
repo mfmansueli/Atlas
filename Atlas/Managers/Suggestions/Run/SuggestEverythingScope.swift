@@ -77,7 +77,7 @@ struct SuggestEverythingScope: Hashable, Sendable {
     @MainActor
     static func load(app: StoreApp, in workspace: MCPWorkspace) async -> SuggestEverythingScope {
         let listing = try? await MCPListingDraft.load(app: app.id, in: workspace)
-        let information = try? await MCPAppInformationDraft.load(app: app.id, in: workspace, includesPrivacyURLs: true)
+        let information = try? await MCPAppInformationDraft.load(app: app.id, in: workspace, includesPrivacyURLs: true, includesTags: true)
         let inAppTexts = try? await MCPInAppTextsDraft.load(app: app.id, in: workspace)
         let compliance = try? await MCPComplianceState.load(app, workspace: workspace)
         return SuggestEverythingScope(
@@ -99,7 +99,7 @@ struct SuggestEverythingScope: Hashable, Sendable {
             language, including languages the app supports that aren’t on the App Store yet, and App Information: General, Age \
             Rating, Accessibility for each device and its URL, App Privacy’s User Privacy Choices URL in each language, and \
             App Review’s contact, sign-in and notes. Skip fields I’ve already changed.
-            """)
+            """) + (rows.contains { $0.page == .appTags } ? " " + Self.appTagsRequest : "")
             let withInAppTexts = inAppTextsDetail == nil ? everything : everything + " " + Self.inAppTextsRequest
             return complianceDetail == nil && !coversExportCompliance ? withInAppTexts : withInAppTexts + " " + Self.complianceRequest
         }
@@ -117,6 +117,14 @@ struct SuggestEverythingScope: Hashable, Sendable {
         subscription's and in-app purchase's display name and description (get_in_app_texts, then propose_in_app_texts). \
         \(StoreTextRules.inAppSummary)
         """)
+    }
+
+    /// The App Tags part of the prompt, for an app Apple gave tags.
+    static var appTagsRequest: String {
+        String(localized: """
+        Also check the tags Apple gave the app (get_app_tags) and propose hiding one with propose_app_tag only when the app doesn’t do \
+        what it says.
+        """, comment: "kind:other · part of the prompt for the assistant")
     }
 
     /// The App Compliance and Export Compliance part of the prompt: answers
@@ -187,6 +195,7 @@ struct SuggestEverythingScope: Hashable, Sendable {
 
     private mutating func addAppInformation(_ slots: AppInformationSlotValues, locked: String) {
         addGeneral(slots, locked: locked)
+        addAppTags(slots)
         if slots.canSuggest(.ageRating(.wellness)) {
             let unanswered = AgeRatingQuestion.allCases.count { slots.value(.ageRating($0)).isEmpty }
             let all = AgeRatingQuestion.allCases.count
@@ -214,6 +223,16 @@ struct SuggestEverythingScope: Hashable, Sendable {
             rows.append(Row(page: .appReview, detail: locked, isLocked: true))
             isRestricted = true
         }
+    }
+
+    /// Apple's tags, when the app has any it could do without: no version
+    /// locks them, and one always stays.
+    private mutating func addAppTags(_ slots: AppInformationSlotValues) {
+        guard let table = slots.tagsTable, table.tags.count > 1 else { return }
+        rows.append(Row(page: .appTags, detail: String(
+            localized: "Tags that say something the app doesn’t do", comment: "kind:description · What It Covers, App Tags"
+        )))
+        openParts.append(String(localized: "App Tags that don’t fit the app", comment: "kind:other · part of the prompt for the assistant"))
     }
 
     /// The User Privacy Choices URL in each language, the app info's: open

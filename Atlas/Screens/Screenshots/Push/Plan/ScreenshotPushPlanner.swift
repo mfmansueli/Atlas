@@ -19,9 +19,8 @@ struct ScreenshotPushPlanner {
         // Blocked only when no device's screenshots can go: Mac's follow the
         // macOS version.
         let displays = Set(matrix.localizedCells.map(\.key.displayType))
-        if !input.context.version.isEditable, displays.allSatisfy({ input.context.editBlock(for: $0) != nil }) {
-            let version = input.context.version.versionString
-            plan.blockedReason = String(localized: "Version \(version) is live. To change screenshots, prepare a new version.")
+        if let reason = input.context.versionBlock, displays.allSatisfy({ input.context.editBlock(for: $0) != nil }) {
+            plan.blockedReason = reason
         }
         var groups = handGroups(input, matrix: matrix, snapshot: snapshot, plan: &plan)
         for cell in matrix.localizedCells where !matrix.isHandRow(locale: cell.key.locale, displayType: cell.key.displayType) {
@@ -38,8 +37,10 @@ struct ScreenshotPushPlanner {
             )
             if input.state.kept[cell.key] == job.key {
                 plan.kept.append(item)
-            } else if input.context.localizationID(for: locale, displayType: cell.key.displayType) == nil {
-                plan.excluded.append(ScreenshotPlanExclusion(appID: input.appID, cell: cell.key, localeName: locale.name, failedCheck: nil))
+            } else if input.context.localizationID(for: locale, displayType: cell.key.displayType) == nil,
+                      input.nextPage(for: locale, displayType: cell.key.displayType) == nil
+            {
+                plan.excluded.append(input.withoutPage(cell.key, locale: locale))
             } else {
                 add(item, locale: locale, to: &groups, input: input)
             }
@@ -50,7 +51,22 @@ struct ScreenshotPushPlanner {
         }
         if plan.blockedReason == nil { exclude(fromBlockedVersions: &groups, plan: &plan, input: input) }
         plan.groups = groups.values.sorted { order($0, primary: input.context.primaryLocale.code) < order($1, primary: input.context.primaryLocale.code) }
+        startNextVersion(in: &plan, input: input)
         return plan
+    }
+
+    /// The version open is on the App Store: its sets are what the next one
+    /// starts with, and the push creates that one first. A language it
+    /// doesn't have starts with its page, made after the version.
+    private func startNextVersion(in plan: inout ScreenshotPushPlan, input: ScreenshotPlanInput) {
+        guard input.context.startsNextVersion else { return }
+        for index in plan.groups.indices {
+            let group = plan.groups[index]
+            plan.groups[index].waitsForVersion = input.context.followsVersion(group.displayType)
+            plan.groups[index].waitsForPage = input.nextPage(for: group.locale, displayType: group.displayType)
+        }
+        guard plan.groups.contains(where: \.waitsForVersion) else { return }
+        plan.nextVersion = input.nextVersion ?? input.context.suggestedNextVersion
     }
 
     /// Sets changed by hand, planned place by place.

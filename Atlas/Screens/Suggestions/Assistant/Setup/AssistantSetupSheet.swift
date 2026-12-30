@@ -202,6 +202,11 @@ struct AssistantSetupSheet: View {
                 VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     fact("network", String(localized: "Listens only on this Mac (\(viewModel.assistants.address)), and only while Atlas is open."))
                     fact("lock", String(localized: "Your App Store Connect key stays in the Keychain. Assistants get results, never the key."))
+                    fact("text.bubble", String(
+                        localized: "It reads texts, prices, reports, reviews and, if it asks, your review contact. Its company receives them.",
+                        comment: "kind:description · what a connected assistant reads and who receives it"
+                    ))
+                    .accessibilityIdentifier("assistantSetup.reads")
                     fact("key", String(localized: "Each assistant gets its own token. Revoke it in Settings → AI Assistants."))
                 }
                 .padding(Spacing.medium)
@@ -231,7 +236,7 @@ struct AssistantSetupSheet: View {
                 }
                 .accessibilityIdentifier("assistantSetup.editDrafts")
             }
-            Text("Either way, nothing is sent until you push in Review & Push.")
+            Text("Either way, changes wait in Review & Push until you push them.", comment: "kind:description · what an assistant may do")
                 .font(.subheadline)
                 .foregroundStyle(Palette.label2)
         }

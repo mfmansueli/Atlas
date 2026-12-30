@@ -7,73 +7,83 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// Pushing "Create version 2.1": created, found by number and platform when
-/// a push before created it, and failing when App Store Connect refuses a
-/// number the app doesn't have.
+/// Pushing "Create version 2.0": created once, found when a push before
+/// made it or someone started the next version in App Store Connect, and
+/// refused when App Store Connect has one that can't change.
 @MainActor
 @Suite("Push a new version")
 struct PushControllerNewVersionTests {
+    private typealias Fixtures = NewVersionPushFixtures
+
     private let queue = ChangeQueue()
-    private let change = NewAppVersionChangeBuilder(appID: "app1").change(for: NewAppVersion(versionString: "2.1", platform: "IOS"), showsPlatform: false)
-    private static let lookup = "/v1/apps/app1/appStoreVersions?filter%5BversionString%5D=2%2E1"
-        + "&filter%5Bplatform%5D=IOS&fields%5BappStoreVersions%5D=versionString,platform&limit=200"
-    private static let duplicate = AppStoreConnectError.rejected(
-        statusCode: 409,
-        code: "ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE",
-        detail: "You've already used this version number."
-    )
 
     private func push(via transport: FakePushTransport) async -> PushController {
-        let controller = PushController(queue: queue, history: PushHistory(), transport: transport)
-        queue.upsert(change)
-        controller.push(queue.changes)
-        await controller.waitUntilFinished()
-        return controller
+        queue.upsert(Fixtures.creation)
+        return await Fixtures.push(queue, via: transport)
     }
 
     @Test func theRequestIsReadBack() throws {
-        let request = try #require(change.requests.first)
+        let request = try #require(Fixtures.creation.requests.first)
         let create = try #require(NewAppStoreVersionCreate(request))
         #expect(create.appID == "app1")
-        #expect(create.version == NewAppVersion(versionString: "2.1", platform: "IOS"))
-        #expect(create.lookupPath == Self.lookup)
-        #expect(NewAppStoreVersionCreate(PushRequest(method: .post, path: "/v1/subscriptions", body: change.requests.first?.body)) == nil)
+        #expect(create.version == Fixtures.version)
+        #expect(NewAppStoreVersionCreate(PushRequest(method: .post, path: "/v1/subscriptions", body: request.body)) == nil)
+    }
+
+    @Test func theLookupAsksForItsNumberThenForAnythingNotOut() {
+        #expect(Fixtures.lookup.numberPath == "/v1/apps/app1/appStoreVersions?filter%5BversionString%5D=2%2E0"
+            + "&filter%5Bplatform%5D=IOS&fields%5BappStoreVersions%5D=versionString,platform,appVersionState&limit=200")
+        #expect(Fixtures.lookup.preparedPath.contains("filter%5BappVersionState%5D=PREPARE_FOR_SUBMISSION,"))
+        #expect(!Fixtures.lookup.preparedPath.contains("READY_FOR_DISTRIBUTION"))
     }
 
     @Test func aNewVersionIsCreated() async {
-        let transport = FakePushTransport(responses: ["/v1/appStoreVersions": Data(#"{"data":{"type":"appStoreVersions","id":"ver9"}}"#.utf8)])
+        let transport = FakePushTransport(responses: Fixtures.created)
         let controller = await push(via: transport)
         #expect(controller.doneCount == 1)
         #expect(queue.changes.isEmpty)
-        #expect(transport.sent.map(\.path) == ["/v1/appStoreVersions"])
+        #expect(transport.sent.map(\.path) == [Fixtures.createPath])
         #expect(transport.fetched.isEmpty)
         #expect(controller.items.first?.createdID == "ver9")
     }
 
     @Test func aVersionAPushBeforeCreatedIsFound() async {
-        let found = Data(#"{"data":[{"id":"ver9","attributes":{"versionString":"2.1","platform":"IOS"}}]}"#.utf8)
-        let transport = FakePushTransport(createFailures: ["/v1/appStoreVersions": Self.duplicate], remote: [Self.lookup: found])
+        let transport = FakePushTransport(
+            createFailures: [Fixtures.createPath: Fixtures.duplicate], remote: [Fixtures.lookup.numberPath: Fixtures.listed()]
+        )
         let controller = await push(via: transport)
         #expect(controller.doneCount == 1)
-        #expect(transport.fetched == [Self.lookup])
+        #expect(transport.fetched == [Fixtures.lookup.numberPath])
         #expect(controller.items.first?.createdID == "ver9")
     }
 
     @Test func aRefusedNumberTheAppDoesntHaveFails() async throws {
-        let transport = FakePushTransport(createFailures: ["/v1/appStoreVersions": Self.duplicate], remote: [Self.lookup: Data(#"{"data":[]}"#.utf8)])
+        let transport = FakePushTransport(
+            createFailures: [Fixtures.createPath: Fixtures.duplicate],
+            remote: [Fixtures.lookup.numberPath: Fixtures.none, Fixtures.lookup.preparedPath: Fixtures.none]
+        )
         let controller = await push(via: transport)
         let item = try #require(controller.items.first)
-        guard case let .failed(text) = item.status else {
-            Issue.record("Expected a failure, got \(item.status)")
-            return
-        }
-        #expect(text.contains("DUPLICATE"))
-        #expect(queue.change(id: change.id) != nil)
+        #expect(item.status.isFailure)
+        #expect(queue.change(id: Fixtures.creation.id) != nil)
+        #expect(transport.sent.count == 1)
     }
 
-    @Test func anOutageIsNotLookedUp() async {
-        let transport = FakePushTransport(createFailures: ["/v1/appStoreVersions": AppStoreConnectError.server(statusCode: 500, code: nil, detail: nil)])
+    /// No answer: the version may have been made, so it's looked up once
+    /// before anything is called a failure.
+    @Test(arguments: [URLError(.timedOut) as any Error, AppStoreConnectError.server(statusCode: 500, code: nil, detail: nil)])
+    func aVersionMadeWithoutAnAnswerIsFound(error: any Error) async {
+        let transport = FakePushTransport(createFailures: [Fixtures.createPath: error], remote: [Fixtures.lookup.numberPath: Fixtures.listed()])
+        let controller = await push(via: transport)
+        #expect(controller.doneCount == 1)
+        #expect(controller.items.first?.createdID == "ver9")
+        #expect(transport.sent.count == 1)
+    }
+
+    @Test func offlineIsNotLookedUp() async {
+        let transport = FakePushTransport(createFailures: [Fixtures.createPath: URLError(.notConnectedToInternet)])
         _ = await push(via: transport)
         #expect(transport.fetched.isEmpty)
+        #expect(queue.change(id: Fixtures.creation.id) != nil)
     }
 }

@@ -50,6 +50,8 @@ struct SuggestionAskButton: View {
     @State private var showsPopover = false
     @State private var generate: GenerateSuggestionsModel?
     @State private var generation: Task<Void, Never>?
+    /// Apple's model writes the page's short texts (README-DS §27.1).
+    @State private var appleTexts: AppleShortTextsModel?
 
     private var askCenter: AssistantAskCenter { askCenterOverride ?? .shared }
 
@@ -81,12 +83,16 @@ struct SuggestionAskButton: View {
             guard let run = askRun, request?.isReceiving == false else { return }
             if run.failure != nil || (run.phase == .finished && !run.denials.isEmpty) { showsPopover = true }
         }
-        .task(id: requestsAsk) {
+        // Not a task(id:): taking the request changes its id, which would
+        // cancel the wait.
+        .onChange(of: requestsAsk, initial: true) {
             guard requestsAsk else { return }
             requestsAsk = false
-            // The popover needs its button on screen first.
-            try? await Task.sleep(for: .milliseconds(300))
-            startAsking()
+            Task {
+                // The popover needs its button on screen first.
+                try? await Task.sleep(for: .milliseconds(300))
+                startAsking()
+            }
         }
         .task(id: request?.isComplete) {
             guard request?.isComplete == true else { return }
@@ -141,6 +147,11 @@ struct SuggestionAskButton: View {
                 showsPopover = false
                 cancelGenerating()
             }
+        } else if let appleTexts {
+            AppleShortTextsPopover(model: appleTexts, onWrite: startWriting) {
+                showsPopover = false
+                cancelGenerating()
+            }
         } else if let request {
             AskAssistantPopover(request: request) {
                 Self.copy(request.prompt)
@@ -177,13 +188,19 @@ struct SuggestionAskButton: View {
         return launcher.latestRun(appID: appID, purpose: askPurpose, since: request.startedAt)
     }
 
-    /// Asks the connected assistant, opens Generate Suggestions…, or setup.
+    /// Asks the connected assistant, opens Generate Suggestions…, Apple's
+    /// model where the page has short texts for it, or setup.
     private func startAsking() {
         if status.isConnected {
             ask()
         } else if status.isReady {
             guard generator != nil else { return }
             prepareGenerate()
+            showsPopover = true
+        } else if AppleModelCenter.shared.isChosen, let page = generator as? any AppleShortTextsWriting {
+            if appleTexts?.isWriting != true {
+                appleTexts = AppleShortTextsModel(center: .shared, page: page, suggestions: suggestions, appID: appID, area: area)
+            }
             showsPopover = true
         } else {
             navigator.isAssistantSetupPresented = true
@@ -273,6 +290,22 @@ struct SuggestionAskButton: View {
                 showsPopover = false
                 onRequestFinished(text)
             case .failed:
+                break
+            }
+        }
+    }
+
+    /// Apple's model, one language after another.
+    private func startWriting() {
+        guard let appleTexts else { return }
+        generation = Task {
+            switch await appleTexts.write() {
+            case .written:
+                showsPopover = false
+            case let .nothing(text):
+                showsPopover = false
+                onRequestFinished(text)
+            case .cancelled:
                 break
             }
         }

@@ -5,9 +5,10 @@
 
 import Foundation
 
-/// What a win-back offer lets change once it's created: who's eligible,
-/// when it runs, its priority and whether Apple promotes it on the App
-/// Store (`PATCH /v1/winBackOffers/{id}`).
+/// What a win-back offer lets change once it's created, until it's live:
+/// who's eligible, when it runs, its priority and whether Apple promotes it
+/// on the App Store (`PATCH /v1/winBackOffers/{id}`). Once it's live only
+/// its priority changes.
 struct WinBackOfferSettings: Hashable, Sendable {
     var eligibility = WinBackEligibility()
     /// `startDate`: the first day; App Store Connect requires one.
@@ -66,16 +67,8 @@ struct WinBackOfferSettings: Hashable, Sendable {
         return parts.joined(separator: " · ")
     }
 
-    /// What App Store Connect would refuse. `startIsFixed` for an offer
-    /// that runs already: its start date stays.
-    func problems(today: Date, startIsFixed: Bool = false) -> [SubscriptionOfferProblem] {
-        guard !startIsFixed else { return eligibility.problems + endProblems(today: today) }
-        return eligibility.problems + SubscriptionOfferRules.dateProblems(start: startDate, end: endDate, today: today)
-    }
-
-    private func endProblems(today: Date) -> [SubscriptionOfferProblem] {
-        guard let endDate else { return [] }
-        let calendar = Calendar.current
-        return calendar.startOfDay(for: endDate) <= calendar.startOfDay(for: max(startDate, today)) ? [.endsBeforeStart] : []
+    /// What App Store Connect would refuse of an offer that isn't live yet.
+    func problems(today: Date) -> [SubscriptionOfferProblem] {
+        eligibility.problems + SubscriptionOfferRules.winBackDateProblems(start: startDate, end: endDate, today: today)
     }
 }

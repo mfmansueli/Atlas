@@ -42,11 +42,14 @@ struct MCPSuggestionItem: Hashable, Sendable {
         locale = try arguments.optionalString("locale")
         page = try arguments.optionalString("page")
         device = try arguments.optionalString("device")
-        field = try arguments.string("field")
-        // The User Privacy Choices URL is App Privacy's, in one language;
-        // the accessibility URL is Accessibility's, for the whole app.
+        let field = try arguments.string("field")
+        self.field = field
+        // The User Privacy Choices URL and the Apple TV Privacy Policy are
+        // App Privacy's, in one language; the accessibility URL is
+        // Accessibility's, for the whole app.
         if page == nil {
-            if field.caseInsensitiveCompare(AppInformationSuggestionSlot.privacyChoicesField) == .orderedSame {
+            let privacyFields = [AppInformationSuggestionSlot.privacyChoicesField, AppInformationSuggestionSlot.tvPolicyField]
+            if privacyFields.contains(where: { field.caseInsensitiveCompare($0) == .orderedSame }) {
                 area = .appInformation
                 page = AppInformationPage.appPrivacy.rawValue
             } else if AppInformationSuggestionField.accessibilityURL.isNamed(field) {

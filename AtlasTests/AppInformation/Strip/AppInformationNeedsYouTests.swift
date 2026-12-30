@@ -46,6 +46,13 @@ struct AppInformationNeedsYouTests {
         #expect(AppInformationNeedsYou.review(review) == 2)
     }
 
+    /// Beside the worksheet, published or not: Apple requires the text from
+    /// tvOS apps.
+    @Test func appPrivacyCountsTheMissingAppleTVTexts() {
+        #expect(AppInformationNeedsYou.privacy(status: .notStarted, openQuestions: 0, unreviewed: 0) == 1)
+        #expect(AppInformationNeedsYou.privacy(status: .notStarted, openQuestions: 2, unreviewed: 1, missingTVPolicies: 2) == 5)
+    }
+
     @Test func exportComplianceNeedsEncryptionAnswered() {
         #expect(AppInformationNeedsYou.export(ExportComplianceAnswers()) == 1)
         #expect(AppInformationNeedsYou.export(ExportComplianceAnswers(answers: [.usesEncryption: true])) == 1)

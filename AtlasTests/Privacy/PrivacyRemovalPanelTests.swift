@@ -13,7 +13,7 @@ import Testing
 struct PrivacyRemovalPanelTests {
     @Test func itNamesWhatGoes() {
         let detail = PrivacyRemovalPanel.detail
-        for what in ["App Store Connect key", "API key", "paired assistant", "unpushed draft", "suggestion"] {
+        for what in ["App Store Connect key", "API key", "App Review password", "paired assistant", "unpushed draft", "suggestion", "campaign link"] {
             #expect(detail.contains(what), "\(what)")
         }
         #expect(detail.contains("Atlas quits."))

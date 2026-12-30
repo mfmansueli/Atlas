@@ -10,6 +10,7 @@ extension PushRecord {
     /// 8 locales", "Subscription Pricing · Mexico, Türkiye, India" or
     /// "Subscription Pricing · 14 territories".
     static func title(for changes: [PendingChange]) -> String {
+        let changes = ChangeCount.counted(changes)
         let order = AppWorkspaceSection.allCases
         let sections = Array(Set(changes.map(\.section))).sorted { order.firstIndex(of: $0) ?? 0 < order.firstIndex(of: $1) ?? 0 }
         guard sections.count == 1, let section = sections.first else {

@@ -41,26 +41,26 @@ struct StudioPreviewBuilderDevicesTests {
         #expect(preview.displayType == .watch)
         #expect(preview.shots.map(\.label) == ["1 · Mood check-in", "2 · Today’s prompt"])
         #expect(preview.shots.allSatisfy { $0.chip == nil })
-        #expect(preview.note == "Live now · 2 English captures, added by hand")
+        #expect(preview.note == "On the App Store · 2 English captures, added by hand")
         #expect(preview.searchNote.hasPrefix("Apple Watch screenshots show only on the product page"))
     }
 
     @Test func aWatchSetAtlasPushedSaysSo() {
         let preview = Self.builder(.watch, pushed: ["watch-en-US-0", "watch-en-US-1"]).preview()
-        #expect(preview.note == "Live now · 2 English captures, made with Atlas")
+        #expect(preview.note == "On the App Store · 2 English captures, made with Atlas")
     }
 
     @Test func anotherLanguageShowsTheEnglishWatchSet() {
         let preview = Self.builder(.watch, locale: "de-DE").preview()
         #expect(preview.shots.count == 2)
         #expect(preview.shots.allSatisfy { $0.chip == .fallback(language: "English") })
-        #expect(preview.note == "Live now · German falls back to English (U.S.)")
+        #expect(preview.note == "On the App Store · German uses English (U.S.)’s")
     }
 
     @Test func withNoVisionProSetThePreviewSaysWhatsNeeded() {
         let preview = Self.builder(.visionPro).preview()
         #expect(preview.shots.isEmpty)
-        #expect(preview.note == "Live now · no Apple Vision Pro screenshots")
+        #expect(preview.note == "On the App Store · no Apple Vision Pro screenshots")
         #expect(preview.emptyText == "No Apple Vision Pro screenshots yet. Add at least one to submit for visionOS.")
     }
 

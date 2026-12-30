@@ -55,6 +55,9 @@ enum AnalyticsPageNotice: Hashable, Sendable {
         return inputs.preparingReports > 0 ? .preparingReports(count: inputs.preparingReports, asked: inputs.reportsAsked) : nil
     }
 
+    /// The vendor number or the key's role.
+    var isAboutSalesAccess: Bool { self == .missingVendorNumber || self == .noSalesAccess }
+
     var bannerKind: BannerKind {
         switch self {
         case .failed, .refreshFailed, .missingVendorNumber, .noSalesAccess, .stale: .warning

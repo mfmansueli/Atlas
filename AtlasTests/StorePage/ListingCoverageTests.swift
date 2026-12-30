@@ -18,7 +18,7 @@ struct ListingCoverageTests {
 
     @Test func sampleSummaryMatchesTheDesign() {
         let summary = StorePageSampleData.listing.coverage.summary
-        #expect(summary.line == "10 of 39 locales · 11 missing · 1 over the limit · 1 machine-translated · 1 not pushed")
+        #expect(summary.line == "10 of 50 locales · 11 missing · 1 over the limit · 1 machine-translated · 1 not pushed")
         #expect(summary.cellCount == 90)
         #expect(summary.filledCount == 79)
         #expect(summary.completenessPercent == 88)
@@ -91,10 +91,13 @@ struct ListingCoverageTests {
         #expect(ListingCoverageState(draft: ListingFieldDraft(), field: .whatsNew, isEditable: false) == .missing)
     }
 
-    @Test func liveVersionsStillShowAppInformationEdits() {
+    /// The App Store’s version takes only Promotional Text.
+    @Test func liveVersionsShowOnlyPromotionalTextEdits() {
         var listing = StorePageSampleData.liveListing
+        listing.edit(.promotionalText, in: .german, to: "Neu: Widgets.")
         listing.edit(.name, in: .german, to: "Lumen")
-        #expect(listing.coverageState(of: .name, in: .german) == .edited)
+        #expect(listing.coverageState(of: .promotionalText, in: .german) == .edited)
+        #expect(listing.coverageState(of: .name, in: .german) != .edited)
         #expect(listing.coverageState(of: .whatsNew, in: .german) == .missing)
         #expect(listing.coverageState(of: .whatsNew, in: .englishUS) != .missing)
     }
@@ -119,7 +122,7 @@ struct ListingCoverageTests {
         #expect(summary.localeCount == 2)
         #expect(summary.missingCount == 5)
         #expect(summary.notPushedCount == 0)
-        #expect(summary.line == "2 of 39 locales · 5 missing · 1 over the limit · 0 machine-translated · 0 not pushed")
+        #expect(summary.line == "2 of 50 locales · 5 missing · 1 over the limit · 0 machine-translated · 0 not pushed")
     }
 
     @Test func completenessCountsCellsWithText() {

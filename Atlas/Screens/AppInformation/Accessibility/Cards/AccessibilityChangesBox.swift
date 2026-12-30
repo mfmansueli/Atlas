@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// "Live now → after publishing": what a published declaration gains and
+/// "On the App Store now → after publishing": what a published declaration gains and
 /// loses when the newer answer publishes.
 struct AccessibilityChangesBox: View {
     let added: [AccessibilityFeature]
@@ -13,7 +13,7 @@ struct AccessibilityChangesBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxSmall) {
-            Text("Live now → after publishing")
+            Text("On the App Store now → after publishing", comment: "kind:section-title · Accessibility, features added and removed")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Palette.label2)
             ForEach(added) { feature in

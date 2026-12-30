@@ -30,8 +30,16 @@ extension ReleaseStore {
     }
 
     /// "Version 1.4 · Not submitted yet": the status once read, else what
-    /// was seen last, else what the Store Page's summary knows.
-    func summary(for appID: StoreApp.ID, model: ReleaseViewModel?, storePage: StorePageSummary?) -> VersionStatusSummary? {
+    /// was seen last, else what the Store Page's summary knows. The next
+    /// version of `versions` while only Atlas has it, with something
+    /// written, takes the place of one that's out, like it does on the
+    /// pages.
+    func summary(
+        for appID: StoreApp.ID, model: ReleaseViewModel?, storePage: StorePageSummary?, versions: StoreVersionStore?
+    ) -> VersionStatusSummary? {
+        let phase = model?.phase ?? snapshot(for: appID)?.phase ?? .live
+        let draft = versions?.writtenDraft(for: appID, platform: model?.status?.version.platform)
+        if phase == .live, let draft { return VersionStatusSummary(draft: draft) }
         let summary = model?.summary
             ?? snapshot(for: appID).map { VersionStatusSummary(versionString: $0.versionString, phase: $0.phase) }
             ?? VersionStatusSummary(storePage: storePage)

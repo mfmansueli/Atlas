@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// `propose_event_details`: an existing draft event's deep link, purpose,
+/// `propose_event_details`: an existing event's deep link, purpose,
 /// priority or primary language, each queued as a change that waits for
 /// the person to accept it on the event's page or in Review & Push, then
 /// pushed as `PATCH /v1/appEvents/{id}` with that attribute alone; and its
@@ -26,9 +26,10 @@ struct ProposeEventDetailsTool: MCPTool {
         name: "propose_event_details",
         title: "Propose an In-App Event's details",
         description: """
-        Proposes details of an existing In-App Event that's still editable (draft, ready for review or rejected; see \
-        get_in_app_events' `editable`): deepLink (where Open on the card goes: a universal link https://… on a domain in \
-        the app's Associated Domains, or the app's own scheme myapp://…; App Store Connect won't take the event to App \
+        Proposes details of an existing In-App Event. While it's a draft, ready for review or rejected everything here can \
+        change; once it's approved only priority and the dates, once its card shows only eventStart and eventEnd, once it \
+        has started only eventEnd: get_in_app_events' `canChange` lists what can change now. deepLink (where Open on the card goes: a universal \
+        link https://… on a domain in the app's Associated Domains, or the app's own scheme myapp://…; App Store Connect won't take the event to App \
         Review without one), purpose (APPROPRIATE_FOR_ALL_USERS, ATTRACT_NEW_USERS, KEEP_ACTIVE_USERS_INFORMED or \
         BRING_BACK_LAPSED_USERS), priority (HIGH or NORMAL), primaryLocale (a language the event is written in, e.g. \
         en-US), and its dates: publishStart (from when the card shows), eventStart and eventEnd, ISO 8601 with a time \
@@ -85,10 +86,10 @@ struct ProposeEventDetailsTool: MCPTool {
         let sentDates = try Self.dates(in: arguments)
         let now = now()
         var reasons = Self.problems(
-            values, of: event, appName: app.name, drafted: Set(builder.drafts(for: event.id, in: changes).keys), sendsDates: !sentDates.isEmpty
+            values, dates: sentDates, of: event, appName: app.name, drafted: Set(builder.drafts(for: event.id, in: changes).keys), now: now
         )
         var dates = builder.dates(of: event, in: changes)
-        if !sentDates.isEmpty, event.state.isEditable {
+        if !sentDates.isEmpty, reasons.isEmpty || event.state.isEditable {
             reasons += Self.dateProblems(sentDates, into: &dates, of: event, now: now)
         }
         guard reasons.isEmpty else { return Self.refused(reasons, target: target) }
@@ -103,7 +104,8 @@ struct ProposeEventDetailsTool: MCPTool {
             store.dropDeepLinkReport(for: app.id, eventID: event.id, unlessFor: deepLink)
         }
         var result = Self.result(written, of: event, builder: builder)
-        let warnings = dates.map { InAppEventReviewWarning.warnings(for: $0, now: now) } ?? []
+        // App Review has already seen an approved one.
+        let warnings = event.state.isEditable ? dates.map { InAppEventReviewWarning.warnings(for: $0, now: now) } ?? [] : []
         if !warnings.isEmpty {
             result["warning"] = .string(warnings.map(\.text).joined(separator: " "))
             result["reviewWarnings"] = .array(warnings.map(GetInAppEventsTool.warningJSON))
@@ -231,14 +233,13 @@ struct ProposeEventDetailsTool: MCPTool {
     /// Why App Store Connect would refuse the values, or the event can't
     /// take them.
     static func problems(
-        _ values: [InAppEventDetail: String], of event: InAppEvent, appName: String, drafted: Set<String>, sendsDates: Bool = false
+        _ values: [InAppEventDetail: String], dates: [InAppEventDateField: Date] = [:], of event: InAppEvent, appName: String, drafted: Set<String>,
+        now: Date
     ) -> [String] {
-        guard !values.isEmpty || sendsDates else {
+        guard !values.isEmpty || !dates.isEmpty else {
             return [String(localized: "Send at least one of deepLink, purpose, priority, primaryLocale, publishStart, eventStart or eventEnd.")]
         }
-        guard event.state.isEditable else {
-            return [String(localized: "“\(event.referenceName)” is \(event.state.rawValue): only a draft, an event ready for review or a rejected one can change.")]
-        }
+        if let locked = lockedProblem(values, dates, of: event, now: now) { return [locked] }
         var problems: [String] = []
         for detail in InAppEventDetail.allCases {
             guard let value = values[detail] else { continue }
@@ -255,6 +256,25 @@ struct ProposeEventDetailsTool: MCPTool {
             }
         }
         return problems
+    }
+
+    /// Why what was sent can't change on `event` now, naming what can; nil
+    /// when all of it can (a date sent as it is changes nothing).
+    private static func lockedProblem(
+        _ values: [InAppEventDetail: String], _ dates: [InAppEventDateField: Date], of event: InAppEvent, now: Date
+    ) -> String? {
+        if let problem = InAppEventEditing.stateProblem(of: event) { return problem }
+        let editing = InAppEventEditing(event, now: now)
+        let locked = InAppEventDetail.allCases.filter { values[$0] != nil && !editing.details.contains($0) }.map(\.rawValue)
+            + InAppEventDateField.allCases.filter { field in
+                dates[field].map { !editing.dates.contains(field) && $0 != event.dates?[field] } ?? false
+            }.map(\.rawValue)
+        guard !locked.isEmpty else { return nil }
+        guard !editing.names.isEmpty else { return String(localized: "“\(event.referenceName)” is over, so it can’t change.") }
+        return String(localized: """
+        \(locked.joined(separator: ", ")): “\(event.referenceName)” is \(event.state.rawValue), and Apple now lets only \
+        \(editing.names.formatted(.list(type: .and))) change.
+        """, comment: "kind:error · propose_event_details")
     }
 
     /// The dates sent, by field. One that isn't an ISO 8601 date and time
@@ -287,7 +307,7 @@ struct ProposeEventDetailsTool: MCPTool {
             merged[field] = date
         }
         dates = merged
-        return merged.broken(now: now).map { rule in
+        return merged.broken(now: now, changing: InAppEventEditing(event, now: now).dates).map { rule in
             let suggestion = rule.field == .publishStart ? merged.suggestedPublishStart(now: now, calendar: format.calendar) : nil
             let iso = suggestion.map { " (publishStart \(AppStoreConnectDate.text($0)))" } ?? ""
             return "\(rule.field.rawValue): \(rule.text(merged, format)) \(rule.fix(suggestion: suggestion, format))\(iso)"

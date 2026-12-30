@@ -100,6 +100,44 @@ struct QueuedVersionPlaceholder: Hashable, Sendable {
         }
     }
 
+    /// The push tried to create the version and couldn't: its row says why,
+    /// and its texts wait with it.
+    struct CreationFailed: LocalizedError, Equatable {
+        var versionString: String
+
+        var errorDescription: String? {
+            String(
+                localized: "Version \(versionString) wasn’t created, so this wasn’t sent. It goes with the next push.",
+                comment: "kind:error · Review & Push row of a text whose new version couldn't be created"
+            )
+        }
+    }
+
+    /// The version is there, but not a new language's page in it, which
+    /// the images of that language go in: they wait with it.
+    struct PageNotMade: LocalizedError, Equatable {
+        var language: String
+        var versionString: String
+
+        var errorDescription: String? {
+            String(
+                localized: "\(language) wasn’t added to version \(versionString), so this wasn’t sent. It goes with the next push.",
+                comment: "kind:error · Review & Push, an image whose new language's page wasn't in the push, or failed"
+            )
+        }
+    }
+
+    /// The app info with name, subtitle, privacy policy URL and categories
+    /// is with Apple, for another platform's version.
+    struct AppInfoWithApple: LocalizedError, Equatable {
+        var errorDescription: String? {
+            String(
+                localized: "Apple has the app’s name, subtitle and categories now. This goes out once they can change again.",
+                comment: "kind:error · Review & Push row of a name, subtitle, privacy policy URL or category"
+            )
+        }
+    }
+
     /// App Store Connect has no app information for the new version, or
     /// no age rating declaration on it.
     struct NoAppInfo: LocalizedError, Equatable {

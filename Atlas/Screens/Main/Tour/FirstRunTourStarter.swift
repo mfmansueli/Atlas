@@ -21,7 +21,9 @@ struct FirstRunTourStarter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: isReady) { await startIfDue() }
-            .task(id: navigator.requestsTour) { await startRequested() }
+            // Not a task(id:): taking the request changes its id, which
+            // would cancel the wait before the first tip.
+            .onChange(of: navigator.requestsTour, initial: true) { Task { await startRequested() } }
             .onChange(of: tour.step) {
                 if tour.isShowing, columnVisibility == .detailOnly { columnVisibility = .all }
                 // “Start here” points at Overview's version card (board 105).
@@ -56,7 +58,7 @@ struct FirstRunTourStarter: ViewModifier {
         guard isReady else { return }
         navigator.section = .overview
         if columnVisibility == .detailOnly { columnVisibility = .all }
-        try? await Task.sleep(for: .milliseconds(150))
+        try? await Task.sleep(for: .milliseconds(400))
         tour.start()
     }
 

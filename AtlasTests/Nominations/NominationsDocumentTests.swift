@@ -55,7 +55,8 @@ struct NominationsDocumentTests {
         #expect(nomination.id == "N1")
         #expect(nomination.state == .submitted)
         #expect(nomination.isInAppStoreConnect)
-        #expect(!nomination.isEditable)
+        #expect(nomination.isEditable)
+        #expect(NominationField.allCases.filter { $0.isLocked(in: nomination.state) } == [.type, .apps])
         let content = nomination.content
         #expect(content.type == .newContent)
         #expect(content.devices == [.iPhone, .iPad])

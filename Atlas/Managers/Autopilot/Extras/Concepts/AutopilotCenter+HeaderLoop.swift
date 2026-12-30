@@ -43,7 +43,7 @@ extension AutopilotCenter {
                 return String(localized: "\(failed) couldn’t be made and isn’t in Review & Push. Make Again retries.")
             }
             let made = run.plan.extrasTitle ?? String(localized: "the extras")
-            return String(localized: "Ready in Review & Push: \(made). Live screenshots unchanged")
+            return String(localized: "Ready in Review & Push: \(made). Current screenshots unchanged", comment: "kind:done-state · Autopilot, header and search images only")
         }
         guard let failed else { return String(localized: "\(run.totalScreenshots) screenshots ready in Review & Push") }
         return String(localized: "\(run.totalScreenshots) screenshots ready in Review & Push. \(failed) couldn’t be made; Make Again retries.")

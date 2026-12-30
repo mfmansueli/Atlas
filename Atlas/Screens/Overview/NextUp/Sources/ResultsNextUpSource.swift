@@ -43,9 +43,13 @@ struct ResultsNextUpSource: NextUpSource {
 
     /// "Half as many people open the page now".
     private static func line(_ entry: ResultEntry, result: ChangeResult) -> String? {
-        guard let before = result.main.before.fraction, let after = result.main.after.fraction, before > 0 else { return nil }
-        let isHalf = (0.4...0.6).contains(after / before)
+        guard let ratio = result.main.ratio else { return nil }
+        let isHalf = (0.4...0.6).contains(ratio)
         switch entry.change.stage {
+        case .impressions:
+            return isHalf
+                ? String(localized: "Search shows it half as often now", comment: "kind:description · an Overview row, a change that did worse")
+                : String(localized: "Search shows it less often now", comment: "kind:description · an Overview row, a change that did worse")
         case .pageViews:
             return isHalf
                 ? String(localized: "Half as many people open the page now", comment: "kind:description · an Overview row, a change that did worse")
@@ -78,6 +82,12 @@ struct ResultsNextUpSource: NextUpSource {
         let day = ResultReading.dayText(entry.change.date)
         let (before, after) = rates(result)
         switch entry.change.stage {
+        case .impressions:
+            guard let reach = result.main.reach else { return entry.why }
+            return String(
+                localized: "Before \(day), search showed \(appName) \(reach.before.text) times a week. Now it’s \(reach.after.text).",
+                comment: "kind:why · an open Overview row, a change that did worse"
+            )
         case .pageViews where entry.change.kind == .searchText || entry.change.kind == .screenshots:
             return String(
                 localized: "Before \(day), \(before) of people who saw \(appName) in search opened its page. Now \(after) do.",

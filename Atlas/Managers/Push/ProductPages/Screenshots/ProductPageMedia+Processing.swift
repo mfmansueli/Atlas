@@ -22,25 +22,33 @@ extension ProductPageMedia {
         }
     }
 
-    /// Waits until Apple processed the upload `id`, or says why not.
+    /// Waits for Apple to process the uploads, by file name. False when one
+    /// was still processing after `ProductPageScreenshotsPush.timeout`: Apple
+    /// has it and can take up to 24 hours with a video, so the push goes on.
+    /// One Apple refuses is deleted, so the set doesn't keep it, and says
+    /// why.
     func waitUntilProcessed(
-        _ id: String, fileName: String, via transport: any PushTransport, sleep: (Duration) async throws -> Void,
+        _ uploads: [(id: String, fileName: String)], via transport: any PushTransport, sleep: (Duration) async throws -> Void,
         note: (AppStoreConnectRateLimit?) -> Void, interval: () -> Duration
-    ) async throws {
+    ) async throws -> Bool {
         var waited: Duration = .zero
-        while true {
-            let response = try await transport.fetch(statusPath(id: id))
-            note(response.rateLimit)
-            let state = ScreenshotUploadRequests.deliveryState(in: response.data)
-            if state?.isComplete == true { return }
-            if state?.isFailed == true {
-                let details = state?.errors?.compactMap { $0.description ?? $0.code }.joined(separator: " ")
-                throw ProductPageScreenshotsPushError.refused(fileName: fileName, details: details?.isEmpty == false ? details : nil)
+        for upload in uploads {
+            while true {
+                let response = try await transport.fetch(statusPath(id: upload.id))
+                note(response.rateLimit)
+                let state = deliveryState(in: response.data)
+                if state?.isComplete == true { break }
+                if state?.isFailed == true {
+                    try? await delete([upload.id], via: transport, note: note)
+                    let details = state?.errors?.compactMap { $0.description ?? $0.code }.joined(separator: " ")
+                    throw ProductPageScreenshotsPushError.refused(fileName: upload.fileName, details: details?.isEmpty == false ? details : nil)
+                }
+                guard waited < ProductPageScreenshotsPush.timeout else { return false }
+                let pause = interval()
+                try await sleep(pause)
+                waited += pause
             }
-            guard waited < ProductPageScreenshotsPush.timeout else { throw ProductPageScreenshotsPushError.timedOut(fileName: fileName) }
-            let pause = interval()
-            try await sleep(pause)
-            waited += pause
         }
+        return true
     }
 }

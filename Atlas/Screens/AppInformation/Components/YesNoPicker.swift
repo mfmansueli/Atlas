@@ -20,7 +20,6 @@ struct YesNoPicker: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .accessibilityLabel(Text(title))
     }
 }
 

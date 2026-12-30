@@ -100,12 +100,8 @@ struct SubscriptionOfferPushTests {
         let offer = NewWinBackOffer(
             referenceName: "We miss you", offerID: "we_miss_you", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth), settings: settings
         )
-        let reader = OfferPriceReader(plan: OfferPricesPlan(subscriptionID: "sub1", usPrice: nil, territoryIDs: nil))
         let transport = FakePushTransport(
-            remote: [
-                reader.availabilityPath: Data(#"{"data":{"type":"subscriptionAvailabilities","id":"av1"}}"#.utf8),
-                IntroductoryOfferEverywhere.availableTerritoriesPath(availabilityID: "av1"): Data(#"{"data":[{"id":"USA"},{"id":"JPN"}]}"#.utf8),
-            ],
+            remote: SubscriptionPlanFixtures.remote(subscriptionID: "sub1", territories: ["USA", "JPN"]),
             responses: ["/v1/winBackOffers": Self.created("winBackOffers", "wb9")]
         )
         let change = WinBackOfferChangeBuilder(app: Self.app).change(for: offer, subscription: Self.monthly)
@@ -151,6 +147,25 @@ struct SubscriptionOfferPushTests {
         for request in sent.dropFirst() {
             let data = body(request)["data"] as? [String: Any] ?? [:]
             #expect(PushPagedRead.relationshipID("offerCode", of: data) == "oc9")
+        }
+    }
+
+    /// The offer code has LUMENPOD with 100 redemptions until 2099: more of
+    /// it is another create, and the same one again isn't sent twice.
+    @Test func moreOfACustomCodeIsReallySent() async {
+        let code = ExistingOfferCode(id: "oc1", name: "Podcast", eligibilities: [.new], mode: .freeTrial, duration: .oneMonth)
+        let has = #"{"id":"cc1","attributes":{"customCode":"LUMENPOD","numberOfCodes":100,"expirationDate":"2099-01-01","active":true}}"#
+        let last = NewIntroductoryOffer.day(from: "2099-01-01")
+        let builder = OfferCodeChangeBuilder(app: Self.app)
+        for (count, sends) in [(500, true), (100, false)] {
+            let transport = FakePushTransport(
+                remote: [ExistingCustomCode.listPath(offerCodeID: "oc1"): Data(#"{"data":[\#(has)]}"#.utf8)],
+                responses: [NewCustomCode.path: Self.created("subscriptionOfferCodeCustomCodes", "cc9")]
+            )
+            let custom = NewCustomCode(code: "LUMENPOD", numberOfCodes: count, expirationDate: last)
+            let controller = await push([builder.customCodeChange(custom, for: code, subscription: Self.monthly)], via: transport)
+            #expect(controller.doneCount == 1)
+            #expect(transport.sent.map(\.path) == (sends ? [NewCustomCode.path] : []), "\(count)")
         }
     }
 
@@ -239,7 +254,7 @@ struct SubscriptionOfferPushTests {
         #expect(code.customCodes.map(\.code) == ["LUMENPOD"])
         #expect(code.oneTimeCodes.map(\.numberOfCodes) == [500])
         #expect(code.prices.territoryIDs == ["GBR", "USA"])
-        #expect(ExistingOfferCode.customCodes(of: offers.codes) == ["LUMENPOD"])
+        #expect(ExistingOfferCode.activeCustomCodes(of: offers.codes) == ["LUMENPOD"])
     }
 
     @Test func theExtrasSayWhetherTheOffersWereRead() async throws {

@@ -163,11 +163,15 @@ extension AppInformationChangeBuilder {
         return ChangeOption(
             title: String(localized: "Publish to the App Store"),
             isOn: card.isLive,
-            onNote: String(localized: "Live on the product page when pushed; up to 24 hours to show everywhere."),
+            onNote: String(
+                localized: "On the product page when pushed; up to 24 hours to show everywhere.",
+                comment: "kind:description · Review & Push, Accessibility"
+            ),
             offNote: String(localized: "Draft in App Store Connect; the product page doesn’t change."),
-            disabledReason: card.isLive ? nil : String(localized: """
-            Saved as a draft: \(card.family.name) has no live version. Publish it after \(version) is released.
-            """),
+            disabledReason: card.isLive ? nil : String(
+                localized: "Saved as a draft: the app isn’t on the App Store for \(card.family.name). Publish it after \(version) is released.",
+                comment: "kind:description · Review & Push, Accessibility"
+            ),
             requests: [PushRequest(method: .patch, path: "/v1/\(Self.declarationType)/\(declarationID)", body: document.encoded())],
             progressTitle: String(localized: "Publishing…"),
             doneTitle: String(localized: "Published"),

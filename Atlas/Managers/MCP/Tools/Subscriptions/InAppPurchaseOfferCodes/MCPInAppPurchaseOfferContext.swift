@@ -15,7 +15,7 @@ struct MCPInAppPurchaseOfferContext {
     let catalog: MCPPriceCatalog
     let purchase: PricingProduct
     let extras: PurchaseExtras
-    let offers: InAppPurchaseOfferCodeQueue
+    private(set) var offers: InAppPurchaseOfferCodeQueue
     let source: ChangeSource
     /// The call's details, how sure and gloss, put on the change it queues.
     var layers: SuggestionLayers?
@@ -53,6 +53,13 @@ struct MCPInAppPurchaseOfferContext {
         ))
     }
 
+    /// Reads the offer codes of the app's other in-app purchases, which
+    /// share the names and the ten active codes with a new one.
+    mutating func readOtherCodes() async {
+        let reader = OfferNeighboursReader(transport: catalog.workspace.services.push)
+        offers.neighbours = await reader.inAppPurchases(besides: purchase, appID: app.id)
+    }
+
     /// Why a proposal that sets a price is refused before it's checked:
     /// a paid code for an app set to Keep my prices.
     func priceRefusal(for terms: InAppPurchaseOfferTerms) -> String? {
@@ -76,16 +83,18 @@ struct MCPInAppPurchaseOfferContext {
         MCPSubscriptionOfferContext.refused(reasons, productID: purchase.productID, target: logTarget)
     }
 
-    /// The change queued for the person.
-    func queued(_ change: PendingChange, note: String) -> MCPToolOutcome {
+    /// The change queued for the person; `cautions` are what Apple may
+    /// refuse of it.
+    func queued(_ change: PendingChange, note: String, cautions: [SubscriptionOfferCaution] = []) -> MCPToolOutcome {
         offers.queue.attach(layers, to: change.id)
-        let result: JSONValue = [
+        var result: [String: JSONValue] = [
             "status": "queued",
             "changeId": .string(change.id),
             "productId": .string(purchase.productID),
             "change": .string("\(change.title): \(change.newValue)"),
             "note": .string(note),
         ]
-        return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: logTarget, outcome: .proposed)])
+        if !cautions.isEmpty { result["warnings"] = .array(cautions.map { .string($0.message) }) }
+        return MCPToolOutcome(result: .object(result), isError: false, logLines: [.init(target: logTarget, outcome: .proposed)])
     }
 }

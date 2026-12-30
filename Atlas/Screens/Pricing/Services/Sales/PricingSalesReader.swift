@@ -128,8 +128,8 @@ struct PricingSalesReader: Sendable {
         alpha2.isEmpty ? nil : territories.territory(alpha2: alpha2)?.id
     }
 
-    /// Starts are trial starts plus paid starts without a trial; paid
-    /// starts count those after a trial too.
+    /// Starts are trial and offer starts plus paid starts without either;
+    /// paid starts count those after a trial or an offer too.
     private static func add(_ event: SubscriptionEventFact, to signal: inout SalesSignal) {
         let count = max(event.quantity, 1)
         switch event.kind {
@@ -139,9 +139,11 @@ struct PricingSalesReader: Sendable {
         case .paidStart:
             signal.paidStarts += count
             signal.starts += count
-        case .paidFromTrial:
+        case .offerStart:
+            signal.starts += count
+        case .paidFromTrial, .paidFromOffer:
             signal.paidStarts += count
-        case .renewal, .cancellation, .refund, .billingRetry, .reactivation, .other:
+        case .renewal, .cancellation, .refund, .billingRetry, .gracePeriod, .reactivation, .other:
             break
         }
     }

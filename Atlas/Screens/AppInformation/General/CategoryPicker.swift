@@ -27,7 +27,6 @@ struct CategoryPicker: View {
         }
         .labelsHidden()
         .frame(width: 180)
-        .accessibilityLabel(Text(title))
     }
 
     private var options: [AppCategory] {

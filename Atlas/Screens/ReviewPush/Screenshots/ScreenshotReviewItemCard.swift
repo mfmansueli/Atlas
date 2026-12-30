@@ -37,7 +37,7 @@ struct ScreenshotReviewItemCard: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(Palette.label2)
                 .background(Palette.fill1, in: Circle())
-                .help(String(localized: "Keep what’s live"))
+                .help(String(localized: "Keep the current one", comment: "kind:tooltip · Review & Push, leaves a new screenshot out"))
                 .accessibilityLabel(Text("Discard \(accessibilityTitle)"))
                 .accessibilityIdentifier("review.shots.discard.\(Self.identifier(item))")
             }
@@ -70,9 +70,9 @@ struct ScreenshotReviewItemCard: View {
             )
             if item.old != nil {
                 openButton(.live) { old }
-                    .accessibilityLabel(Text("Live now"))
+                    .accessibilityLabel(Text("In App Store Connect now", comment: "kind:accessibility-label · Review & Push, the screenshot a push replaces"))
             } else {
-                old.accessibilityLabel(Text("Live now"))
+                old.accessibilityLabel(Text("In App Store Connect now", comment: "kind:accessibility-label · Review & Push, the screenshot a push replaces"))
             }
             Image(systemName: "arrow.right")
                 .font(.footnote)

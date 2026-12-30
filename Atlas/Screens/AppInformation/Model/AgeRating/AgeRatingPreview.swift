@@ -12,10 +12,11 @@ struct AgeRatingPreview: Hashable, Sendable {
     var calculated: AgeRating
     /// The calculated rating, or the override when it's higher.
     var effective: AgeRating
-    /// e.g. "16+" or "R 18+".
-    var australia: String
-    /// Self-rated, e.g. "L", "A10".
-    var brazil: String
-    /// e.g. "All", "12+".
-    var korea: String
+    /// Australia, Brazil, Korea and Vietnam, by their own tables.
+    var regions: [AgeRatingRegion: AgeRatingRegionValue]
+
+    /// e.g. "16+", "R 18+", "A12", "All", "00+".
+    func title(in region: AgeRatingRegion) -> String {
+        regions[region]?.title ?? effective.title
+    }
 }

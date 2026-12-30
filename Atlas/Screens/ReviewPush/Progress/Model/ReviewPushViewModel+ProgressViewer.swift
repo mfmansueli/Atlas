@@ -7,7 +7,7 @@ import Foundation
 
 /// The push progress's viewer: a click on a row's thumbnail opens every
 /// image and video of the push large, at that row (← → step through
-/// them). Screenshots draw as in review, with Live Now | New to compare a
+/// them). Screenshots draw as in review, with Current | New to compare a
 /// slot's two sides (board 25); extras and event art are read from their
 /// files, an App Preview plays with its sound (Sound Off mutes it) and a
 /// motion loop plays muted on repeat.
@@ -61,16 +61,16 @@ extension ReviewPushViewModel {
         )
     }
 
-    /// "Live now on App Store Connect · 1320 × 2868", "Live until this
-    /// push · …" once the push deleted it, or "Nothing live in this
-    /// position: the push adds it".
+    /// "In App Store Connect now · 1320 × 2868", "There until this push · …"
+    /// once the push deleted it, or "Nothing in this position now: the push
+    /// adds it".
     static func liveSubtitle(upload: ScreenshotUploadItem, content: ReviewViewerContent) -> String {
         guard upload.plan.old != nil else {
-            return String(localized: "Nothing live in this position: the push adds it", comment: "kind:caption")
+            return String(localized: "Nothing in this position now: the push adds it", comment: "kind:caption · Review & Push's viewer")
         }
         let lead = upload.isOldDeleted
-            ? String(localized: "Live until this push", comment: "kind:caption")
-            : String(localized: "Live now on App Store Connect", comment: "kind:caption")
+            ? String(localized: "There until this push", comment: "kind:caption · Review & Push's viewer, a screenshot the push deleted")
+            : String(localized: "In App Store Connect now", comment: "kind:caption · Review & Push's viewer, under the current screenshot")
         return [lead, content.pixelSize(.live)?.title].compactMap(\.self).joined(separator: " · ")
     }
 

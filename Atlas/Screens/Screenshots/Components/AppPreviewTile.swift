@@ -35,8 +35,8 @@ struct AppPreviewTile: View {
 
     private func accessibilityText(_ previews: LiveAppPreviewSet) -> String {
         if let duration = previews.durationTitle {
-            return String(localized: "App Preview, \(duration), read-only")
+            return String(localized: "App Preview, \(duration)", comment: "kind:accessibility-label · Screenshots' sets")
         }
-        return String(localized: "App Preview, read-only")
+        return String(localized: "App Preview", comment: "kind:accessibility-label · Screenshots' sets")
     }
 }

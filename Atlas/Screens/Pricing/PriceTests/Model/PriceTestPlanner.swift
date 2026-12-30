@@ -9,8 +9,9 @@ import Foundation
 /// countries without the base country, each at its test price rounded to
 /// one of Apple's price points; the 28-day sample (only the countries
 /// going to their suggested price, for Suggested); the comparison; and
-/// the refusal under 30 starts or 100 page views, or when the region is
-/// already in a test.
+/// the refusal under 30 starts or 100 page views, when the region is
+/// already in a test, or when a country's next price is already set.
+/// Countries with prices per quantity stay out.
 struct PriceTestPlanner {
     var productID: String
     var productName: String
@@ -92,6 +93,8 @@ struct PriceTestPlanner {
                 localized: "\(region.title) is already in the \(running.productName) price test. One test per region at a time.",
                 comment: "kind:inline-warning"
             )
+        } else if let taken = takenRefusal(in: region, step: setup.step) {
+            refusal = taken
         } else if countries.isEmpty {
             refusal = String(localized: "No price in \(region.title) would change. Try another step.", comment: "kind:inline-warning")
         }
@@ -109,10 +112,30 @@ struct PriceTestPlanner {
         )
     }
 
+    /// Countries whose next price is taken, at Apple or in Review & Push: a
+    /// test price there would be refused.
+    private func takenRefusal(in region: TerritoryRegion, step: PriceTestStep) -> String? {
+        let moving = candidates(in: region).filter { testPrice(for: $0, step: step) != nil }
+        let scheduled = moving.count { $0.hold == .scheduledPrice }
+        if scheduled > 0 {
+            return String(
+                localized: "\(scheduled) countries in \(region.title) have a scheduled price. Cancel it in Prices by Country, or wait for it to start.",
+                comment: "kind:inline-warning"
+            )
+        }
+        let queued = moving.count { $0.hold == .queuedPrice }
+        guard queued > 0 else { return nil }
+        return String(
+            localized: "\(queued) countries in \(region.title) have a new price in Review & Push. Push it or remove it first.",
+            comment: "kind:inline-warning"
+        )
+    }
+
     /// The country's test price: today's moved by the step and rounded to
     /// the nearest of Apple's points, or its suggested price; nil when
     /// nothing would change there.
     func testPrice(for candidate: PriceTestCandidate, step: PriceTestStep) -> PricePoint? {
+        guard candidate.hold != .groupPrices else { return nil }
         let current = candidate.current.customerPrice
         let point: PricePoint?
         switch step {

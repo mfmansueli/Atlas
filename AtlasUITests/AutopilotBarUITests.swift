@@ -34,9 +34,9 @@ final class AutopilotBarUITests: XCTestCase {
         XCTAssertFalse(element("autopilotBar.strip").exists)
 
         field.click()
-        XCTAssertTrue(element("chat.panel").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("chat.close").waitForExistence(timeout: 5))
         XCTAssertTrue(element("autopilotBar.actions").exists)
-        XCTAssertTrue(element("chat.empty").exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "chat.starter").count, 3)
         XCTAssertTrue(element("autopilotBar.footer").exists)
 
         let input = app.textFields["chat.field"].firstMatch
@@ -51,7 +51,7 @@ final class AutopilotBarUITests: XCTestCase {
         input.click()
         input.typeText("And India?")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(element("chat.panel").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("chat.close").waitForNonExistence(timeout: 5))
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.click()
         XCTAssertTrue(waitFor { (app.textFields["chat.field"].firstMatch.value as? String) == "And India?" })
@@ -62,9 +62,9 @@ final class AutopilotBarUITests: XCTestCase {
         app.launch(debugScene: "bar-idle")
         XCTAssertTrue(app.buttons["autopilotBar.field"].waitForExistence(timeout: 10))
         app.typeKey("j", modifierFlags: .command)
-        XCTAssertTrue(element("chat.panel").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("chat.close").waitForExistence(timeout: 5))
         app.typeKey("j", modifierFlags: .command)
-        XCTAssertTrue(element("chat.panel").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("chat.close").waitForNonExistence(timeout: 5))
     }
 
     /// A request from a button works on the strip: its step, its count and
@@ -84,7 +84,7 @@ final class AutopilotBarUITests: XCTestCase {
     /// Open while a request runs: the person's bubble over its steps.
     func testOpenARequestShowsItsSteps() {
         app.launch(debugScene: "bar-open-run")
-        XCTAssertTrue(element("chat.panel").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("chat.close").waitForExistence(timeout: 10))
         XCTAssertTrue(element("chat.person").waitForExistence(timeout: 5))
         XCTAssertTrue(element("chat.steps").waitForExistence(timeout: 10))
         XCTAssertTrue(element("chat.working").exists)
@@ -108,7 +108,7 @@ final class AutopilotBarUITests: XCTestCase {
         app.launch(debugScene: "bar-done")
         let strip = app.autopilotStrip
         XCTAssertTrue(strip.waitForExistence(timeout: 10))
-        XCTAssertTrue(strip.label.contains("Done · Suggest Texts"), strip.label)
+        XCTAssertTrue(strip.label.contains("Done, Suggest Texts"), strip.label)
         XCTAssertTrue(app.buttons["autopilotBar.strip.action"].exists)
         app.buttons["autopilotBar.dismiss"].click()
         XCTAssertTrue(strip.waitForNonExistence(timeout: 5))
@@ -130,13 +130,13 @@ final class AutopilotBarUITests: XCTestCase {
         XCTAssertTrue(element("autopilotBar.earlier").waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "autopilotBar.earlier.show").count, 2)
         // With a conversation, the actions fold to one line.
-        XCTAssertTrue(app.buttons["autopilotBar.actions.fold"].exists)
+        XCTAssertTrue(element("autopilotBar.actions.fold").exists)
     }
 
     /// Without an assistant there is nothing to ask: Connect… opens setup.
     func testWithoutAnAssistantItOffersConnect() {
         app.launch(debugScene: "bar-none")
-        let connect = app.buttons["autopilotBar.footer.connect"]
+        let connect = element("autopilotBar.footer.connect")
         XCTAssertTrue(connect.waitForExistence(timeout: 10))
         connect.click()
         XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5))

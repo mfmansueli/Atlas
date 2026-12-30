@@ -12,7 +12,9 @@ extension PushController {
     /// sheet closed doesn't repeat what App Store Connect already took.
     func rememberUnfinished() {
         for item in items {
-            if item.status == .done || (!item.hasSentAny && item.mayHaveMadePage == nil && item.oneTimeBatchesBefore.isEmpty) {
+            let keepsNothing = item.mayHaveMadePage == nil && item.oneTimeBatchesBefore.isEmpty
+                && item.takenPrices.isEmpty && item.putBackPriceIDs.isEmpty
+            if item.status == .done || (!item.hasSentAny && keepsNothing) {
                 unfinished[item.id] = nil
             } else {
                 unfinished[item.id] = item
@@ -27,6 +29,8 @@ extension PushController {
         // What Apple may have made stays true whatever was edited since.
         item.mayHaveMadePage = earlier.mayHaveMadePage
         item.oneTimeBatchesBefore = earlier.oneTimeBatchesBefore
+        item.takenPrices = earlier.takenPrices
+        item.putBackPriceIDs = earlier.putBackPriceIDs
         guard Self.sentTheSameRequests(earlier, as: change) else { return item }
         item.resume(from: earlier)
         return item

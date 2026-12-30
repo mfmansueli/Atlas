@@ -72,10 +72,12 @@ final class ToolbarItemFitUITests: XCTestCase {
         let ideal = text(of: element("tbText.idealWidths")).split(separator: " ").compactMap { Double($0) }
         XCTAssertEqual(ideal.count, 2, "The scene measured its items", file: file, line: line)
         guard ideal.count == 2 else { return }
-        let title = element("workspace.title").frame
+        // The first line is the title with its ?, the second the status.
+        let title = element("workspace.title").frame.union(element("workspace.help").frame)
         let status = element("workspace.status").frame
         XCTAssertGreaterThanOrEqual(max(title.width, status.width), ideal[0] - 4, "Title cut at \(name)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(element("tbText.button").frame.width, ideal[1] - 4, "Button cut at \(name)", file: file, line: line)
+        // The toolbar draws its glass button 6 pt narrower than the same one in the page.
+        XCTAssertGreaterThanOrEqual(element("tbText.button").frame.width, ideal[1] - 8, "Button cut at \(name)", file: file, line: line)
         assertTheTitleIsBesideTheSidebarButton(file: file, line: line)
     }
 

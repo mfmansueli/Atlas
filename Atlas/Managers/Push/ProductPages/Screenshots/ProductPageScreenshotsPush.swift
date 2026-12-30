@@ -107,14 +107,15 @@ struct ProductPageScreenshotsPush: Hashable, Sendable {
     }
 
     /// The set of this device in a sets response, and what it holds.
-    func existingSet(in data: Data) throws -> (id: String, screenshotIDs: [String])? {
-        try media.existingSet(in: data, displayType: content.displayType).map { ($0.id, $0.itemIDs) }
+    func existingSet(in data: Data) throws -> (id: String, files: [MediaSetFile])? {
+        try media.existingSet(in: data, displayType: content.displayType)
     }
 
     // MARK: - Sending
 
     /// Uploads the screenshots into `localizationID` and replaces what its
-    /// set of this device had. Returns the set's ID.
+    /// set of this device had. What a push that stopped already sent isn't
+    /// sent again.
     @MainActor
     @discardableResult
     func send(
@@ -126,56 +127,53 @@ struct ProductPageScreenshotsPush: Hashable, Sendable {
         progress: (String) -> Void = { _ in },
         processing: () -> Void = {},
         pollInterval: () -> Duration = { Self.pollInterval }
-    ) async throws -> String {
+    ) async throws -> MediaPushResult {
         guard let uploads = transport as? any ScreenshotUploadTransport else { throw ProductPageScreenshotsPushError.cannotUpload }
-        var files: [(file: File, data: Data)] = []
-        for file in content.files {
+        let files = try content.files.map { file in
             do {
-                try files.append((file, readFile(file.path)))
+                return try MediaSetUpload(file: file, data: readFile(file.path))
             } catch {
                 throw ProductPageScreenshotsPushError.fileMissing(fileName: file.fileName)
             }
         }
-        let sets = try await transport.fetch(setsPath(localizationID: localizationID))
-        note(sets.rateLimit)
-        let setID: String
-        var old: [String] = []
-        if let existing = try existingSet(in: sets.data) {
-            setID = existing.id
-            old = existing.screenshotIDs
-        } else {
-            let created = try await transport.send(createSet(localizationID: localizationID))
-            note(created.rateLimit)
-            setID = try ScreenshotUploadRequests.createdID(in: created.data)
-        }
-        // A set takes 10: make room first when the new ones wouldn't fit.
-        if old.count + files.count > media.limit {
-            try await media.delete(old, via: transport, note: note)
-            old = []
-        }
-        var uploaded: [String] = []
-        for (index, item) in files.enumerated() {
+        var (setID, old) = try await set(in: localizationID, via: transport, note: note)
+        var sent = ProductPageMedia.takeSent(Dictionary(uniqueKeysWithValues: files.map(\.checksum).enumerated().map { ($0, $1) }), from: &old)
+        let missing = files.indices.filter { sent[$0] == nil }
+        try await media.deleteLeftovers(of: missing.map { files[$0] }, in: &old, via: transport, note: note)
+        for (step, index) in missing.enumerated() {
             progress(media == .appPreviews
-                ? String(localized: "Pushing App Preview \(index + 1) of \(files.count)")
-                : String(localized: "Pushing screenshot \(index + 1) of \(files.count)"))
-            let reserve = try await transport.send(media.reserve(item.file, fileSize: item.data.count, setID: setID))
-            note(reserve.rateLimit)
-            let reservation = try ScreenshotUploadRequests.reservation(in: reserve.data)
-            for operation in reservation.operations {
-                try await uploads.upload(operation, data: item.data) { _ in }
+                ? String(localized: "Pushing App Preview \(step + 1) of \(missing.count)")
+                : String(localized: "Pushing screenshot \(step + 1) of \(missing.count)"))
+            // A full set takes a new one only once one of the old ones is
+            // gone: the last, so the first people see stay the longest.
+            if old.count + sent.count >= media.limit, let last = old.popLast() {
+                try await media.delete([last.id], via: transport, note: note)
             }
-            let checksum = ScreenshotPNG.checksum(item.data)
-            try await note(transport.send(media.commit(id: reservation.id, checksum: checksum)).rateLimit)
-            uploaded.append(reservation.id)
+            sent[index] = try await media.upload(files[index], into: setID, via: transport, uploads: uploads, note: note)
         }
         progress(media == .appPreviews
             ? String(localized: "Apple is processing the App Previews") : String(localized: "Apple is processing the screenshots"))
         processing()
-        for (id, item) in zip(uploaded, files) {
-            try await media.waitUntilProcessed(id, fileName: item.file.fileName, via: transport, sleep: sleep, note: note, interval: pollInterval)
-        }
-        try await media.delete(old, via: transport, note: note)
-        try await note(transport.send(media.reorder(setID: setID, ids: uploaded)).rateLimit)
-        return setID
+        let ids = files.indices.compactMap { sent[$0] }
+        let isProcessed = try await media.waitUntilProcessed(
+            zip(ids, files).map { ($0, $1.file.fileName) }, via: transport, sleep: sleep, note: note, interval: pollInterval
+        )
+        try await media.delete(old.map(\.id), via: transport, note: note)
+        try await note(transport.send(media.reorder(setID: setID, ids: ids)).rateLimit)
+        return MediaPushResult(id: setID, isProcessing: !isProcessed)
+    }
+
+    /// The language's set of this device and what it holds, or a new empty
+    /// one.
+    @MainActor
+    private func set(
+        in localizationID: String, via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void
+    ) async throws -> (id: String, files: [MediaSetFile]) {
+        let sets = try await transport.fetch(setsPath(localizationID: localizationID))
+        note(sets.rateLimit)
+        if let existing = try existingSet(in: sets.data) { return existing }
+        let created = try await transport.send(createSet(localizationID: localizationID))
+        note(created.rateLimit)
+        return try (ScreenshotUploadRequests.createdID(in: created.data), [])
     }
 }

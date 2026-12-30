@@ -54,8 +54,11 @@ extension ScreenshotPushRun {
         items[index].status = status(for: error, replaces: replaces && !removed)
         guard removed else { return }
         items[index].note = items[index].backup == nil
-            ? String(localized: "The live screenshot was removed to make room in the full set.")
-            : String(localized: "The live screenshot was removed to make room in the full set. Restore it from Activity.")
+            ? String(localized: "The current screenshot was removed to make room in the full set.", comment: "kind:error · a screenshot push")
+            : String(
+                localized: "The current screenshot was removed to make room in the full set. Restore it from Activity.",
+                comment: "kind:error · a screenshot push"
+            )
     }
 
     /// Whether something live shows in the image's place while it fails:
@@ -77,9 +80,8 @@ extension ScreenshotPushRun {
             data = try await environment.liveData(old)
         } catch LiveScreenshotImageError.noImage {
             items[index].note = String(
-                localized: """
-                Nothing to keep: the live screenshot had no image in App Store Connect.
-                """
+                localized: "Nothing to keep: the current screenshot had no image in App Store Connect.",
+                comment: "kind:description · a screenshot push"
             )
             return
         } catch LiveScreenshotImageError.stillProcessing {
@@ -112,8 +114,7 @@ extension ScreenshotPushRun {
         // A set changed by hand that's full loses one it deletes anyway.
         if await deleteOneForRoom(groupID) { return }
         if let old = items[index].plan.old, order.contains(old.id) {
-            _ = try await send(ScreenshotUploadRequests.delete(screenshotID: old.id))
-            sets[groupID]?.order.removeAll { $0 == old.id }
+            try await removeScreenshot(old.id, from: groupID)
             items[index].isOldDeleted = true
             return
         }
@@ -122,14 +123,22 @@ extension ScreenshotPushRun {
         guard (sets[groupID]?.order.count ?? 0) < Self.setCapacity else { throw ScreenshotPushFailure.setFull }
     }
 
-    /// The parts one by one, the percentage moving as their bytes go out.
-    private func uploadParts(_ index: Int, operations: [ScreenshotUploadOperation], data: Data) async throws {
+    /// The parts one by one, the percentage moving as their bytes go out;
+    /// `library` sends them for an image of the App Asset Library.
+    func uploadParts(
+        _ index: Int, operations: [ScreenshotUploadOperation], data: Data, library: (any AssetLibraryPushing)? = nil
+    ) async throws {
         items[index].status = .uploading(0)
         for (offset, operation) in operations.enumerated() {
             let before = operation.offset
             do {
-                try await environment.transport.upload(operation, data: data) { [weak self] sent in
+                let progress: @Sendable (Int64) -> Void = { [weak self] sent in
                     Task { @MainActor in self?.noteSent(index, bytes: before + Int(sent), of: data.count) }
+                }
+                if let library {
+                    try await library.upload(operation, data: data, progress: progress)
+                } else {
+                    try await environment.transport.upload(operation, data: data, progress: progress)
                 }
             } catch {
                 let timedOut = (error as? URLError)?.code == .timedOut

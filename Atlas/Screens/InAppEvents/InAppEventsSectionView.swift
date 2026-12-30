@@ -14,9 +14,9 @@ struct InAppEventsSectionView: View {
     let services: WorkspaceServices
 
     @State private var viewModel: InAppEventsViewModel?
-    @State private var confirmsSubmit = false
     @Environment(InAppEventsStore.self) private var store
-    @Environment(ReleaseStore.self) private var releases
+    /// Every page's versions; nil in previews without the main window.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(ChangeQueue.self) private var queue
     @Environment(AppSummaryStore.self) private var summaries
     @Environment(WorkspaceNavigator.self) private var navigator
@@ -26,6 +26,8 @@ struct InAppEventsSectionView: View {
     @Environment(PushHistory.self) private var history: PushHistory?
     @Environment(AppPreferences.self) private var preferences
     @Environment(MCPServerController.self) private var assistants: MCPServerController?
+    /// Where Apple's numbers are kept; nil in previews.
+    @Environment(AnalyticsStore.self) private var analytics: AnalyticsStore?
     @Environment(\.askCenterOverride) private var askCenterOverride
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The window's kept models; nil in previews without the main window.
@@ -53,7 +55,8 @@ struct InAppEventsSectionView: View {
         // New Event… in the toolbar: off until the events are read.
         .reportsPageAction(pageActionState, for: .inAppEvents)
         .onChange(of: summaries.storePage[app.id]?.value) { configure() }
-        .onChange(of: releases.archive) { configure() }
+        .onChange(of: nextVersion) { configure() }
+        .onChange(of: release?.eventsGoingWithVersion.map(\.id)) { configure() }
         .onChange(of: viewModel?.artworkRequest) { handleArtworkRequest() }
         .onChange(of: artwork.presentedKey) { showPresentedArtwork() }
         .onChange(of: pageKey) { pageChanged() }
@@ -89,18 +92,6 @@ struct InAppEventsSectionView: View {
                     }
                 }
             }
-            .confirmationDialog(
-                String(localized: "Submit “\(viewModel.selectedEvent.map(ReleaseViewModel.displayName) ?? "")” to App Review?"),
-                isPresented: $confirmsSubmit, titleVisibility: .visible
-            ) {
-                Button("Submit Event") {
-                    Task { await viewModel.submitSelectedEvent(using: services.release, platform: release?.status?.version.platform) }
-                }
-                .accessibilityIdentifier("events.submit.confirm")
-                Button("Not Now", role: .cancel) {}
-            } message: {
-                Text("It goes to App Review on its own, without a version. Its texts can’t be changed while it’s in review.")
-            }
             .overlay(alignment: .bottom) {
                 if let toast = viewModel.toast {
                     ActionToast(message: toast) {
@@ -135,6 +126,12 @@ struct InAppEventsSectionView: View {
     /// The version on its way to the App Store, read by the main window.
     private var release: ReleaseViewModel? {
         sectionModels?.models(for: app.id).release
+    }
+
+    /// "1.4", the version events can go with; nil while none is started.
+    private var nextVersion: String? {
+        guard let context = release?.versionContext ?? versions?.context(for: app.id), context.isNextStarted else { return nil }
+        return context.nextNumber
     }
 
     /// New Event… in the toolbar, for this app's events.
@@ -179,13 +176,13 @@ struct InAppEventsSectionView: View {
         handleArtworkRequest()
         await summaries.load(app)
         configure()
-        await Self.loadResults(model, services: services.inAppEvents)
+        await Self.loadResults(model, services: services.inAppEvents, analytics: analytics)
     }
 
     private func reload() async {
         guard let viewModel else { return }
         await Self.read(viewModel, into: sectionModels?.models(for: app.id), refreshCount: navigator.refreshCount, force: true)
-        await Self.loadResults(viewModel, services: services.inAppEvents)
+        await Self.loadResults(viewModel, services: services.inAppEvents, analytics: analytics)
     }
 
     /// Reads the events (the first time, or again with `force`) and stamps
@@ -196,10 +193,19 @@ struct InAppEventsSectionView: View {
         kept?.didLoad(.inAppEvents, refreshCount: refreshCount)
     }
 
-    /// Apple's numbers for the events that are over.
-    static func loadResults(_ model: InAppEventsViewModel, services: any InAppEventsServices) async {
-        for event in model.events where event.state.isOver && model.results[event.id] == nil {
-            model.results[event.id] = await services.results(for: event, of: model.app)
+    /// Apple's numbers for the events that are over: sample ones from the
+    /// services, else what Analytics keeps on this Mac.
+    static func loadResults(_ model: InAppEventsViewModel, services: any InAppEventsServices, analytics: AnalyticsStore?) async {
+        for event in model.events where event.state.isOver {
+            let outcome: InAppEventOutcome = if let sample = await services.results(for: event, of: model.app) {
+                .counted(sample)
+            } else if let analytics {
+                .make(event, among: model.events, archive: analytics.archive(for: model.app.id))
+            } else {
+                .gap(.noReports)
+            }
+            model.results[event.id] = outcome.results
+            model.resultGaps[event.id] = outcome.gap
         }
     }
 
@@ -208,9 +214,8 @@ struct InAppEventsSectionView: View {
         guard let viewModel else { return }
         viewModel.pageLocales = summaries.storePage[app.id]?.value?.localeCodes ?? []
         let release = release
-        let version = release?.versionString ?? releases.snapshot(for: app.id)?.versionString ?? ""
-        viewModel.versionString = version.isEmpty ? nil : version
-        viewModel.versionEventIDs = Set(release?.eventsGoingWithVersion.map(\.id) ?? releases.eventIDs(for: app.id))
+        viewModel.versionString = nextVersion
+        viewModel.versionEventIDs = Set(release?.eventsGoingWithVersion.map(\.id) ?? [])
     }
 
     /// The Overview's version card opens the event that goes with it; the
@@ -248,15 +253,17 @@ struct InAppEventsSectionView: View {
         }
     }
 
-    /// The footer's button: the submission on Overview, a copy of an ended
-    /// event, or sending a draft to App Review on its own.
+    /// The footer's button: the Submit sheet with a draft checked, the
+    /// review it's in, or a copy of an ended event.
     private func footerAction(_ viewModel: InAppEventsViewModel) {
         guard let event = viewModel.selectedEvent else { return }
         switch viewModel.status(of: event) {
-        case .goesWithVersion: navigator.open(.overview)
+        case .goesWithVersion, .waitingForReview, .inReview, .accepted:
+            let part = ReviewItemPart(kind: .event, resourceID: event.id)
+            navigator.openSubmit(.inside(release?.submitFacts.submissions.first { $0.contains(part) }?.id))
         case .ended, .archived: viewModel.duplicateSelectedEvent()
-        case .draft, .rejected: confirmsSubmit = true
-        case .waitingForReview, .inReview, .approved, .live: break
+        case .draft, .rejected: navigator.openSubmit(.item(ReviewItem.id(.event, event.id)))
+        case .approved, .live: break
         }
     }
 

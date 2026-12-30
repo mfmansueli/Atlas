@@ -27,7 +27,10 @@ struct OverviewDebugScene: View {
         _analytics = State(initialValue: Self.analytics(for: id))
         _events = State(initialValue: isQuiet ? InAppEventsStore() : DebugInAppEventsData.store())
         _productPages = State(initialValue: isQuiet ? ProductPagesStore() : DebugProductPagesData.store())
-        _release = State(initialValue: DebugReleaseData.store(OverviewDebugStage.phase(for: id)))
+        let release = DebugReleaseData.store(OverviewDebugStage.phase(for: id))
+        let today = OverviewDebugStage.today(for: id)
+        release.now = { today }
+        _release = State(initialValue: release)
     }
 
     var body: some View {

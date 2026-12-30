@@ -14,7 +14,7 @@ extension ListingCoverageState {
         case .filled, .notApplicable: nil
         case .missing: "missing"
         case let .overLimit(count, limit): "over the limit: \(count) of \(limit.maximum) \(limit.unit == .bytes ? "bytes" : "characters")"
-        case .invalidURL: "not a valid https URL"
+        case .invalidURL: "not a full web address"
         case .machineTranslated: "machine-translated, not reviewed yet"
         case .edited: "changed by the person, waiting in review"
         case let .proposed(client): "proposed by \(client), waiting in review"

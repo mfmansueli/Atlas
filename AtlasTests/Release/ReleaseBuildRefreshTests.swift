@@ -67,13 +67,13 @@ struct ReleaseBuildRefreshTests {
         let model = await makeModel()
         model.options.buildID = "build-211"
         model.options.timing = .afterApproval
-        model.options.pushesChanges = false
+        model.options.isPhased = false
 
         release.status = processed()
         await model.refreshStatus()
         #expect(model.options.buildID == "build-211")
         #expect(model.options.timing == .afterApproval)
-        #expect(!model.options.pushesChanges)
+        #expect(!model.options.isPhased)
     }
 
     @Test func aPickedBuildThatExpiredFallsBackToTheNewestReady() async {

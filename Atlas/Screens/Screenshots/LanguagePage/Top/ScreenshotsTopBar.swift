@@ -10,6 +10,7 @@ import SwiftUI
 /// min"; on the right Accept n in <language> (secondary, one language open
 /// with suggestions) and Accept All Languages with its count (primary).
 /// While Accept All Languages doesn't ask first, the line under it says so.
+/// While Apple has the version, only the sentence.
 struct ScreenshotsTopBar: View {
     @Bindable var viewModel: ScreenshotsViewModel
 
@@ -20,8 +21,11 @@ struct ScreenshotsTopBar: View {
     var body: some View {
         let model = model
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
-            SectionHeader(subtitle: ScreenshotsTopModel.sentence) {
-                if let estimate = model.estimateText {
+            SectionHeader(subtitle: viewModel.versionSentence) {
+                if !viewModel.canEditCaptions {
+                    // Apple has the version: its bar says what waits.
+                    EmptyView()
+                } else if let estimate = model.estimateText {
                     Text(estimate)
                         .atlasTextStyle(.subheadline)
                         .foregroundStyle(Palette.accentText)
@@ -39,9 +43,9 @@ struct ScreenshotsTopBar: View {
                     .secondaryButton()
                     .accessibilityIdentifier("screenshots.top.acceptHere")
                 }
-                acceptAll(model)
+                if viewModel.canEditCaptions { acceptAll(model) }
             }
-            if model.showsAcceptsRightAway {
+            if viewModel.canEditCaptions, model.showsAcceptsRightAway {
                 ScreenshotsAcceptsRightAwayLine(viewModel: viewModel)
             }
         }

@@ -49,7 +49,7 @@ struct TwoPathReportTests {
         let search = try #require(report.row(.search))
         #expect(search.impressions == 812)
         #expect(search.downloads == 14)
-        #expect(search.cell.text == "1.7% · 1 in 58")
+        #expect(search.cell.text == "\(0.017.formatted(.percent.precision(.fractionLength(1)))) · 1 in 58")
         // Browse: 1 download of 25 impressions is a bound, Too few.
         let browse = try #require(report.row(.browse))
         #expect(browse.cell.isTooFew)

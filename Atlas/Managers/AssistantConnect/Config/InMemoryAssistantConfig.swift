@@ -29,6 +29,8 @@ final class InMemoryAssistantConfig: AssistantConfigWriting {
         files[assistant] = data
     }
 
+    func mayRemoveAtlas(from assistant: ConnectableAssistant) -> Bool { files[assistant] != nil }
+
     /// The token Atlas's entry carries now.
     func token(of assistant: ConnectableAssistant) -> String? {
         AssistantConfigFile.token(in: files[assistant])

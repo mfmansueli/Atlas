@@ -37,5 +37,7 @@ struct ConflictCheckTests {
         let real = ConflictValueFormat.currency(code: "BRL", localeIdentifier: "pt_BR").display("199.9")
         #expect(real.contains("199,90"))
         #expect(real.contains("R$"))
+        #expect(ConflictValueFormat.releaseOption.display("MANUAL") == "Manually")
+        #expect(ConflictValueFormat.releaseOption.display("NEW_OPTION") == "NEW_OPTION")
     }
 }

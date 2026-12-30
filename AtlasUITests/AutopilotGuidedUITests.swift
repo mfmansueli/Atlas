@@ -140,7 +140,7 @@ final class AutopilotGuidedUITests: XCTestCase {
         attachScreenshot("Look · Arcade on a MacBook")
 
         tap("autopilot.guided.look.template.device.watch")
-        XCTAssertTrue(waitUntil { self.text(of: note).contains("no template is applied") }, text(of: note))
+        XCTAssertTrue(waitUntil { self.text(of: note).contains("no template applies") }, text(of: note))
         XCTAssertFalse(element("autopilot.guided.look.template.notInRun").exists, "Apple Watch is in the run")
         attachScreenshot("Look · Apple Watch, bare screens")
 
@@ -154,7 +154,7 @@ final class AutopilotGuidedUITests: XCTestCase {
         app.launch(debugScene: "ap-look-mac")
         let banner = element("autopilot.guided.look.template.notInRun")
         XCTAssertTrue(banner.waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: banner).hasPrefix("Mac isn’t in this run yet, so this is only a preview."), text(of: banner))
+        XCTAssertTrue(text(of: banner).hasPrefix("Mac isn’t in this run; this is a preview."), text(of: banner))
         let size = element("autopilot.guided.look.template.size")
         XCTAssertTrue(text(of: size).hasPrefix("Mac · 2880 × 1800"), text(of: size))
         let note = element("autopilot.guided.look.template.note")

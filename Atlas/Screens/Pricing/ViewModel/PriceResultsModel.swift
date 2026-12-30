@@ -93,7 +93,7 @@ final class PriceResultsModel {
     /// as Apple processes them.
     func restore(_ territoryID: String) {
         guard var change = entries[territoryID]?.pushed?.restoring() else { return }
-        change.groupNote = PriceSchedule.immediate.note
+        change.groupNote = PriceSchedule.groupNote(for: [change])
         queue.upsert(change)
     }
 

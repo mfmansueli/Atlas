@@ -55,7 +55,10 @@ struct MCPNominationAction {
             "replacedYourEarlierRequest": .bool(!replaced.isEmpty),
             "showsIn": .string("Nominations → “\(nomination.displayName)”, “Suggested by \(context.clientName)”"),
             "note": .string(action == .submit
-                ? "The person confirms Submit to Apple’s Editors and pushes: you can't submit. After it, the nomination can't be changed, only archived."
+                ? """
+                The person confirms Submit to Apple’s Editors and pushes: you can't submit. After it, its type and apps can't \
+                change; the rest can, with propose_nomination.
+                """
                 : "The person confirms Archive and pushes. Apple's editors stop seeing it; an archived nomination can't come back."),
         ]
         return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: target, outcome: .proposed)])

@@ -31,6 +31,8 @@ struct WorkspaceServices {
     var productPages: any ProductPagesServices
     /// Featuring nominations, and what Atlas suggests them from.
     var nominations: any NominationsServices
+    /// Pricing → Promoted: promoted purchases and their pictures.
+    var promotedPurchases: any PromotedPurchasesServices
     /// Where Review & Push sends writes.
     var push: any PushTransport
 
@@ -51,6 +53,7 @@ struct WorkspaceServices {
             inAppEvents: LiveInAppEventsServices(client: client),
             productPages: LiveProductPagesServices(client: client),
             nominations: LiveNominationsServices(client: client),
+            promotedPurchases: LivePromotedPurchasesServices(client: client),
             push: client
         )
     }

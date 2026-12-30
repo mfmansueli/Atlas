@@ -207,7 +207,11 @@ struct ReviewSuggestionBox: View {
             let language = review.languageCode.isEmpty ? ReviewLanguage.appLanguageName : ReviewLanguage.name(of: review.languageCode)
             return String(localized: "New reply suggested, in \(language). It replaces yours.", comment: "kind:label")
         }
-        if autoReply != nil { return String(localized: "Reply drafted by Claude") }
+        if autoReply != nil {
+            return AppleModelSource.isSource(suggestion.source)
+                ? String(localized: "Reply drafted by Apple’s model", comment: "kind:label")
+                : String(localized: "Reply drafted by Claude")
+        }
         if review.replyIsOptional { return String(localized: "A reply is optional") }
         let language = review.languageCode.isEmpty ? ReviewLanguage.appLanguageName : ReviewLanguage.name(of: review.languageCode)
         return String(localized: "Suggested reply, in \(language)")

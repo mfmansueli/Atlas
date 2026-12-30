@@ -60,7 +60,7 @@ struct SubscriptionOfferSheets: ViewModifier {
             )
         case let .winBackSettings(subscription, offer):
             WinBackSettingsSheet(
-                offer: offer, startIsFixed: offer.hasStarted(today: viewModel.today()),
+                offer: offer, isLive: offer.hasStarted(today: viewModel.today()),
                 problems: { viewModel.problems(forSettings: $0, of: offer) },
                 onCancel: close,
                 onAdd: { viewModel.queueWinBackSettings($0, for: offer, subscription: subscription) }

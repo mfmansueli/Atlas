@@ -6,8 +6,18 @@
 import Foundation
 
 // `suggest_all`'s steps beyond the run's Store Page and App Information
-// fields: App Compliance and Export Compliance, App Privacy and prices.
+// fields: App Tags, App Compliance and Export Compliance, App Privacy and
+// prices.
 extension MCPPrompt {
+    /// `suggest_all`'s App Tags: only tags that say something the app
+    /// doesn't do, planned and sent with the run.
+    static let appTagsStep = """
+    App Tags are part of the run too: before begin_suggestions, call get_app_tags and compare each tag with what the \
+    project does. Only for a tag whose promise the app doesn't keep, plan {area: info, page: appTags, field: <tag>} and \
+    send propose_app_tag with the run, action hide, why and file:line evidence. Most apps need none. Never hide the last \
+    one shown, and never give performance as the reason: Apple has no numbers for tags.
+    """
+
     /// `suggest_all`'s App Compliance and Export Compliance: answers from
     /// the project that wait on their pages, planned and counted in the run
     /// (`MCPComplianceRunTarget`), so they're sent before `end_suggestions`.

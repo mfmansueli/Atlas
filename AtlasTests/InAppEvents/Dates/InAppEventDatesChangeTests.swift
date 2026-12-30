@@ -167,9 +167,13 @@ struct InAppEventDatesChangeTests {
             InAppEventChangeBuilder.datesEditProblem(of: undated) == "“Winter Reflection 2026” has no dates in App Store Connect yet. Set them there first."
         )
 
-        var live = Self.winter
-        live.state = .published
-        #expect(InAppEventChangeBuilder.datesEditProblem(of: live)?.contains("only a draft, an event ready for review or a rejected one can change") == true)
+        var reviewed = Self.winter
+        reviewed.state = .inReview
+        #expect(InAppEventChangeBuilder.datesEditProblem(of: reviewed) == """
+        “Winter Reflection 2026” is with App Review. Take it out of review in App Store Connect to change it.
+        """)
+        reviewed.state = .past
+        #expect(InAppEventChangeBuilder.datesEditProblem(of: reviewed) == "“Winter Reflection 2026” is over, so it can’t change.")
         #expect(InAppEventChangeBuilder.datesEditProblem(of: Self.winter) == nil)
     }
 }

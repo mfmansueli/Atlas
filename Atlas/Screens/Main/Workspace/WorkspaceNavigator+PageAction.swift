@@ -8,10 +8,11 @@ import Foundation
 /// The toolbar's page action (board 80): how it shows, and running it.
 extension WorkspaceNavigator {
     /// How `section`'s page action shows; nil for a section without one.
-    /// A section that hasn't reported yet has it on.
+    /// A section that hasn't reported yet has it on, but Analytics, whose
+    /// action belongs to one of its views.
     func pageActionState(for section: AppWorkspaceSection) -> WorkspacePageActionState? {
         guard section.pageAction != nil else { return nil }
-        return pageActionStates[section] ?? .enabled
+        return pageActionStates[section] ?? (section == .analytics ? .hidden : .enabled)
     }
 
     /// Keeps what `section` reports; nil forgets it.

@@ -26,6 +26,11 @@ struct AgeRatingAnswers: Hashable, Sendable {
         self.values = values
     }
 
+    /// The answers to `questions`, the others left at None or No.
+    func only(_ questions: [AgeRatingQuestion]) -> AgeRatingAnswers {
+        AgeRatingAnswers(values.filter { questions.contains($0.key) })
+    }
+
     subscript(question: AgeRatingQuestion) -> AgeRatingAnswer {
         get { values[question] ?? question.defaultAnswer }
         set { values[question] = question.answers.contains(newValue) ? newValue : question.defaultAnswer }

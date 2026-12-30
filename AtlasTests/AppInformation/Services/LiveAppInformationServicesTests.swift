@@ -17,8 +17,10 @@ struct LiveAppInformationServicesTests {
     private let app = AppInformationTestSupport.app
 
     private func services(_ transport: FakeHTTPTransport) -> LiveAppInformationServices {
-        LiveAppInformationServices(
-            client: AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport),
+        var client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        client.readRetry = .never
+        return LiveAppInformationServices(
+            client: client,
             notes: InMemoryAppInformationNotesStore(),
             privacy: InMemoryPrivacyWorksheetStore(),
             secrets: InMemorySecretStore()
@@ -39,6 +41,8 @@ struct LiveAppInformationServicesTests {
         #expect(content.general.copyright == "© 2026 Northpier Studio")
         #expect(content.general.release == .afterApproval)
         #expect(content.ageRating.currentRating == "9+")
+        #expect(content.ageRating.territories?.title(in: .brazil) == "10+")
+        #expect(content.ageRating.territories?.exceptions.map(\.title) == ["13+"])
         #expect(content.ageRating.answers[.wellness] == .affirmative)
         #expect(!content.ageRating.isAnswered(.messaging))
         #expect(content.ageRating.override == nil)
@@ -52,11 +56,20 @@ struct LiveAppInformationServicesTests {
         #expect(paths == [
             "/v1/apps/6450000001/appStoreVersions", "/v1/apps/6450000001/appInfos", "/v1/appInfos/info-next", "/v1/apps/6450000001",
             "/v1/appInfos/info-next/ageRatingDeclaration", "/v1/appStoreVersions/v14/appStoreReviewDetail",
-            "/v1/appStoreVersions/v14/build", "/v1/appEncryptionDeclarations",
+            "/v1/appStoreVersions/v14/build", "/v1/appEncryptionDeclarations", "/v1/appInfos/info-next/territoryAgeRatings",
         ])
         #expect(transport.requests.allSatisfy { $0.httpMethod == "GET" })
-        let declarations = try #require(transport.requests.last?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
+        let declarations = try #require(transport.requests[7].url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
         #expect(declarations.queryItems?.contains(URLQueryItem(name: "filter[app]", value: "6450000001")) == true)
+    }
+
+    /// Only the page's second opinion: without it the app info's stands.
+    @Test func countryRatingsThatDontLoadLeaveTheAppInfosRating() async throws {
+        var responses = Canned.content
+        responses[8] = Canned.notFound
+        let content = try await services(FakeHTTPTransport(responses)).content(for: app, versionID: nil)
+        #expect(content.ageRating.currentRating == "9+")
+        #expect(content.ageRating.territories == nil)
     }
 
     @Test func aVersionWithoutReviewDetailsOrBuildStillLoads() async throws {
@@ -89,11 +102,24 @@ struct LiveAppInformationServicesTests {
     }
 
     @Test func theSummaryHasTheRatingAppReviewTheWorksheetAndThePrivacyURLs() async throws {
-        let summary = try await services(FakeHTTPTransport(Canned.content + Canned.privacyURLs)).summary(for: app)
+        let summary = try await services(FakeHTTPTransport(Canned.content + Canned.privacyURLs + Canned.availability)).summary(for: app)
         #expect(summary.ageRating == "9+")
         #expect(summary.isAppReviewComplete)
         #expect(summary.privacy.status == .notStarted)
         #expect(summary.privacyURLs == AppInformationSummary.PrivacyURLs(localeCount: 3, policyCount: 2, choicesCount: 1))
+        #expect(summary.offSale == [OffSaleNotice(reason: .brazilTaxForm, territoryIDs: ["BRA"])])
+        #expect(Set(summary.unansweredAgeRating).isSuperset(of: AgeRatingDeadline.questions))
+    }
+
+    /// Before the first release nothing is on sale: the countries aren't
+    /// read.
+    @Test func aFirstVersionsSummaryDoesntReadTheCountries() async throws {
+        var responses = Canned.content
+        responses[0] = Canned.page([Canned.version("v10", "1.0", state: "PREPARE_FOR_SUBMISSION")])
+        let transport = FakeHTTPTransport(responses + Canned.privacyURLs)
+        let summary = try await services(transport).summary(for: app)
+        #expect(summary.offSale.isEmpty)
+        #expect(!transport.requests.contains { $0.url?.path.contains("ppAvailabilit") == true })
     }
 
     @Test func privacyURLsThatDontLoadLeaveTheSummaryWithoutThem() async throws {
@@ -114,10 +140,33 @@ struct LiveAppInformationServicesTests {
         #expect(content.remote(english)?.choicesURL == "https://lumen.example/privacy/choices")
         #expect(content.remote(german)?.policyURL == "")
         #expect(content.remote(french)?.localizationID == "loc-fr")
-        let last = try #require(transport.requests.last?.url)
-        #expect(last.path == "/v1/appInfos/info-next/appInfoLocalizations")
-        let fields = URLComponents(url: last, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "fields[appInfoLocalizations]" }
-        #expect(fields?.value == "locale,privacyPolicyUrl,privacyChoicesUrl")
+        let paths = transport.requests.compactMap(\.url?.path)
+        #expect(paths == ["/v1/apps/6450000001/appInfos", "/v1/appInfos/info-next/appInfoLocalizations", "/v1/apps/6450000001/appStoreVersions"])
+        let localizations = try #require(transport.requests[1].url)
+        let fields = URLComponents(url: localizations, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "fields[appInfoLocalizations]" }
+        #expect(fields?.value == "locale,privacyPolicyUrl,privacyChoicesUrl,privacyPolicyText")
+        let versions = try #require(transport.requests[2].url)
+        let platform = URLComponents(url: versions, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "filter[platform]" }
+        #expect(platform?.value == "TV_OS")
+        #expect(!content.hasTVOS)
+    }
+
+    @Test func anAppWithTVOSHasItsPolicysText() async throws {
+        let content = try await services(FakeHTTPTransport(Canned.privacyURLsWithTVOS)).privacyURLs(for: app)
+        #expect(content.hasTVOS)
+        #expect(content.remote(.englishUS)?.tvPolicyText == "Lumen keeps your journal on your device.")
+        let table = PrivacyURLsTable(appID: app.id, content: content, changes: [])
+        #expect(table.missingTVPolicyLocales == [.german])
+        #expect(AppInformationSummary.PrivacyURLs(table: table).missingTVPolicyCount == 1)
+    }
+
+    /// The URLs still show when the versions can't be read.
+    @Test func versionsThatDontLoadLeaveTheAppleTVTextOut() async throws {
+        var responses = Canned.privacyURLsWithTVOS
+        responses[2] = Canned.notFound
+        let content = try await services(FakeHTTPTransport(responses)).privacyURLs(for: app)
+        #expect(!content.hasTVOS)
+        #expect(content.locales.count == 2)
     }
 
     @Test func aServerErrorIsThrown() async {

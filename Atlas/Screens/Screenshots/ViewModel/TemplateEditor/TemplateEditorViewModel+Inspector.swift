@@ -167,6 +167,8 @@ extension TemplateEditorViewModel {
             : String(localized: "\(template.fonts.display) draws \(list). Every other script needs a fallback.")
     }
 
+    /// A row per script; India's other scripts only once a language of the
+    /// set uses them.
     var fontRows: [FontScriptRow] {
         guard let template, let document = screenshots.document else { return [] }
         let fonts = screenshots.fonts
@@ -179,6 +181,7 @@ extension TemplateEditorViewModel {
                 localeCount: locales.count { ScreenshotScript(locale: $0) == script }
             )
         }
+        .filter { !ScreenshotScript.addedLater.contains($0.script) || $0.localeCount > 0 }
     }
 
     func setFallback(_ font: String?, for script: ScreenshotScript) {

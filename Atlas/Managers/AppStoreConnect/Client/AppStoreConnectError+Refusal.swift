@@ -12,7 +12,7 @@ extension AppStoreConnectError {
     var isRefusal: Bool {
         switch self {
         case .rejected: true
-        case let .server(statusCode, _, _): (400..<500).contains(statusCode)
+        case let .server(statusCode, _, _, _): (400..<500).contains(statusCode)
         default: false
         }
     }

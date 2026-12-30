@@ -16,6 +16,9 @@ struct MCPComplianceState {
     let notes: AppInformationNotes
     /// The team's name and App Review's contact, as the page prepares them.
     let preparedTraderDetails: TraderDetails
+    /// The phone and email there are App Review's contact, not something
+    /// the person gave for the EU.
+    let preparesReviewContact: Bool
     /// The App Information builder, for the ids of the changes an answer
     /// becomes.
     let builder: AppInformationChangeBuilder
@@ -46,7 +49,14 @@ struct MCPComplianceState {
             phone: content.review.phone,
             email: content.review.email
         )
-        return MCPComplianceState(app: app, report: report, notes: notes, preparedTraderDetails: prepared, builder: builder)
+        return MCPComplianceState(
+            app: app,
+            report: report,
+            notes: notes,
+            preparedTraderDetails: prepared,
+            preparesReviewContact: notes.compliance.traderDetails == nil,
+            builder: builder
+        )
     }
 
     /// The open suggestion for `rule`, if an assistant left one.

@@ -23,7 +23,7 @@ struct ViewerCaptureSection: View {
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let live = cell.live {
-                Text("Live in App Store Connect")
+                Text("In App Store Connect", comment: "kind:label · Screenshots' viewer, where an image comes from")
                     .font(.callout)
                 Text(verbatim: live.fileName)
                     .font(.subheadline.monospaced())

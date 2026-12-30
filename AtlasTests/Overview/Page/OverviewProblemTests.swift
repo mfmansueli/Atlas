@@ -30,6 +30,15 @@ struct OverviewProblemTests {
         #expect(OverviewProblem(error: AppStoreConnectError.forbidden(detail: nil), readAt: nil).message == "Use an Admin or App Manager key.")
     }
 
+    /// Another key wouldn't help.
+    @Test func anAgreementToSignSaysWhoSignsIt() {
+        let unsigned = AppStoreConnectError.forbidden(code: "FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED", detail: "Sign it.")
+        let problem = OverviewProblem(error: unsigned, readAt: nil)
+        #expect(problem.title == "Apple has an agreement to sign.")
+        #expect(problem.message == "The Account Holder signs it in App Store Connect → Business.")
+        #expect(problem.details?.contains("FORBIDDEN.REQUIRED_AGREEMENTS") == true)
+    }
+
     @Test func withoutInternetItsTheConnection() {
         let offline = OverviewProblem(error: URLError(.notConnectedToInternet), readAt: nil)
         #expect(offline.kind == .offline)

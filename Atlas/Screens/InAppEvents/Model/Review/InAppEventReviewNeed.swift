@@ -107,6 +107,9 @@ enum InAppEventReviewNeed: String, CaseIterable, Identifiable, Hashable, Sendabl
         case .publishStartTooEarly: .publishStartTooEarly
         case .eventStartPassed: .eventStartPassed
         case .publishStartPassed: .publishStartPassed
+        // Only an approved event breaks these, which App Review has seen.
+        case .eventStartTooLate: .publishStartTooEarly
+        case .eventEndPassed: .eventEndBeforeStart
         }
     }
 

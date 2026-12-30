@@ -94,9 +94,9 @@ extension ScreenshotStudioModel {
     func suggestBusyText(client: String, on display: ScreenshotDisplayType = .iPhone) -> String {
         let version = screenshots.context.version.versionString
         if display == .watch {
-            return String(localized: "\(client) is reading the watch app, its UI tests, the \(version) commits and the live watch screenshots…")
+            return String(localized: "\(client) is reading the watch app, its UI tests, the \(version) commits and the current watch screenshots…", comment: "kind:progress-step · Suggest Screens")
         }
-        return String(localized: "\(client) is reading \(uiTestsName), the \(version) commits and the live screenshots…")
+        return String(localized: "\(client) is reading \(uiTestsName), the \(version) commits and the current screenshots…", comment: "kind:progress-step · Suggest Screens")
     }
 
     /// "Screens Lumen’s set is missing", "Apple Watch screens Lumen is

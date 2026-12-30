@@ -12,7 +12,7 @@ enum AppleReportParser {
     static func facts(_ table: DelimitedTable, kind: AppleReportKind, appID: String?) -> [ReportFact] {
         let dateColumn = kind.dateColumns.first(where: table.has)
         let dimensions = kind.dimensions.map { dimension in (dimension, dimension.columnNames.first(where: table.has)) }
-        let measures = kind.measures.map { measure in measure.columnNames.first(where: table.has) }
+        let measures = kind.measures.map { measure in (measure, measure.columnNames.first(where: table.has)) }
         var facts: [ReportFact] = []
         for row in table.rows {
             if let appID, table.has("App Apple Identifier"), table.value("App Apple Identifier", in: row) != appID { continue }
@@ -20,7 +20,9 @@ enum AppleReportParser {
             let values = dimensions.map { dimension, column in
                 column.map { normalized(table.value($0, in: row), as: dimension) } ?? ""
             }
-            let counts = measures.map { column in column.map { table.int($0, in: row) } ?? 0 }
+            let counts = measures.map { measure, column in
+                column.map { measure == .proceedsCents ? table.cents($0, in: row) : table.int($0, in: row) } ?? 0
+            }
             guard counts.contains(where: { $0 != 0 }) else { continue }
             facts.append(ReportFact(day: day, values: values, counts: counts))
         }

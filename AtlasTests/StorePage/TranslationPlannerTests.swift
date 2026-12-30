@@ -54,11 +54,12 @@ struct TranslationPlannerTests {
         #expect(subtitles.locales == [.korean, .chineseSimplified, .dutch])
     }
 
-    @Test func readOnlyVersionsPlanOnlyAppInformation() {
+    @Test func liveVersionsPlanOnlyPromotionalText() {
         var listing = StorePageSampleData.liveListing
         listing.addLocale(.korean)
         let job = listing.translationPlan()
-        #expect(job.items.map(\.key.field) == [.name, .subtitle, .privacyPolicyURL])
+        #expect(job.items.contains { $0.key.locale == .korean })
+        #expect(job.items.allSatisfy { $0.key.field == .promotionalText })
     }
 
     // MARK: - Running a job
@@ -78,7 +79,7 @@ struct TranslationPlannerTests {
 
         job.start(Fixtures.key(.german, .promotionalText))
         #expect(job.current?.key.field == .promotionalText)
-        #expect(job.progressLine == "3 of 6 · German · Promotional text")
+        #expect(job.progressLine == "3 of 6 · German · Promotional Text")
 
         job.complete(Fixtures.key(.german, .promotionalText), with: "Wochenrückblicke sind da.")
         job.fail(Fixtures.key(.german, .keywords), message: "Unsupported language pair")

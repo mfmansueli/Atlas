@@ -42,7 +42,7 @@ struct MCPPriceSheet {
             strategy: strategy,
             showsSuggestions: showsSuggestions
         )
-        builder.queuedBasePrice = queuedPrices()[sheet.baseTerritoryID]?.price
+        builder.queuedBasePrice = sheet.nextBasePrice(queued: queuedPrices()[sheet.baseTerritoryID])
         return builder
     }
 
@@ -105,21 +105,12 @@ struct MCPPriceSheet {
 
     /// A pending change setting `territory` to `point`, on the schedule the
     /// product's other queued changes follow, waiting under the product's
-    /// one Review & Push row as Prices by Country's do.
+    /// one Review & Push row as Prices by Country's do. At today's price it
+    /// takes away the one scheduled there; nil without one.
     func change(for territory: Territory, to point: PricePoint, source: ChangeSource) -> PendingChange? {
-        guard let price = sheet.prices[territory.id] else { return nil }
         let schedule = PriceSchedule.current(in: workspace.changes, appID: app.id, productID: product.id)
-        let change = PriceChangeFactory(appID: app.id, product: product, schedule: schedule)
-            .change(for: territory, from: price.current, to: point, source: source)
-        let isBase = territory.id == sheet.baseTerritoryID
-        return PricesByCountryChanges.decorated(
-            change,
-            product: product,
-            territory: territory,
-            old: price.current.customerPrice,
-            new: point.customerPrice,
-            isAutomatic: !isBase && !PricingRow.differs(point.customerPrice, price.equalized.customerPrice)
-        )
+        return PriceChangeFactory(appID: app.id, product: product, schedule: schedule, sheet: sheet)
+            .countryChange(for: territory, to: point, in: sheet, source: source)
     }
 
     /// Rewrites the line under the product's Review & Push row after its

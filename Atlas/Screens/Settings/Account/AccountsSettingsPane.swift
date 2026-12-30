@@ -8,8 +8,8 @@ import SwiftUI
 /// Settings → Accounts (board 48): every saved key with its role and what
 /// that role can't do, Test Connection, Remove… (asked in place, on that
 /// key) and Add Another Key…; then the vendor number Analytics reads sales
-/// with. Right-click a key to use it or rename it; the API doesn't share
-/// team names, so each key is named here.
+/// with, and Apple Ads for Check Words. Right-click a key to use it or
+/// rename it; the API doesn't share team names, so each key is named here.
 struct AccountsSettingsPane: View {
     @Environment(AppSession.self) private var session
     @Environment(\.keyChecker) private var keyChecker
@@ -19,6 +19,8 @@ struct AccountsSettingsPane: View {
     @State private var renaming: AppStoreConnectCredentials?
     @State private var draftName = ""
     @State private var isAddingKey = false
+    /// "Add a Team Key…" opens the sheet on a team key.
+    @State private var addingKeyKind: AppStoreConnectKeyKind?
 
     init(removingKeyID: String? = nil) {
         _removing = State(initialValue: removingKeyID)
@@ -29,7 +31,8 @@ struct AccountsSettingsPane: View {
             SettingsPaneHeader(pane: .accounts)
             if let viewModel {
                 keysSection(viewModel)
-                AccountsSalesSection(session: session)
+                AccountsSalesSection(session: session) { addKey(viewModel, kind: .team) }
+                LinksAndKeywordsSection(session: session)
             }
         }
         .formStyle(.grouped)
@@ -44,7 +47,7 @@ struct AccountsSettingsPane: View {
             Text(renameMessage(for: credentials.keyID))
         }
         .sheet(isPresented: $isAddingKey) {
-            AddKeySheet()
+            AddKeySheet(keyKind: addingKeyKind)
         }
     }
 
@@ -101,8 +104,7 @@ struct AccountsSettingsPane: View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
             HStack(spacing: Spacing.small) {
                 Button {
-                    // In Free, with a key saved, the paywall opens first.
-                    pro.requireNewAccount(accountCount: viewModel.keys.count, inSettings: true) { isAddingKey = true }
+                    addKey(viewModel, kind: nil)
                 } label: {
                     HStack(spacing: Spacing.xSmall) {
                         Label("Add Another Key…", systemImage: "plus")
@@ -121,6 +123,12 @@ struct AccountsSettingsPane: View {
                 InlineMessage.error(message)
             }
         }
+    }
+
+    /// In Free, with a key saved, the paywall opens first.
+    private func addKey(_ viewModel: AccountSettingsViewModel, kind: AppStoreConnectKeyKind?) {
+        addingKeyKind = kind
+        pro.requireNewAccount(accountCount: viewModel.keys.count, inSettings: true) { isAddingKey = true }
     }
 
     private func renameMessage(for keyID: String) -> String {

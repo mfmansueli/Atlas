@@ -33,7 +33,7 @@ struct InAppTextsView: View {
             .padding(.horizontal, Spacing.large)
             .padding(.vertical, Spacing.small)
         }
-        .task { await model.load(listing: viewModel.listing) }
+        .task { await model.load(listing: viewModel.nextListing) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("storePage.inAppTexts")
     }
@@ -46,7 +46,7 @@ struct InAppTextsView: View {
                 .loadingSkeleton(LoadingCopy.inAppTexts, identifier: "storePage.inAppTexts.loading")
         case let .failed(message):
             StorePageErrorView(message: message) {
-                Task { await model.load(listing: viewModel.listing, force: true) }
+                Task { await model.load(listing: viewModel.nextListing, force: true) }
             }
         case let .loaded(loaded):
             if loaded.isEmpty {
@@ -90,14 +90,18 @@ struct InAppTextsView: View {
                 .frame(width: Self.localeWidth, alignment: .leading)
             ForEach(columns) { column in
                 Text("\(column.title) \(Text("· \(column.field.limit.maximum)").foregroundStyle(Palette.label2))")
-                    .lineLimit(1)
+                    // "Lumen Plus · Monthly · description" with several groups.
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(column.title)
                     .frame(width: columnWidth, alignment: .leading)
             }
         }
         .font(.callout.weight(.medium))
         .foregroundStyle(Palette.label2)
         .padding(.horizontal, Self.inset)
-        .frame(height: 28)
+        .padding(.vertical, Spacing.xSmall)
+        .frame(minHeight: 28)
         .background(Palette.content)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityHidden(true)

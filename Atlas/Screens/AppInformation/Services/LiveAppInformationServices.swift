@@ -21,8 +21,14 @@ struct LiveAppInformationServices: AppInformationServices {
     func summary(for app: StoreApp) async throws -> AppInformationSummary {
         let content = try await content(for: app, versionID: nil)
         let urls = try? await privacyURLs(for: app)
+        // Before the first release nothing is on sale yet.
+        let isReleased = content.versions.contains { $0.state.isLive }
+        let sold = isReleased ? try? await compliance(for: app) : nil
         return AppInformationSummary(
             ageRating: content.ageRating.currentRating,
+            // Without the questionnaire Atlas can't say what's missing.
+            unansweredAgeRating: content.ids.ageRatingDeclarationID == nil ? [] : content.ageRating.unanswered,
+            offSale: sold.map(OffSaleNotice.notices) ?? [],
             category: content.general.primaryCategory.map { AppCategory.name(for: $0) },
             privacy: AppInformationSummary.Privacy(worksheet: privacy.worksheet(for: app.id)),
             privacyURLs: urls.map { AppInformationSummary.PrivacyURLs(table: PrivacyURLsTable(appID: app.id, content: $0, changes: [])) },
@@ -49,8 +55,16 @@ struct LiveAppInformationServices: AppInformationServices {
         try await ComplianceContentLoader(client: client).content(for: app)
     }
 
+    func appTags(for app: StoreApp, appInfoID: String?) async throws -> AppTagsContent {
+        try await AppTagsContentLoader(client: client).content(for: app, appInfoID: appInfoID)
+    }
+
     func privacyURLs(for app: StoreApp) async throws -> PrivacyURLsContent {
         try await PrivacyURLsLoader(client: client).content(for: app)
+    }
+
+    func reviewerFiles(detailID: String) async throws -> [ReviewerFile] {
+        try await ReviewerFilesLoader(client: client).files(detailID: detailID)
     }
 
     /// The newest version older than the shown one that can't change any

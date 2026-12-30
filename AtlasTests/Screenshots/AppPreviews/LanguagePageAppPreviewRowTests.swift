@@ -45,7 +45,7 @@ struct LanguagePageAppPreviewRowTests {
         #expect(item.count == 1)
         #expect(item.live?.id == "mac-1")
         #expect(!item.isPending)
-        #expect(item.stateTitle == "Live")
+        #expect(item.stateTitle == "On the App Store")
         #expect(item.movieURL == Self.movie)
         #expect(abs(item.aspect - 1080.0 / 1920.0) < 0.001)
         #expect(item.pixelSize == PixelSize(width: 1920, height: 1080))
@@ -79,7 +79,7 @@ struct LanguagePageAppPreviewRowTests {
         #expect(first.movieURL == URL(fileURLWithPath: "/tmp/new.mov"))
         #expect(first.live == nil)
         #expect(items[1].live?.id == "b")
-        #expect(items[1].stateTitle == "Live")
+        #expect(items[1].stateTitle == "On the App Store")
     }
 
     @Test func eachDeviceHasItsAppPreviewsShape() {

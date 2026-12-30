@@ -25,6 +25,8 @@ struct MainWindowBackground {
     /// The person's API key, which writes the replies when Claude Code
     /// can't start.
     var keyAssistant: KeyAssistantController?
+    /// Apple's model on this Mac, when the person chose it: it drafts.
+    var appleWriter: AppleReviewWriter = .shared
     /// The first sync is still going: no check then.
     let isSyncing: () -> Bool
     let selectedRelease: () -> ReleaseViewModel?
@@ -59,6 +61,7 @@ struct MainWindowBackground {
         let findings = library.apps.reduce(0) { $0 + analytics.newFindingCount(for: $1.id) }
         AtlasNotifications.analyticsFindings(findings, now: .now)
         postResultNotices()
+        offerPriceTestReturns()
         await lookForImprovements()
         return nil
     }
@@ -69,6 +72,8 @@ struct MainWindowBackground {
         for app in library.apps where analytics.isDue(app.id) {
             await analytics.refresh(app.id, services: services.analytics)
         }
+        // Sales and Trends' day ends later than the reports': midnight Pacific.
+        if analytics.isSalesDue { await analytics.refreshSales(services: services.analytics) }
         for app in library.apps {
             guard let report = StabilityReport.make(analytics.reports(for: app.id), now: AnalyticsDay(analytics.now())), report.isWorse else { continue }
             AtlasNotifications.stability(report, appName: app.name, appID: app.id)
@@ -95,7 +100,12 @@ struct MainWindowBackground {
     /// replies; the ones due go out.
     private func replyAutomatically() async {
         for app in library.apps where autoReply.rule(for: app.id).isOn {
-            await autoReply.writeReplies(app: app, reviews: reviews, launcher: launcher, keyAssistant: keyAssistant)
+            await autoReply.writeReplies(app: app, reviews: reviews, launcher: launcher, keyAssistant: keyAssistant, apple: appleWriter)
+        }
+        // Drafts for the week's other reviews, if Apple's model was chosen.
+        let weekAgo = Date.now.addingTimeInterval(-AutoReplyRule.maximumAge)
+        for app in library.apps {
+            await appleWriter.write(app: app, store: reviews, since: weekAgo)
         }
         await sendDueReplies()
     }
@@ -161,6 +171,9 @@ struct MainWindowBackground {
             // The event's page, where its concepts are.
             navigator.open(.inAppEvents, intent: .showInAppEvents(eventID: eventID), appID: appID)
             artwork.update(EventArtworkRun.Key(appID: appID, eventID: eventID)) { $0.isHidden = false }
+        case let .promoted(appID):
+            // The page marks its runs seen once it shows.
+            navigator.open(.subscriptionPricing, intent: .showPromoted, appID: appID)
         }
     }
 }

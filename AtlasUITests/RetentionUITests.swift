@@ -41,6 +41,7 @@ final class RetentionUITests: XCTestCase {
 
         element("pricing.page.prices").click()
         XCTAssertTrue(element("retention.editor").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("pricing.page.retention").waitForExistence(timeout: 5))
         element("pricing.page.retention").click()
         XCTAssertTrue(element("retention.editor").waitForExistence(timeout: 5))
         XCTAssertEqual(app.textFields["retention.header"].value as? String, "Stay a little longer")

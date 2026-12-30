@@ -62,10 +62,12 @@ struct AssistantConnectHelloStep: View {
                     Text(sender)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.label2)
+                    // Not selectable: a selectable text with its own label
+                    // made SwiftUI ask for that label for ever, a crash
+                    // while VoiceOver reads it.
                     ArrivingText(text)
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
                         .accessibilityIdentifier("settings.connect.helloText")
                 }
                 .padding(.horizontal, 14)

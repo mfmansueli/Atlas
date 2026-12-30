@@ -23,13 +23,16 @@ enum PriceTestFixtures {
         state: PriceTestState = .running,
         startedOn: Date? = PricingSampleData.date("2026-11-17"),
         countries: [PriceTestCountry] = [germany()],
-        windows: PriceTestWindows? = nil
+        windows: PriceTestWindows? = nil,
+        wayBack: PriceTestReturn? = .waiting
     ) -> PriceTest {
-        PriceTest(
+        var test = PriceTest(
             id: id, productID: DebugPricingCatalog.lumenAnnualID, productName: "Lumen Plus Annual", region: region,
             step: .percent(-20), control: control, keepsTestPrice: true, countries: countries, state: state,
             sample: signal(2140, 96), createdAt: startedOn ?? today, startedOn: startedOn, windows: windows
         )
+        test.wayBack = wayBack
+        return test
     }
 
     /// Germany €39.99 → €31.99.
@@ -37,6 +40,19 @@ enum PriceTestFixtures {
         PriceTestCountry(
             territoryID: "DEU", currencyCode: "EUR", oldPrice: PricingFixtures.money(old), testPrice: PricingFixtures.money(test),
             oldPricePointID: "pp-old-DEU", testPricePointID: "pp-test-DEU"
+        )
+    }
+
+    /// France €39.99 → €31.99.
+    static let france = PriceTestCountry(
+        territoryID: "FRA", currencyCode: "EUR", oldPrice: PricingFixtures.money("39.99"), testPrice: PricingFixtures.money("31.99"),
+        oldPricePointID: "pp-old-FRA", testPricePointID: "pp-test-FRA"
+    )
+
+    /// The price App Store Connect has scheduled in `country`, at `point`.
+    static func scheduled(_ point: String, in territoryID: String, from day: String) -> ScheduledSubscriptionPrice {
+        ScheduledSubscriptionPrice(
+            id: "made-\(point)", subscriptionID: DebugPricingCatalog.lumenAnnualID, territoryID: territoryID, pricePointID: point, startDay: day
         )
     }
 

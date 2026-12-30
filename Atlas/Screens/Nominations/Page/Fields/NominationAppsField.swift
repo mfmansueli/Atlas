@@ -14,6 +14,9 @@ struct NominationAppsField: View {
     let openAppID: StoreApp.ID
     let onChange: ([StoreApp.ID]) -> Void
 
+    /// Apple takes ten, with the open one.
+    private var isFull: Bool { Set(selected + [openAppID]).count >= NominationField.apps.maximumCount ?? .max }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
             ForEach(apps) { app in
@@ -33,13 +36,16 @@ struct NominationAppsField: View {
                     }
                 }
                 .toggleStyle(.checkbox)
-                .disabled(isOpen)
+                .disabled(isOpen || (isFull && !selected.contains(app.id)))
                 .accessibilityIdentifier("nominations.apps.\(app.id)")
             }
-            Text("One nomination can cover several of the account’s apps. It shows in Nominations for each of them.")
-                .font(.subheadline)
-                .foregroundStyle(Palette.label2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "One nomination can cover up to 10 of the account’s apps. It shows in Nominations for each of them.",
+                comment: "kind:hint · a nomination’s apps"
+            )
+            .font(.subheadline)
+            .foregroundStyle(Palette.label2)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

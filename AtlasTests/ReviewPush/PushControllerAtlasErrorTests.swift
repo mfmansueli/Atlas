@@ -22,6 +22,17 @@ struct PushControllerAtlasErrorTests {
         #expect(!PushController.isAtlasError(NSError(domain: "WebKitErrorDomain", code: 102)))
     }
 
+    /// Apple's API error is one of Atlas's types, but its text is Apple's.
+    @Test func applesRefusalIsntTheMessage() {
+        let refusal = AppStoreConnectError.rejected(statusCode: 409, code: "STATE_ERROR", detail: "The version is in review.")
+        let copy = RefreshProblem.copy(fromText: PushController.failureText(refusal))
+        #expect(copy.summary == "The change wasn’t sent. Apple refused the change. See Details.")
+        #expect(copy.details == "STATE_ERROR — The version is in review.")
+        #expect(PushController.refusalText(refusal) == PushController.failureText(refusal))
+        let forbidden = RefreshProblem.copy(fromText: PushController.refusalText(.forbidden(detail: nil)))
+        #expect(forbidden.summary == "The change wasn’t sent. This key can’t do that. Use an Admin or App Manager key.")
+    }
+
     @MainActor
     @Test func aSystemErrorIsntTheMessage() {
         let own = ProductPageAlreadyMade(name: "Widgets")

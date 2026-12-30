@@ -179,12 +179,13 @@ final class NominationsStore {
     /// What a read of App Store Connect found (`remote`), against the
     /// app's Nominations changes in Review & Push: a draft on this Mac whose
     /// Create row went and that App Store Connect now has (by name) gives
-    /// way to it; edits whose Update row went, or of a nomination that's no
-    /// longer a draft, are forgotten; assistants' requests about
+    /// way to it; edits whose Update row went, or of a nomination that's
+    /// archived, are forgotten; assistants' requests about
     /// nominations that are gone or moved on go too.
     func reconcile(remote: [Nomination], changes: [PendingChange], for appID: StoreApp.ID) {
         let builder = NominationChangeBuilder(appID: appID)
         let remoteDrafts = remote.filter { $0.state == .draft }
+        let editable = Set(remote.filter(\.isEditable).map(\.id))
         update(appID) { archive in
             archive.drafts.removeAll { draft in
                 guard let queued = archive.queuedAt[draft.id], builder.queued(for: draft.id, in: changes)[.create] == nil else { return false }
@@ -194,8 +195,7 @@ final class NominationsStore {
             }
             for id in archive.edits.keys {
                 let queued = builder.queued(for: id, in: changes)
-                let isDraft = remoteDrafts.contains { $0.id == id }
-                if !isDraft || (archive.queuedAt[id] != nil && queued[.update] == nil) { archive.edits[id] = nil }
+                if !editable.contains(id) || (archive.queuedAt[id] != nil && queued[.update] == nil) { archive.edits[id] = nil }
             }
             let known = Set(remote.map(\.id) + archive.drafts.map(\.id))
             archive.queuedAt = archive.queuedAt.filter { known.contains($0.key) && !builder.queued(for: $0.key, in: changes).isEmpty }
@@ -208,7 +208,7 @@ final class NominationsStore {
             }
             archive.proposals.removeAll { proposal in
                 guard let id = proposal.nominationID else { return false }
-                return !remoteDrafts.contains { $0.id == id } && !archive.drafts.contains { $0.id == id }
+                return !editable.contains(id) && !archive.drafts.contains { $0.id == id }
             }
         }
     }

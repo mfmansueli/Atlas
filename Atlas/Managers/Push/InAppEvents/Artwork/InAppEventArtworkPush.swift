@@ -84,7 +84,7 @@ struct InAppEventArtworkPush: Hashable, Sendable {
         progress: (String) -> Void = { _ in },
         processing: () -> Void = {},
         pollInterval: () -> Duration = { Self.pollInterval }
-    ) async throws -> String {
+    ) async throws -> MediaPushResult {
         guard let uploads = transport as? any ScreenshotUploadTransport else { throw InAppEventArtworkPushError.cannotUpload }
         let data: Data
         do {
@@ -93,34 +93,68 @@ struct InAppEventArtworkPush: Hashable, Sendable {
             throw InAppEventArtworkPushError.fileMissing(fileName: fileName)
         }
         var old = try await existing(via: transport, note: note)
-        let reserve = InAppEventArtworkRequests.reserve(
-            fileName: fileName, fileSize: data.count, kind: kind, isVideo: isVideo, localizationID: localizationID,
-            previewFrameTimeCode: previewFrameTimeCode
-        )
-        let response: AppStoreConnectResponse
-        do {
-            response = try await transport.send(reserve)
-        } catch let AppStoreConnectError.rejected(statusCode, _, _) where statusCode == 409 && !old.isEmpty {
-            // One of the type already: make room, then reserve again.
-            try await delete(old, via: transport, note: note)
-            old = []
-            response = try await transport.send(reserve)
-        }
+        let response = try await reserve(fileSize: data.count, replacing: &old, via: transport, note: note)
         note(response.rateLimit)
         let reservation = try InAppEventArtworkRequests.reservation(in: response.data)
-        for (index, operation) in reservation.operations.enumerated() {
-            progress(String(localized: "Pushing \(kind.name) · part \(index + 1) of \(reservation.operations.count)"))
-            try await uploads.upload(operation, data: data) { _ in }
+        do {
+            for (index, operation) in reservation.operations.enumerated() {
+                progress(String(localized: "Pushing \(kind.name) · part \(index + 1) of \(reservation.operations.count)"))
+                try await uploads.upload(operation, data: data) { _ in }
+            }
+            try await commit(reservation.id, via: transport, note: note)
+        } catch {
+            await takeBack(reservation.id, via: transport)
+            throw error
         }
-        let commitRequest = InAppEventArtworkRequests.commit(id: reservation.id, isVideo: isVideo, previewFrameTimeCode: previewFrameTimeCode)
-        let commit = try await transport.send(commitRequest)
-        note(commit.rateLimit)
         progress(String(localized: "Apple is processing the \(kind.name)"))
         // Uploaded: the push goes on with the next while Apple processes it.
         processing()
-        try await waitUntilProcessed(reservation.id, via: transport, sleep: sleep, note: note, interval: pollInterval)
+        let isProcessed = try await waitUntilProcessed(reservation.id, via: transport, sleep: sleep, note: note, interval: pollInterval)
         try await delete(old, via: transport, note: note)
-        return reservation.id
+        return MediaPushResult(id: reservation.id, isProcessing: !isProcessed)
+    }
+
+    /// Reserves the upload. When Apple refuses another of the type, one of
+    /// the `old` goes first, and only as many as it takes.
+    @MainActor
+    private func reserve(
+        fileSize: Int, replacing old: inout [(id: String, isVideo: Bool)], via transport: any PushTransport,
+        note: (AppStoreConnectRateLimit?) -> Void
+    ) async throws -> AppStoreConnectResponse {
+        let reserve = InAppEventArtworkRequests.reserve(
+            fileName: fileName, fileSize: fileSize, kind: kind, isVideo: isVideo, localizationID: localizationID,
+            previewFrameTimeCode: previewFrameTimeCode
+        )
+        while true {
+            do {
+                return try await transport.send(reserve)
+            } catch let AppStoreConnectError.rejected(statusCode, _, _, _) where statusCode == 409 && !old.isEmpty {
+                try await delete([old.removeLast()], via: transport, note: note)
+            }
+        }
+    }
+
+    /// Says every part is up. Without an answer Apple may have taken it all
+    /// the same: its state says so.
+    @MainActor
+    private func commit(_ id: String, via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void) async throws {
+        do {
+            let request = InAppEventArtworkRequests.commit(id: id, isVideo: isVideo, previewFrameTimeCode: previewFrameTimeCode)
+            try await note(transport.send(request).rateLimit)
+        } catch where PushController.mayHaveGoneThrough(error) {
+            guard let status = try? await transport.fetch(InAppEventArtworkRequests.statusPath(id: id, isVideo: isVideo)),
+                  let state = InAppEventArtworkRequests.deliveryState(in: status.data, isVideo: isVideo), state.state != "AWAITING_UPLOAD"
+            else { throw error }
+        }
+    }
+
+    /// Deletes a reservation that won't be committed, also when the push
+    /// itself was cancelled. Offline it stays, and the next push deletes it
+    /// with the old ones.
+    @MainActor
+    private func takeBack(_ id: String, via transport: any PushTransport) async {
+        let request = InAppEventArtworkRequests.delete(id: id, isVideo: isVideo)
+        await Task { _ = try? await transport.send(request) }.value
     }
 
     /// The images and videos of this asset type the localization has now.
@@ -146,23 +180,27 @@ struct InAppEventArtworkPush: Hashable, Sendable {
         }
     }
 
+    /// False when Apple hadn't finished in the time a push waits: it has the
+    /// file, and a video can take up to 24 hours. One it refuses is
+    /// deleted, and the old art stays.
     @MainActor
     private func waitUntilProcessed(
         _ id: String, via transport: any PushTransport, sleep: (Duration) async throws -> Void, note: (AppStoreConnectRateLimit?) -> Void,
         interval: () -> Duration
-    ) async throws {
+    ) async throws -> Bool {
         let timeout = isVideo ? Self.videoTimeout : Self.imageTimeout
         var waited: Duration = .zero
         while true {
             let response = try await transport.fetch(InAppEventArtworkRequests.statusPath(id: id, isVideo: isVideo))
             note(response.rateLimit)
             let state = InAppEventArtworkRequests.deliveryState(in: response.data, isVideo: isVideo)
-            if state?.isComplete == true { return }
+            if state?.isComplete == true { return true }
             if state?.isFailed == true {
+                try? await delete([(id, isVideo)], via: transport, note: note)
                 let details = state?.errors?.compactMap { $0.description ?? $0.code }.joined(separator: " ")
                 throw InAppEventArtworkPushError.refused(fileName: fileName, details: details?.isEmpty == false ? details : nil)
             }
-            guard waited < timeout else { throw InAppEventArtworkPushError.timedOut(fileName: fileName) }
+            guard waited < timeout else { return false }
             let pause = interval()
             try await sleep(pause)
             waited += pause

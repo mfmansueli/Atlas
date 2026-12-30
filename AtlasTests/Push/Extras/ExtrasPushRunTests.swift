@@ -136,7 +136,7 @@ struct ExtrasPushRunTests {
         let run = await Fixtures.push([item], environment: Fixtures.environment(library))
 
         #expect(run.status(of: item) == .failed(
-            "Apple couldn’t process the file (IMAGE_INCORRECT_DIMENSIONS — The image is 3000 × 1286). Nothing was placed."
+            "Apple couldn’t process the file. Nothing was placed.\nDetails: IMAGE_INCORRECT_DIMENSIONS — The image is 3000 × 1286"
         ))
         #expect(!library.log.contains { $0.hasPrefix("list") || $0.hasPrefix("place") })
         #expect(run.failures.map(\.item) == [item])
@@ -182,7 +182,7 @@ struct ExtrasPushRunTests {
         let run = await Fixtures.push([item], environment: Fixtures.environment(library))
 
         #expect(run.status(of: item) == .failed(
-            "Couldn’t place it (STATE_ERROR.INVALID_STATE — The version can’t be edited.). The old one was restored."
+            "Apple refused it. The old one was restored.\nDetails: STATE_ERROR.INVALID_STATE — The version can’t be edited."
         ))
         #expect(Array(library.log.suffix(3)) == [
             "delete p-old", "place image-1 \(header) \(Fixtures.headerGroup) loc-de", "place asset-p-old \(header) \(Fixtures.headerGroup) loc-de",

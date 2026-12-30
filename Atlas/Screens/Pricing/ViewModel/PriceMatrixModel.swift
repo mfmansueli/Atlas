@@ -87,9 +87,6 @@ final class PriceMatrixModel {
     var isCheckingGrid: Bool { showsSuggestions && grid.isChecking }
 
     /// Why Apple's price points didn't load, while suggestions would show.
-    var gridFailure: String? { showsSuggestions ? grid.failure : nil }
-
-    /// The same, as the error template shows it (the product card's).
     var gridFailureCopy: AppleErrorCopy? { showsSuggestions ? grid.failureCopy : nil }
 
     /// Rows with a stepper instead of an Apply button.
@@ -157,9 +154,11 @@ final class PriceMatrixModel {
     // MARK: - Writing
 
     /// Writes new prices to the queue in one save; a price equal to today's
-    /// drops the territory's pending change instead.
+    /// drops the territory's pending change instead. None while a change in
+    /// Ways to Pay waits, which is made from today's.
     func write(_ points: [String: PricePoint], source: ChangeSource) {
-        let factory = PriceChangeFactory(appID: appID, product: product, schedule: schedule)
+        guard WaysToPayWait.stop(in: queue, productID: product.id) == nil else { return }
+        let factory = PriceChangeFactory(appID: appID, product: product, schedule: schedule, sheet: sheet)
         var upserts: [PendingChange] = []
         var discards: [PendingChange.ID] = []
         for (territoryID, point) in points {
@@ -257,14 +256,13 @@ final class PriceMatrixModel {
         return builder
     }
 
-    /// The base price waiting in Review & Push the suggestions were last
-    /// worked out from (`PricingRowBuilder.queuedBasePrice`).
+    /// The base price on its way the suggestions were last worked out from (`PricingRowBuilder.queuedBasePrice`).
     @ObservationIgnored private var suggestedFromBase: Decimal?
 
     private func rebuild(recommendations recompute: Bool) {
         let queued = queuedPrices()
         var builder = builder
-        builder.queuedBasePrice = queued[sheet.baseTerritoryID]?.price
+        builder.queuedBasePrice = sheet.nextBasePrice(queued: queued[sheet.baseTerritoryID])
         if recompute || builder.queuedBasePrice != suggestedFromBase {
             recommendations = builder.recommendations()
             suggestedFromBase = builder.queuedBasePrice

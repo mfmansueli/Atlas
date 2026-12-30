@@ -53,7 +53,7 @@ struct ProductPageNumbers: Hashable, Sendable {
     static func addSubscribers(_ reports: ReportsArchive, to byPage: inout [String: ProductPageNumbers], through: AnalyticsDay) {
         guard reports.hasRows(.subscriptionEvents) else { return }
         let period = AnalyticsPeriod(ending: through, length: days)
-        let events = reports.records(.subscriptionEvents).within(period)
+        let events = reports.byPage.records(.subscriptionEvents).within(period)
         let byName = Dictionary(grouping: events) { ReportsArchive.pageName($0, defaultName: defaultPageName) ?? "" }
         for (name, records) in byName where !name.isEmpty {
             byPage[name, default: ProductPageNumbers()].subscribers = LifecycleReport.subscribers(records)

@@ -19,12 +19,11 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "filter[version]", value: version),
             URLQueryItem(name: "filter[reportDate]", value: date),
         ]))
-        try request.setValue("Bearer \(AppStoreConnectJWT.token(for: credentials, issuedAt: now()))", forHTTPHeaderField: "Authorization")
         request.setValue("application/a-gzip", forHTTPHeaderField: "Accept")
-        let (data, response) = try await transport.send(request)
-        guard let http = response as? HTTPURLResponse else { throw AppStoreConnectError.invalidResponse }
-        if http.statusCode == 404 { return nil }
-        guard (200..<300).contains(http.statusCode) else { throw AppStoreConnectError(statusCode: http.statusCode, body: data) }
-        return data
+        do {
+            return try await perform(request).data
+        } catch AppStoreConnectError.notFound {
+            return nil
+        }
     }
 }

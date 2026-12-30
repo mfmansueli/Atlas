@@ -23,6 +23,7 @@ struct MCPReleaseFixtures {
         services.inAppEvents = DebugInAppEventsServices(events: nil)
         release.status = DebugReleaseData.status(phase)
         services.release = release
+        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: release.status?.submission.map { [$0] } ?? [])
         proposals.now = { DebugReleaseData.today }
     }
 

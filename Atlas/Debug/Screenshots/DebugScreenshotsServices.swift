@@ -48,6 +48,8 @@ final class DebugScreenshotsServices: ScreenshotsServices {
     var drawsPushedLiveSets = false
     /// The live sets without App Previews, as for an app that has none.
     var hidesAppPreviews = false
+    /// Where Apple's processing of the live App Previews is; nil once done.
+    var appPreviewDelivery: ScreenshotDeliveryState?
     /// Lumen's live header and search artwork (board 78); none unless a
     /// scene sets it (`DebugStoreArtwork.live`).
     var storeArtwork = LiveStoreArtworkSet()
@@ -87,6 +89,15 @@ final class DebugScreenshotsServices: ScreenshotsServices {
         guard app.id == DebugFixtures.AppID.lumen, scenario != .noCaptures else { return LiveScreenshots() }
         var live = scenario == .everyDevice ? DebugEveryDevice.live : ScreenshotsDebugDocuments.live
         if hidesAppPreviews { live.previewSets = [] }
+        if let appPreviewDelivery {
+            for index in live.previewSets.indices {
+                live.previewSets[index].previews = live.previewSets[index].previews?.map { preview in
+                    var preview = preview
+                    preview.deliveryState = appPreviewDelivery
+                    return preview
+                }
+            }
+        }
         return live
     }
 

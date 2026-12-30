@@ -22,7 +22,8 @@ struct ProposeAppPreviewFileTool: MCPTool {
         (from 1) or, without position, goes after the last one (at most 3 per set). Send the video first with curl -s \
         --data-binary @preview.mov -H 'Content-Type: video/quicktime' '<get_screenshot_context's appPreviewUploadURL>?name=preview.mov' \
         and pass the fileId it returns. App Store Connect takes MOV, MP4 or M4V, 15 to 30 seconds, at most 500 MB, at \
-        exactly 886 × 1920 on iphone or 1200 × 1600 on ipad, upright or turned; anything else is refused with the fix. \
+        exactly 886 × 1920 on iphone or 1200 × 1600 on ipad, upright or turned, in H.264 or ProRes 422 HQ at up to 30 \
+        frames per second with a stereo sound track, even a silent one; anything else is refused with the fix. \
         It waits in Review & Push and on the Screenshots language page; nothing reaches the App Store until the person \
         pushes. Proposing the same language and device again changes the waiting set.
         """,
@@ -64,20 +65,23 @@ struct ProposeAppPreviewFileTool: MCPTool {
             """), target: target)
         }
         let (screenshotsContext, live) = try await Self.read(app, in: workspace)
-        guard let localizationID = screenshotsContext.localizations.first(where: { $0.key.code == locale.code })?.value else {
+        if let reason = screenshotsContext.versionBlock { return .refused(reason, target: target) }
+        let liveSet = live.previewSets.first { $0.locale == locale.code && $0.displayType == display }
+        guard var content = AppPreviewHandChange.set(
+            locale: locale.code, displayType: display, live: liveSet, context: screenshotsContext, appID: app.id, queue: workspace.changes
+        ) else {
             return .refused(String(localized: "\(app.name)’s version has no \(locale.name). Add the language first."), target: target)
         }
-        let liveSet = live.previewSets.first { $0.locale == locale.code && $0.displayType == display }
-        let queued = AppPreviewHandChange.queued(in: workspace.changes, appID: app.id, locale: locale.code, displayType: display)
-        var content = queued.flatMap(AppPreviewHandChange.content)
-            ?? .start(appID: app.id, localizationID: localizationID, locale: locale.code, displayType: display, live: liveSet)
         if let position, !content.slots.indices.contains(position - 1) {
             return .refused(String(localized: """
             There’s no App Preview \(position): \(locale.name) has \(content.slots.count) on \(display.title). Leave position out to add one.
             """), target: target)
         }
         let data = (try? Data(contentsOf: URL(fileURLWithPath: upload.file.path), options: .mappedIfSafe)) ?? Data()
-        let video = ProductPageChosenVideo(fileName: upload.file.fileName, data: data, pixelSize: upload.pixelSize, seconds: upload.seconds)
+        let video = ProductPageChosenVideo(
+            fileName: upload.file.fileName, data: data, pixelSize: upload.pixelSize, seconds: upload.seconds,
+            framesPerSecond: upload.facts?.framesPerSecond, codec: upload.facts?.codec, audioChannels: upload.facts?.audioChannels
+        )
         let kept = position == nil ? content.slots.count : content.slots.count - 1
         let problems = ProductPageVideoCheck.problems([video], displayType: display, kept: kept)
         guard problems.isEmpty else { return .refused(problems.joined(separator: " "), target: target) }
@@ -90,7 +94,7 @@ struct ProposeAppPreviewFileTool: MCPTool {
         let change = try AppPreviewHandChange.change(
             content, localeName: locale.name, liveCount: liveCount, source: context.source, reason: arguments.string("reason")
         )
-        workspace.changes.upsert(change)
+        AppPreviewHandChange.queue(change, context: screenshotsContext, in: workspace.changes)
         workspace.changes.attach(layers, to: change.id)
         uploads.remove(id: fileID)
         let result: [String: JSONValue] = [
@@ -111,12 +115,11 @@ struct ProposeAppPreviewFileTool: MCPTool {
         var content = queued.flatMap(AppPreviewHandChange.content)
         if content == nil {
             let (context, live) = try await read(app, in: workspace)
-            content = context.localizations.first { $0.key.code == locale.code }.map { localization in
-                .start(
-                    appID: app.id, localizationID: localization.value, locale: locale.code, displayType: displayType,
-                    live: live.previewSets.first { $0.locale == locale.code && $0.displayType == displayType }
-                )
-            }
+            content = AppPreviewHandChange.set(
+                locale: locale.code, displayType: displayType,
+                live: live.previewSets.first { $0.locale == locale.code && $0.displayType == displayType },
+                context: context, appID: app.id, queue: workspace.changes
+            )
         }
         guard let content else { return .null }
         let previews = content.slots.enumerated().map { index, slot -> JSONValue in
@@ -135,6 +138,7 @@ struct ProposeAppPreviewFileTool: MCPTool {
         let storePage = workspace.services.storePage
         do {
             let content = try await storePage.content(for: app, versionID: nil)
+            workspace.versions?.note(content, for: app.id)
             var context = ScreenshotsContext(content: content)
             await context.readPlatformLocalizations(in: content) { id in try await storePage.content(for: app, versionID: id) }
             return try await (context, workspace.services.screenshots.liveScreenshots(for: app, context: context))

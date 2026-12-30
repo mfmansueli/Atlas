@@ -6,24 +6,29 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The loaded Store Page: the header, then the no-version page or banners
-/// and the chosen view, plus every sheet and file panel the section opens
-/// and the toast after accepting suggestions.
+/// The loaded Store Page: the header with the two versions, the bar that
+/// says which one shows, then banners and the chosen view, plus every sheet
+/// and file panel the section opens and the toast after accepting
+/// suggestions. Check Words (board 111) takes the page's place while it's
+/// open.
 struct StorePageContentView: View {
     @Bindable var viewModel: StorePageViewModel
 
     @Environment(AppPreferences.self) private var preferences
     @Environment(WorkspaceNavigator.self) private var navigator
-    /// The window's kept models: the version's release is one of them.
-    @Environment(WorkspaceSectionModels.self) private var sectionModels: WorkspaceSectionModels?
 
     var body: some View {
-        VStack(spacing: 0) {
-            StorePageHeader(viewModel: viewModel)
-                .padding(.horizontal, 20)
-                .padding(.top, Spacing.small)
-                .padding(.bottom, 10)
-            content
+        Group {
+            if let place = viewModel.words, viewModel.nextListing?.contains(place.locale) == true {
+                VStack(spacing: 0) {
+                    banners
+                    WordsPage(page: viewModel, place: place)
+                        .id(place)
+                }
+                .overlay(alignment: .topTrailing) { StorePageAskHost(viewModel: viewModel) }
+            } else {
+                texts
+            }
         }
         .background(Palette.content)
         .overlay(alignment: .bottom) {
@@ -49,6 +54,7 @@ struct StorePageContentView: View {
             case .newLanguages: NewLanguagesSheet(viewModel: viewModel)
             case .acceptAll: acceptAllSheet
             case .newVersion: NewVersionSheet(viewModel: viewModel)
+            case .changeNumber: NewVersionSheet(viewModel: viewModel, purpose: .changeNumber)
             }
         }
         .fileImporter(isPresented: $viewModel.isImporterPresented, allowedContentTypes: ListingTransferFormat.importableContentTypes) { result in
@@ -69,6 +75,24 @@ struct StorePageContentView: View {
         }
     }
 
+    private var texts: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: Metrics.storePageBlockSpacing) {
+                StorePageHeader(viewModel: viewModel)
+                if viewModel.mode != .inAppTexts, let context = viewModel.context {
+                    StorePageBar(viewModel: viewModel, context: context)
+                }
+            }
+            // Both wrap: measured nearly 0 wide, their height would hold the
+            // window taller than it can be.
+            .frame(minWidth: LocaleEditorView.minimumWidth)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.top, Spacing.small)
+            .padding(.bottom, Metrics.storePageBlockSpacing)
+            content
+        }
+    }
+
     private var acceptAllSheet: some View {
         AcceptAllSheet(selection: viewModel.acceptAllSelection()) {
             viewModel.sheet = nil
@@ -86,14 +110,9 @@ struct StorePageContentView: View {
                 StorePageErrorView(message: message) {
                     Task { await viewModel.load() }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                StorePageSkeleton(showsContextBar: false)
-            }
-        } else if viewModel.showsNoVersionPage {
-            if let version = viewModel.lockedVersion {
-                LockedVersionView(viewModel: viewModel, version: version, release: sectionModels?.keptModels(for: viewModel.app.id)?.release)
-            } else {
-                NoVersionView(viewModel: viewModel)
+                StorePageSkeleton(showsHeader: false)
             }
         } else {
             if viewModel.isVersionEditable, viewModel.mode != .editor {

@@ -11,7 +11,8 @@ import SwiftUI
 /// (README — Design system §5); on Accept All too, the purple part of a blue
 /// button. With `tone: .blocker` it counts what blocks App Review instead
 /// (README-DS §18.3: warn-mark fill, dark text, the same capsule), and
-/// `.neutral` counts anything else in grey.
+/// `.neutral` counts anything else in grey. On an accent-filled row it
+/// stays readable (`CountBadgeTone`, `SelectionRing`).
 struct SuggestionBadge: View {
     /// More than this reads "99+".
     nonisolated static let maximumShown = 99
@@ -20,6 +21,8 @@ struct SuggestionBadge: View {
     var isSmall = false
     var tone: CountBadgeTone = .suggestions
 
+    @Environment(\.backgroundProminence) private var prominence
+
     var body: some View {
         if count > 0 {
             Text(Self.text(for: count))
@@ -27,13 +30,16 @@ struct SuggestionBadge: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(tone.foreground)
+                .foregroundStyle(tone.foreground(onSelection: onSelection))
                 .padding(.horizontal, isSmall ? 4 : 5)
                 .frame(minWidth: height, minHeight: height)
-                .background(tone.background, in: Capsule())
+                .background(tone.background(onSelection: onSelection), in: Capsule())
+                .modifier(SelectionRing(shape: Capsule(), isShown: tone != .neutral))
                 .accessibilityHidden(true)
         }
     }
+
+    private var onSelection: Bool { prominence == .increased }
 
     private var height: CGFloat { isSmall ? 15 : 17 }
 

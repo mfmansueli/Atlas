@@ -18,7 +18,10 @@ struct ReleasePhaseTests {
         ("IN_REVIEW", .inReview),
         ("REJECTED", .rejected),
         ("METADATA_REJECTED", .rejected),
-        ("INVALID_BINARY", .rejected),
+        // Needs another build, before App Review.
+        ("INVALID_BINARY", .prepare),
+        ("WAITING_FOR_EXPORT_COMPLIANCE", .waitingForReview),
+        ("ACCEPTED", .accepted),
         ("PENDING_DEVELOPER_RELEASE", .pendingDeveloperRelease),
         ("PENDING_APPLE_RELEASE", .pendingAppleRelease),
         ("PROCESSING_FOR_DISTRIBUTION", .pendingAppleRelease),
@@ -45,11 +48,13 @@ struct ReleasePhaseTests {
     }
 
     @Test func onlyAVersionOnItsWayIsFollowedInTheBackground() {
-        let inFlight: [ReleasePhase] = [.waitingForReview, .inReview, .pendingDeveloperRelease, .pendingAppleRelease, .phased(day: 2, isPaused: false)]
+        let inFlight: [ReleasePhase] = [
+            .waitingForReview, .inReview, .accepted, .pendingDeveloperRelease, .pendingAppleRelease, .phased(day: 2, isPaused: false),
+        ]
         // Bound first: a key path inside #expect reads as a throwing call.
         let followed = inFlight.map(\.isInFlight)
         let settled = [ReleasePhase.prepare, .rejected, .live].map(\.isInFlight)
-        #expect(followed == [true, true, true, true, true])
+        #expect(followed == [true, true, true, true, true, true])
         #expect(settled == [false, false, false])
     }
 
@@ -68,7 +73,7 @@ struct ReleasePhaseTests {
         #expect(prepare.accessibilityText == "Version 1.4, Not submitted yet")
 
         let pending = VersionStatusSummary(versionString: "1.4", phase: .pendingDeveloperRelease)
-        #expect(pending.text == "Approved")
+        #expect(pending.text == "Approved · ready to release")
         #expect(pending.action?.title == "Release…")
         #expect(pending.tone == .good)
 

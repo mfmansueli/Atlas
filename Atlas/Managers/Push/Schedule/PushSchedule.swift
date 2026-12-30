@@ -21,10 +21,15 @@ import Foundation
 ///   texts written for it (`PendingChange.dependsOn`) wait only for it and
 ///   for earlier writes to the same resource (one language's localization,
 ///   its App Review details), so its languages go side by side.
+/// - Tags of one app go one after another: each looks at what's still shown
+///   before it hides one (`AppTagWrite`).
 /// - Many similar creates (`PushSideBySideKey`: a price per territory, a
 ///   new language, a new subscription) go side by side with each other:
 ///   each waits for the app's earlier ordered changes and for an earlier
 ///   one with its key, and the ordered changes after them wait for them.
+/// - A file for the reviewer waits for what makes or changes the App Review
+///   details it's kept with, and for files removed, wherever they are in
+///   the queue; nothing waits for it but the next file.
 /// - Everything else (new languages, subscriptions, retention,
 ///   prices, In-App Texts, merged age rating answers…) keeps the queue's
 ///   order within its app, as when changes went one at a time.
@@ -61,15 +66,31 @@ enum PushSchedule {
         let kinds = changes.map(Kind.init)
         let keys = changes.map(resourceKeys)
         return changes.indices.map { index in
-            changes.indices.prefix(index).filter { earlier in
+            if kinds[index] == .reviewerFile { return reviewerFileWaits(index, in: changes) }
+            return changes.indices.prefix(index).filter { earlier in
                 if !keys[index].isDisjoint(with: keys[earlier]) { return true }
                 if let version = changes[index].dependsOn { return changes[earlier].id == version }
                 guard kinds[index] != .newVersion, changes[earlier].appID == changes[index].appID else { return false }
                 switch kinds[index] {
                 case .ordered, .artForANewLanguage, .pageScreenshots: return kinds[earlier] == .ordered || kinds[earlier] == .sideBySide
                 case .sideBySide: return kinds[earlier] == .ordered
-                case .independent, .art, .newVersion: return false
+                case .independent, .art, .newVersion, .reviewerFile: return false
                 }
+            }
+        }
+    }
+
+    /// The changes a file for the reviewer goes after, earlier or later in
+    /// the queue.
+    private static func reviewerFileWaits(_ index: Int, in changes: [PendingChange]) -> [Int] {
+        let file = changes[index]
+        return changes.indices.filter { other in
+            let change = changes[other]
+            guard other != index, change.appID == file.appID else { return false }
+            if change.id == file.dependsOn { return true }
+            return change.pushRequests.contains { request in
+                if request.path == ReviewerFilePush.collectionPath { return other < index }
+                return request.path.hasPrefix("/v1/appStoreReviewDetails") || request.path.hasPrefix(ReviewerFilePush.collectionPath)
             }
         }
     }
@@ -81,6 +102,8 @@ enum PushSchedule {
         case pageScreenshots
         /// "Create version 1.2": `POST /v1/appStoreVersions`.
         case newVersion
+        /// An upload for App Review (`ReviewerFilePush`).
+        case reviewerFile
         /// One of many similar creates (`PushSideBySideKey`).
         case sideBySide
         case ordered
@@ -89,6 +112,8 @@ enum PushSchedule {
             let requests = change.pushRequests
             if change.id.hasPrefix(NewAppVersionChangeBuilder.idPrefix) {
                 self = .newVersion
+            } else if let first = requests.first, ReviewerFilePush(first) != nil {
+                self = .reviewerFile
             } else if let first = requests.first, ProductPageScreenshotsPush(first) != nil {
                 self = .pageScreenshots
             } else if let first = requests.first, InAppEventArtworkPush(first) != nil {
@@ -113,6 +138,7 @@ enum PushSchedule {
     /// requests' paths, or an event image's language.
     private static func resourceKeys(_ change: PendingChange) -> Set<String> {
         if let key = PushSideBySideKey.of(change) { return [key] }
+        if AppTagWrite(change) != nil { return ["appTags:\(change.appID)"] }
         return Set(change.pushRequests.map { request in
             InAppEventArtworkPush(request).map { "eventArtwork:\($0.localizationID)" }
                 ?? ProductPageScreenshotsPush(request)?.resourceKey

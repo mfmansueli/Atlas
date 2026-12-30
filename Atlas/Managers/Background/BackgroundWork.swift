@@ -35,6 +35,11 @@ final class BackgroundWork {
     var isFree: @MainActor () -> Bool = { false }
     /// The app Free follows, for Next up (board 97).
     var freeAppID: @MainActor () -> StoreApp.ID? = { nil }
+    /// The age rating answers Apple wants from every app by a day, for
+    /// Next up.
+    var ageRatingDeadline: @MainActor (StoreApp.ID) -> AgeRatingDeadline? = { _ in nil }
+    /// Where Apple keeps an app off sale, for Next up.
+    var offSale: @MainActor (StoreApp.ID) -> [OffSaleNotice] = { _ in [] }
     /// Reply Automatically, for the menu's Pause Auto-Reply and its
     /// "Needs you" lines (board 58).
     var autoReply: AutoReplyCenter = .shared
@@ -63,6 +68,7 @@ final class BackgroundWork {
     let analytics: AnalyticsStore
     private let artwork: EventArtworkStudio
     private let pageShots: PageShotsStudio
+    private let pictures: PromotedPictureStudio
     let watch: WatchCenter
     private let defaults: UserDefaults?
     let now: () -> Date
@@ -86,6 +92,7 @@ final class BackgroundWork {
         analytics: AnalyticsStore = .shared,
         artwork: EventArtworkStudio = .shared,
         pageShots: PageShotsStudio = .shared,
+        pictures: PromotedPictureStudio = .shared,
         watch: WatchCenter = .shared,
         defaults: UserDefaults? = .standard,
         now: @escaping () -> Date = { .now }
@@ -101,6 +108,7 @@ final class BackgroundWork {
         self.analytics = analytics
         self.artwork = artwork
         self.pageShots = pageShots
+        self.pictures = pictures
         self.watch = watch
         self.defaults = defaults
         self.now = now
@@ -115,6 +123,7 @@ final class BackgroundWork {
     var isBusy: Bool {
         push.isRunning || push.screenshots.run?.isRunning == true || !activeAutopilotRuns(now: now()).isEmpty
             || suggestions.run?.isRunning == true || !artwork.makingRuns.isEmpty || !pageShots.workingRuns.isEmpty
+            || !pictures.workingRuns(at: now()).isEmpty
     }
 
     var snapshot: MenuBarSnapshot { snapshot(at: now()) }
@@ -126,7 +135,7 @@ final class BackgroundWork {
             checkLine: BackgroundCheckSchedule.statusLine(
                 last: lastCheckedAt, interval: preferences.checkInterval, isPaused: isPaused, now: date
             ),
-            reviewPushCount: changes.totalCount,
+            reviewPushCount: PushQueueSnapshot(queue: changes, screenshots: push.screenshots).count,
             isPaused: isPaused,
             autoReplyPaused: isFree() ? nil : autoReply.pausedState(for: library.map(\.id)),
             connectionProblem: connectionProblem,
@@ -157,6 +166,9 @@ final class BackgroundWork {
                 crashHeadline: StabilityReport.make(analytics.reports(for: app.id), now: AnalyticsDay(analytics.now())).flatMap(\.headline),
                 readyArtwork: artwork.readyRuns.filter { $0.appID == app.id }.map { run in
                     BackgroundAppFacts.ReadyArtwork(eventID: run.eventID, eventName: run.eventName, count: run.concepts.count)
+                },
+                purchasePictures: pictures.newsRuns(for: app.id).map { run in
+                    BackgroundAppFacts.PurchasePictures(owner: run.key.owner, purchaseName: run.purchaseName, count: run.pictures.count)
                 },
                 releaseProposals: releaseProposals.pending(for: app.id).map { proposal in
                     BackgroundAppFacts.ReleaseProposalFact(client: proposal.client, title: proposal.title)
@@ -220,6 +232,7 @@ final class BackgroundWork {
                 detail: [library.count > 1 ? appName(run.appID) : nil, detail].compactMap(\.self).joined(separator: " · ")
             ))
         }
+        jobs += pictures.workingRuns(at: date).map(pictureJob)
         jobs += pageShots.workingRuns.map(pageShotsJob)
         if isChecking {
             jobs.append(BackgroundJob(
@@ -228,6 +241,20 @@ final class BackgroundWork {
             ))
         }
         return jobs
+    }
+
+    /// A purchase's picture being drawn: how many are in.
+    private func pictureJob(_ run: PromotedPictureRun) -> BackgroundJob {
+        let ready = run.pictures.count
+        let detail = String(
+            localized: "\(ready) of \(PromotedPictureRun.expectedCount) pictures ready", comment: "kind:progress-step · menu bar, Make the Picture…"
+        )
+        return BackgroundJob(
+            id: "purchase-picture-\(run.key.appID)-\(run.key.owner.key)", kind: .promotedPicture,
+            title: String(localized: "Claude · \(run.purchaseName)"),
+            fraction: min(1, (Double(ready) + 0.35) / Double(PromotedPictureRun.expectedCount)),
+            detail: [library.count > 1 ? appName(run.key.appID) : nil, detail].compactMap(\.self).joined(separator: " · ")
+        )
     }
 
     /// A page's screenshots under way: how many are laid out, or what the

@@ -73,6 +73,31 @@ struct FieldSuggestionStoreTests {
         #expect(store.all(for: appID).map(\.source) == [claude])
     }
 
+    /// Kept between launches, so a count is known to be whole before
+    /// anything is read again.
+    @Test func itRemembersWhichSectionsWereChecked() {
+        let persistence = InMemorySuggestionArchive()
+        let store = FieldSuggestionStore(persistence: persistence, now: { [clock] in clock.now })
+        #expect(!store.hasChecked(.storePage, for: appID))
+        store.setBuiltIn([], appID: appID, scopes: [.storePage(.englishUS)])
+        #expect(store.hasChecked(.storePage, for: appID))
+        #expect(!store.hasChecked(.appInformation, for: appID))
+        #expect(!store.hasChecked(.storePage, for: "other"))
+        let again = FieldSuggestionStore(persistence: persistence, now: { [clock] in clock.now })
+        #expect(again.hasChecked(.storePage, for: appID))
+    }
+
+    /// One whose version Apple has isn't shown, and is known to wait.
+    @Test func whatWaitsIsHeldBack() {
+        let store = store()
+        let id = store.add(appID: appID, target: whatsNew, value: "Claude text", reason: "", source: claude).suggestion.id
+        #expect(store.heldBack(for: whatsNew, appID: appID, currentValue: "Old") == nil)
+        store.waits = { _ in true }
+        #expect(store.shown(for: whatsNew, appID: appID, currentValue: "Old") == nil)
+        #expect(store.heldBack(for: whatsNew, appID: appID, currentValue: "Old")?.id == id)
+        #expect(store.heldBack(for: whatsNew, appID: appID, currentValue: "Claude text") == nil)
+    }
+
     @Test func acceptingRemembersWhoAndUndoOpensItAgain() throws {
         let store = store()
         let suggestion = store.add(appID: appID, target: whatsNew, value: "New", reason: "", source: claude).suggestion

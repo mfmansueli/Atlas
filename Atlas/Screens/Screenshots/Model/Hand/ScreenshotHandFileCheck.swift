@@ -91,12 +91,17 @@ enum ScreenshotHandFileCheck: Hashable, Sendable {
         case let .wrongSize(size):
             device.spec.wrongSizeProblem(size)
         case .transparent:
-            String(
-                localized: "“\(fileName)” has transparency, which App Store Connect refuses. Save it without an alpha channel.",
-                comment: "kind:error"
-            )
+            Self.transparencyProblem(fileName)
         case let .otherWatchSize(_, uses, inOthers):
             WatchSizeRule.problem(uses: uses, inOtherLanguages: inOthers)
         }
+    }
+
+    /// The same words for a product page's file.
+    static func transparencyProblem(_ fileName: String) -> String {
+        String(
+            localized: "“\(fileName)” has transparency, which App Store Connect refuses. Save it without an alpha channel.",
+            comment: "kind:error"
+        )
     }
 }

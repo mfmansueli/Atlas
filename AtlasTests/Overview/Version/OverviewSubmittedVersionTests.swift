@@ -13,7 +13,7 @@ struct OverviewSubmittedVersionTests {
     private typealias Support = OverviewTestSupport
 
     private static let phases: [ReleasePhase] = [
-        .waitingForReview, .inReview, .rejected, .pendingDeveloperRelease, .pendingAppleRelease, .phased(day: 3, isPaused: false),
+        .waitingForReview, .inReview, .accepted, .rejected, .pendingDeveloperRelease, .pendingAppleRelease, .phased(day: 3, isPaused: false),
         .phased(day: 3, isPaused: true), .live,
     ]
 
@@ -91,6 +91,15 @@ struct OverviewSubmittedVersionTests {
         #expect(Support.content(.pendingAppleRelease) { $0.releaseDate = Support.now }.sentence.hasPrefix("Apple releases it on "))
     }
 
+    /// "All items in the submission must be accepted before any can be
+    /// published": accepted isn't approved.
+    @Test func anAcceptedVersionIsntCalledApproved() {
+        let content = Support.content(.accepted)
+        #expect(content.title == "Apple accepted 1.2.2")
+        #expect(content.sentence == "It isn’t out yet: something else you sent with it still needs a change.")
+        #expect(content.buttons.map(\.action) == [.openAppStoreConnect])
+    }
+
     @Test func aPhasedReleaseSaysTheShareAndPausesAfterAsking() {
         let rolling = Support.content(.phased(day: 3, isPaused: false))
         #expect(rolling.title == "1.2.2 is reaching people little by little")
@@ -105,8 +114,10 @@ struct OverviewSubmittedVersionTests {
     @Test func aLiveVersionNeedsNothing() {
         let content = Support.content(.live)
         #expect(content.title == "1.2.2 is on the App Store")
-        #expect(content.sentence == "Nothing needs you right now.")
-        #expect(content.buttons.map(\.action) == [.newVersion])
+        #expect(content.sentence == "Everyone gets it now. Nothing needs you.")
+        #expect(content.buttons.map(\.title) == ["See Reviews of 1.2.2", "Edit for 1.2.3"])
+        #expect(content.buttons.map(\.action) == [.seeReviews, .editNextVersion])
+        #expect(content.buttons.allSatisfy { !$0.isPrimary })
         #expect(content.steps.allSatisfy { $0.state == .done })
     }
 }

@@ -6,13 +6,14 @@
 import SwiftUI
 
 /// App Review: who App Review contacts, the demo account when sign-in is
-/// required, and notes for the reviewer, for the version in the menu.
+/// required, notes and files for the reviewer. They can change at any time, also
+/// while Apple has the version and once it's on the App Store.
 struct AppReviewPageView: View {
     @Bindable var viewModel: AppInformationViewModel
     @FocusState private var focusedField: AppInformationSuggestionField?
 
     var body: some View {
-        if let content = viewModel.content, let review = viewModel.review {
+        if viewModel.isLoaded, let review = viewModel.review {
             VStack(alignment: .leading, spacing: Spacing.xLarge) {
                 // Each field says only Apple sees it (board 88).
                 AppInformationPageTools(whereShown: nil) {
@@ -22,14 +23,11 @@ struct AppReviewPageView: View {
                     )
                     .fixedSize()
                     .accessibilityIdentifier("appInformation.review.status")
-                    if let version = content.version {
-                        AppInformationVersionMenu(versions: content.versions, selected: version) { id in
-                            Task { await viewModel.selectVersion(id) }
+                    if let context = viewModel.versionContext {
+                        AppInformationPlatformMenu(contexts: viewModel.versionContexts, selected: context) { platform in
+                            Task { await viewModel.selectPlatform(platform) }
                         }
                     }
-                }
-                if let version = content.version, !content.isVersionEditable {
-                    ReadOnlyVersionNote(version: version, editable: content.editableVersion)
                 }
                 AppInformationSuggestionsPanel(viewModel: viewModel, page: .appReview)
                 Group {
@@ -41,6 +39,9 @@ struct AppReviewPageView: View {
                     }
                     if viewModel.showsField(.notes) {
                         notesSection(review)
+                    }
+                    if viewModel.showsReviewerFiles {
+                        ReviewerFilesSection(viewModel: viewModel)
                     }
                 }
                 .disabled(!viewModel.isReviewEditable)
@@ -67,6 +68,16 @@ struct AppReviewPageView: View {
             ForEach(Array(contactFields.enumerated()), id: \.element) { index, field in
                 if index > 0 { Divider() }
                 textRow(field, review)
+                // While the phone is being typed it isn't wrong yet.
+                if let problem = field.problem(in: review.text(field)), focusedField != AppInformationSuggestionField(reviewField: field) {
+                    Text(problem)
+                        .atlasTextStyle(.subheadline)
+                        .foregroundStyle(Palette.err)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Spacing.medium + 2)
+                        .padding(.bottom, Spacing.small)
+                        .accessibilityIdentifier("appInformation.review.\(field.rawValue).problem")
+                }
                 if let suggestionField = AppInformationSuggestionField(reviewField: field) {
                     AppInformationFieldSuggestions(viewModel: viewModel, field: suggestionField)
                 }
@@ -105,8 +116,10 @@ struct AppReviewPageView: View {
     }
 
     private func notesSection(_ review: AppReviewValues) -> some View {
-        let count = review.notes.count
-        let isOver = count > AppReviewField.notesLimit
+        let limit = AppReviewField.notesLimit
+        let count = limit.count(review.notes)
+        let problem = AppReviewField.notes.problem(in: review.notes)
+        let isOver = problem != nil
         return VStack(alignment: .leading, spacing: Spacing.xSmall) {
             HStack {
                 Text(AppReviewField.notes.title.uppercased())
@@ -114,10 +127,11 @@ struct AppReviewPageView: View {
                     .foregroundStyle(Palette.label2)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("\(count.formatted()) / \(AppReviewField.notesLimit.formatted())")
+                Text("\(count.formatted()) / \(limit.maximum.formatted())")
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(isOver ? Palette.err : Palette.label2)
-                    .accessibilityLabel(Text("\(count) of \(AppReviewField.notesLimit) characters"))
+                    .help(Text("Bytes: an accented letter counts as 2.", comment: "kind:tooltip · the notes’ counter"))
+                    .accessibilityLabel(Text("\(count) of \(limit.maximum) bytes", comment: "kind:accessibility · the notes’ counter"))
                     .accessibilityIdentifier("appInformation.review.notesCount")
             }
             Text(AppInformationFieldPlacement.onlyApple)
@@ -136,10 +150,12 @@ struct AppReviewPageView: View {
                 .focused($focusedField, equals: .notes)
                 .accessibilityLabel(Text(AppReviewField.notes.title))
                 .accessibilityIdentifier("appInformation.review.notes")
-            if isOver {
-                Text("Shorten to \(AppReviewField.notesLimit.formatted()) characters to push.")
-                    .font(.subheadline)
+            if let problem {
+                Text(problem)
+                    .atlasTextStyle(.subheadline)
                     .foregroundStyle(Palette.err)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("appInformation.review.notesProblem")
             }
             AppInformationFieldSuggestions(viewModel: viewModel, field: .notes)
                 .padding(.horizontal, -(Spacing.medium + 2))
@@ -147,7 +163,11 @@ struct AppReviewPageView: View {
     }
 
     private func textRow(_ field: AppReviewField, _ review: AppReviewValues) -> some View {
-        AppInformationFormRow(label: field.title, whereShown: AppInformationFieldPlacement.onlyApple) {
+        AppInformationFormRow(
+            label: field.title,
+            detail: field == .phone ? String(localized: "With + and the country code", comment: "kind:hint · App Review contact’s phone") : nil,
+            whereShown: AppInformationFieldPlacement.onlyApple
+        ) {
             TextField(field.title, text: Binding(get: { review.text(field) }, set: { viewModel.setReviewText($0, for: field) }))
                 .labelsHidden()
                 .textContentType(field == .userName ? .username : nil)

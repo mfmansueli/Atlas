@@ -23,6 +23,8 @@ enum PaywallContext: Hashable, Sendable {
     case templateDevice(String)
     /// Make the Artwork… on an In-App Event.
     case eventArtwork
+    /// Make the Picture… for a promoted purchase (board 110).
+    case promotedPicture
     /// Test a Price… in Free (board 76, `pt-res-free`).
     case priceTest
     case menu
@@ -31,7 +33,7 @@ enum PaywallContext: Hashable, Sendable {
     var feature: ProFeature? {
         switch self {
         case .acceptAllLanguages, .acceptAllPages, .translateAll: .acceptAll
-        case .autopilot, .eventArtwork: .autopilot
+        case .autopilot, .eventArtwork, .promotedPicture: .autopilot
         case .recommendedPrices, .priceTest: .recommendedPrices
         case .retention: .retention
         case .secondApp, .secondAccount: .multipleApps
@@ -54,6 +56,7 @@ enum PaywallContext: Hashable, Sendable {
         case .template: String(localized: "This template is part of Pro")
         case let .templateDevice(device): String(localized: "Templates on \(device) are part of Pro", comment: "kind:sheet-title")
         case .eventArtwork: String(localized: "Event artwork is part of Pro")
+        case .promotedPicture: String(localized: "Purchase pictures are part of Pro", comment: "kind:sheet-title · Make the Picture… in Free")
         case .priceTest: String(localized: "Price tests are part of Pro", comment: "kind:sheet-title")
         case .menu: nil
         }
@@ -84,6 +87,11 @@ enum PaywallContext: Hashable, Sendable {
             String(localized: "All 14 templates for every device: Mac, iPad, iPhone Duo, Vision Pro, Apple Watch. 3 iPhone and iPad templates stay free.")
         case .eventArtwork:
             String(localized: "A matching event card and details image, in three concepts. Using your own files stays free.")
+        case .promotedPicture:
+            String(
+                localized: "Three pictures drawn for the purchase, with no price in them. Using your own files stays free.",
+                comment: "kind:sheet-body · Make the Picture… in Free"
+            )
         case .priceTest:
             String(
                 localized: "One region pays a different price for 28 days, compared with another. Setting prices yourself stays free.",
@@ -108,6 +116,7 @@ enum PaywallContext: Hashable, Sendable {
         case .template: String(localized: "Use the Template")
         case let .templateDevice(device): String(localized: "Show \(device)", comment: "kind:button")
         case .eventArtwork: String(localized: "Make the Artwork…")
+        case .promotedPicture: MakePictureLabel.title
         case .priceTest: String(localized: "Test a Price…", comment: "kind:button")
         case .menu: nil
         }

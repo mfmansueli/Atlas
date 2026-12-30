@@ -151,10 +151,10 @@ struct ClaudeCodePermissionsTests {
     @Test func noRunMayEditFilesOrUseTheWeb() {
         for permissions in ClaudeCodePermissions.allCases {
             let everything = permissions.tools + permissions.allowRules(port: port)
-            // Make It Work… is the one run that changes the project.
-            // Make It Work…, Add StoreKit Configuration… and Add It to the
-            // Project (the export compliance key) are the runs that change the project.
-            let edits = [ClaudeCodePermissions.deepLinkWork, .reviewShotsStoreKit, .encryptionKey].contains(permissions)
+            // Make It Work…, Add StoreKit Configuration…, Add It to the
+            // Project (the export compliance key) and Change the App… are the
+            // runs that change the project.
+            let edits = [ClaudeCodePermissions.deepLinkWork, .reviewShotsStoreKit, .encryptionKey, .changeApp].contains(permissions)
             let tools = edits ? ["NotebookEdit", "WebFetch", "WebSearch"] : ["Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"]
             for tool in tools {
                 #expect(!everything.contains(tool), "\(permissions.title) allows \(tool)")

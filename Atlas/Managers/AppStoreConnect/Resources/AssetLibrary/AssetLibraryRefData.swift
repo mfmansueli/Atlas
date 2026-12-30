@@ -14,6 +14,7 @@ struct AssetLibraryRefData: Hashable, Sendable {
     var specs: [AssetLibrarySpec] = []
     var mappings: [AssetLibrarySpecMapping] = []
     var groupLimits: [AssetLibraryGroupLimit] = []
+    var profileGroups: [AssetLibraryProfileGroup] = []
 
     /// The feature whose limits apply to a version's App Store page.
     static let appStoreVersionsFeature = "APP_STORE_VERSIONS"
@@ -30,6 +31,13 @@ struct AssetLibraryRefData: Hashable, Sendable {
             }
         }
         return groups
+    }
+
+    /// The groups of a kind of device that take `placementType`, e.g. where
+    /// iPhone Duo's screenshots go; empty when Apple lists none.
+    func placementGroups(for placementType: String, displayClass: String) -> [String] {
+        let groups = profileGroups.filter { $0.displayClass == displayClass }.map(\.id)
+        return groups.filter { group in mappings.contains { $0.placementType == placementType && $0.placementGroup == group } }
     }
 
     /// The exact sizes `placementType` takes, for a message when a file

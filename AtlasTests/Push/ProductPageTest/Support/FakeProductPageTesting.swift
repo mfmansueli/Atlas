@@ -30,10 +30,13 @@ final class FakeProductPageTesting: ProductPageTesting {
         var refusedLocales: Set<String> = []
         var deleteFails = false
         var startFails = false
+        /// Whether Apple reviews the test it makes before it can run.
+        var reviewsNewTest = false
     }
 
     private let script: Script
     private let state = Mutex<[String]>([])
+    private let made = Mutex<ProductPageExperiment?>(nil)
 
     init(_ script: Script = Script()) {
         self.script = script
@@ -48,7 +51,7 @@ final class FakeProductPageTesting: ProductPageTesting {
     func productPageExperiments(appID: StoreApp.ID) async throws -> [ProductPageExperiment] {
         log("tests \(appID)")
         if script.listFails { throw AppStoreConnectError.forbidden(detail: "The key has no access to this app") }
-        return script.tests
+        return script.tests + [made.withLock { $0 }].compactMap(\.self)
     }
 
     func productPageTreatments(experimentID: String) async throws -> [ProductPageTreatment] {
@@ -68,7 +71,12 @@ final class FakeProductPageTesting: ProductPageTesting {
                 statusCode: 409, code: "STATE_ERROR", detail: "Cannot create new experiment because another experiment is in draft state"
             )
         }
-        return ProductPageExperiment(id: "exp-1", name: name, platform: "IOS", state: "PREPARE_FOR_SUBMISSION", trafficProportion: trafficProportion)
+        var test = ProductPageExperiment(
+            id: "exp-1", name: name, platform: "IOS", state: "PREPARE_FOR_SUBMISSION", trafficProportion: trafficProportion
+        )
+        test.reviewRequired = script.reviewsNewTest
+        made.withLock { [test] in $0 = test }
+        return test
     }
 
     func createProductPageTreatment(experimentID: String, name: String) async throws -> ProductPageTreatment {

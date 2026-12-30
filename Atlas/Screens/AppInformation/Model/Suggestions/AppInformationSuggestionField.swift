@@ -92,9 +92,12 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
 
     var isURL: Bool { self == .accessibilityURL }
 
-    var limit: Int? {
+    var limit: ListingTextLimit? {
         self == .notes ? AppReviewField.notesLimit : nil
     }
+
+    /// Part of the App Review contact: a person's name, phone or email.
+    var isReviewContact: Bool { MCPReviewContact.fields.contains(self) }
 
     var isMultiline: Bool { self == .notes }
 

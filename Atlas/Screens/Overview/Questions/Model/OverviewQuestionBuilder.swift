@@ -75,16 +75,25 @@ struct OverviewQuestionBuilder {
                 comment: "kind:description · what an answer to Apple changes"
             )
         }
-        if after.brazil != before.brazil {
-            return String(localized: "In Brazil, \(appName)’s rating becomes \(after.brazil).", comment: "kind:description · what an answer to Apple changes")
-        }
-        if after.australia != before.australia {
-            return String(
-                localized: "In Australia, \(appName)’s rating becomes \(after.australia).", comment: "kind:description · what an answer to Apple changes"
-            )
+        if let changed = [AgeRatingRegion.brazil, .australia, .korea, .vietnam].first(where: { after.regions[$0] != before.regions[$0] }) {
+            return note(after.title(in: changed), in: changed)
         }
         guard question == .socialMedia else { return nil }
         return String(localized: "\(appName)’s page will say it includes social media.", comment: "kind:description · what an answer to Apple changes")
+    }
+
+    /// "In Brazil, Alba's rating becomes A16."
+    private func note(_ rating: String, in region: AgeRatingRegion) -> String {
+        switch region {
+        case .brazil:
+            String(localized: "In Brazil, \(appName)’s rating becomes \(rating).", comment: "kind:description · what an answer to Apple changes")
+        case .australia:
+            String(localized: "In Australia, \(appName)’s rating becomes \(rating).", comment: "kind:description · what an answer to Apple changes")
+        case .korea:
+            String(localized: "In Korea, \(appName)’s rating becomes \(rating).", comment: "kind:description · what an answer to Apple changes")
+        case .vietnam:
+            String(localized: "In Vietnam, \(appName)’s rating becomes \(rating).", comment: "kind:description · what an answer to Apple changes")
+        }
     }
 
     // MARK: - App Compliance

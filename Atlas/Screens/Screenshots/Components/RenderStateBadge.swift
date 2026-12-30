@@ -6,22 +6,28 @@
 import SwiftUI
 
 /// The state under a thumbnail: an icon and a word, so the state never
-/// relies on color alone. Live is a quiet check, Not pushed a blue dot,
-/// a failed check a red warning with its reason.
+/// relies on color alone. What the App Store has is a quiet check, Not
+/// pushed a blue dot, a failed check a red warning with its reason. Where
+/// "On the App Store" doesn't fit under a narrow thumbnail, the check
+/// stands for it, with the words in its help tag; VoiceOver hears them from
+/// the cell.
 struct RenderStateBadge: View {
     let state: ScreenshotCellState
+    /// The state in words; for a live one, where the set is
+    /// (`ScreenshotsPlace`).
+    let title: String
     var isRendering = false
 
     var body: some View {
-        HStack(spacing: 3) {
-            if isRendering {
-                ProgressView().controlSize(.mini)
+        Group {
+            if state == .live, !isRendering {
+                ViewThatFits(in: .horizontal) {
+                    content
+                    icon
+                }
             } else {
-                icon
+                content
             }
-            Text(isRendering ? String(localized: "Rendering") : state.title)
-                .lineLimit(1)
-                .truncationMode(.tail)
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(foreground)
@@ -31,7 +37,21 @@ struct RenderStateBadge: View {
         .overlay {
             if isOutlined { Capsule().strokeBorder(Palette.separator2, lineWidth: 0.5) }
         }
+        .help(isRendering ? "" : title)
         .accessibilityHidden(true)
+    }
+
+    private var content: some View {
+        HStack(spacing: 3) {
+            if isRendering {
+                ProgressView().controlSize(.mini)
+            } else {
+                icon
+            }
+            Text(isRendering ? String(localized: "Rendering") : title)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
     }
 
     @ViewBuilder

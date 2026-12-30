@@ -16,6 +16,9 @@ struct NominationEventsField: View {
     let onChange: ([String]) -> Void
     let onOpenEvents: () -> Void
 
+    /// Apple takes 25.
+    private var isFull: Bool { linked.count >= NominationField.events.maximumCount ?? .max }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             if linked.isEmpty {
@@ -59,7 +62,7 @@ struct NominationEventsField: View {
                         }) {
                             Text(event.detail.isEmpty ? event.name : "\(event.name) · \(event.detail)")
                         }
-                        .disabled(event.isOver && !linked.contains(event.id))
+                        .disabled((event.isOver || isFull) && !linked.contains(event.id))
                     }
                     Divider()
                     Button("Open In-App Events", systemImage: SectionStyle.inAppEvents.symbol, action: onOpenEvents)

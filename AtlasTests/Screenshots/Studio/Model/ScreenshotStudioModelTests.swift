@@ -27,8 +27,8 @@ struct ScreenshotStudioModelTests {
         let model = await StudioTestFixtures.screenshots(center: nil)
         model.studio.selectedLocale = "ar-SA"
         #expect(model.studio.localeCode == "ar-SA")
-        #expect(model.studio.preview.note == "Live now · Arabic falls back to English (U.S.)")
-        #expect(model.studio.subtitle == "Version 1.4 · what people see before they download")
+        #expect(model.studio.preview.note == "In 1.4 · Arabic uses English (U.S.)’s")
+        #expect(model.studio.subtitle == "Version 1.4 · what people will see before they download")
     }
 
     // MARK: - Preview and card
@@ -36,7 +36,7 @@ struct ScreenshotStudioModelTests {
     @Test func newShowsTheSetWaitingInReviewAndPush() async {
         let model = await StudioTestFixtures.screenshots(center: nil)
         #expect(model.studio.hasNewSet)
-        #expect(model.studio.summary.title == "Live set")
+        #expect(model.studio.summary.title == "Current set")
         model.studio.choice = .new
         #expect(model.studio.preview.note.hasPrefix("New set · "))
         #expect(model.studio.summary.title == "New set")

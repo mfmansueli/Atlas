@@ -10,11 +10,11 @@ import Foundation
 /// App Previews.
 extension PushProgressEntry {
     /// A change; `artwork` is the event art it uploads, if it's one.
-    init(item: PushItem, artwork: InAppEventArtworkPush?) {
+    init(item: PushItem, artwork: InAppEventArtworkPush?, isVersionStep: Bool = false) {
         let kind: PushProgressKind = if let artwork { artwork.isVideo ? .video : .image } else { .change }
         self.init(
             id: Self.changeID(item.id), title: "\(item.change.title) · \(item.change.group)", kind: kind, state: PushProgressState(item.status),
-            fraction: item.status == .sending ? PushProgressStep.fraction(of: item) : 0
+            fraction: item.status == .sending ? PushProgressStep.fraction(of: item) : 0, isVersionStep: isVersionStep
         )
     }
 

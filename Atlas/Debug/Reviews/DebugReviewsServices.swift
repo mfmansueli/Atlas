@@ -30,7 +30,9 @@ struct DebugReviewsServices: ReviewsServices {
     }
 
     func sendReply(_ text: String, to reviewID: AppReview.ID) async throws -> ReviewReply {
-        if refusesReplies { throw AppStoreConnectError.forbidden(detail: nil) }
+        if refusesReplies {
+            throw AppStoreConnectError.forbidden(detail: nil, needs: AppleRoleNeed(method: "POST", path: "/v1/customerReviewResponses", keyKind: .team))
+        }
         return ReviewReply(id: "debug-reply-\(reviewID)", text: text, date: DebugReviewsData.today)
     }
 

@@ -37,6 +37,7 @@ struct OverviewProblem: Equatable, Sendable {
         if isOffline(error) { return String(localized: "Atlas can’t reach Apple.", comment: "kind:banner · Overview") }
         switch error as? AppStoreConnectError {
         case .unauthorized, .invalidPrivateKey: return String(localized: "Apple refused this key.", comment: "kind:banner · Overview")
+        case let refused? where refused.isAgreementRefusal: return String(localized: "Apple has an agreement to sign.", comment: "kind:banner · Overview")
         case .forbidden: return String(localized: "This key can’t read the version.", comment: "kind:banner · Overview")
         case .rateLimited: return String(localized: "Apple’s hourly limit was reached.", comment: "kind:banner · Overview")
         default: return String(localized: "Apple didn’t answer.", comment: "kind:banner · Overview")
@@ -50,6 +51,8 @@ struct OverviewProblem: Equatable, Sendable {
         switch error as? AppStoreConnectError {
         case .unauthorized, .invalidPrivateKey:
             return String(localized: "Check it in Settings → Accounts.", comment: "kind:banner · Overview, a key Apple refused")
+        case let refused? where refused.isAgreementRefusal:
+            return String(localized: "The Account Holder signs it in App Store Connect → Business.", comment: "kind:banner · Overview")
         case .forbidden: return String(localized: "Use an Admin or App Manager key.", comment: "kind:banner · Overview")
         case .rateLimited: return String(localized: "Try again in a few minutes.", comment: "kind:banner · Overview")
         default: return String(localized: "Try again in a minute.", comment: "kind:error")

@@ -13,13 +13,10 @@ enum PricingLoadNotice {
         .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .timedOut, .dnsLookupFailed,
     ]
 
-    static func notice(for error: any Error, now: Date = .now, calendar: Calendar = .current) -> PushNotice? {
+    static func notice(for error: any Error) -> PushNotice? {
         if isCancellation(error) { return nil }
         if let error = error as? URLError, offlineCodes.contains(error.code) { return .offline }
-        if let error = error as? AppStoreConnectError, error == .rateLimited {
-            let hour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
-            return .rateLimited(resumeAt: hour.addingTimeInterval(3600))
-        }
+        if let error = error as? AppStoreConnectError, error == .rateLimited { return .readsRateLimited }
         return .apiError(AppleErrorCopy(String(localized: "Prices didn’t load.", comment: "kind:error"), error: error).text)
     }
 

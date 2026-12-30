@@ -54,6 +54,7 @@ struct ResultRestoreSheet: View {
         }
         .padding(Spacing.xLarge)
         .frame(width: Metrics.resultRestoreSheetWidth)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("results.restoreSheet")
     }
 }

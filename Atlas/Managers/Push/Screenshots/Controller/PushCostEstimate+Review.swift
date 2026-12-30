@@ -8,7 +8,8 @@ import Foundation
 extension PushCostEstimate {
     /// What pushing the images of `groups` that `isIncluded` lets through
     /// costs: their uploads, the live screenshots they replace (or a
-    /// restore removes) and one reorder per set.
+    /// restore removes) and one reorder per set. An old set that moves to
+    /// the App Asset Library sends the screenshots it keeps too.
     init(groups: [ScreenshotPlanGroup], isIncluded: (ScreenshotPlanItem) -> Bool = { _ in true }) {
         var images = 0
         var deletes = 0
@@ -17,8 +18,8 @@ extension PushCostEstimate {
             let included = group.items.filter(isIncluded)
             guard !included.isEmpty else { continue }
             // Deletes and the new order upload nothing.
-            images += included.count { !$0.content.isSetChange }
-            deletes += included.count { $0.old != nil } + group.extraLive.count
+            images += included.count { !$0.content.isSetChange } + group.movedCount
+            deletes += included.count { $0.old != nil } + group.extraLive.count + group.movedCount
             sets += 1
         }
         self.init(images: images, deletes: deletes, sets: sets)

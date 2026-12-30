@@ -98,13 +98,13 @@ extension ScreenshotsViewModel {
         viewState.device.displayType == display ? viewState.device : DeviceSpec.Device(displayType: display)
     }
 
-    /// Where it comes from and whether it's live: "Made by Atlas from the
-    /// template and its caption · live", "Uploaded by you: a.png · not
-    /// pushed".
+    /// Where it comes from and where it is: "Made by Atlas from the
+    /// template and its caption · On the App Store", "Uploaded by you: a.png
+    /// · not pushed".
     func handOrigin(of cell: ScreenshotCell) -> String {
         if cell.state == .willBeDeleted { return String(localized: "Will be deleted when you push") }
         let state = cell.state == .live || cell.state == .uploadedByHand || cell.state == .restored
-            ? String(localized: "live") : String(localized: "not pushed")
+            ? unchangedTitle : String(localized: "not pushed")
         switch cell.image {
         case let .hand(file):
             if let client = file.proposedBy { return String(localized: "Suggested by \(client): \(file.fileName) · \(state)") }
@@ -321,10 +321,10 @@ extension ScreenshotsViewModel {
     }
 
     private func commitHand(_ document: ScreenshotsDocument, before: ScreenshotsDocument, toast text: String?) async {
-        await commit(document)
+        let started = await commit(document)
         handRevision += 1
         captionUndo = { [weak self] in
-            await self?.commit(before)
+            await self?.undo(to: before, started: started)
             self?.handRevision += 1
         }
         if let text {

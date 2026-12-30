@@ -106,8 +106,9 @@ final class AppLibraryUITests: XCTestCase {
         launch(scene: "apps-badges")
         let storePage = element("sidebar.section.storePage")
         XCTAssertTrue(storePage.waitForExistence(timeout: 10))
-        XCTAssertEqual(storePage.label, "Store Page, 5 suggestions to review")
-        XCTAssertEqual(element("sidebar.section.appInformation").label, "App Information, 3 suggestions to review")
+        // What stops App Review wins over the suggestions.
+        XCTAssertEqual(storePage.label, "Store Page, 9 answers block App Review")
+        XCTAssertEqual(element("sidebar.section.appInformation").label, "App Information, 9 answers block App Review")
         // Lumen's prices likely hold people back: Pricing counts it before it has read every product.
         XCTAssertEqual(element("sidebar.section.subscriptionPricing").label, "Pricing, 1 suggestion to review")
         XCTAssertEqual(element("sidebar.section.screenshots").label, "Screenshots")
@@ -159,7 +160,8 @@ final class AppLibraryUITests: XCTestCase {
     func testFirstSyncShowsSkeletons() {
         launch(scene: "lib-loading")
         XCTAssertTrue(element("overview.skeleton").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Reading apps from App Store Connect…"].exists)
+        XCTAssertTrue(element("sidebar.loading").exists)
+        XCTAssertEqual(element("sidebar.loading").label, "Loading your apps")
     }
 
     // MARK: - Helpers

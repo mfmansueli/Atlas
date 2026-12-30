@@ -89,14 +89,16 @@ struct PricingProductReadFailureTests {
         #expect(notices.list.isEmpty)
     }
 
-    @Test func beingOfflineStillRaisesItsBanner() async {
+    /// The product says it itself: a banner over the page would be the same
+    /// error twice.
+    @Test func beingOfflineIsSaidOnThePageOnly() async {
         let services = FlakyPricingServices()
         services.error = URLError(.notConnectedToInternet)
-        services.failures[annualID] = 1
+        services.failures[annualID] = 2
         let (model, notices) = await loaded(services)
 
-        #expect(notices.list == [.offline])
-        #expect(model.unreadProductIDs.isEmpty)
+        #expect(notices.list.isEmpty)
+        #expect(model.unreadProductIDs == [annualID])
     }
 
     @Test func refusalsKeepApplesWords() {

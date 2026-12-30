@@ -166,11 +166,11 @@ struct PushProgressSourcesTests {
         var upload = ScreenshotUploadItem(plan: plan, groupID: "g", localeName: "German")
         let item = ReviewPushViewModel.viewerItem(upload: upload)
         #expect(item.comparesSides)
-        #expect(item.subtitle(.live) == "Live now on App Store Connect")
+        #expect(item.subtitle(.live) == "In App Store Connect now")
         upload.isOldDeleted = true
-        #expect(ReviewPushViewModel.viewerItem(upload: upload).subtitle(.live) == "Live until this push")
+        #expect(ReviewPushViewModel.viewerItem(upload: upload).subtitle(.live) == "There until this push")
         upload.plan.old = nil
-        #expect(ReviewPushViewModel.viewerItem(upload: upload).subtitle(.live) == "Nothing live in this position: the push adds it")
+        #expect(ReviewPushViewModel.viewerItem(upload: upload).subtitle(.live) == "Nothing in this position now: the push adds it")
     }
 
     @Test func eventArtOpensFromItsFile() {

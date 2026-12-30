@@ -56,7 +56,7 @@ struct CaptionsViewModelTests {
         #expect(rows.first?.isPrimary == true)
         #expect(rows.dropFirst().first?.locale.code == "ar-SA")
         #expect(rows.allSatisfy { $0.cells.count == 5 })
-        #expect(screen.captions.notLocalizedCount == 27)
+        #expect(screen.captions.notLocalizedCount == 38)
         #expect(screen.captions.slotHeader(0) == (name: "Today", hasSubhead: true))
         #expect(screen.captions.slotHeader(2).hasSubhead == false)
     }

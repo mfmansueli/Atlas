@@ -50,19 +50,23 @@ extension PricingViewModel {
             startPageAction()
             return true
         default:
-            return handleFromAnalytics(intent)
+            return handleFromElsewhere(intent)
         }
     }
 
-    /// Where an Analytics finding sends the person: the product cards with
-    /// "Preview in" on one territory (`price-br`), or the Retention page.
-    private func handleFromAnalytics(_ intent: WorkspaceIntent) -> Bool {
+    /// Where an Analytics finding or the menu bar sends the person: the
+    /// product cards with "Preview in" on one territory (`price-br`), the
+    /// Retention page or the Promoted one.
+    private func handleFromElsewhere(_ intent: WorkspaceIntent) -> Bool {
         switch intent {
         case let .showTerritoryPrice(alpha2):
             showTerritoryPreview(alpha2: alpha2)
             return true
         case .showRetention:
             page = .retention
+            return true
+        case .showPromoted:
+            page = .promoted
             return true
         case .autopilot(.makeReviewScreenshots):
             // The cards, where each product's screenshot shows.

@@ -50,7 +50,7 @@ extension MainWindowBackground {
             .min { $0.1 < $1.1 }
         guard let (app, _) = due, !risks.checking.contains(app.id) else { return }
         let apps = library.apps
-        let loader = ReviewRiskFactsLoader(services: services, changes: changes, apps: { apps }, launcher: launcher)
+        let loader = ReviewRiskFactsLoader(services: services, changes: changes, versions: watchSources.versions, apps: { apps }, launcher: launcher)
         await risks.check(app, loader: loader, refresh: true)
     }
 

@@ -23,6 +23,7 @@ struct DesignSceneAliasesTests {
                 + PaywallDebugScenes.ids + InAppEventsDebugScenes.ids + ReviewsDebugScenes.ids + ReviewPushDebugScenes.ids
                 + EmptyStatesDebugScenes.ids + OverviewDebugScenes.ids + ChangeAppDebugScenes.ids + OfferResultsDebugScenes.ids
                 + TourDebugScenes.ids + FreeAppChoiceDebugScenes.ids + PricingDebugScenes.ids + PricesByCountryDebugScenes.ids
+                + KeywordsDebugScenes.ids + SubmitDebugScenes.ids + CampaignLinksDebugScenes.ids + SetupDebugScenes.ids
                 + ["an-waiting", "pr-prod-results-none"]
         )
         for (alias, target) in DesignSceneAliases.aliases {

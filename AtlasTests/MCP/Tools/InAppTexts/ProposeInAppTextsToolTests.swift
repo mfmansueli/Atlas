@@ -21,10 +21,10 @@ struct ProposeInAppTextsToolTests {
         InAppTextsContent(
             products: [monthly],
             texts: [.englishUS: ["lumen.monthly.name": "Lumen Plus", "lumen.monthly.description": "Unlimited photos"]],
-            groupID: "grp",
+            groups: [.only("grp")],
             productResourceIDs: ["lumen.monthly": "sub1"],
             productLocalizations: ["lumen.monthly": [.englishUS: "sl-en"]],
-            editableVersions: [InAppTextsContent.groupKey: "gv1", "lumen.monthly": "sv1"]
+            editableVersions: [InAppTextGroup.onlyKey: "gv1", "lumen.monthly": "sv1"]
         )
     }
 

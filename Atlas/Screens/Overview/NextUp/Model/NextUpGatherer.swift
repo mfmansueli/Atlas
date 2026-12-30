@@ -18,19 +18,32 @@ struct NextUpGatherer {
     var appChanges: ChangeAppStore = .shared
     /// On Free, suggested review replies don't exist.
     var isFree = false
+    /// Where Apple keeps an app off sale (`OffSaleReader`).
+    var offSale: @MainActor (StoreApp.ID) -> [OffSaleNotice] = { _ in [] }
 
     /// What the version waits on: "1.2.2" and its blockers.
     struct Blocked {
         var versionString: String
         var blockers: [SubmissionBlocker]
+
+        var asksAgeRating: Bool {
+            blockers.contains { if case .ageRating = $0 { true } else { false } }
+        }
     }
 
     /// Every source for the menu bar. The Overview says in its version card
     /// what's in Apple's way, so it asks for `whenYouHaveTime`.
-    func sources(for appID: StoreApp.ID, blocked: Blocked?) -> [any NextUpSource] {
+    /// `deadline` is the age rating answers Apple wants by a day.
+    func sources(for appID: StoreApp.ID, blocked: Blocked?, deadline: AgeRatingDeadline? = nil) -> [any NextUpSource] {
         var sources: [any NextUpSource] = []
-        if let blocked { sources.append(BlockerNextUpSource(versionString: blocked.versionString, blockers: blocked.blockers)) }
-        sources += everywhere(for: appID)
+        let isBlocking = blocked?.asksAgeRating == true
+        if let blocked {
+            sources.append(BlockerNextUpSource(
+                versionString: blocked.versionString, blockers: blocked.blockers, deadline: isBlocking ? deadline : nil
+            ))
+        }
+        if let deadline, !isBlocking { sources.append(AgeRatingDeadlineNextUpSource(deadline: deadline)) }
+        sources += everywhere(for: appID, asksAgeRatingAbove: isBlocking || deadline != nil)
         if let plan = plans.plan(for: appID), !plan.isDismissed {
             sources.append(GrowPlanNextUpSource(steps: plan.steps, planDate: plan.createdAt))
         }
@@ -47,10 +60,13 @@ struct NextUpGatherer {
         return sources
     }
 
-    private func everywhere(for appID: StoreApp.ID) -> [any NextUpSource] {
+    private func everywhere(for appID: StoreApp.ID, asksAgeRatingAbove: Bool = false) -> [any NextUpSource] {
         var sources: [any NextUpSource] = []
-        if let report = risks.lastReport(for: appID) { sources.append(ReviewRiskNextUpSource(report: report)) }
-        sources.append(WaitingChangesNextUpSource(changes: changes.changes(for: appID)))
+        if let report = risks.lastReport(for: appID) {
+            sources.append(ReviewRiskNextUpSource(report: report, hidesUnansweredAgeRating: asksAgeRatingAbove))
+        }
+        sources.append(OffSaleNextUpSource(notices: offSale(appID), hidesMissingRating: asksAgeRatingAbove))
+        sources.append(WaitingChangesNextUpSource(changes: changes.counted(changes.changes(for: appID))))
         sources.append(SuggestionsNextUpSource(suggestions: suggestions.toReview(for: appID)))
         let links = appChanges.links(appID: appID).filter { $0.phase == .changed || $0.phase == .waitingForBuild }
         let steps = Set(plans.plan(for: appID).flatMap { $0.isDismissed ? nil : $0.steps.map(\.id) } ?? [])
@@ -62,9 +78,11 @@ struct NextUpGatherer {
         return sources
     }
 
-    func snapshot(for app: StoreApp, primaryLocale: String?, blocked: Blocked?, now: Date = .now) -> NextUpSnapshot {
+    func snapshot(
+        for app: StoreApp, primaryLocale: String?, blocked: Blocked?, deadline: AgeRatingDeadline? = nil, now: Date = .now
+    ) -> NextUpSnapshot {
         let context = NextUpContext(appID: app.id, appName: app.name, primaryLocale: primaryLocale, now: now, version: blocked?.versionString)
-        return NextUpBuilder.build(sources(for: app.id, blocked: blocked), context: context)
+        return NextUpBuilder.build(sources(for: app.id, blocked: blocked, deadline: deadline), context: context)
     }
 
     /// The sidebar counts the list names on its own: the sections whose

@@ -6,9 +6,9 @@
 import SwiftUI
 
 /// Change Prices… for a promotional offer App Store Connect has: its type
-/// and duration stay (Apple doesn't let them change); its US price, the
-/// countries or regions priced apart and where it runs change. The push
-/// replaces its prices.
+/// and duration stay (Apple doesn't let them change), and it runs
+/// everywhere the subscription is sold; its US price and the countries or
+/// regions priced apart change. The push replaces its prices.
 struct PromotionalOfferPricesSheet: View {
     let subscription: PricingProduct
     let offer: ExistingPromotionalOffer
@@ -44,7 +44,7 @@ struct PromotionalOfferPricesSheet: View {
             onCancel: onCancel,
             onAdd: { onAdd(draft.terms) },
             content: {
-                OfferTermsFields(draft: $draft, period: subscription.period ?? .oneMonth, identifier: Self.id, fixesTerms: true)
+                OfferTermsFields(draft: $draft, period: subscription.period ?? .oneMonth, identifier: Self.id, fixesTerms: true, choosesWhere: false)
             }
         )
     }

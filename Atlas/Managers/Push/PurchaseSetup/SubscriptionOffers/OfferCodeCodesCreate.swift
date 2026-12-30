@@ -12,8 +12,9 @@ import Foundation
 /// that Apple's server failed on may have been made anyway, so before
 /// posting, the push reads the offer code's codes:
 ///
-/// - A custom code with the same code is the one: App Store Connect
-///   doesn't take a code twice, and it's the one wanted.
+/// - An active custom code with the same code, count and last day is the
+///   one. The same code with another count or last day is the one it
+///   extends: App Store Connect takes the code again for the same offer.
 /// - A batch is only told apart by its count, expiry and environment, so
 ///   the push notes the batches the offer code had before it first posted
 ///   (`PushItem.oneTimeBatchesBefore`); on a retry, a batch like this one
@@ -21,7 +22,7 @@ import Foundation
 ///   never taken for it.
 struct OfferCodeCodesCreate: Hashable, Sendable {
     enum Kind: Hashable, Sendable {
-        case customCode(String)
+        case customCode(NewCustomCode)
         case oneTimeCodes(numberOfCodes: Int, expirationDate: String, environment: String)
     }
 
@@ -38,8 +39,8 @@ struct OfferCodeCodesCreate: Hashable, Sendable {
               let attributes = data["attributes"] as? [String: Any]
         else { return nil }
         if request.path == NewCustomCode.path {
-            guard let code = attributes["customCode"] as? String else { return nil }
-            kind = .customCode(SubscriptionOfferRules.customCode(code))
+            guard let custom = NewCustomCode(request) else { return nil }
+            kind = .customCode(custom)
         } else {
             guard let count = attributes["numberOfCodes"] as? Int, let expiration = attributes["expirationDate"] as? String else { return nil }
             kind = .oneTimeCodes(
@@ -69,11 +70,11 @@ struct OfferCodeCodesCreate: Hashable, Sendable {
 
     /// Whether `resource` (one of the offer code's codes) is like this one.
     func matches(_ resource: [String: Any]) -> Bool {
-        let attributes = resource["attributes"] as? [String: Any] ?? [:]
         switch kind {
-        case let .customCode(code):
-            return (attributes["customCode"] as? String).map(SubscriptionOfferRules.customCode) == code
+        case let .customCode(custom):
+            return ExistingCustomCode(resource: resource).map { $0.isActive && custom.isSame(as: $0) } ?? false
         case let .oneTimeCodes(count, expiration, environment):
+            let attributes = resource["attributes"] as? [String: Any] ?? [:]
             return attributes["numberOfCodes"] as? Int == count && attributes["expirationDate"] as? String == expiration
                 && (attributes["environment"] as? String ?? OfferCodeEnvironment.production.rawValue) == environment
         }

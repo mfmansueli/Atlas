@@ -14,7 +14,7 @@ struct LiveKeyCheckerTests {
 
     private func checker(_ responses: [CannedHTTPResponse]) -> (LiveKeyChecker, FakeHTTPTransport) {
         let transport = FakeHTTPTransport(responses)
-        return (LiveKeyChecker(transport: transport, now: { [date] in date }), transport)
+        return (LiveKeyChecker(transport: transport, now: { [date] in date }, readRetry: .never), transport)
     }
 
     @Test func countsAppsAndProbesSalesAndTrends() async throws {
@@ -69,8 +69,17 @@ struct LiveKeyCheckerTests {
 
     @Test func roleThatCantReadAppsThrowsForbidden() async {
         let (checker, _) = checker([.init(statusCode: 403, body: "{}")])
-        await #expect(throws: AppStoreConnectError.forbidden(detail: nil)) {
+        let error = await #expect(throws: AppStoreConnectError.self) {
             _ = try await checker.check(TestKeys.credentials())
         }
+        #expect(error?.isRoleRefusal == true)
+    }
+
+    /// The role isn't what's missing: the key connects, and sales are
+    /// asked for once the agreement is signed.
+    @Test func anAgreementToSignSaysNothingAboutSales() async throws {
+        let unsigned = #"{"errors":[{"status":"403","code":"FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED","detail":"Sign it."}]}"#
+        let (checker, _) = checker([.init(body: apps), .init(statusCode: 403, body: unsigned)])
+        #expect(try await checker.check(TestKeys.credentials()).salesAccess == .unknown)
     }
 }

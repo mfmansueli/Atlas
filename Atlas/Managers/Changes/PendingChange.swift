@@ -59,6 +59,9 @@ struct PendingChange: Identifiable, Hashable, Codable, Sendable {
     /// e.g. "Accept it in In-App Events or here." A push skips it until
     /// then; it isn't an error.
     var awaitingAcceptance: String?
+    /// What it does to how people pay a subscription, for its card in Ways
+    /// to Pay; nil for every other change.
+    var waysToPay: WaysToPayDraft?
     /// The change this one can't go without: a text of a new version that
     /// waits in Review & Push goes into it once it's created. Discarding
     /// that change discards this one too (`ChangeQueue.discard`).
@@ -67,6 +70,9 @@ struct PendingChange: Identifiable, Hashable, Codable, Sendable {
     /// another language (README-DS §9), shown on its Review & Push row;
     /// nil for the person's changes and for changes saved before.
     var layers: SuggestionLayers?
+    /// What an App Tags change is held to while it waits
+    /// (`AppTagQueueRule`); nil for every other change.
+    var appTag: AppTagFacts?
     var createdAt: Date
 
     init(
@@ -140,21 +146,23 @@ struct PendingChange: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// Requests a push sends for it, counting the conflict check's `GET`.
+    /// A next version's texts aren't checked in the version the push makes.
     var estimatedRequestCount: Int {
-        pushRequests.count + (conflictCheck == nil ? 0 : 1)
+        pushRequests.count + (conflictCheck == nil || dependsOn != nil ? 0 : 1)
     }
 
     /// The change that puts the old value back, or nil when it can't be
     /// restored (no restore requests were recorded).
     func restoring(at date: Date = .now) -> PendingChange? {
         guard !restoreRequests.isEmpty else { return nil }
-        return PendingChange(
+        var restored = PendingChange(
             id: id,
             appID: appID,
             section: section,
             group: group,
             groupID: groupID,
-            groupNote: groupNote,
+            // What a way to pay's note says is about its new prices.
+            groupNote: waysToPay == nil ? groupNote : nil,
             title: title,
             flagRegion: flagRegion,
             oldValue: newValue,
@@ -165,6 +173,12 @@ struct PendingChange: Identifiable, Hashable, Codable, Sendable {
             restoreRequests: requests,
             createdAt: date
         )
+        // Putting a tag back is checked like any other tag change.
+        if let appTag {
+            restored.appTag = appTag
+            restored.conflictCheck = conflictCheck
+        }
+        return restored
     }
 
     /// The percent that undoes `percent`: −50% is undone by +100%.

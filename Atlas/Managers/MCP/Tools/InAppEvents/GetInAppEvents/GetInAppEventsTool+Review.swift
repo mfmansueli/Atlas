@@ -10,7 +10,8 @@ import Foundation
 // (`reviewWarnings`), its details and dates waiting in Review & Push
 // (`queuedDetails`, `queuedDates`, with an assistant's dates waiting beside
 // the person's as its `suggestion`), whether Atlas can change its dates
-// (`datesEditable`), whether the app's project claims its deep link
+// (`datesEditable`), what propose_event_details can change now
+// (`canChange`), whether the app's project claims its deep link
 // (`deepLinkClaim`) and the last check of it in the code
 // (`deepLinkCheck`).
 extension GetInAppEventsTool {
@@ -60,10 +61,12 @@ extension GetInAppEventsTool {
             }
             object["queuedDates"] = .object(json)
         }
-        guard event.state.isEditable else { return object }
+        let editing = InAppEventEditing(event, now: now)
+        object["canChange"] = .array(editing.names.map(JSONValue.string))
         let editProblem = InAppEventChangeBuilder.datesEditProblem(of: event)
-        object["datesEditable"] = .bool(editProblem == nil)
+        object["datesEditable"] = .bool(editProblem == nil && !editing.dates.isEmpty)
         if let editProblem { object["datesNotEditable"] = .string(editProblem) }
+        guard event.state.isEditable else { return object }
         let items = InAppEventReviewItem.items(for: event, changes: changes, builder: builder, claim: claim, appName: appName, now: now)
         object["missingForReview"] = .array(items.map { item in
             var json: [String: JSONValue] = ["item": .string(item.mcpValue), "state": .string(item.state.rawValue), "text": .string(item.text)]

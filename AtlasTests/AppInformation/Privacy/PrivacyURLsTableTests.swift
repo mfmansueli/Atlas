@@ -89,6 +89,50 @@ struct PrivacyURLsTableTests {
         #expect(summary.missingPolicyCount == 1)
     }
 
+    // MARK: - Apple TV
+
+    private func tvTable(_ changes: [PendingChange] = []) -> PrivacyURLsTable {
+        var content = content
+        content.hasTVOS = true
+        content.locales[0].tvPolicyText = "Lumen keeps your journal on your device."
+        return PrivacyURLsTable(appID: appID, content: content, changes: changes)
+    }
+
+    @Test func theAppleTVTextIsOneChangePerLanguage() throws {
+        let (id, change) = tvTable().tvPolicyChange(.german, to: "  Lumen speichert alles auf deinem Gerät.\n\nFragen? privacy@lumen.example\n")
+        #expect(id == "appInformation.\(appID).appPrivacy.tvPolicy.de-DE")
+        let queued = try #require(change)
+        #expect(queued.blockedReason == nil)
+        let request = try #require(queued.requests.first)
+        #expect(request.path == "/v1/appInfoLocalizations/loc-de")
+        let sent = AppInformationTestSupport.attributes(request)
+        #expect(sent.keys.sorted() == ["privacyPolicyText"])
+        #expect(sent["privacyPolicyText"] as? String == "Lumen speichert alles auf deinem Gerät.\n\nFragen? privacy@lumen.example")
+
+        let edited = tvTable([queued])
+        #expect(edited.isTVPolicyPending(.german))
+        #expect(edited.missingTVPolicyLocales == [.frenchCanada])
+        #expect(edited.tvPolicyCount == 2)
+        #expect(edited.tvPolicyChange(.german, to: "").change == nil, "Back to what App Store Connect has")
+    }
+
+    @Test func appleRequiresTheAppleTVTextInEveryLanguage() throws {
+        let table = tvTable()
+        #expect(table.missingTVPolicyLocales == [.frenchCanada, .german])
+        #expect(table.tvPolicyProblem(.german) == "Required")
+        #expect(table.tvPolicyProblem(.englishUS) == nil)
+        #expect(AppInformationSummary.PrivacyURLs(table: table).missingTVPolicyCount == 2)
+        let emptied = try #require(table.tvPolicyChange(.englishUS, to: " ").change)
+        #expect(emptied.blockedReason == "Apple requires this text from tvOS apps.")
+    }
+
+    @Test func anAppWithoutTVOSHasNone() {
+        #expect(table().missingTVPolicyLocales.isEmpty)
+        #expect(table().tvPolicyCount == 0)
+        #expect(table().tvPolicyProblem(.german) == nil)
+        #expect(table().tvPolicyChange(.german, to: "Text").change == nil)
+    }
+
     @Test func anInvalidPolicyURLSaysWhy() throws {
         let change = try #require(table().policyChange(.german, to: "lumen.example").change)
         #expect(table([change]).policyProblem(.german) == ListingBlockReason.invalidURL.message)

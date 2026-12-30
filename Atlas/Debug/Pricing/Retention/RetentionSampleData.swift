@@ -138,16 +138,16 @@ enum RetentionSampleData {
 
     // MARK: - Images
 
-    static let moonrise = image("moonrise", name: "Moonrise", art: "moon", height: 1000, note: "used in the header")
-    static let pages = image("pages", name: "Pages and Moons", art: "pages", height: 1000, note: "brand pattern")
-    static let window = image("window", name: "Night Window", art: "window", height: 1200, note: "from the search artwork")
-    static let lake = image("lake", name: "Still Lake", art: "lake", height: 1000, note: "from the header scenes")
+    static let moonrise = image("moonrise", name: "Moonrise", art: "moon", note: "used in the header")
+    static let pages = image("pages", name: "Pages and Moons", art: "pages", note: "brand pattern")
+    static let window = image("window", name: "Night Window", art: "window", note: "from the search artwork")
+    static let lake = image("lake", name: "Still Lake", art: "lake", note: "from the header scenes")
 
     static var images: [RetentionImage] { [moonrise, pages, window, lake] }
 
-    private static func image(_ id: String, name: String, art: String, height: Int, note: String) -> RetentionImage {
+    private static func image(_ id: String, name: String, art: String, note: String) -> RetentionImage {
         RetentionImage(
-            assetID: "asset.\(id)", name: name, fileName: "\(id).png", pixelWidth: 3840, pixelHeight: height, note: note,
+            assetID: "asset.\(id)", name: name, fileName: "\(id).png", pixelWidth: 3840, pixelHeight: 2160, note: note,
             thumbnailTemplate: "\(RetentionImage.samplePrefix)\(art)", hasAlpha: false, isPNG: true
         )
     }

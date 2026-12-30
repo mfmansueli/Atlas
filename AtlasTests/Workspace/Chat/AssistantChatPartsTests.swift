@@ -113,11 +113,11 @@ struct AssistantChatPartsTests {
         #expect(AssistantChatSuggestions.section(forTool: "get_listing") == nil)
     }
 
-    @Test func everySectionOffersThreeOrTwoStarters() {
+    @Test func everySectionOffersItsOwnStarterFirst() {
         for section in AppWorkspaceSection.allCases {
             let starters = AssistantChatStarters.starters(for: section)
             #expect(starters.last == "What changed since last month?")
-            #expect(starters.count == (section == .overview ? 2 : 3))
+            #expect(starters.count == 3)
         }
         #expect(AssistantChatStarters.starters(for: .subscriptionPricing).first == "Which countries lose the most sales?")
     }

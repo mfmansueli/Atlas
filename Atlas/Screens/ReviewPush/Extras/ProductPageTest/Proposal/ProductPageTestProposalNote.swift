@@ -7,8 +7,9 @@ import SwiftUI
 
 /// The top of “Test with Product Page Optimization…” opened from an
 /// assistant's proposal: who proposed it and why, its name, traffic and
-/// languages, and whether Create Test also sends it to App Review (the
-/// proposal's choice to start with; the person decides).
+/// languages, and whether Create Test also starts it when Apple doesn't
+/// have to review it (the proposal's choice to start with; the person
+/// decides).
 struct ProductPageTestProposalNote: View {
     let proposal: ProductPageTestProposal
     @Binding var startsTest: Bool
@@ -29,10 +30,13 @@ struct ProductPageTestProposalNote: View {
                 .font(.subheadline).foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ppo.proposal.summary")
-            Toggle("Send it to App Review once it’s made", isOn: $startsTest)
+            Toggle(String(localized: "Start it now if Apple doesn’t review it", comment: "kind:toggle · a page test an assistant proposed"), isOn: $startsTest)
                 .toggleStyle(.checkbox)
                 .font(.subheadline)
-                .help(String(localized: "Off, it stays a draft you start in App Store Connect."))
+                .help(String(
+                    localized: "A test Apple reviews waits in Submit for Review.",
+                    comment: "kind:tooltip · a page test an assistant proposed"
+                ))
                 .accessibilityIdentifier("ppo.startsTest")
         }
         .padding(Spacing.small)

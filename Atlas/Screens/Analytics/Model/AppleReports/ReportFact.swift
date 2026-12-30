@@ -25,6 +25,16 @@ struct ReportFact: Hashable, Sendable, Codable {
 
     var key: Key { Key(day: day, values: values) }
 
+    /// The fact as the Standard file of `kind` has it: no product page,
+    /// referrer or campaign.
+    func withoutDetails(_ kind: AppleReportKind) -> ReportFact {
+        var fact = self
+        for (index, dimension) in kind.dimensions.enumerated() where fact.values.indices.contains(index) && ReportDimension.detailedOnly.contains(dimension) {
+            fact.values[index] = ""
+        }
+        return fact
+    }
+
     /// Facts with the same day and values merged, in a stable order.
     static func merged(_ facts: [ReportFact]) -> [ReportFact] {
         var byKey: [Key: ReportFact] = [:]

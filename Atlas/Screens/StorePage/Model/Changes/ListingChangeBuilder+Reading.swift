@@ -9,7 +9,8 @@ extension ListingChangeBuilder {
     /// Lays queued changes onto a listing that has App Store Connect's
     /// values: each change's request body says which fields get which text.
     /// A text whose machine-translation tag matches (`machineTranslated`,
-    /// `ListingFieldKey.id` → text) stays tagged; an assistant's change is a
+    /// `ListingFieldKey.id` → text), or whose change says it's machine
+    /// translation, stays tagged; an assistant's change is a
     /// proposal; an accepted built-in or AI provider suggestion keeps its
     /// source; anything else is your edit. A new language's fields each keep
     /// their own source (`PendingChange.creation`), and the language shows
@@ -26,7 +27,7 @@ extension ListingChangeBuilder {
                 let key = ListingFieldKey(locale, field)
                 let source = change.creation?.fields.first { $0.id == field.rawValue }?.source ?? change.source
                 listing.update(field, in: locale) { draft in
-                    if !text.isEmpty, machineTranslated[key.id] == text {
+                    if !text.isEmpty, machineTranslated[key.id] == text || source == .machineTranslation {
                         draft.acceptMachineTranslation(text)
                     } else if case let .assistant(client) = source {
                         _ = draft.propose(text, by: client)
@@ -39,6 +40,16 @@ extension ListingChangeBuilder {
             }
             applyAlternative(of: change, to: &listing, locale: locale, level: level)
         }
+    }
+
+    /// The language and fields a change of this builder writes: one field,
+    /// or a new language's, which may have no text yet.
+    func keys(of change: PendingChange) -> (locale: StoreLocale, fields: [ListingField])? {
+        guard let level = level(of: change),
+              let document = StorePageWriteDocument.decode(change.requests.first?.body),
+              let locale = locale(of: change, document: document, level: level)
+        else { return nil }
+        return (locale, Self.texts(in: document, at: level).map(\.0))
     }
 
     private func applyAlternative(of change: PendingChange, to listing: inout StoreListing, locale: StoreLocale, level: ListingFieldLevel) {

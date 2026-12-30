@@ -63,7 +63,7 @@ struct ScreenshotsStripCardsTests {
     @Test func eachLanguageSaysItsStateInItsColour() {
         let items = ScreenshotsStripCards.items(languages: languages, primaryName: english.name)
         let languageCards = items.dropFirst()
-        #expect(languageCards.map(\.status) == ["2 suggested", "3 not pushed", "Live", "Uses English (U.S.)"])
+        #expect(languageCards.map(\.status) == ["2 suggested", "3 not pushed", "On the App Store", "Uses English (U.S.)"])
         #expect(languageCards.map(\.tone) == [.ai, .accent, .neutral, .neutral])
     }
 

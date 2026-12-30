@@ -37,7 +37,7 @@ struct StoreRatingLookupTests {
             case "de": return Data(#"{"resultCount": 0, "results": []}"#.utf8)
             default: throw URLError(.notConnectedToInternet)
             }
-        }, cache: nil)
+        }, cache: nil, pace: StoreRatingPace())
         let ratings = await lookup.ratings(appID: "6450000001", countries: ["US", "DE", "JP"])
         #expect(ratings.status(inCountry: "US") == .rated(4.8))
         #expect(ratings.count(inCountry: "US") == 1200)
@@ -79,7 +79,7 @@ struct StoreRatingLookupTests {
                 asked.add(country)
                 let korea = #"{"averageUserRating": 0, "userRatingCount": 0}"#
                 return Self.answer(country == "kr" ? korea : #"{"averageUserRating": 4.7, "userRatingCount": 64}"#)
-            }, cache: cache, now: { date })
+            }, cache: cache, now: { date }, pace: StoreRatingPace())
         }
         let first = await lookup(at: start).ratings(appID: "1", countries: ["DE", "KR"])
         #expect(first.status(inCountry: "DE") == .rated(4.7))
@@ -94,7 +94,7 @@ struct StoreRatingLookupTests {
 
     @Test func unreadableAnswersAreNotKept() async {
         let cache = StoreRatingCache(directory: nil)
-        let failing = StoreRatingLookup(fetch: { _ in throw URLError(.notConnectedToInternet) }, cache: cache)
+        let failing = StoreRatingLookup(fetch: { _ in throw URLError(.notConnectedToInternet) }, cache: cache, pace: StoreRatingPace())
         _ = await failing.ratings(appID: "1", countries: ["US"])
         #expect(await cache.answer(appID: "1", country: "US", at: Date()) == nil)
     }

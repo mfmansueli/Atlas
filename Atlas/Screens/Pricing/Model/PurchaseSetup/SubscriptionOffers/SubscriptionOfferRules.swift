@@ -16,13 +16,26 @@ enum SubscriptionOfferRules {
     static let customCodeLength = 64
     /// Active promotional offers, and active offer codes, per subscription.
     static let activePerSubscription = 10
-    /// A custom code's redemptions, and one batch of one-time codes.
+    /// Active offer codes of all of an app's in-app purchases together.
+    static let activeInAppPurchaseCodesPerApp = 10
+    /// What Atlas refuses outside of, for a custom code's redemptions and
+    /// one batch of one-time codes. Apple's Help names narrower numbers
+    /// (`OfferCodeEnvironment.usualBatch`, `customCodeRedemptions`) that its
+    /// API doesn't document: those only warn (`SubscriptionOfferCaution`).
     static let numberOfCodes = 1...1_000_000
-    /// `customerEligibilityPaidSubscriptionDurationInMonths` and the time
-    /// since they last subscribed.
-    static let eligibilityMonths = 1...60
+    /// Redemptions one custom code takes at a time, by Apple's Help.
+    static let customCodeRedemptions = 25000
+    /// How long codes last at most, by Apple's Help.
+    static let codeMonths = 6
+    /// `customerEligibilityPaidSubscriptionDurationInMonths`: 1 to 24
+    /// months, or 3, 4 or 5 years.
+    static let paidMonths = Array(1...24) + [36, 48, 60]
+    /// `customerEligibilityTimeSinceLastSubscribedInMonths`.
+    static let sinceMonths = 1...24
     /// `customerEligibilityWaitBetweenOffersInMonths`.
-    static let waitMonths = 1...60
+    static let waitMonths = 2...24
+    /// The fewest days a win-back offer runs, its first and last included.
+    static let winBackDays = 3
 
     /// The name trimmed; problems for an empty or too long one.
     static func nameProblems(_ name: String, label: String) -> [SubscriptionOfferProblem] {
@@ -71,13 +84,34 @@ enum SubscriptionOfferRules {
         return problems
     }
 
-    /// Problems for a first and last day: none before today, the last
-    /// after the first.
-    static func dateProblems(start: Date?, end: Date?, today: Date) -> [SubscriptionOfferProblem] {
+    /// The first day a win-back offer can start: the day after today.
+    static func earliestWinBackStart(today: Date) -> Date {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: today)
+        return calendar.date(byAdding: .day, value: 1, to: start) ?? start
+    }
+
+    /// Problems for a win-back offer that isn't live yet: it starts the day
+    /// after today or later, and runs for three days or more.
+    static func winBackDateProblems(start: Date, end: Date?, today: Date) -> [SubscriptionOfferProblem] {
         var problems: [SubscriptionOfferProblem] = []
         let calendar = Calendar.current
-        if let start, calendar.startOfDay(for: start) < calendar.startOfDay(for: today) { problems.append(.startsInThePast) }
-        if let end, calendar.startOfDay(for: end) <= calendar.startOfDay(for: start ?? today) { problems.append(.endsBeforeStart) }
+        let first = calendar.startOfDay(for: start)
+        if first < earliestWinBackStart(today: today) { problems.append(.startsTooSoon) }
+        guard let end else { return problems }
+        let days = calendar.dateComponents([.day], from: first, to: calendar.startOfDay(for: end)).day ?? 0
+        if days < 1 {
+            problems.append(.endsBeforeStart)
+        } else if days + 1 < winBackDays {
+            problems.append(.tooShort(days: winBackDays))
+        }
         return problems
+    }
+
+    /// Whether `day` is further away than Apple's Help says codes last.
+    static func isPastCodeMonths(_ day: Date, today: Date) -> Bool {
+        let calendar = Calendar.current
+        guard let limit = calendar.date(byAdding: .month, value: codeMonths, to: calendar.startOfDay(for: today)) else { return false }
+        return calendar.startOfDay(for: day) > limit
     }
 }

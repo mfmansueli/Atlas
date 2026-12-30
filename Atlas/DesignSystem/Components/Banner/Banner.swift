@@ -93,7 +93,7 @@ extension Banner where Actions == EmptyView {
 #Preview {
     VStack(spacing: 0) {
         Banner(kind: .offline, title: "You're offline", message: "Edits stay queued on this Mac.")
-        Banner(kind: .rateLimited, title: "Rate limited", message: "Pushing resumes at 12:00; nothing is lost.")
+        Banner(kind: .rateLimited, title: "Rate limited", message: "What wasn’t sent stays in Review & Push. Push again in a few minutes.")
         Banner(kind: .apiError, title: "App Store Connect returned an error (409)", message: "ENTITY_ERROR.ATTRIBUTE.INVALID") {
             Button("Try Again") {}
         }

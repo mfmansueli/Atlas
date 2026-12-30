@@ -23,7 +23,7 @@ struct CrashesSoFar: Hashable, Sendable {
     var isReported = false
     /// Any version has a crash row.
     var hasCrashRows = false
-    /// The newest version in any of the three reports.
+    /// The newest version people have in any of the three reports.
     var newest: String?
     var newestCrashes = 0
     var newestSessions = 0
@@ -58,7 +58,8 @@ struct CrashesSoFar: Hashable, Sendable {
         let crashes = reports.records(.crashes)
         let sessions = reports.records(.sessions)
         let installs = reports.records(.installs)
-        let versions = Set((crashes + sessions + installs).map { $0[.appVersion] }).filter { !$0.isEmpty }.sorted(by: AppVersionOrder.isBefore)
+        let versions = Set((crashes + sessions + installs).map { $0[.appVersion] }).filter { !$0.isEmpty && reports.released.isOut($0) }
+            .sorted(by: AppVersionOrder.isBefore)
         let newest = versions.last
         let previous = versions.dropLast().last
         let newestSessions = recent(sessions.filter { $0[.appVersion] == newest }, days: StabilityReport.comparedDays)

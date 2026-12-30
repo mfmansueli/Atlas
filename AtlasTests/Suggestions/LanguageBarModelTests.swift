@@ -67,6 +67,13 @@ struct LanguageBarModelTests {
         #expect(model(current: .englishUS).menuAcceptAllTitle == "Accept All Languages…")
     }
 
+    @Test func oneLanguageIsCountedAsOne() {
+        let three = LanguageBarModel(entries: [LanguageBarEntry(locale: .german, count: 3)], current: .german)
+        #expect(three.acceptAllAccessibilityText == "Accept all languages: 3 suggestions in 1 language, shows them first")
+        let one = LanguageBarModel(entries: [LanguageBarEntry(locale: .german, count: 1)], current: .german)
+        #expect(one.acceptAllAccessibilityText == "Accept all languages: 1 suggestion in 1 language, shows them first")
+    }
+
     @Test func findALanguageMatchesNamesRegionsAndCodes() {
         let bar = model(current: .englishUS)
         #expect(bar.matchingEntries("").count == 4)

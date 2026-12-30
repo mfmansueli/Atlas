@@ -22,22 +22,29 @@ struct LiveAnalyticsServices: AnalyticsServices {
         )
     }
 
-    func askForReports(appID: StoreApp.ID) async throws {
+    func askForReports(appID: StoreApp.ID, snapshotAgain: Bool) async throws -> [String] {
+        var made: [String] = []
         let existing = try await client.analyticsReportRequests(appID: appID).filter { $0.attributes.stoppedDueToInactivity != true }
-        if !existing.contains(where: { $0.attributes.accessType == "ONGOING" }) {
-            try await client.createAnalyticsReportRequest(appID: appID, accessType: "ONGOING")
-        }
+        let isOn = existing.contains { $0.attributes.accessType == "ONGOING" }
+        if !isOn, let id = try await client.createAnalyticsReportRequest(appID: appID, accessType: "ONGOING") { made.append(id) }
         // Earlier data, so periods can be compared as soon as the first
-        // report lands. Apple allows one a month: a refusal isn't a failure.
-        if !existing.contains(where: { $0.attributes.accessType == "ONE_TIME_SNAPSHOT" }) {
-            do {
-                try await client.createAnalyticsReportRequest(appID: appID, accessType: "ONE_TIME_SNAPSHOT")
-            } catch AppStoreConnectError.rejected {}
+        // report lands. An older snapshot's files are gone after 35 days.
+        let hasSnapshot = existing.contains { $0.attributes.accessType == "ONE_TIME_SNAPSHOT" }
+        if !hasSnapshot || snapshotAgain, let id = try await askForSnapshot(appID: appID) { made.append(id) }
+        return made
+    }
+
+    /// Apple takes one a month: a refusal isn't a failure.
+    func askForSnapshot(appID: StoreApp.ID) async throws -> String? {
+        do {
+            return try await client.createAnalyticsReportRequest(appID: appID, accessType: "ONE_TIME_SNAPSHOT")
+        } catch AppStoreConnectError.rejected {
+            return nil
         }
     }
 
-    func stopReports(appID: StoreApp.ID) async throws {
-        for request in try await client.analyticsReportRequests(appID: appID) {
+    func stopReports(appID: StoreApp.ID, requestIDs: [String]?) async throws {
+        for request in try await client.analyticsReportRequests(appID: appID) where requestIDs?.contains(request.id) ?? true {
             try await client.deleteAnalyticsReportRequest(id: request.id)
         }
     }
@@ -95,11 +102,20 @@ struct LiveAnalyticsServices: AnalyticsServices {
                 result.subscribers += part.subscribers
                 result.activeDays += part.activeDays
                 result.active += part.active
+                result.missingDays += part.missingDays
+                result.missingActiveDays += part.missingActiveDays
                 result.failedDays += part.failedDays
                 result.failure = result.failure ?? part.failure
-                if let job = iterator.next() {
+                // Every request after the hourly limit is refused too: the
+                // days left are asked for at the next check.
+                if !part.isRateLimited, !result.isRateLimited, let job = iterator.next() {
                     group.addTask { try await Self.readKeepingFailure(job, vendorNumber: vendorNumber, client: client) }
+                } else if part.isRateLimited {
+                    result.isRateLimited = true
                 }
+            }
+            while let job = iterator.next() {
+                if !job.isActive { result.failedDays.append(job.day) }
             }
             return result
         }
@@ -118,53 +134,74 @@ struct LiveAnalyticsServices: AnalyticsServices {
                 return (report.id, kind, name.lowercased().contains("detailed"))
             }
             for kind in AppleReportKind.allCases {
-                let variants = matched.filter { $0.kind == kind }.sorted { $0.isDetailed && !$1.isDetailed }
+                let variants = matched.filter { $0.kind == kind }
                 guard !variants.isEmpty else { continue }
-                listed[kind, default: 0] += 0
-                let instances = try await Self.dailyInstances(variants.map(\.id), client: client)
-                guard !instances.isEmpty else {
-                    withoutDaily[kind, default: []] += variants.map(\.id)
-                    continue
+                // Totals come from the Standard file, the split by page,
+                // referrer and campaign from the Detailed one. A report in
+                // one variant only is its own total.
+                let hasBoth = variants.contains(where: \.isDetailed) && variants.contains { !$0.isDetailed }
+                var instanceCount = 0
+                for variant in variants {
+                    let instances = try await client.analyticsReportInstances(reportID: variant.id)
+                    instanceCount = max(instanceCount, instances.count)
+                    for instance in instances where !known.contains(instance.id) {
+                        guard let processing = instance.attributes.processingDate.flatMap(AnalyticsDay.init(iso:)) else { continue }
+                        pending.append(PendingReport(id: instance.id, kind: kind, isDetailed: variant.isDetailed && hasBoth, processing: processing))
+                    }
                 }
-                listed[kind, default: 0] += instances.count
-                for instance in instances where !known.contains(instance.id) {
-                    guard let processing = instance.attributes.processingDate.flatMap(AnalyticsDay.init(iso:)) else { continue }
-                    pending.append(PendingReport(id: instance.id, kind: kind, processing: processing))
-                }
+                listed[kind, default: 0] += instanceCount
+                if instanceCount == 0 { withoutDaily[kind, default: []] += variants.map(\.id) }
             }
         }
+        // The newest first: they're what's kept if Apple's hourly limit
+        // stops the read half way.
+        pending.sort { $0.processing > $1.processing }
         let weeklyOrMonthly = try await Self.weeklyOrMonthly(withoutDaily.filter { listed[$0.key] == 0 }, client: client)
-        let batches = try await withThrowingTaskGroup(of: ReportBatch.self) { group in
-            var batches: [ReportBatch] = []
-            var iterator = pending.makeIterator()
-            var running = 0
-            while running < Self.width, let instance = iterator.next() {
-                group.addTask { try await Self.read(instance, appID: appID, client: client) }
-                running += 1
-            }
-            while let batch = try await group.next() {
-                batches.append(batch)
-                if let instance = iterator.next() {
-                    group.addTask { try await Self.read(instance, appID: appID, client: client) }
-                }
-            }
-            return batches
-        }
-        return ReportsDownload(batches: batches, listed: listed, weeklyOrMonthly: weeklyOrMonthly)
+        var download = ReportsDownload(listed: listed, weeklyOrMonthly: weeklyOrMonthly)
+        try await Self.read(pending, into: &download, appID: appID, client: client)
+        return download
     }
 
-    /// The daily instances of one report, its Detailed variant first. The
-    /// Detailed report has every column the Standard one has, and the page
-    /// and campaign; Apple leaves more out of it for privacy, so with no
-    /// instance of it the Standard one is read.
-    private static func dailyInstances(
-        _ reportIDs: [String], client: AppStoreConnectClient
-    ) async throws -> [AppStoreConnectResource<AnalyticsReportInstanceAttributes>] {
-        for id in reportIDs {
-            let instances = try await client.analyticsReportInstances(reportID: id)
-            if !instances.isEmpty { return instances }
+    /// Reads `pending` a few at a time, up to Apple's hourly limit.
+    private static func read(_ pending: [PendingReport], into download: inout ReportsDownload, appID: String, client: AppStoreConnectClient) async throws {
+        let (batches, isLimited) = try await withThrowingTaskGroup(of: ReportBatch?.self) { group in
+            var batches: [ReportBatch] = []
+            var isLimited = false
+            var iterator = pending.makeIterator()
+            var running = 0
+            while running < width, let instance = iterator.next() {
+                group.addTask { try await readUnlessLimited(instance, appID: appID, client: client) }
+                running += 1
+            }
+            while let result = try await group.next() {
+                guard let batch = result else {
+                    isLimited = true
+                    continue
+                }
+                batches.append(batch)
+                if !isLimited, let instance = iterator.next() {
+                    group.addTask { try await readUnlessLimited(instance, appID: appID, client: client) }
+                }
+            }
+            return (batches, isLimited)
         }
-        return []
+        download.batches += batches
+        guard isLimited else { return }
+        download.failure = AppleErrorCopy(String(localized: "Some reports didn’t load.", comment: "kind:error"), error: AppStoreConnectError.rateLimited)
+    }
+
+    func downloadPeriods(appID: StoreApp.ID, granularities: [ReportGranularity], known: Set<String>) async throws -> PeriodDownload {
+        try await LivePeriodReports(client: client).download(appID: appID, granularities: granularities, known: known)
+    }
+
+    /// nil when Apple's hourly limit was reached: what was read is kept,
+    /// and this instance is asked for at the next check.
+    private static func readUnlessLimited(_ instance: PendingReport, appID: String, client: AppStoreConnectClient) async throws -> ReportBatch? {
+        do {
+            return try await read(instance, appID: appID, client: client)
+        } catch AppStoreConnectError.rateLimited {
+            return nil
+        }
     }
 
     /// Apple makes an instance only for a period with enough data, so a
@@ -201,6 +238,7 @@ struct LiveAnalyticsServices: AnalyticsServices {
     private struct PendingReport: Sendable {
         var id: String
         var kind: AppleReportKind
+        var isDetailed: Bool
         var processing: AnalyticsDay
     }
 
@@ -219,6 +257,7 @@ struct LiveAnalyticsServices: AnalyticsServices {
     /// Every segment of one instance, read into facts.
     private static func read(_ instance: PendingInstance, appID: String, client: AppStoreConnectClient) async throws -> EngagementBatch {
         var facts: [EngagementFact] = []
+        var eventFacts: [InAppEventFact] = []
         for segment in try await client.analyticsReportSegments(instanceID: instance.id) {
             guard let url = segment.attributes.url else { continue }
             guard let table = try await DelimitedTable(data: client.downloadAnalyticsSegment(url)) else {
@@ -228,10 +267,11 @@ struct LiveAnalyticsServices: AnalyticsServices {
             case .engagement: facts += EngagementReportParser.engagement(table, appID: appID)
             case .downloads: facts += EngagementReportParser.downloads(table, appID: appID)
             }
+            eventFacts += EngagementReportParser.inAppEvents(table, kind: instance.kind, appID: appID)
         }
         return EngagementBatch(
             instanceID: instance.id, kind: instance.kind, isDetailed: instance.isDetailed, processing: instance.processing,
-            facts: EngagementFact.merged(facts)
+            facts: EngagementFact.merged(facts), eventFacts: InAppEventFact.merged(eventFacts)
         )
     }
 
@@ -245,7 +285,10 @@ struct LiveAnalyticsServices: AnalyticsServices {
             }
             facts += AppleReportParser.facts(table, kind: instance.kind, appID: appID)
         }
-        return ReportBatch(instanceID: instance.id, kind: instance.kind, processing: instance.processing, facts: ReportFact.merged(facts))
+        return ReportBatch(
+            instanceID: instance.id, kind: instance.kind, isDetailed: instance.isDetailed, processing: instance.processing,
+            facts: ReportFact.merged(facts)
+        )
     }
 
     /// One day's reports. A day that fails no longer throws the whole read
@@ -261,6 +304,7 @@ struct LiveAnalyticsServices: AnalyticsServices {
         } catch {
             var failed = SalesDownload()
             if !job.isActive { failed.failedDays = [job.day] }
+            if case AppStoreConnectError.rateLimited = error { failed.isRateLimited = true }
             failed.failure = AppleErrorCopy(String(localized: "Sales didn’t load.", comment: "kind:error"), error: error)
             return failed
         }
@@ -279,8 +323,8 @@ struct LiveAnalyticsServices: AnalyticsServices {
     /// subscribed yet, though the same number reads the event report.
     /// The event report still fails on a number that's really wrong.
     private static func meansNobodySubscribed(_ error: any Error) -> Bool {
-        guard case let AppStoreConnectError.server(statusCode, code, detail) = error, statusCode == 400 else { return false }
-        return (code ?? "").hasPrefix("PARAMETER_ERROR.INVALID") && (detail ?? "").localizedCaseInsensitiveContains("vendor")
+        guard case let AppStoreConnectError.server(400, code, detail, _) = error else { return false }
+        return AppStoreConnectError.code(code, isUnder: "PARAMETER_ERROR.INVALID") && (detail ?? "").localizedCaseInsensitiveContains("vendor")
     }
 
     /// Apple's subscription reports answer "Invalid vendor number" both to
@@ -297,38 +341,46 @@ struct LiveAnalyticsServices: AnalyticsServices {
         }
     }
 
-    /// A report that's empty for a vendor nobody subscribed to yet.
-    private static func optionalReport(_ read: () async throws -> Data?) async throws -> Data? {
-        do {
-            return try await read()
-        } catch where meansNobodySubscribed(error) {
-            return nil
-        }
+    /// One of a day's reports: its rows, nothing because nobody subscribed
+    /// to the vendor yet, or not there (404).
+    private enum DayReport {
+        case table(DelimitedTable)
+        case nobodySubscribed
+        case missing
     }
 
     private static func read(_ job: SalesJob, vendorNumber: String, client: AppStoreConnectClient) async throws -> SalesDownload {
         let date = job.day.iso
-        func report(_ type: String, _ subType: String) async throws -> DelimitedTable? {
-            let data = try await optionalReport {
-                try await client.salesReport(vendorNumber: vendorNumber, type: type, subType: subType, version: "1_3", date: date)
+        func report(_ type: String, _ subType: String) async throws -> DayReport {
+            do {
+                let data = try await client.salesReport(vendorNumber: vendorNumber, type: type, subType: subType, version: "1_3", date: date)
+                guard let data else { return .missing }
+                guard let table = DelimitedTable(data: data) else { throw AppStoreConnectError.unexpectedPayload }
+                return .table(table)
+            } catch where meansNobodySubscribed(error) {
+                return .nobodySubscribed
             }
-            return data.flatMap(DelimitedTable.init(data:))
         }
         var result = SalesDownload()
         if job.isActive {
-            result.activeDays = [job.day]
-            if let table = try await report("SUBSCRIPTION", "SUMMARY") {
+            switch try await report("SUBSCRIPTION", "SUMMARY") {
+            case let .table(table):
+                result.activeDays = [job.day]
                 result.active = SalesReportParser.active(table, day: job.day)
+            case .nobodySubscribed: result.activeDays = [job.day]
+            case .missing: result.missingActiveDays = [job.day]
             }
             return result
         }
+        let events = try await report("SUBSCRIPTION_EVENT", "SUMMARY")
+        let subscribers = try await report("SUBSCRIBER", "DETAILED")
+        if case .missing = events, case .missing = subscribers {
+            result.missingDays = [job.day]
+            return result
+        }
         result.days = [job.day]
-        if let table = try await report("SUBSCRIPTION_EVENT", "SUMMARY") {
-            result.events = SalesReportParser.events(table, fallbackDay: job.day)
-        }
-        if let table = try await report("SUBSCRIBER", "DETAILED") {
-            result.subscribers = SalesReportParser.subscribers(table, fallbackDay: job.day)
-        }
+        if case let .table(table) = events { result.events = SalesReportParser.events(table, fallbackDay: job.day) }
+        if case let .table(table) = subscribers { result.subscribers = SalesReportParser.subscribers(table, fallbackDay: job.day) }
         return result
     }
 }

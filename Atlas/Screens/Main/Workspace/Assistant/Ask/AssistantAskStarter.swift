@@ -24,7 +24,8 @@ enum AssistantAskStarter {
     @discardableResult
     static func start(
         _ ask: WorkspaceAutopilotAsk, app: StoreApp, client: String, launcher: ClaudeCodeLauncher, askCenter: AssistantAskCenter,
-        from anchor: AskAnchor? = nil, reduceMotion: Bool, copy: @MainActor (String) -> Void = copyToPasteboard
+        from anchor: AskAnchor? = nil, reduceMotion: Bool, copy: @MainActor (String) -> Void = copyToPasteboard,
+        didNotStart: @escaping @MainActor () -> Void = {}
     ) -> Outcome {
         guard askCenter.ask(for: app.id) == nil else { return .busy }
         guard launcher.canStart else {
@@ -45,6 +46,7 @@ enum AssistantAskStarter {
             } else {
                 // No folder chosen, so nothing was asked.
                 askCenter.cancel(request.id)
+                didNotStart()
             }
         }
         return .sent

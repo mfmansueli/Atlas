@@ -24,6 +24,9 @@ struct PendingChangePriceAndWaitingTests {
         #expect(Self.change(InAppPurchaseCountryPrices.changeID(productID: "lumen.photos")).isPriceChange)
         #expect(!Self.change("introOffer.lumen.annual").isPriceChange)
         #expect(!Self.change(PriceTestChanges.prefix + "start.t1").isPriceChange)
+        var cancelled = Self.change("price.annual.BRA")
+        cancelled.requests = [ScheduledPriceRemoval(price: SubscriptionPricesFixtures.scheduled().resource).request]
+        #expect(!cancelled.isPriceChange, "Only takes a scheduled price away")
         var listing = PushFixtures.listing("Subtitle")
         listing.id = "price.annual.BRA"
         #expect(!listing.isPriceChange, "Another section's change")

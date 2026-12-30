@@ -51,7 +51,7 @@ struct ProposeRetentionMessageTool: MCPTool {
             "description": "Several languages at once, each with locale, header and body.",
         ],
         "imagePath": MCPToolDefinition.string("A PNG Atlas can read (it's sandboxed; prefer imageBase64)."),
-        "imageBase64": MCPToolDefinition.string("The PNG itself in base64: 3840 wide, 160 to 2160 tall, no transparency."),
+        "imageBase64": MCPToolDefinition.string("The PNG itself in base64: 3840 × 2160 or 5244 × 2950, no transparency."),
         "imageName": MCPToolDefinition.string("The image's name in the Asset Library."),
         "suggestion": [
             "type": "boolean",
@@ -71,8 +71,8 @@ struct ProposeRetentionMessageTool: MCPTool {
         Proposes a retention message for an app: the header (≤66 characters) and body (≤144) subscribers see on \
         Apple's Confirm Cancellation screen, by locale. Leave messageId out for a new message, with referenceName \
         and subscriptions (an app has at most 10 messages; a subscription shows one, so naming one that shows \
-        another message moves it). kind is message, image (add imageBase64 or imagePath: a PNG 3840 wide, 160 to \
-        2160 tall, no transparency, readable in light and dark) or offer (the subscription's retention offers show \
+        another message moves it). kind is message, image (add imageBase64 or imagePath: a PNG of \
+        3840 × 2160 or 5244 × 2950, no transparency, readable in light and dark) or offer (the subscription's retention offers show \
         with it; propose them with propose_retention_offer). A push shows a subscription's existing offers when the \
         kind is offer and hides them otherwise, so change kind to show or hide them. removeSubscriptions takes \
         subscriptions off a message they don't show in App Store Connect yet; to stop one that does, give it \
@@ -173,8 +173,9 @@ struct ProposeRetentionMessageTool: MCPTool {
             "messageId": .string(message.id),
             "languages": .array(proposal.locales.map { .string($0) }),
             "note": """
-            When the person pushes, App Store Connect gets the message's words, image and subscriptions, and it goes \
-            to App Review; subscribers see it once Apple approves it. Test it by canceling a sandbox subscription.
+            When the person pushes, App Store Connect gets the message's words, image and subscriptions. Then it's ready \
+            in Submit for Review, with everything else that goes to App Review; subscribers see it once Apple approves \
+            it. Test it by canceling a sandbox subscription.
             """,
         ]
         if !missing.isEmpty {

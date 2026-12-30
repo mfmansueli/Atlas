@@ -40,14 +40,14 @@ struct ResultsFeedBuilderTests {
         #expect(!reading.isEarly)
         #expect(!reading.isFinal)
         #expect(calendar.component(.day, from: reading.finalReading) == 14)
-        #expect(reading.line.hasSuffix("day 12 of 28 · final reading Dec 14"))
+        #expect(reading.line.hasSuffix("day 12 of 28 · final reading \(ResultReading.dayText(date(12, 14)))"))
     }
 
     @Test func dayOneWaitsForTheFirstReading() {
         let reading = ResultReading(live: date(11, 29), now: date(11, 29), calendar: calendar)
         #expect(reading.day == 1)
         #expect(reading.isEarly)
-        #expect(reading.line.hasPrefix("Day 1 of 28 · first reading Dec 6"))
+        #expect(reading.line.hasPrefix("Day 1 of 28 · first reading \(ResultReading.dayText(date(12, 6)))"))
     }
 
     @Test func dayTwentyEightIsFinalAndStaysThere() {
@@ -65,14 +65,14 @@ struct ResultsFeedBuilderTests {
         let entry = try #require(ResultsFeedBuilder.entry(for: waiting, input: input([waiting], now: date(11, 29))))
         #expect(entry.verdict == .waitingToGoLive)
         #expect(entry.isWaiting)
-        #expect(entry.why == "Pushed Nov 29 with 3 other changes; reading starts when they go live.")
+        #expect(entry.why == "Pushed \(ResultReading.dayText(date(11, 29))) with 3 other changes; reading starts when they go live.")
     }
 
     @Test func theFirstWeekIsTooEarly() throws {
         let early = change("e", live: date(11, 25))
         let entry = try #require(ResultsFeedBuilder.entry(for: early, input: input([early], now: date(11, 28))))
         #expect(entry.verdict == .tooEarly)
-        #expect(entry.why == "Live since Nov 25; Atlas needs at least 7 days.")
+        #expect(entry.why == "On the App Store since \(ResultReading.dayText(date(11, 25))); Atlas needs at least 7 days.")
         #expect(!entry.needsDecision)
     }
 
@@ -98,11 +98,14 @@ struct ResultsFeedBuilderTests {
 
     // MARK: - Verdicts and context
 
-    @Test func aDifferenceThatCouldBeChanceLeansWithNotVerySure() {
-        #expect(ResultsFeedBuilder.verdict(for: PeriodComparison(outcome: .same, points: -1, zScore: -1.4)) == (.worse, .notVerySure))
-        #expect(ResultsFeedBuilder.verdict(for: PeriodComparison(outcome: .same, points: 0.1, zScore: 0.3)) == (.same, .notVerySure))
-        #expect(ResultsFeedBuilder.verdict(for: .tooFew).0 == .tooFew)
-        #expect(ResultsFeedBuilder.verdict(for: PeriodComparison(outcome: .higher(.sure), points: 2, zScore: 3)).0 == .better)
+    /// A lean isn't a reason to go back to the old text.
+    @Test func aDifferenceThatCouldBeChanceIsNeverWorse() {
+        let leaning = PeriodComparison(outcome: .same, points: -1, zScore: -1.4)
+        #expect(ResultsFeedBuilder.verdict(for: leaning, isFinal: false) == (.tooEarly, nil))
+        #expect(ResultsFeedBuilder.verdict(for: leaning, isFinal: true) == (.same, .notVerySure))
+        #expect(ResultsFeedBuilder.verdict(for: .tooFew, isFinal: false).0 == .tooEarly)
+        #expect(ResultsFeedBuilder.verdict(for: .tooFew, isFinal: true).0 == .tooFew)
+        #expect(ResultsFeedBuilder.verdict(for: PeriodComparison(outcome: .higher(.sure), points: 2, zScore: 3), isFinal: false).0 == .better)
     }
 
     @Test func otherChangesInTheSameDaysAreCountedOneByOne() {

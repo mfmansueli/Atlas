@@ -33,15 +33,18 @@ enum PricesByCountryChanges {
 
     private static let automaticSuffix = ".automatic"
     private static let priceSuffix = ".price"
+    private static let cancelSuffix = ".cancel"
 
     /// One country under the row: "Brazil", "R$ 249,90 → R$ 199,90", or
-    /// "→ Apple’s automatic price · ¥1,200".
+    /// "→ Apple’s automatic price · ¥1,200". A price scheduled there, which
+    /// the new one takes the place of, reads "¥600, ¥800 from Jan 5".
     static func field(
         territory: Territory,
         old: Decimal,
         new: Decimal,
         isAutomatic: Bool,
-        source: ChangeSource
+        source: ChangeSource,
+        replacing scheduled: ScheduledPrice? = nil
     ) -> PendingChangePart {
         let currency = CurrencyFormat.forCurrency(territory.currencyCode)
         let newValue = isAutomatic
@@ -50,8 +53,20 @@ enum PricesByCountryChanges {
         return PendingChangePart(
             id: territory.id + (isAutomatic ? automaticSuffix : priceSuffix),
             title: territory.name,
-            oldValue: currency.format(old),
+            oldValue: [currency.format(old), scheduled?.text(in: currency)].compactMap(\.self).joined(separator: ", "),
             newValue: newValue,
+            source: source
+        )
+    }
+
+    /// A country whose scheduled price goes: "¥800 from Jan 5 → Stays ¥600".
+    static func cancelField(territory: Territory, scheduled: ScheduledPrice, current: Decimal, source: ChangeSource) -> PendingChangePart {
+        let currency = CurrencyFormat.forCurrency(territory.currencyCode)
+        return PendingChangePart(
+            id: territory.id + cancelSuffix,
+            title: territory.name,
+            oldValue: scheduled.text(in: currency),
+            newValue: String(localized: "Stays \(currency.format(current))", comment: "kind:label"),
             source: source
         )
     }
@@ -65,6 +80,9 @@ enum PricesByCountryChanges {
     }
 
     static func summaryItem(_ field: PendingChangePart) -> PricesByCountrySummary.Item? {
+        if field.id.hasSuffix(cancelSuffix) {
+            return PricesByCountrySummary.Item(name: field.title, isAutomatic: false, price: "", staysToday: true)
+        }
         guard let reading = reading(field) else { return nil }
         let price = reading.isAutomatic ? "" : field.newValue
         return PricesByCountrySummary.Item(name: field.title, isAutomatic: reading.isAutomatic, price: price)
@@ -81,15 +99,18 @@ enum PricesByCountryChanges {
         territory: Territory,
         old: Decimal,
         new: Decimal,
-        isAutomatic: Bool
+        isAutomatic: Bool,
+        replacing scheduled: ScheduledPrice? = nil
     ) -> PendingChange {
+        let field = field(territory: territory, old: old, new: new, isAutomatic: isAutomatic, source: change.source, replacing: scheduled)
+        return decorated(change, product: product, field: field)
+    }
+
+    /// The same for one that only takes a scheduled price away.
+    static func decorated(_ change: PendingChange, product: PricingProduct, field: PendingChangePart) -> PendingChange {
         var change = change
         change.creation = PendingCreation(
-            id: creationID(productID: product.id),
-            title: rowTitle(product),
-            detail: "",
-            source: change.source,
-            fields: [field(territory: territory, old: old, new: new, isAutomatic: isAutomatic, source: change.source)]
+            id: creationID(productID: product.id), title: rowTitle(product), detail: "", source: change.source, fields: [field]
         )
         return change
     }

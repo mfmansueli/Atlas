@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// "Live set" or "New set": how it was made, languages, iPad and checks,
+/// "Current set" or "New set": how it was made, languages, iPad and checks,
 /// with the way to Sets, Template and Captions. A new set waits in the
 /// toolbar's Review & Push, the only push (board 57).
 struct StudioSetCard: View {

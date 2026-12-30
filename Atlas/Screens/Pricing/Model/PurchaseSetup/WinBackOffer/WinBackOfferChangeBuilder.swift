@@ -16,6 +16,9 @@ struct WinBackOfferChangeBuilder {
 
     static let idPrefix = "winBackOffer."
 
+    /// The one attribute App Store Connect lets change once an offer is live.
+    static let priorityKey = "priority"
+
     static func changeID(appID: StoreApp.ID, productID: String, offerID: String) -> PendingChange.ID {
         "\(idPrefix)\(appID).\(productID).\(offerID)"
     }
@@ -77,10 +80,9 @@ struct WinBackOfferChangeBuilder {
         problems: [SubscriptionOfferProblem] = [],
         source: ChangeSource = .you,
         evidence: [String] = [],
-        today: Date = .now,
         at date: Date = .now
     ) -> PendingChange {
-        let keys = Self.changedKeys(from: existing.settings, to: settings, startIsFixed: existing.hasStarted(today: today))
+        let keys = Self.changedKeys(from: existing.settings, to: settings)
         let path = "\(SubscriptionOfferResource.winBack.path)/\(existing.id)"
         let patch = Self.patch(path: path, id: existing.id, attributes: settings.attributes, keys: keys)
         let restore = Self.patch(path: path, id: existing.id, attributes: existing.settings.attributes, keys: keys)
@@ -128,14 +130,14 @@ struct WinBackOfferChangeBuilder {
     }
 
     /// The attribute names whose values differ, in a fixed order.
-    static func changedKeys(from old: WinBackOfferSettings, to new: WinBackOfferSettings, startIsFixed: Bool) -> [String] {
+    static func changedKeys(from old: WinBackOfferSettings, to new: WinBackOfferSettings) -> [String] {
         let before = old.attributes
         let after = new.attributes
         return [
-            "priority", "promotionIntent", "startDate", "endDate", "customerEligibilityPaidSubscriptionDurationInMonths",
+            Self.priorityKey, "promotionIntent", "startDate", "endDate", "customerEligibilityPaidSubscriptionDurationInMonths",
             "customerEligibilityTimeSinceLastSubscribedInMonths", "customerEligibilityWaitBetweenOffersInMonths",
         ].filter { key in
-            !(startIsFixed && key == "startDate") && !NSDictionary(dictionary: [key: before[key] ?? NSNull()]).isEqual(to: [key: after[key] ?? NSNull()])
+            !NSDictionary(dictionary: [key: before[key] ?? NSNull()]).isEqual(to: [key: after[key] ?? NSNull()])
         }
     }
 

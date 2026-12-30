@@ -231,6 +231,12 @@ struct WorkspaceAutopilotBar: View {
             )
         }
         guard let section = suggestions.section else { return nil }
+        // Replies don't wait in Review & Push: Send Reply publishes them.
+        if section == .reviews {
+            return String(
+                localized: "Read them in Reviews. Each reply goes out when you send it.", comment: "kind:footnote · under an Autopilot answer's suggestions"
+            )
+        }
         return String(
             localized: "Accept them here or in \(section.title). Nothing is sent until you push.", comment: "kind:footnote · under an Autopilot answer's suggestions"
         )
@@ -500,10 +506,14 @@ extension WorkspaceAutopilotBar {
             }
             #if DEBUG
             .task {
-                if Self.debugShowsPopover {
-                    Self.debugShowsPopover = false
-                    isShowingPopover = true
-                }
+                guard Self.debugShowsPopover else { return }
+                await DebugWindowReady.wait()
+                guard !Task.isCancelled, Self.debugShowsPopover else { return }
+                isShowingPopover = true
+                // The bar can be made again while the scene opens its page:
+                // the new one opens it then.
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { Self.debugShowsPopover = false }
             }
             #endif
     }

@@ -10,10 +10,38 @@ import Testing
 struct StoreLocaleCatalogTests {
     private let all = StoreLocaleCatalog.all
 
-    @Test func hasThe39AppStoreLocalesOnce() {
-        #expect(all.count == 39)
-        #expect(Set(all.map(\.code)).count == 39)
-        #expect(Set(all.map(\.name)).count == 39)
+    @Test func hasThe50AppStoreLocalesOnce() {
+        #expect(all.count == 50)
+        #expect(Set(all.map(\.code)).count == 50)
+        #expect(Set(all.map(\.name)).count == 50)
+        #expect(all.map(\.name) == all.map(\.name).sorted())
+    }
+
+    /// Every language of Apple's table by country is one Atlas can write.
+    @Test func everyLanguageOfTheCountriesTableIsInTheCatalog() {
+        for territory in ["IN", "PK", "SI", "US", "CH"] {
+            let codes = StoreLanguageTable.codes(in: territory)
+            #expect(!codes.isEmpty)
+            for code in codes { #expect(StoreLocaleCatalog.locale(code: code) != nil, "\(territory) \(code)") }
+        }
+    }
+
+    @Test(arguments: [
+        ("bn-BD", "Bangla", "bn"), ("gu-IN", "Gujarati", "gu"), ("kn-IN", "Kannada", "kn"), ("ml-IN", "Malayalam", "ml"), ("mr-IN", "Marathi", "mr"),
+        ("or-IN", "Odia", "or"), ("pa-IN", "Punjabi", "pa"), ("sl-SI", "Slovenian", "sl"), ("ta-IN", "Tamil", "ta"), ("te-IN", "Telugu", "te"),
+        ("ur-PK", "Urdu", "ur"),
+    ])
+    func theLaterLanguagesHaveEverythingTheOthersHave(code: String, name: String, language: String) throws {
+        let locale = try #require(StoreLocaleCatalog.locale(code: code))
+        #expect(locale.name == name)
+        #expect(locale.languageIdentifier == language)
+        #expect(StoreLocaleCatalog.resolve(language) == .inferred(locale))
+        #expect(StoreGetTitle.title(for: code) != "Get")
+        let words = AppStoreWords.words(for: code)
+        #expect(words.happeningNow != "Happening now")
+        #expect(words.upcoming != "Upcoming")
+        #expect(words.versionText("1.4").contains("1.4"))
+        #expect(!TranslationMarketNotes.note(for: locale).hasPrefix("Write \(name) the way"))
     }
 
     @Test func keepsAppStoreConnectsOrderAndCodes() {
@@ -25,8 +53,9 @@ struct StoreLocaleCatalogTests {
         #expect(StoreLocale.portugueseBrazil.name == "Portuguese (Brazil)")
     }
 
-    @Test func onlyArabicAndHebrewAreRightToLeft() {
-        #expect(all.filter(\.isRTL).map(\.code) == ["ar-SA", "he"])
+    @Test func onlyArabicHebrewAndUrduAreRightToLeft() {
+        #expect(all.filter(\.isRTL).map(\.code) == ["ar-SA", "he", "ur-PK"])
+        #expect(all.filter { ScreenshotScript(locale: $0).isRightToLeft } == all.filter(\.isRTL))
     }
 
     @Test func flagsUseRegionalIndicators() {

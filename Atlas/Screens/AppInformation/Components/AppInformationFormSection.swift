@@ -29,10 +29,7 @@ struct AppInformationFormSection<Content: View, Trailing: View>: View {
             // Rows hold row-sized (24 pt) controls (README — Design system §5).
             .controlSize(.regular)
             .background(Palette.raised, in: RoundedRectangle(cornerRadius: Radius.card - 2, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card - 2, style: .continuous)
-                    .strokeBorder(Palette.separator, lineWidth: 0.5)
-            }
+            .cardOutline(cornerRadius: Radius.card - 2)
             .accessibilityElement(children: .contain)
         }
     }

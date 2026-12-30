@@ -6,7 +6,7 @@
 import Foundation
 
 /// What an assistant can suggest doing with a page and App Review: send it
-/// (Submit for Review…), take it back while it waits (Cancel Submission),
+/// (Submit for Review…), take it back while it waits (Cancel Submission…),
 /// or start a new version of an approved page (Edit…).
 enum ProductPageReviewAction: String, CaseIterable, Hashable, Sendable {
     case submit
@@ -17,7 +17,7 @@ enum ProductPageReviewAction: String, CaseIterable, Hashable, Sendable {
     var buttonTitle: String {
         switch self {
         case .submit: String(localized: "Submit for Review…")
-        case .cancelSubmission: String(localized: "Cancel Submission")
+        case .cancelSubmission: String(localized: "Cancel Submission…")
         case .newVersion: String(localized: "Edit…")
         }
     }

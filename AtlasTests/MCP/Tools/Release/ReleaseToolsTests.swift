@@ -41,8 +41,15 @@ struct ReleaseToolsTests {
         #expect(iOS["whatsNew"]?["suggested"] == ["it"])
         #expect(iOS["encryption"] == .null, "Build 212 has no answer and Export Compliance none")
         #expect(iOS["reviewInformationComplete"] == true)
-        let offered = try #require(iOS["offeredEvents"]?.arrayValue)
-        #expect(offered.contains { $0["id"] == .string(DebugInAppEventsData.moodID) })
+        let ready = try #require(iOS["readyItems"]?.arrayValue)
+        let names = ready.compactMap { $0["name"]?.stringValue }
+        #expect(names.prefix(3) == ["Lumen Plus Family", "Lumen Plus Monthly", "Private diary"])
+        #expect(names.contains("Mood Calendar"))
+        #expect(ready.first?["needsVersion"] == false, "A subscription was approved before")
+        #expect(ready.first?["canGoNow"] == true)
+        #expect(ready.first?["whatChanges"] == "New")
+        #expect(iOS["submissions"] == [])
+        #expect(iOS["notRead"] == nil)
         let blockers = try #require(MCPReleaseFixtures.strings(iOS["submitBlockers"]))
         #expect(blockers == ["add What’s New in Italian", "answer the encryption question"])
         // The same list as the Submit sheet: every Age Rating question is
@@ -65,12 +72,15 @@ struct ReleaseToolsTests {
     }
 
     @Test func aSubmissionListsWhatIsInItAndARejectionWhereItsMessageIs() async throws {
-        let waiting = try await MCPReleaseFixtures(.waiting).get()
-        let submission = try #require(waiting["platforms"]?.arrayValue?.first?["submission"])
+        let fixtures = MCPReleaseFixtures(.waiting)
+        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.together(state: "WAITING_FOR_REVIEW")])
+        let waiting = try await fixtures.get()
+        let submission = try #require(waiting["platforms"]?.arrayValue?.first?["submissions"]?.arrayValue?.first)
+        #expect(submission["hasVersion"] == true)
         #expect(submission["state"] == "WAITING_FOR_REVIEW")
         let items = try #require(submission["items"]?.arrayValue)
-        #expect(items.first?["type"] == "appStoreVersion")
-        #expect(items.last?["type"] == "appEvent")
+        #expect(items.first?["kind"] == "version")
+        #expect(items.last?["kind"] == "event")
         #expect(items.last?["name"] == "Mood Calendar")
 
         let rejected = try await MCPReleaseFixtures(.rejected).get()

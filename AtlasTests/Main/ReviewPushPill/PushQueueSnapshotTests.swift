@@ -42,6 +42,14 @@ struct PushQueueSnapshotTests {
         #expect(snapshot.awaiting == ["p"])
     }
 
+    /// "Create version 1.4" isn't counted, and no chip flies for it.
+    @Test func aVersionThatIsAStepDoesntJoin() {
+        let changes = [Self.change("v", title: "Version 1.4"), Self.change("a", title: "German · What’s New")]
+        let snapshot = PushQueueSnapshot(changes: changes, versionSteps: ["v"], imageCount: 2, extras: [])
+        #expect(snapshot.count == 3)
+        #expect(snapshot.joinedLabels(since: PushQueueSnapshot()) == ["German · What’s New"])
+    }
+
     @Test func aNewChangeJoins() {
         let old = PushQueueSnapshot(changes: ["a": "A"])
         let new = PushQueueSnapshot(changes: ["a": "A", "b": "German · What’s New"])

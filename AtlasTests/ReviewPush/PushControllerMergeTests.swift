@@ -82,7 +82,10 @@ struct PushControllerMergeTests {
 
         let text = "ENTITY_ERROR.ATTRIBUTE.REQUIRED — You must provide a value for the attribute 'ageAssurance' with this request"
         #expect(push.failedCount == 3)
-        #expect(push.items.filter { $0.change.section == .appInformation }.allSatisfy { $0.status == .failed(text) })
+        #expect(push.items.filter { $0.change.section == .appInformation }.allSatisfy { item in
+            guard case let .failed(shown) = item.status else { return false }
+            return shown.hasSuffix(text) && !shown.hasPrefix("ENTITY_ERROR")
+        })
         #expect(push.title == "1 pushed · 3 failed")
         #expect(queue.changes.count == 3)
         #expect(history.lastRecord(for: Support.appID)?.failures.count == 3)

@@ -36,6 +36,23 @@ struct WorkspaceAutopilotActionTests {
         #expect(Array(actions.prefix(2)) == [.suggestTexts, .translateNewLanguage])
     }
 
+    /// Apple has the next version: what writes into it leaves the bar, the
+    /// rest stays.
+    @Test func whileAppleHasTheVersionItsActionsLeaveTheBar() {
+        func actions(_ section: AppWorkspaceSection) -> [WorkspaceAutopilotAction] {
+            WorkspaceAutopilotAction.actions(for: section, detail: nil, isVersionLocked: true)
+        }
+        #expect(actions(.storePage).isEmpty)
+        #expect(actions(.screenshots) == [.makeArtwork], "App Review looks at header artwork on its own")
+        #expect(actions(.overview) == [.suggestEverything, .makeGrowPlan])
+        for section in AppWorkspaceSection.allCases where ![.storePage, .screenshots, .overview].contains(section) {
+            #expect(actions(section) == WorkspaceAutopilotAction.actions(for: section))
+        }
+        for section in AppWorkspaceSection.allCases {
+            #expect(WorkspaceAutopilotAction.actions(for: section, detail: nil, isVersionLocked: false) == WorkspaceAutopilotAction.actions(for: section))
+        }
+    }
+
     @Test func noActionIsListedTwiceInASection() {
         for section in AppWorkspaceSection.allCases {
             let actions = WorkspaceAutopilotAction.actions(for: section)

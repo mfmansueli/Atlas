@@ -45,6 +45,7 @@ struct MCPScreenshotHandSet {
         let storePage = workspace.services.storePage
         do {
             let content = try await storePage.content(for: app, versionID: nil)
+            workspace.versions?.note(content, for: app.id)
             var context = ScreenshotsContext(content: content)
             await context.readPlatformLocalizations(in: content) { id in try await storePage.content(for: app, versionID: id) }
             return try await services.liveScreenshots(for: app, context: context)

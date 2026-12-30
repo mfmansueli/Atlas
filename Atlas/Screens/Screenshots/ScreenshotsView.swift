@@ -16,9 +16,8 @@ struct ScreenshotsView: View {
     @Bindable var viewModel: ScreenshotsViewModel
     /// Nil in previews and scenes without the main window.
     @Environment(WorkspaceNavigator.self) private var navigator: WorkspaceNavigator?
-    /// Nil in previews without the main window.
-    @Environment(ChangeQueue.self) private var queue: ChangeQueue?
     @Environment(AppPreferences.self) private var preferences
+    @Environment(ClaudeCodeLauncher.self) private var launcher: ClaudeCodeLauncher?
     @State private var sidebarToken = UUID()
 
     var body: some View {
@@ -54,9 +53,6 @@ struct ScreenshotsView: View {
             }
         }
         .animation(.default, value: viewModel.captionToast)
-        .onChange(of: queue?.changes, initial: true) {
-            viewModel.queuedVersionString = queue.flatMap { QueuedAppVersion.all(for: viewModel.app.id, in: $0).first?.versionString }
-        }
         .sheet(isPresented: $viewModel.isAcceptAllCaptionsPresented) {
             AcceptAllSheet(
                 selection: viewModel.acceptAllCaptionsSelection(),
@@ -82,6 +78,9 @@ struct ScreenshotsView: View {
             #endif
         }
         .modifier(ScreenshotPushHooks(viewModel: viewModel))
+        // Accepting a request to redo captures starts Claude Code from here,
+        // before the Autopilot sheet ever opened.
+        .onAppear { if let launcher { viewModel.studio.launcher = launcher } }
         .onChange(of: viewModel.tab, initial: true) {
             navigator?.hideSidebar(viewModel.tab.hidesSidebar && !viewModel.showsLanguagePage, for: sidebarToken)
         }
@@ -140,41 +139,21 @@ struct ScreenshotsView: View {
 
     @ViewBuilder
     private var banners: some View {
-        switch viewModel.banner {
-        case let .noVersion(title, message, next):
-            Banner(kind: .warning, title: title, message: message, isInline: true) {
-                if let navigator {
-                    // README-Manual: the section offers to make the version.
-                    Button("Create Version \(next)…") { navigator.open(.storePage, intent: .newVersion) }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("screenshots.banner.createVersion")
-                }
-                Link(destination: NoVersionView.appStoreConnectURL(appID: viewModel.app.id)) {
-                    Text("Open App Store Connect")
-                }
-                .buttonStyle(.bordered)
-            }
-            .accessibilityIdentifier("screenshots.banner.noVersion")
-        case let .versionQueued(title, message):
-            // No button: the toolbar's "N not pushed" opens Review & Push.
-            Banner(kind: .info, title: title, message: message, isInline: true)
-                .accessibilityIdentifier("screenshots.banner.versionQueued")
-        case let .versionLocked(title, message):
-            Banner(kind: .info, title: title, message: message, isInline: true) {
-                if let navigator {
-                    Button(String(localized: "Open Overview", comment: "kind:button")) { navigator.open(.overview) }
-                        .accessibilityIdentifier("screenshots.banner.openOverview")
-                }
-            }
-            .accessibilityIdentifier("screenshots.banner.versionLocked")
-        case let .failedChecks(title, message, first):
-            Banner(kind: .partialFailure, title: title, message: message, isInline: true) {
-                Button("Show") { viewModel.openViewer(first) }
+        // The language page has the bar under its top; the other views here.
+        if !viewModel.showsLanguagePage || !viewModel.isLoaded, let context = viewModel.versionContext, !context.canEditScreenshots {
+            SentVersionBar(
+                app: viewModel.app, context: context, page: .screenshots,
+                waiting: viewModel.waitingSuggestionCount, shots: viewModel.waitingShotCount
+            )
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.small)
+        }
+        if let banner = viewModel.banner {
+            Banner(kind: .partialFailure, title: banner.title, message: banner.message, isInline: true) {
+                Button("Show") { viewModel.openViewer(banner.first) }
                     .accessibilityIdentifier("screenshots.banner.show")
             }
             .accessibilityIdentifier("screenshots.banner.failedChecks")
-        case nil:
-            EmptyView()
         }
         ForEach(viewModel.studio.recaptureRequests) { request in
             RecaptureRequestBanner(studio: viewModel.studio, request: request)
@@ -192,7 +171,7 @@ struct ScreenshotsView: View {
             .accessibilityIdentifier("screenshots.notice")
         }
         if viewModel.isLoaded, let message = viewModel.errorMessage {
-            Banner(kind: .apiError, title: String(localized: "Couldn’t load the live screenshots"), message: message) {
+            Banner(kind: .apiError, title: String(localized: "Couldn’t load the current screenshots", comment: "kind:banner · Screenshots"), message: message) {
                 Button("Try Again") {
                     Task { await viewModel.load() }
                 }

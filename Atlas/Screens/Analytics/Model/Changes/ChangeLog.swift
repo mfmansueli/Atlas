@@ -27,20 +27,33 @@ enum ChangeLog {
         }
         let byKind = Dictionary(grouping: record.pushed.compactMap { change in kind(of: change).map { ($0, change) } }, by: \.0)
         for kind in [ChangeKind.searchText, .pageText, .prices, .inAppTexts] {
-            guard let changes = byKind[kind]?.map(\.1), !changes.isEmpty else { continue }
-            let locales = orderedUnique(changes.compactMap(localeCode(of:)))
-            var change = MeasuredChange(
-                id: "\(record.id.uuidString).\(kind.rawValue)", date: record.date, kind: kind,
-                title: title(for: kind, changes: changes, locales: locales), localeCodes: locales
-            )
-            if changes.count == 1, kind != .prices {
-                change.oldValue = changes[0].oldValue
-                change.newValue = changes[0].newValue
+            for (index, changes) in byVersion(byKind[kind]?.map(\.1) ?? []).enumerated() {
+                let id = "\(record.id.uuidString).\(kind.rawValue)" + (index == 0 ? "" : ".\(index)")
+                let change = measured(changes, kind: kind, id: id, record: record)
+                result.append(dated(change, versionID: versionID(of: changes[0]), record: record, liveDates: liveDates))
             }
-            change.changeCount = changes.count
-            result.append(dated(change, versionID: changes.lazy.compactMap(versionID(of:)).first, record: record, liveDates: liveDates))
         }
         return result
+    }
+
+    private static func measured(_ changes: [PendingChange], kind: ChangeKind, id: String, record: PushRecord) -> MeasuredChange {
+        let locales = orderedUnique(changes.compactMap(localeCode(of:)))
+        var change = MeasuredChange(
+            id: id, date: record.date, kind: kind, title: title(for: kind, changes: changes, locales: locales), localeCodes: locales
+        )
+        if changes.count == 1, kind != .prices {
+            change.oldValue = changes[0].oldValue
+            change.newValue = changes[0].newValue
+        }
+        change.changeCount = changes.count
+        return change
+    }
+
+    /// One push can change the App Store version's Promotional Text and the
+    /// next one's texts, which go live on different days.
+    private static func byVersion(_ changes: [PendingChange]) -> [[PendingChange]] {
+        let groups = Dictionary(grouping: changes, by: versionID(of:))
+        return orderedUnique(changes.map { versionID(of: $0) ?? "" }).compactMap { groups[$0.isEmpty ? nil : $0] }
     }
 
     /// `change` dated by the day it went live, or held as waiting for its
@@ -60,13 +73,13 @@ enum ChangeLog {
     }
 
     /// The version a Store Page text goes live with, from
-    /// "storePage.<app>.version.<id>.<locale>.<field>"; nil for Promotional
-    /// Text and in-app texts, which go live when pushed.
+    /// "storePage.<app>.version.<id>.<locale>.<field>"; nil for in-app texts,
+    /// which go live when pushed. Promotional Text has the version's it was
+    /// written for: the one on the App Store, where it's live at once, or
+    /// the next one.
     static func versionID(of change: PendingChange) -> String? {
         let parts = change.id.split(separator: ".").map(String.init)
-        guard change.id.hasPrefix("storePage."), parts.count >= 6, parts[2] == "version",
-              parts.last != ListingField.promotionalText.rawValue
-        else { return nil }
+        guard change.id.hasPrefix("storePage."), parts.count >= 6, parts[2] == "version" else { return nil }
         return parts[3]
     }
 
@@ -77,6 +90,8 @@ enum ChangeLog {
         case .subscriptionPricing:
             return change.id.lowercased().hasPrefix("retention") ? nil : .prices
         case .storePage:
+            // "Create version 1.4": what went in it is measured, not it.
+            if change.id.hasPrefix(NewAppVersionChangeBuilder.idPrefix) { return nil }
             guard change.id.hasPrefix("storePage."), !change.id.contains(".inApp.") else { return .inAppTexts }
             let field = change.id.split(separator: ".").last.map(String.init) ?? ""
             return searchFields.contains(field) ? .searchText : .pageText

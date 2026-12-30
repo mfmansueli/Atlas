@@ -53,14 +53,36 @@ struct NewCustomCode: Hashable, Sendable {
         )
     }
 
-    /// What App Store Connect would refuse; `taken` are the custom codes
-    /// Atlas knows of.
-    func problems(taken: Set<String>, today: Date) -> [SubscriptionOfferProblem] {
-        var problems = SubscriptionOfferRules.customCodeProblems(SubscriptionOfferRules.customCode(code), taken: taken)
+    /// What App Store Connect would refuse; `taken` are the custom codes of
+    /// other offers that redeem now or wait in Review & Push, `batches` the
+    /// ones this offer code has: the same code again gives it more
+    /// redemptions or a later last day, unless one like it is there.
+    func problems(taken: Set<String>, batches: [ExistingCustomCode] = [], today: Date) -> [SubscriptionOfferProblem] {
+        let typed = SubscriptionOfferRules.customCode(code)
+        var problems = SubscriptionOfferRules.customCodeProblems(typed, taken: taken)
+        if batches.contains(where: { $0.isActive && isSame(as: $0) }) { problems.append(.customCodeRepeated(typed)) }
         if !SubscriptionOfferRules.numberOfCodes.contains(numberOfCodes) { problems.append(.numberOfCodesOutOfRange(SubscriptionOfferRules.numberOfCodes)) }
         if let expirationDate, Calendar.current.startOfDay(for: expirationDate) <= Calendar.current.startOfDay(for: today) {
             problems.append(.expiresInThePast)
         }
         return problems
+    }
+
+    /// What Apple's Help says no to and its API doesn't document.
+    func cautions(today: Date) -> [SubscriptionOfferCaution] {
+        var cautions: [SubscriptionOfferCaution] = []
+        let limit = SubscriptionOfferRules.customCodeRedemptions
+        if numberOfCodes > limit { cautions.append(.customCodeRedemptions(limit: limit)) }
+        if let expirationDate, SubscriptionOfferRules.isPastCodeMonths(expirationDate, today: today) {
+            cautions.append(.lastsLong(months: SubscriptionOfferRules.codeMonths))
+        }
+        return cautions
+    }
+
+    /// Whether `existing` is this code with the same count and last day.
+    func isSame(as existing: ExistingCustomCode) -> Bool {
+        SubscriptionOfferRules.customCode(existing.code) == SubscriptionOfferRules.customCode(code)
+            && existing.numberOfCodes == numberOfCodes
+            && existing.expirationDate == expirationDate.map { NewIntroductoryOffer.dayString($0) }
     }
 }

@@ -15,7 +15,7 @@ struct PrivacyURLsSuggestionBar: View {
         HStack(alignment: .center, spacing: Spacing.small) {
             Label {
                 Text(
-                    "Only for User Privacy Choices URLs. You review App Privacy answers one by one in the worksheet.",
+                    "Only for what’s on this tab. You review App Privacy answers one by one in the worksheet.",
                     comment: "kind:caption · App Privacy, what the suggestions on Privacy URLs cover"
                 )
                 .lineLimit(1...3)

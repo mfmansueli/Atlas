@@ -41,11 +41,12 @@ struct ReportRejectionFixesToolTests {
     @Test func whatDoesntFitTheCardIsRefusedWithTheReasons() async throws {
         let long = String(repeating: "word ", count: 9)
         let outcome = try await report([fix(long)], summary: String(repeating: "a", count: 91))
-        #expect(outcome.isError)
+        #expect(outcome.result["status"]?.stringValue == "refused")
         #expect(store.reports.isEmpty)
-        #expect(try await report([]).isError)
-        #expect(try await report([fix("Update the demo account!")]).isError)
-        #expect(try await report([fix("Update the demo account")], version: " ").isError)
+        for refused in try await [report([]), report([fix("Update the demo account!")])] {
+            #expect(refused.result["status"]?.stringValue == "refused")
+        }
+        await #expect(throws: MCPToolError.self) { try await report([fix("Update the demo account")], version: " ") }
     }
 
     @Test func aPlaceAtlasDoesntKnowIsRefused() async {

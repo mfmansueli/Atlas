@@ -120,9 +120,9 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
             + "&fields%5BsubscriptionPricePoints%5D=customerPrice,territory&fields%5Bterritories%5D=currency&limit=200"
     }
 
-    /// `GET` the prices the subscription has, with their territory.
+    /// `GET` the prices the subscription has, with their territory and plan.
     var pricesPath: String {
-        "/v1/subscriptions/\(subscriptionID)/prices?include=territory&fields%5BsubscriptionPrices%5D=territory"
+        "/v1/subscriptions/\(subscriptionID)/prices?include=territory&fields%5BsubscriptionPrices%5D=planType,territory"
             + "&fields%5Bterritories%5D=currency&limit=200"
     }
 
@@ -142,45 +142,6 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
         let relationships = resource["relationships"] as? [String: Any]
         let territory = relationships?["territory"] as? [String: Any]
         return (territory?["data"] as? [String: Any])?["id"] as? String
-    }
-
-    /// `POST` one territory's price, at once.
-    func price(territoryID: String, pricePointID: String) -> PushRequest {
-        let body = SubscriptionPriceCreateRequest(
-            subscriptionID: subscriptionID,
-            territoryID: territoryID,
-            pricePointID: pricePointID,
-            preserveCurrentPrice: false
-        )
-        return (try? PushRequest.json(.post, Self.path, body)) ?? PushRequest(method: .post, path: Self.path)
-    }
-
-    /// `PATCH` the subscription with `prices` as inline creates
-    /// (`${price1}`, …), each starting at once for everyone.
-    func batch(_ prices: [TerritoryPrice]) -> PushRequest {
-        let localIDs = prices.indices.map { "${price\($0 + 1)}" }
-        let included: [[String: Any]] = zip(localIDs, prices).map { localID, price in
-            [
-                "type": "subscriptionPrices",
-                "id": localID,
-                "attributes": ["preserveCurrentPrice": false],
-                "relationships": [
-                    "subscription": ["data": ["type": "subscriptions", "id": subscriptionID]],
-                    "territory": ["data": ["type": "territories", "id": price.territoryID]],
-                    "subscriptionPricePoint": ["data": ["type": "subscriptionPricePoints", "id": price.pricePointID]],
-                ],
-            ]
-        }
-        let body: [String: Any] = [
-            "data": [
-                "type": "subscriptions",
-                "id": subscriptionID,
-                "relationships": ["prices": ["data": localIDs.map { ["type": "subscriptionPrices", "id": $0] }]],
-            ],
-            "included": included,
-        ]
-        let data = (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data()
-        return PushRequest(method: .patch, path: "/v1/subscriptions/\(subscriptionID)", body: data)
     }
 
     /// Apple said no to the batched write itself (409, 422 or another
@@ -217,13 +178,19 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
         guard !missing.isEmpty else { return nil }
         var left = missing[...]
         var refusal: AppStoreConnectError?
+        var plan: SubscriptionPlanType? = .upfront
         while batches, !left.isEmpty {
             let chunk = Array(left.prefix(Self.batchSize))
             let territories = chunk.map(\.territoryID)
             report(.changed(territories, .sending))
             do {
-                let response = try await transport.send(batch(chunk))
+                let response = try await transport.send(batch(chunk, plan: plan))
                 note(response.rateLimit)
+            } catch let error as AppStoreConnectError where plan != nil && error.isPlanTypeRefusal {
+                // The same prices again without naming the plan.
+                report(.changed(territories, .waiting))
+                plan = nil
+                continue
             } catch let error where Self.isBatchRefusal(error) {
                 // Refused whole: nothing of it was set.
                 report(.changed(territories, .waiting))
@@ -236,8 +203,8 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
             left.removeFirst(chunk.count)
             report(.changed(territories, .done))
         }
-        try await slots.forEach(Array(left), key: Self.slotKey) { [self] price in
-            try await transport.send(self.price(territoryID: price.territoryID, pricePointID: price.pricePointID))
+        try await slots.forEach(Array(left), key: Self.slotKey) { [self, plan] price in
+            try await sendAlone(price, plan: plan, via: transport)
         } finished: { price, response in
             note(response.rateLimit)
             report(.changed([price.territoryID], .done))
@@ -260,7 +227,8 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
             throw SubscriptionStartingPriceError.noPricePoint(price: customerPrice, territoryID: territoryID, nearest: nearest(in: points))
         }
         let equalized = try await Self.resources(at: equalizationsPath(pricePointID: baseID), via: transport, note: note)
-        let priced = try await Set(Self.resources(at: pricesPath, via: transport, note: note).compactMap(Self.territoryID(of:)))
+        let prices = try await Self.resources(at: pricesPath, via: transport, note: note)
+        let priced = Set(prices.filter { Self.plan(of: $0) != .monthly }.compactMap(Self.territoryID(of:)))
         var wanted = [TerritoryPrice(territoryID: territoryID, pricePointID: baseID)]
         var seen: Set<String> = [territoryID]
         for point in equalized {
@@ -316,6 +284,11 @@ struct SubscriptionStartingPrices: Hashable, Sendable {
             next = (object?["links"] as? [String: Any])?["next"] as? String
         }
         return result
+    }
+
+    /// The plan a price is of; nil when Apple's answer didn't say.
+    private static func plan(of resource: [String: Any]) -> SubscriptionPlanType? {
+        ((resource["attributes"] as? [String: Any])?["planType"] as? String).flatMap(SubscriptionPlanType.init(rawValue:))
     }
 
     private static func price(of resource: [String: Any]) -> Decimal? {

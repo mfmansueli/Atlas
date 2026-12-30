@@ -19,7 +19,7 @@ struct AssistantChatEmptyState: View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
             if canAsk {
                 Text(
-                    "Ask anything about \(appName). Changes come back as suggestions; nothing is sent until you push.",
+                    "Ask anything about \(appName). Changes come back as suggestions, and each one waits for you.",
                     comment: "kind:empty · the chat before the first question"
                 )
                 .atlasTextStyle(.callout)

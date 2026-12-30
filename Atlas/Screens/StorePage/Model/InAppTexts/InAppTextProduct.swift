@@ -13,4 +13,7 @@ struct InAppTextProduct: Identifiable, Hashable, Sendable {
     /// The column title's first half, e.g. "Monthly".
     let referenceName: String
     let kind: InAppTextProductKind
+    /// A subscription's group (`InAppTextGroup.id`); nil for an in-app
+    /// purchase.
+    var groupID: InAppTextGroup.ID?
 }

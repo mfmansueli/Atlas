@@ -13,7 +13,10 @@ enum MCPNominations {
     /// The section's model for `app`, read: App Store Connect's
     /// nominations and what Atlas suggests from.
     static func load(_ app: StoreApp, store: NominationsStore, in context: MCPToolContext, now: Date) async -> NominationsViewModel {
-        let model = NominationsViewModel(app: app, services: context.workspace.services.nominations, store: store, queue: context.workspace.changes)
+        let model = NominationsViewModel(
+            app: app, services: context.workspace.services.nominations, store: store, queue: context.workspace.changes,
+            versions: context.workspace.versions
+        )
         model.now = { now }
         await model.load()
         return model
@@ -23,7 +26,9 @@ enum MCPNominations {
     /// was.
     static func readProblem(_ model: NominationsViewModel) -> String? {
         switch model.problem {
-        case .keyRole: String(localized: "This key can’t read or create nominations: the person needs an Admin or App Manager key.", comment: "kind:error")
+        case .keyRole: String(
+                localized: "This key can’t read or create nominations: the person needs an Admin, App Manager or Marketing key.", comment: "kind:error"
+            )
         case .offline: String(localized: "The Mac is offline: only drafts on this Mac are listed.", comment: "kind:error")
         case let .failed(copy): copy.text
         case nil: nil
@@ -74,6 +79,7 @@ enum MCPNominations {
         ]
         var object = texts.compactMapValues { $0.map(JSONValue.string) }
         if model.isEdited(nomination) { object["changedOnThisMac"] = .bool(true) }
+        if nomination.state == .submitted { object["locked"] = ["type", "otherAppIds"] }
         if !missing.isEmpty { object["missing"] = .array(missing.map(JSONValue.string)) }
         return object
     }

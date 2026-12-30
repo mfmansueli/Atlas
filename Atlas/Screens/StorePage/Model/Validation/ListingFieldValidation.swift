@@ -12,7 +12,7 @@ enum ListingFieldValidation: Hashable, Sendable {
     /// Nothing typed. Shows as missing, but doesn't block a push.
     case empty
     case overLimit(count: Int, limit: ListingTextLimit)
-    /// URLs have to be full `https://` addresses with a host.
+    /// URLs have to be full addresses, with the protocol and a host.
     case invalidURL
 
     /// Over-limit and invalid values stay pending but can't be pushed, so
@@ -38,7 +38,7 @@ enum ListingFieldValidation: Hashable, Sendable {
                 return String(localized: "\(over) bytes over. Each accented letter or CJK character counts as 2–3 bytes.")
             }
         case .invalidURL:
-            return String(localized: "Use a full https:// address.")
+            return String(localized: "Use a full address, like https://example.com.", comment: "kind:error · under a URL field")
         case .valid, .empty:
             return nil
         }

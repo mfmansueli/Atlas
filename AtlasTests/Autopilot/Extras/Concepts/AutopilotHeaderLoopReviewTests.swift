@@ -142,7 +142,7 @@ struct AutopilotHeaderLoopReviewTests {
 
     @Test func theReadyLineNamesWhatsMade() {
         var run = Self.chosen
-        #expect(AutopilotCenter.readyLine(for: run) == "Ready in Review & Push: moving header artwork. Live screenshots unchanged")
+        #expect(AutopilotCenter.readyLine(for: run) == "Ready in Review & Push: moving header artwork. Current screenshots unchanged")
         run.extrasProgress = AutopilotExtrasProgress()
         run.extrasProgress?.artworkProblem = "Couldn’t render the header page in English (U.S.): The page didn’t load"
         let failed = "Header artwork couldn’t be made and isn’t in Review & Push. Make Again retries."

@@ -22,9 +22,13 @@ struct ExtrasReviewSection: View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             heading
             if let reason = plan.blockedReason {
-                Banner(kind: .warning, title: String(localized: "These can’t be pushed yet."), message: reason)
-                    .padding(.horizontal, -Spacing.large)
-                    .accessibilityIdentifier("review.extras.blocked")
+                Banner(
+                    kind: .warning,
+                    title: String(localized: "App Previews can’t be pushed yet.", comment: "kind:banner · Review & Push, over an app's Autopilot extras"),
+                    message: reason
+                )
+                .padding(.horizontal, -Spacing.large)
+                .accessibilityIdentifier("review.extras.blocked")
             }
             ForEach(plan.testProposals) { proposal in
                 ProductPageTestProposalCard(proposal: proposal, plan: plan) {

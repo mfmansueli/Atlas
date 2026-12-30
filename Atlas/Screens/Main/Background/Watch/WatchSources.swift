@@ -20,6 +20,8 @@ struct WatchSources {
     var suggestions: FieldSuggestionStore?
     /// Review & Push, for the App Review checks run in the background.
     var changes: ChangeQueue?
+    /// Every page's versions, told what the background reads say.
+    var versions: StoreVersionStore?
     /// App Store Connect's hourly quota for the key, as last read.
     var quota: @MainActor () -> AppStoreConnectRateLimit? = { nil }
 }

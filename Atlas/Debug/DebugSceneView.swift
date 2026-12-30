@@ -17,10 +17,10 @@ import SwiftUI
 ///   App Store Connect calls its team Northpier Studio.
 /// - `overview`: Lumen Journal's overview.
 ///
-/// Ids it doesn't know go to each area's own list (`ConnectDebugScenes`,
+/// Ids it doesn't know go to each area's own list (`ConnectDebugScenes`, `SetupDebugScenes`, `AppleTextsDebugScenes`,
 /// `SettingsDebugScenes`, `ReviewPushDebugScenes`, `ReviewPushPillDebugScenes`, `PricingDebugScenes`, `PricesByCountryDebugScenes`, `PricingConfidenceDebugScenes`, `PricingDecisionsDebugScenes`, `OfferResultsDebugScenes`,
 /// `PricingMCPDebugScenes`, `AppPriceDebugScenes`,
-/// `RetentionDebugScenes`, `StorePageDebugScenes`, `StorePreviewDebugScenes`, `AppInformationDebugScenes`,
+/// `RetentionDebugScenes`, `PromotedPurchasesDebugScenes`, `StorePageDebugScenes`, `StoreVersionDebugScenes`, `SentVersionDebugScenes`, `KeywordsDebugScenes`, `StorePreviewDebugScenes`, `AppInformationDebugScenes`,
 /// `ScreenshotsDebugScenes`, `ScreenshotsPushDebugScenes`, `ExtrasPushDebugScenes`,
 /// `ScreenshotsProposalsDebugScenes`, `ScreenshotsHandDebugScenes`, `AssistantDebugScenes`,
 /// `SuggestionsDebugScenes`, `AssistDebugScenes`, `EverythingDebugScenes`, `NativeTranslationDebugScenes`,
@@ -48,7 +48,7 @@ struct DebugSceneView: View {
         case "apps-unnamed":
             DebugMainScene(services: services { $0.appList = DebugAppListServices(teamName: DebugFixtures.northpier.name) }, unnamedKey: true)
         default:
-            if let scene = Self.scene(for: id) {
+            if let scene = Self.madeScene(for: id) {
                 scene
             } else {
                 ContentUnavailableView("Unknown debug scene", systemImage: "questionmark.square.dashed", description: Text(id))
@@ -56,85 +56,113 @@ struct DebugSceneView: View {
         }
     }
 
+    private typealias Area = @MainActor (String) -> AnyView?
+
+    /// Connecting, Settings, Review & Push, prices and the app's page.
+    private static let pageAreas: [Area] = [
+        ConnectDebugScenes.view(for:),
+        SetupDebugScenes.view(for:),
+        AppleTextsDebugScenes.view(for:),
+        SettingsDebugScenes.view(for:),
+        HelpDebugScenes.view(for:),
+        ReviewPushDebugScenes.view(for:),
+        ReviewPushPillDebugScenes.view(for:),
+        PricingDebugScenes.view(for:),
+        PricingProductPageDebugScenes.view(for:),
+        WaysToPayDebugScenes.view(for:),
+        PricingSalesDebugScenes.view(for:),
+        PricesByCountryDebugScenes.view(for:),
+        PricingIndexDataDebugScenes.view(for:),
+        PricingConfidenceDebugScenes.view(for:),
+        PricingDecisionsDebugScenes.view(for:),
+        PriceTestDebugScenes.view(for:),
+        OfferResultsDebugScenes.view(for:),
+        PricingMCPDebugScenes.view(for:),
+        NewSubscriptionPricesDebugScenes.view(for:),
+        AppPriceDebugScenes.view(for:),
+        RetentionDebugScenes.view(for:),
+        PromotedPurchasesDebugScenes.view(for:),
+        StorePageDebugScenes.view(for:),
+        StoreVersionDebugScenes.view(for:),
+        SentVersionDebugScenes.view(for:),
+        KeywordsDebugScenes.view(for:),
+        StorePreviewDebugScenes.view(for:),
+        AppInformationDebugScenes.view(for:),
+        ScreenshotsDebugScenes.view(for:),
+        ScreenshotsPushDebugScenes.view(for:),
+        ExtrasPushDebugScenes.view(for:),
+        ScreenshotsProposalsDebugScenes.view(for:),
+        ScreenshotsHandDebugScenes.view(for:),
+        Shots93TopDebugScenes.view(for:),
+        Shots94DeviceDebugScenes.view(for:),
+        Shots94ArtDebugScenes.view(for:),
+        Shots93PreviewDebugScenes.view(for:),
+        StoreArtworkDebugScenes.view(for:),
+        AppPreviewHandDebugScenes.view(for:),
+    ]
+
+    /// The assistants, Analytics, reviews, events and the window itself.
+    private static let otherAreas: [Area] = [
+        AssistantDebugScenes.view(for:),
+        SuggestionsDebugScenes.view(for:),
+        AssistDebugScenes.view(for:),
+        EverythingDebugScenes.view(for:),
+        NativeTranslationDebugScenes.view(for:),
+        NewLanguagesDebugScenes.view(for:),
+        StudioDebugScenes.view(for:),
+        ClaudeCodeDebugScenes.view(for:),
+        AutopilotBarDebugScenes.view(for:),
+        ChatRoomDebugScenes.view(for:),
+        AnalyticsDebugScenes.view(for:),
+        AnalyticsEmptyDebugScenes.view(for:),
+        AnalyticsLoopDebugScenes.view(for:),
+        CampaignLinksDebugScenes.view(for:),
+        ReviewsDebugScenes.view(for:),
+        EmptyStatesDebugScenes.view(for:),
+        AutoReplyDebugScenes.view(for:),
+        WatchDebugScenes.view(for:),
+        ReleaseDebugScenes.view(for:),
+        ReleaseEventsDebugScenes.view(for:),
+        SubmitDebugScenes.view(for:),
+        InAppEventsDebugScenes.view(for:),
+        NominationsDebugScenes.view(for:),
+        InAppEventsDeepLinkDebugScenes.view(for:),
+        InAppEventsDatesDebugScenes.view(for:),
+        InAppEventsSuggestionDebugScenes.view(for:),
+        EventArtworkDebugScenes.view(for:),
+        ProductPagesDebugScenes.view(for:),
+        NavigationDebugScenes.view(for:),
+        RefreshDebugScenes.view(for:),
+        PageActionDebugScenes.view(for:),
+        TourDebugScenes.view(for:),
+        FreeAppChoiceDebugScenes.view(for:),
+        OverviewDebugScenes.view(for:),
+        NextUpDebugScenes.view(for:),
+        ResultsDebugScenes.view(for:),
+        MenuBarDebugScenes.view(for:),
+        DesignSystemDebugScenes.view(for:),
+        AppIconDebugScenes.view(for:),
+        LoadingDebugScenes.view(for:),
+        PaywallDebugScenes.view(for:),
+        MCPGapsDebugScenes.view(for:),
+        TranslationsDebugScenes.view(for:),
+        ChangeAppDebugScenes.view(for:),
+    ]
+
+    /// The scenes made in this launch. Once each: some fill shared stores as
+    /// they're made, and making one again would undo what was done in it.
+    private static var made: [String: AnyView] = [:]
+
+    private static func madeScene(for id: String) -> AnyView? {
+        if let scene = made[id] { return scene }
+        let scene = scene(for: id)
+        made[id] = scene
+        return scene
+    }
+
     /// The first area's scene with this id.
     private static func scene(for id: String) -> AnyView? {
-        let areas: [@MainActor (String) -> AnyView?] = [
-            ConnectDebugScenes.view(for:),
-            SettingsDebugScenes.view(for:),
-            HelpDebugScenes.view(for:),
-            ReviewPushDebugScenes.view(for:),
-            ReviewPushPillDebugScenes.view(for:),
-            PricingDebugScenes.view(for:),
-            PricingProductPageDebugScenes.view(for:),
-            PricingSalesDebugScenes.view(for:),
-            PricesByCountryDebugScenes.view(for:),
-            PricingIndexDataDebugScenes.view(for:),
-            PricingConfidenceDebugScenes.view(for:),
-            PricingDecisionsDebugScenes.view(for:),
-            PriceTestDebugScenes.view(for:),
-            OfferResultsDebugScenes.view(for:),
-            PricingMCPDebugScenes.view(for:),
-            NewSubscriptionPricesDebugScenes.view(for:),
-            AppPriceDebugScenes.view(for:),
-            RetentionDebugScenes.view(for:),
-            StorePageDebugScenes.view(for:),
-            StorePreviewDebugScenes.view(for:),
-            AppInformationDebugScenes.view(for:),
-            ScreenshotsDebugScenes.view(for:),
-            ScreenshotsPushDebugScenes.view(for:),
-            ExtrasPushDebugScenes.view(for:),
-            ScreenshotsProposalsDebugScenes.view(for:),
-            ScreenshotsHandDebugScenes.view(for:),
-            Shots93TopDebugScenes.view(for:),
-            Shots94DeviceDebugScenes.view(for:),
-            Shots94ArtDebugScenes.view(for:),
-            Shots93PreviewDebugScenes.view(for:),
-            StoreArtworkDebugScenes.view(for:),
-            AppPreviewHandDebugScenes.view(for:),
-            AssistantDebugScenes.view(for:),
-            SuggestionsDebugScenes.view(for:),
-            AssistDebugScenes.view(for:),
-            EverythingDebugScenes.view(for:),
-            NativeTranslationDebugScenes.view(for:),
-            NewLanguagesDebugScenes.view(for:),
-            StudioDebugScenes.view(for:),
-            ClaudeCodeDebugScenes.view(for:),
-            AutopilotBarDebugScenes.view(for:),
-            ChatRoomDebugScenes.view(for:),
-            AnalyticsDebugScenes.view(for:),
-            AnalyticsEmptyDebugScenes.view(for:),
-            AnalyticsLoopDebugScenes.view(for:),
-            ReviewsDebugScenes.view(for:),
-            EmptyStatesDebugScenes.view(for:),
-            AutoReplyDebugScenes.view(for:),
-            WatchDebugScenes.view(for:),
-            ReleaseDebugScenes.view(for:),
-            ReleaseEventsDebugScenes.view(for:),
-            InAppEventsDebugScenes.view(for:),
-            NominationsDebugScenes.view(for:),
-            InAppEventsDeepLinkDebugScenes.view(for:),
-            InAppEventsDatesDebugScenes.view(for:),
-            InAppEventsSuggestionDebugScenes.view(for:),
-            EventArtworkDebugScenes.view(for:),
-            ProductPagesDebugScenes.view(for:),
-            NavigationDebugScenes.view(for:),
-            RefreshDebugScenes.view(for:),
-            PageActionDebugScenes.view(for:),
-            TourDebugScenes.view(for:),
-            FreeAppChoiceDebugScenes.view(for:),
-            OverviewDebugScenes.view(for:),
-            NextUpDebugScenes.view(for:),
-            ResultsDebugScenes.view(for:),
-            MenuBarDebugScenes.view(for:),
-            DesignSystemDebugScenes.view(for:),
-            AppIconDebugScenes.view(for:),
-            LoadingDebugScenes.view(for:),
-            PaywallDebugScenes.view(for:),
-            MCPGapsDebugScenes.view(for:),
-            TranslationsDebugScenes.view(for:),
-            ChangeAppDebugScenes.view(for:),
-        ]
-        return areas.lazy.compactMap { $0(id) }.first
+        (pageAreas + otherAreas).lazy.compactMap { $0(id) }.first
     }
 
     private func services(_ change: (inout WorkspaceServices) -> Void) -> WorkspaceServices {

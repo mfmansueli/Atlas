@@ -9,7 +9,9 @@ import Foundation
 // card open, which is All Languages or the language in view.
 extension ScreenshotsViewModel {
     /// The page's languages, in order, with the captions suggested in each
-    /// and what waits for a push on the device in view.
+    /// and what waits for a push on the device in view. While Apple has the
+    /// version the cards say what it was sent, not what waits: the bar over
+    /// the page counts that (`waitingShotCount`).
     var stripLanguages: [ScreenshotsStripLanguage] {
         let counts = Dictionary(grouping: proposedCaptions, by: \.locale).mapValues(\.count)
         let primary = context.primaryLocale.code
@@ -18,8 +20,9 @@ extension ScreenshotsViewModel {
             return ScreenshotsStripLanguage(
                 locale: locale,
                 suggested: counts[locale.code] ?? 0,
-                notPushed: items.count { $0.cell.state.isPending },
-                usesPrimary: items.isEmpty && locale.code != primary
+                notPushed: showsSentShots ? 0 : items.count { $0.cell.state.isPending },
+                usesPrimary: locale.code != primary && (showsSentShots ? !hasSentShots(items) : items.isEmpty),
+                place: shotsPlace
             )
         }
     }

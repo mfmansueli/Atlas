@@ -5,12 +5,15 @@
 
 import Foundation
 
-/// Keeps each secret in its own login Keychain item, named by its name.
+/// Keeps each secret in its own Keychain item, named by its name.
 struct KeychainSecretStore: SecretStore {
-    private let items: KeychainItems
+    private let items: any KeychainPlace
 
-    init(service: String = "Atlas.Secrets") {
-        items = KeychainItems(service: service, label: String(localized: "Atlas — API key", comment: "kind:section-title"))
+    /// Tests give a place of their own.
+    init(items: any KeychainPlace = DataProtectionKeychain.place(
+        service: "Atlas.Secrets", label: String(localized: "Atlas — API key", comment: "kind:section-title")
+    )) {
+        self.items = items
     }
 
     func secret(named name: String) throws -> String? {
@@ -21,6 +24,12 @@ struct KeychainSecretStore: SecretStore {
         if let secret {
             try items.set(Data(secret.utf8), for: name)
         } else {
+            try items.delete(name)
+        }
+    }
+
+    func removeAll() throws {
+        for name in try items.accounts() {
             try items.delete(name)
         }
     }

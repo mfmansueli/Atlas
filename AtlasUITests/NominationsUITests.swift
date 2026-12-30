@@ -71,9 +71,31 @@ final class NominationsUITests: XCTestCase {
         attach("ft-submit-queued")
     }
 
-    func testASubmittedNominationIsReadOnlyAndArchivesAfterItsConfirmation() {
+    func testASubmittedNominationKeepsItsTypeAndTakesNewNotes() {
         app.launch(debugScene: "ft-submitted")
+        XCTAssertTrue(element("nominations.type.submitted").waitForExistence(timeout: 15))
+        XCTAssertFalse(element("nominations.page.add").exists)
+        let notes = element("nominations.notes")
+        scrollTo(notes)
+        notes.click()
+        notes.typeText(" More to come.")
+        let add = element("nominations.page.add")
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.click()
+        XCTAssertTrue(element("nominations.page.openReview").waitForExistence(timeout: 5))
+        attach("ft-submitted-queued")
+    }
+
+    func testAnArchivedNominationIsReadOnly() {
+        app.launch(debugScene: "ft-archived")
         XCTAssertTrue(element("nominations.readOnly").waitForExistence(timeout: 15))
+        XCTAssertFalse(element("nominations.page.add").exists)
+        XCTAssertFalse(element("nominations.page.archive").exists)
+    }
+
+    func testASubmittedNominationArchivesAfterItsConfirmation() {
+        app.launch(debugScene: "ft-submitted")
+        XCTAssertTrue(element("nominations.page.archive").waitForExistence(timeout: 15))
         XCTAssertFalse(element("nominations.page.submit").exists)
         element("nominations.page.archive").click()
         XCTAssertTrue(element("nominations.sheet.archive").waitForExistence(timeout: 5))

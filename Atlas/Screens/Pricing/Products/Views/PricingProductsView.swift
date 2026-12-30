@@ -156,7 +156,9 @@ struct PricingProductsView: View {
                         settlesOnAccept: !(card.suggestedCount > 1 && pro.isFree),
                         setupRow: AnyView(PurchaseSetupCardRow(viewModel: viewModel, product: product)),
                         onRetryGrid: { Task { await viewModel.retryGrid(productID: product.id) } },
-                        priceTestTip: viewModel.priceTests.pillTip(productID: product.id, on: viewModel.today())
+                        priceTestTip: viewModel.priceTests.pillTip(productID: product.id, on: viewModel.today()),
+                        hasQueuedWayToPay: viewModel.waysToPayWait(productID: product.id) != nil,
+                        waysToPayRow: waysToPayRow(product)
                     )
                     // Effect 2: the spark sits still on the card being
                     // captured.
@@ -169,6 +171,13 @@ struct PricingProductsView: View {
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "Suggested in Ways to Pay: Offer it in 173 countries".
+    private func waysToPayRow(_ product: PricingProduct) -> PricingCardWaysToPayRow? {
+        let open = viewModel.openWaysToPaySuggestions(productID: product.id)
+        guard let first = open.first else { return nil }
+        return PricingCardWaysToPayRow(title: first.title, count: open.count) { viewModel.openProduct(product.id, tab: .waysToPay) }
     }
 
     /// A card whose prices haven't arrived: its name and product ID, with
@@ -204,7 +213,7 @@ struct PricingProductsView: View {
             }
             Spacer()
             if viewModel.unreadProductIDs.contains(product.id) {
-                // Apple's server failed on this product's prices alone.
+                // Reading them again may work (`PricingReadFailure.canTryAgain`).
                 Button("Try Again") { Task { await viewModel.retryProduct(productID: product.id) } }
                     .controlSize(.regular)
                     .accessibilityLabel(Text("Read \(product.name)’s prices again"))

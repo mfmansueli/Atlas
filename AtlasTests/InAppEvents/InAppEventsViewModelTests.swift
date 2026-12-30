@@ -252,31 +252,21 @@ struct InAppEventsViewModelTests {
         store.add([Data.suggestion("ja")], for: Data.app.id)
         let model = await makeModel()
         #expect(model.footerText == "To submit: accept or write every language. No new version needed.")
-        #expect(model.footerButton?.title == "Submit Event…")
+        #expect(model.footerButton?.title == "Submit for Review…")
         #expect(model.footerButton?.isEnabled == false)
         model.versionString = "1.4"
         model.versionEventIDs = ["winter"]
         #expect(model.status(of: Data.winter) == .goesWithVersion("1.4"))
-        #expect(model.footerText == "Goes to App Review with 1.4.")
-        #expect(model.footerButton?.title == "Open Submission")
+        #expect(model.footerText == "Goes to Apple with 1.4.")
+        #expect(model.footerButton?.title == "See What’s Inside")
     }
 
     @Test func aCompleteDraftCanGoToAppReviewOnItsOwn() async {
         var ready = Data.winter
         ready.localizations.removeLast()
-        let services = FakeInAppEventsServices([ready])
-        let model = await makeModel(services)
+        let model = await makeModel(FakeInAppEventsServices([ready]))
         model.pageLocales = ["en-US"]
         #expect(model.footerText == "Ready. Submit it without a new version.")
         #expect(model.footerButton?.isEnabled == true)
-        let release = FakeReleaseServices()
-        await model.submitSelectedEvent(using: release, platform: "IOS")
-        #expect(release.submittedEvents == [["winter"]])
-        #expect(model.toast?.text == "“Winter Reflection Challenge” submitted. App Review usually takes a day.")
-        #expect(services.readCount == 2)
-
-        release.refuses = true
-        await model.submitSelectedEvent(using: release, platform: "IOS")
-        #expect(model.actionError != nil)
     }
 }

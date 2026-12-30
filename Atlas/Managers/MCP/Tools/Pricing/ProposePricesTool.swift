@@ -65,9 +65,11 @@ struct ProposePricesTool: MCPTool {
         has no automatic price. Each proposal is queued for the person to review in Atlas (status "queued"), one \
         Review & Push row per product; an in-app purchase's prices wait together as one change. Nothing reaches \
         App Store Connect until they push. Today's price is "unchanged" and withdraws your earlier proposal for \
-        that territory. A subscription without a price in the United States yet takes only its US price, queued \
-        as its starting price: Apple equalizes it in every other country or region. When prices start is \
-        propose_price_schedule. Unknown territories or products and every price for an app set to Keep my prices \
+        that territory; where get_prices shows a scheduled price, today's price takes that one away instead, and any \
+        other price takes its place. A price that would break the country's monthly payments or prices for groups \
+        is refused with the reason (propose_ways_to_pay changes those). A subscription without a price in the \
+        United States yet takes only its US price, queued as its starting price: Apple equalizes it in every other \
+        country or region. When prices start is propose_price_schedule. Unknown territories or products and every price for an app set to Keep my prices \
         are refused (status "refused") with the reason. confidence (the call's, or each price's own) can't be higher \
         than what Atlas's evidence supports in that country, get_prices' howSure (with no sales yet, purchasing power \
         alone: 1), and a country whose Apple price points can't be read yet is refused: try again in a minute. \

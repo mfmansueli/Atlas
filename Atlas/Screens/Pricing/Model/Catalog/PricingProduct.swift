@@ -17,9 +17,19 @@ struct PricingProduct: Identifiable, Hashable, Sendable {
     var inAppPurchaseType: String?
     /// Apple's review state in words, such as “Approved”.
     var reviewState: String
+    /// The same state as App Store Connect names it ("APPROVED"), when read.
+    var stateCode: String?
     /// The price in the base territory, nil until it's known.
     var basePrice: Decimal?
     var baseCurrencyCode = "USD"
+
+    /// Whether App Store Connect takes win-back offers for it: a subscription
+    /// App Review has approved. One whose state Atlas doesn't know is let
+    /// through: the push asks App Store Connect.
+    var takesWinBackOffers: Bool {
+        guard !isInAppPurchase, !isQueuedSubscription else { return false }
+        return !["MISSING_METADATA", "READY_TO_SUBMIT", "WAITING_FOR_REVIEW", "IN_REVIEW", "REJECTED"].contains(stateCode ?? "")
+    }
 
     /// “1 year” for subscriptions, the type for in-app purchases.
     var durationText: String {

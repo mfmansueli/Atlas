@@ -54,7 +54,7 @@ struct ProposePlanToolTests {
     @Test func moreThanFiveStepsAreRefused() async throws {
         let steps = (1...6).map { step("Step number \($0)") }
         let outcome = try await call(arguments(steps))
-        #expect(outcome.isError)
+        #expect(outcome.result["status"]?.stringValue == "refused")
         #expect(outcome.result.jsonString().contains("at most 5"))
         #expect(store.plan(for: "6450000001") == nil)
     }
@@ -83,7 +83,7 @@ struct ProposePlanToolTests {
 
     @Test func aDayThatIsntOneIsRefused() async throws {
         let outcome = try await call(arguments([step("Unblock 1.4")], checkOn: "20 Dec"))
-        #expect(outcome.isError)
+        #expect(outcome.result["status"]?.stringValue == "refused")
         #expect(ProposePlanTool.day("2026-02-30") == nil)
         #expect(ProposePlanTool.day("2026-12-20") != nil)
     }

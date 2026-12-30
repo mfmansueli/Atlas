@@ -60,7 +60,9 @@ struct ReleaseProposalRulesTests {
     }
 
     @Test func eachProposalRunsTheCardsAction() {
+        // What goes to App Review goes from the Submit sheet.
         #expect(ReleaseProposal.Action.submit.releaseAction == nil)
+        #expect(ReleaseProposal.Action.resubmit.releaseAction == nil)
         for action in ReleaseProposal.Action.allCases {
             guard let card = action.releaseAction else { continue }
             #expect(ReleaseProposal.Action(card) == action)

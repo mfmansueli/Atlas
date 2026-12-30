@@ -66,7 +66,7 @@ struct OfferChangesCard: View {
     private static var columns: [String] {
         [
             String(localized: "Change", comment: "kind:column"),
-            String(localized: "Live", comment: "kind:column"),
+            String(localized: "Since", comment: "kind:column · Pricing → Results, the day an offer or price change started"),
             String(localized: "Before", comment: "kind:column"),
             String(localized: "After", comment: "kind:column"),
             String(localized: "Verdict", comment: "kind:column"),

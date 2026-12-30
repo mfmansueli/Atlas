@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// The Live set / New set card under the preview: how the set was made,
+/// The Current set / New set card under the preview: how the set was made,
 /// which languages have their own, iPad, iPhone Duo (required soon), Apple
 /// Watch and Apple Vision Pro when the app runs there, and its checks.
 struct StudioSetSummaryBuilder {
@@ -55,7 +55,10 @@ struct StudioSetSummaryBuilder {
             lines.append(.init(label: display.shortTitle, value: ownLiveValue(display, locales: locales)))
         }
         lines.append(.init(label: String(localized: "Screenshots"), value: String(localized: "\(phoneCount) on iPhone in \(primary.shortName)")))
-        return StudioSetSummary(title: String(localized: "Live set"), pill: String(localized: "Live"), pillStyle: .neutral, lines: lines)
+        return StudioSetSummary(
+            title: String(localized: "Current set", comment: "kind:title · Screenshots, the set App Store Connect has now"), pill: preview.place.title,
+            pillStyle: .neutral, lines: lines
+        )
     }
 
     /// "None yet", "2 English captures" when only the primary language has
@@ -75,7 +78,7 @@ struct StudioSetSummaryBuilder {
 
     private func madeValue() -> String {
         let states = preview.matrix.cells.values.filter { $0.live != nil }.map(\.state)
-        if states.isEmpty, preview.live.screenshotSets.isEmpty { return String(localized: "Nothing live yet") }
+        if states.isEmpty, preview.live.screenshotSets.isEmpty { return String(localized: "No screenshots yet") }
         if states.contains(.uploadedByHand) || states.isEmpty { return String(localized: "By hand, in App Store Connect") }
         return String(localized: "With Atlas’s template")
     }

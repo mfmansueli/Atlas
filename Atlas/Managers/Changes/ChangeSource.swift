@@ -34,7 +34,7 @@ enum ChangeSource: Hashable, Codable, Sendable {
         case .builtInSuggestion: String(localized: "Built-in")
         case .aiProvider: String(localized: "AI provider")
         case .machineTranslation: String(localized: "Machine translation")
-        case let .assistant(client): client
+        case let .assistant(client): AppleModelSource.isSource(client) ? AppleModelSource.title : client
         case .restore: String(localized: "Restore")
         }
     }
@@ -66,6 +66,7 @@ enum ChangeSource: Hashable, Codable, Sendable {
         default: break
         }
         guard case let .assistant(client) = self else { return nil }
+        if AppleModelSource.isSource(client) { return AppleModelSource.monogram }
         let words = client.split(separator: " ")
         let letters = words.count > 1 ? String(words.compactMap(\.first).prefix(2)) : String(client.prefix(2))
         return letters.uppercased()

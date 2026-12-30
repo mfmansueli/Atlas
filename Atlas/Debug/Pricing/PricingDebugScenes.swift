@@ -124,7 +124,8 @@ enum PricingDebugScenes {
         case "pricing-skeleton":
             scene(services: DebugPricingServices(sheetDelay: .seconds(3600), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
         case "pricing-refresh":
-            scene(services: DebugPricingServices(sheetDelay: .seconds(2), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
+            // Long enough for a UI test, which sees the window 4 seconds in.
+            scene(services: DebugPricingServices(sheetDelay: .seconds(8), delaysRefreshOnly: true, launch: PricingDebugLaunch(refreshes: true)))
         case "pricing-nosubs":
             scene(app: AppIDs.quiet, pricingModes: DebugWorkspace.pricingModes.merging([AppIDs.quiet: .showSuggestions]) { $1 })
         case "iap":

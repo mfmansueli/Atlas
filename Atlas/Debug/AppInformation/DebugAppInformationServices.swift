@@ -8,8 +8,9 @@ import Foundation
 
 /// `AppInformationServices` for DEBUG scenes: the sample apps' canned data
 /// (`DebugAppInformationContent`), optionally failing with `error` or
-/// slowed by `delay`, the same for accessibility on its own, and the
-/// countries App Compliance checks (`complianceError` fails them). Never
+/// slowed by `delay`, the same for accessibility and Apple's tags on their
+/// own, and the countries App Compliance checks (`complianceError` fails
+/// them). Never
 /// contacts App Store Connect; notes, App Privacy worksheets and the demo
 /// password stay in memory.
 ///
@@ -22,19 +23,34 @@ struct DebugAppInformationServices: AppInformationServices {
     var accessibilitySample = DebugAppInformationContent.AccessibilitySample.lumen
     var accessibilityError: AppStoreConnectError?
     var accessibilityDelay: Duration?
+    /// Lumen's tags; the other sample apps have none.
+    var lumenTags = DebugAppInformationContent.tags
+    var tagsError: AppStoreConnectError?
+    /// How long the tags take once the scene has opened: `tg-loading` reads
+    /// them again on their page.
+    var tagsDelay: Duration?
     var privacyURLsError: AppStoreConnectError?
     /// How long the privacy URLs take, for the loading scenes.
     var privacyURLsDelay: Duration?
+    /// Lumen Journal has a tvOS version: the Apple TV Privacy Policy, only
+    /// English's and German's written.
+    var hasTVOS = false
     /// The app's countries can't be read, for App Compliance.
     var complianceError: AppStoreConnectError?
     /// Lumen's countries for App Compliance, in place of the usual sample.
     var lumenCompliance: ComplianceContent?
+    /// The files App Store Connect has for Lumen's reviewer.
+    var lumenReviewerFiles: [ReviewerFile] = []
     /// Lumen's 1.4 still says © 2025 and has no contact phone, which 1.3's
     /// App Review details had: what the built-in suggestions find.
     var hasOutdatedDetails = false
     /// Lumen's content in place of the sample, e.g. a first version in
     /// Prepare for Submission (`info-export-first`).
     var lumenContent: AppInformationContent?
+    /// Where the scene's versions are, shared with its Store Page and
+    /// release card (`WorkspaceServices.followingOneVersion()`); 1.4 being
+    /// prepared without one.
+    var releaseState: DebugReleaseState?
     /// The newest uploads Export Compliance reads, newest first.
     var sampleBuilds: [EncryptionKeyBuild] = []
     let notes: any AppInformationNotesStore
@@ -66,6 +82,8 @@ struct DebugAppInformationServices: AppInformationServices {
         if let error { throw error }
         var summary = DebugSummaries.appInformation(for: app.id)
         summary.privacy = AppInformationSummary.Privacy(worksheet: privacy.worksheet(for: app.id))
+        if app.id == DebugFixtures.AppID.lumen, let lumenContent { summary.unansweredAgeRating = lumenContent.ageRating.unanswered }
+        if app.id == DebugFixtures.AppID.lumen, let lumenCompliance { summary.offSale = OffSaleNotice.notices(in: lumenCompliance) }
         if let urls = try? await privacyURLs(for: app) {
             summary.privacyURLs = AppInformationSummary.PrivacyURLs(table: PrivacyURLsTable(appID: app.id, content: urls, changes: []))
         }
@@ -75,7 +93,8 @@ struct DebugAppInformationServices: AppInformationServices {
     func privacyURLs(for app: StoreApp) async throws -> PrivacyURLsContent {
         if let privacyURLsDelay { try await Task.sleep(for: privacyURLsDelay) }
         if let privacyURLsError { throw privacyURLsError }
-        return DebugAppInformationContent.privacyURLs(for: app)
+        let urls = DebugAppInformationContent.privacyURLs(for: app)
+        return hasTVOS ? DebugAppInformationContent.withTVPolicies(urls) : urls
     }
 
     func content(for app: StoreApp, versionID: String?) async throws -> AppInformationContent {
@@ -84,8 +103,17 @@ struct DebugAppInformationServices: AppInformationServices {
         guard app.id == DebugFixtures.AppID.lumen else {
             return DebugAppInformationContent.released(app, versionString: DebugSummaries.storePage(for: app.id).versionString ?? "1.0")
         }
-        if let lumenContent { return lumenContent }
-        var content = DebugAppInformationContent.lumen(versionID: versionID)
+        let sample = DebugAppInformationContent.lumen(versionID: versionID, phase: releaseState?.phase ?? .prepare)
+        if var lumenContent {
+            guard releaseState != nil else { return lumenContent }
+            lumenContent.versions = sample.versions
+            lumenContent.version = sample.version
+            lumenContent.appInfoState = sample.appInfoState
+            lumenContent.ids.versionID = sample.ids.versionID
+            lumenContent.ids.appInfoID = sample.ids.appInfoID
+            return lumenContent
+        }
+        var content = sample
         if hasOutdatedDetails, content.isVersionEditable {
             content.general.copyright = "© 2025 Northpier Studio"
             content.general.release = .manual
@@ -102,9 +130,20 @@ struct DebugAppInformationServices: AppInformationServices {
         return lumenCompliance ?? DebugAppInformationContent.compliance
     }
 
+    func appTags(for app: StoreApp, appInfoID _: String?) async throws -> AppTagsContent {
+        if let tagsDelay, opening?.hasRun == true { try await Task.sleep(for: tagsDelay) }
+        if let tagsError { throw tagsError }
+        guard app.id == DebugFixtures.AppID.lumen else { return AppTagsContent(tags: [], storeName: app.name, subtitle: nil) }
+        return DebugAppInformationContent.tagsContent(lumenTags)
+    }
+
     func previousReview(for app: StoreApp, content: AppInformationContent) async -> AppInformationBuiltInSuggestions.PreviousReview? {
         guard app.id == DebugFixtures.AppID.lumen, content.isVersionEditable else { return nil }
         return AppInformationBuiltInSuggestions.PreviousReview(versionString: "1.3", review: DebugAppInformationContent.review)
+    }
+
+    func reviewerFiles(detailID: String) async throws -> [ReviewerFile] {
+        detailID == DebugAppInformationContent.reviewDetailID ? lumenReviewerFiles : []
     }
 
     func recentBuilds(for app: StoreApp) async -> [EncryptionKeyBuild] {
@@ -126,6 +165,8 @@ struct DebugAppInformationServices: AppInformationServices {
         init(_ setUp: @escaping @MainActor (AppInformationViewModel) async -> Void) {
             self.setUp = setUp
         }
+
+        var hasRun: Bool { setUp == nil }
 
         func run(on viewModel: AppInformationViewModel) async {
             guard let setUp else { return }

@@ -8,7 +8,7 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// An app's iOS and macOS versions can both be "1.0": the picker says
+/// An app's iOS and macOS versions can both be "1.0": Review & Push says
 /// which is which, and each platform has its own first version.
 @MainActor
 @Suite("StorePageVersion · platforms")
@@ -20,18 +20,9 @@ struct StorePageVersionPlatformTests {
     private static let iOS = version("1.0", platform: "IOS")
     private static let mac = version("1.0", platform: "MAC_OS")
 
-    @Test func thePickerNamesThePlatformOnlyWhenThereAreSeveral() {
-        #expect(Self.iOS.pickerTitle(among: [Self.iOS]) == Self.iOS.listingVersion.pickerTitle)
-        #expect(Self.iOS.pickerTitle(among: [Self.iOS, Self.mac]) == "\(Self.iOS.listingVersion.pickerTitle) · iOS")
-        #expect(Self.mac.pickerTitle(among: [Self.iOS, Self.mac]) == "\(Self.mac.listingVersion.pickerTitle) · macOS")
-        #expect(Self.mac.title(among: [Self.iOS, Self.mac]) == "\(Self.mac.listingVersion.title) · macOS")
-        #expect(Self.mac.title(among: [Self.mac]) == Self.mac.listingVersion.title)
-    }
-
-    @Test func aPlatformWithoutANameStaysPlain() {
-        let other = Self.version("1.0", platform: "WATCH_OS")
-        #expect(other.platformTitle == nil)
-        #expect(other.pickerTitle(among: [Self.iOS, other]) == other.listingVersion.pickerTitle)
+    @Test func aPlatformWithoutANameHasNone() {
+        #expect(Self.mac.platformTitle == "macOS")
+        #expect(Self.version("1.0", platform: "WATCH_OS").platformTitle == nil)
     }
 
     @Test func onlyOtherPlatformsReachTheReviewHeading() {

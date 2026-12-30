@@ -5,11 +5,15 @@
 
 import SwiftUI
 
-/// One App Preview in the language page's set: live, or a file waiting in
-/// Review & Push (which live one it replaces), with Replace…, Move and
+/// One App Preview in the language page's set: one App Store Connect has, or
+/// a file waiting in Review & Push (which one it replaces), with Replace…, Move and
 /// Delete in its menu.
 struct ScreenshotAppPreviewTile: View {
     let slot: AppPreviewSetPush.Slot
+    /// The App Preview App Store Connect has here, when it's kept.
+    var live: LiveAppPreview?
+    /// Where the set App Store Connect has is.
+    let place: ScreenshotsPlace
     let position: Int
     let count: Int
     let displayType: ScreenshotDisplayType
@@ -28,8 +32,9 @@ struct ScreenshotAppPreviewTile: View {
                         .truncationMode(.middle)
                     Text(state)
                         .atlasTextStyle(.footnote)
-                        .foregroundStyle(slot.file == nil ? Palette.label2 : Palette.label)
-                        .lineLimit(1)
+                        .foregroundStyle(stateColor)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 menu
@@ -65,12 +70,17 @@ struct ScreenshotAppPreviewTile: View {
         slot.fileName.isEmpty ? "\(position + 1)" : "\(position + 1) · \(slot.fileName)"
     }
 
+    private var stateColor: Color {
+        guard slot.file == nil else { return Palette.label }
+        return live?.isRefused == true ? Palette.err : Palette.label2
+    }
+
     private var state: String {
-        if slot.file == nil { return String(localized: "Live", comment: "kind:status") }
+        if slot.file == nil { return live?.processingTitle ?? place.title }
         if let client = slot.proposedBy { return String(localized: "Suggested by \(client) · not pushed", comment: "kind:status") }
         return slot.replacesID == nil
             ? String(localized: "Added · not pushed", comment: "kind:status")
-            : String(localized: "Replaces the live one · not pushed", comment: "kind:status")
+            : String(localized: "Replaces the current one · not pushed", comment: "kind:status · Screenshots, an App Preview")
     }
 
     private var menu: some View {

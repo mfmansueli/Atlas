@@ -33,6 +33,12 @@ final class AppSession {
     /// "Add Another Key…" from the app menu or the account switcher shows
     /// the connect form in a sheet over the main window.
     var isAddingKey = false
+    /// "Add a Team Key…" (README-DS §27.4): the sheet opens on this kind of
+    /// key; nil opens it on the last one used.
+    var addingKeyKind: AppStoreConnectKeyKind?
+    /// The first run's key is saved but its next steps still show (what an
+    /// own key can't do, who writes suggestions): the main window waits.
+    private(set) var isSettingUp = false
 
     private let store: any CredentialsStore
     private let defaults: UserDefaults?
@@ -79,16 +85,18 @@ final class AppSession {
         return TeamAccount(
             id: credentials.keyID,
             name: name ?? String(localized: "App Store Connect team"),
-            role: String(localized: "Team key"),
-            isNamed: name != nil
+            role: credentials.kind.accountTitle,
+            isNamed: name != nil,
+            keyKind: credentials.kind
         )
     }
 
     // MARK: - Changing
 
     /// Saves an already-checked key (replacing a saved key with the same key
-    /// ID), switches to it and starts its first sync.
-    func connect(_ credentials: AppStoreConnectCredentials, check: KeyAccessCheck? = nil) throws {
+    /// ID), switches to it and starts its first sync. With `continuesSetup`
+    /// the main window waits for `finishSetup()`.
+    func connect(_ credentials: AppStoreConnectCredentials, check: KeyAccessCheck? = nil, continuesSetup: Bool = false) throws {
         var credentials = credentials
         if credentials.teamName == nil {
             credentials.teamName = keys.first { $0.keyID == credentials.keyID }?.teamName
@@ -104,6 +112,7 @@ final class AppSession {
         loadErrorMessage = nil
         isAddingKey = false
         if let check { record(check, for: credentials.keyID) }
+        isSettingUp = continuesSetup
         firstSyncKeyID = credentials.keyID
         setCurrentKeyID(credentials.keyID)
     }
@@ -173,6 +182,18 @@ final class AppSession {
         saveChecks()
     }
 
+    /// The first run's last step is done: the main window opens and reads
+    /// the apps.
+    func finishSetup() {
+        isSettingUp = false
+    }
+
+    /// "Add a Team Key…": the sheet, on the key an Admin makes.
+    func addTeamKey() {
+        addingKeyKind = .team
+        isAddingKey = true
+    }
+
     /// The main window calls this once the new key's library has loaded.
     func finishFirstSync() {
         firstSyncKeyID = nil
@@ -183,6 +204,7 @@ final class AppSession {
     /// again (the last one goes back to Welcome); one that replaced a
     /// saved key stays, its library shown as it loads.
     func cancelFirstSync() throws {
+        isSettingUp = false
         guard let keyID = firstSyncKeyID else { return }
         if firstSyncReplacedKey {
             finishFirstSync()

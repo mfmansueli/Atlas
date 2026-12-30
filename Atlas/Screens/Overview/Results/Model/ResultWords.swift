@@ -51,7 +51,84 @@ enum ResultWords {
         case .downloads: String(localized: "Downloads", comment: "kind:other · Results title, the number that moved")
         case .trials: String(localized: "Trials", comment: "kind:other · Results title, the number that moved")
         case .paid: String(localized: "Paid plans", comment: "kind:other · Results title, the number that moved")
+        case .impressions where kind == .searchText:
+            String(localized: "Search impressions", comment: "kind:other · Results notification, how often search showed the app")
         case .impressions: String(localized: "Impressions", comment: "kind:other · Results title, the number that moved")
+        }
+    }
+
+    /// The row's title for a finished or real reading of `side`: "Page
+    /// opens from search halved since the new screenshots", "Search shows
+    /// your app more often".
+    static func title(_ side: ChangeResult.Side, change: MeasuredChange, verdict: Verdict) -> String {
+        // The same number again, with too little traffic to see a normal
+        // change, isn't "held steady".
+        if verdict == .same, side.smallest?.isLarge ?? true {
+            return String(localized: "No clear change since \(changeName(change.kind))", comment: "kind:title · Results row, too little traffic to see a change")
+        }
+        guard side.reach == nil else { return reachTitle(verdict, ratio: side.ratio) }
+        return title(
+            metric: change.stage.map { metric($0, kind: change.kind) } ?? change.shortTitle, change: changeName(change.kind),
+            before: side.before.fraction, after: side.after.fraction, verdict: verdict
+        )
+    }
+
+    /// "Search shows your app twice as often".
+    private static func reachTitle(_ verdict: Verdict, ratio: Double?) -> String {
+        switch verdict {
+        case .better where (ratio ?? 1) >= 1.9:
+            String(localized: "Search shows your app twice as often", comment: "kind:title · Results row, a new search text")
+        case .better: String(localized: "Search shows your app more often", comment: "kind:title · Results row, a new search text")
+        case .worse where (ratio ?? 1) <= 0.55:
+            String(localized: "Search shows your app half as often", comment: "kind:title · Results row, a new search text")
+        case .worse: String(localized: "Search shows your app less often", comment: "kind:title · Results row, a new search text")
+        default: String(localized: "Search shows your app as often as before", comment: "kind:title · Results row, a new search text")
+        }
+    }
+
+    /// The numbers under the title: the rates, or "Shown 620 times a week
+    /// in search, against 410 before the new search text."
+    static func why(_ side: ChangeResult.Side, change: MeasuredChange, appName: String) -> String {
+        if let reach = side.reach {
+            return String(
+                localized: "Shown \(reach.after.text) times a week in search, against \(reach.before.text) before \(changeName(change.kind)).",
+                comment: "kind:description · Results row, a new search text"
+            )
+        }
+        guard let stage = change.stage else { return "" }
+        return why(stage, kind: change.kind, before: side.before.text, after: side.after.text, appName: appName)
+    }
+
+    /// "Too early to judge the new page text".
+    static func tooEarlyTitle(_ kind: ChangeKind) -> String {
+        String(localized: "Too early to judge \(changeName(kind))", comment: "kind:title · Results row, the days so far can’t tell")
+    }
+
+    /// What could be seen at this traffic: "At 60 page views a week, only a
+    /// change of about 1.8× would show in 28 days."
+    static func limit(_ side: ChangeResult.Side, stage: FunnelStage?) -> String? {
+        guard let stage, let perWeek = side.perWeek else { return nil }
+        let traffic = traffic(stage, perWeek: perWeek)
+        guard let smallest = side.smallest else {
+            return String(
+                localized: "At \(traffic), \(ResultReading.window) days are too few to tell.", comment: "kind:description · Results row, no change could be seen"
+            )
+        }
+        return String(
+            localized: "At \(traffic), only \(smallest.text) would show in \(ResultReading.window) days.",
+            comment: "kind:description · Results row, the smallest change that could be seen"
+        )
+    }
+
+    /// "60 page views a week": what `stage` is counted over.
+    private static func traffic(_ stage: FunnelStage, perWeek: Double) -> String {
+        let count = AnalyticsText.count(Int(perWeek.rounded()))
+        return switch stage {
+        case .impressions: String(localized: "\(count) search impressions a week", comment: "kind:other · Results, today’s traffic")
+        case .pageViews: String(localized: "\(count) impressions a week", comment: "kind:other · Results, today’s traffic")
+        case .downloads: String(localized: "\(count) page views a week", comment: "kind:other · Results, today’s traffic")
+        case .trials: String(localized: "\(count) downloads a week", comment: "kind:other · Results, today’s traffic")
+        case .paid: String(localized: "\(count) free trials a week", comment: "kind:other · Results, today’s traffic")
         }
     }
 

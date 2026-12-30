@@ -63,7 +63,7 @@ enum EventArtworkDebugScenes {
         DebugEventArtworkSetup.pending = scene.setup
         InAppEventsDebugLaunch.pending = scene.launch
         var services = WorkspaceServices.debug
-        services.inAppEvents = DebugInAppEventsServices()
+        services.inAppEvents = DebugInAppEventsServices(events: DebugInAppEventsData.events(moodStartsIn: 10))
         return AnyView(DebugMainScene(
             services: services, selectedAppID: Concepts.appID, section: .inAppEvents, pendingChanges: scene.pending,
             events: DebugInAppEventsData.store(), artwork: studio, isFree: scene.isFree

@@ -42,7 +42,7 @@ enum RetentionAskPrompts {
     static func image(app: String, message: String, folder: String) -> String {
         String(localized: """
         Make an image for \(app)'s retention message "\(message)" in Atlas with Claude, in the app's \
-        design language: a PNG 3840 pixels wide and 1000 tall (160 to 2160 is allowed), no transparency, that reads \
+        design language: a PNG of exactly 3840 × 2160 pixels, no transparency, that reads \
         on Apple's Confirm Cancellation screen in light and in dark mode, with no text in it. Save it in \(folder), \
         then call propose_retention_message for that message with kind "image" and the PNG as imageBase64 \
         (Atlas is sandboxed and may not read the file at imagePath).

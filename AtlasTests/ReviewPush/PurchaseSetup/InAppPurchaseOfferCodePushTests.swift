@@ -20,6 +20,7 @@ struct InAppPurchaseOfferCodePushTests {
     private static let app = NewSubscriptionChangeBuilderTests.app
     private static let lifetime = InAppPurchaseOfferCodeChangeBuilderTests.lifetime
     private static let owner = OfferPriceOwner.inAppPurchase("iap1")
+    private static let availability = InAppPurchaseAvailabilityReader(purchaseID: "iap1")
     private static let expiry = NewIntroductoryOffer.day(from: "2099-01-01") ?? .now
 
     private static func created(_ type: String, _ id: String) -> Data {
@@ -94,8 +95,8 @@ struct InAppPurchaseOfferCodePushTests {
         let code = NewInAppPurchaseOfferCode(name: "Press", terms: InAppPurchaseOfferTerms(price: 0))
         let transport = FakePushTransport(
             remote: [
-                Self.owner.availabilityPath: Data(#"{"data":{"type":"inAppPurchaseAvailabilities","id":"av1"}}"#.utf8),
-                Self.owner.availableTerritoriesPath(availabilityID: "av1"): Data(#"{"data":[{"id":"USA"},{"id":"JPN"}]}"#.utf8),
+                Self.availability.path: Data(#"{"data":{"type":"inAppPurchaseAvailabilities","id":"av1"}}"#.utf8),
+                InAppPurchaseAvailabilityReader.territoriesPath(availabilityID: "av1"): Data(#"{"data":[{"id":"USA"},{"id":"JPN"}]}"#.utf8),
                 Self.owner.pricePointsPath(territoryID: "USA"): Self.points([("p0", "0.0"), ("p1", "0.99")]),
                 Self.owner.equalizationsPath(pricePointID: "p0"): Data("""
                 {"data":[{"id":"j0","relationships":{"territory":{"data":{"type":"territories","id":"JPN"}}}}]}
@@ -107,7 +108,7 @@ struct InAppPurchaseOfferCodePushTests {
         #expect(controller.doneCount == 1)
         let prices = body(transport.sent[0])["included"] as? [[String: Any]] ?? []
         #expect(prices.compactMap { PushPagedRead.relationshipID("pricePoint", of: $0) } == ["p0", "j0"])
-        #expect(Self.owner.availabilityPath.hasPrefix("/v2/inAppPurchases/iap1/inAppPurchaseAvailability?"))
+        #expect(Self.availability.path.hasPrefix("/v2/inAppPurchases/iap1/inAppPurchaseAvailability?"))
     }
 
     @Test func aPriceAppleDoesntHaveStopsThePush() async {

@@ -20,6 +20,15 @@ final class AppSummaryStore {
     private(set) var pricingSuggestionCounts: [StoreApp.ID: Int] = [:]
 
     private let services: WorkspaceServices
+    /// Every page's versions, told what the Store Page's numbers were read
+    /// from. Set by the window once it shows.
+    @ObservationIgnored var versions: StoreVersionStore? {
+        didSet {
+            for (appID, state) in storePage {
+                if let summary = state.value { noteVersions(of: summary, for: appID) }
+            }
+        }
+    }
 
     /// What each app's Xcode project supports, for the languages the App
     /// Store page doesn't have yet.
@@ -60,6 +69,13 @@ final class AppSummaryStore {
         pricingSuggestionCounts[appID] = count
     }
 
+    /// Answers Apple took outside Review & Push are no longer missing.
+    func didAnswerAgeRating(_ questions: Set<AgeRatingQuestion>, for appID: StoreApp.ID) {
+        guard var summary = appInformation[appID]?.value else { return }
+        summary.unansweredAgeRating.removeAll { questions.contains($0) }
+        appInformation[appID] = .loaded(summary)
+    }
+
     /// Forgets an app's numbers, e.g. after a push changed them.
     func invalidate(_ appID: StoreApp.ID) {
         pricingSuggestionCounts[appID] = nil
@@ -89,10 +105,16 @@ final class AppSummaryStore {
         guard force || needsLoad(storePage[app.id]) else { return }
         storePage[app.id] = .loading
         do {
-            storePage[app.id] = try await .loaded(services.storePage.summary(for: app))
+            let summary = try await services.storePage.summary(for: app)
+            noteVersions(of: summary, for: app.id)
+            storePage[app.id] = .loaded(summary)
         } catch {
             storePage[app.id] = .failed(AppleErrorCopy(String(localized: "The Store Page didn’t load.", comment: "kind:error"), error: error).text)
         }
+    }
+
+    private func noteVersions(of summary: StorePageSummary, for appID: StoreApp.ID) {
+        versions?.note(versions: summary.versions, appInfoState: summary.appInfoState, for: appID)
     }
 
     private func loadAppInformation(_ app: StoreApp, force: Bool) async {

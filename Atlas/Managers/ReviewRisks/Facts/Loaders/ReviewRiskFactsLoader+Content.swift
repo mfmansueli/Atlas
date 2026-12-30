@@ -29,7 +29,7 @@ extension ReviewRiskFactsLoader {
             }
             if information.version != nil {
                 // A queued password lives in the Keychain: it counts as filled in.
-                let review = builder.review(information.review, with: sectionChanges, password: { Self.queuedPasswordMark })
+                let review = builder.review(information.review, with: sectionChanges, password: { _ in Self.queuedPasswordMark })
                 facts.hasReviewInformation = true
                 facts.signInRequired = review.signInRequired
                 facts.hasDemoAccount = !review.userName.trimmingCharacters(in: .whitespaces).isEmpty && !review.password.isEmpty

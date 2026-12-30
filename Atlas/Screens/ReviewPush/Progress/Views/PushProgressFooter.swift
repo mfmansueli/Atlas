@@ -32,12 +32,16 @@ struct PushProgressFooter: View {
     var onSubmit: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: Spacing.small) {
-            if summary.isRunning {
-                Text("Minimize to keep working. Review & Push at the bottom shows progress.")
+        ReviewSheetFooter(sentenceAlignment: .leading) {
+            EmptyView()
+        } sentence: {
+            if !sentence.isEmpty {
+                Text(sentence)
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
-                Spacer()
+            }
+        } buttons: {
+            if summary.isRunning {
                 Button("Cancel Remaining", action: onCancelRemaining)
                     .disabled(summary.isCancelling)
                     .help(cancelHelp.map { Text($0) } ?? Text("What’s on its way finishes; the rest stays in Review & Push."))
@@ -47,10 +51,6 @@ struct PushProgressFooter: View {
                     .help("Keep working while this runs (Esc)")
                     .accessibilityIdentifier("push.minimize")
             } else {
-                Text(doneNote)
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.label2)
-                Spacer()
                 if summary.failedCount > 0 {
                     Button("Retry Failed", action: onRetryFailed)
                         .accessibilityIdentifier("push.retryFailed")
@@ -73,6 +73,9 @@ struct PushProgressFooter: View {
                     .accessibilityIdentifier("push.done")
             }
         }
-        .buttonBorderShape(.capsule)
+    }
+
+    private var sentence: String {
+        summary.isRunning ? String(localized: "Minimize to keep working. Review & Push at the bottom shows progress.") : doneNote
     }
 }

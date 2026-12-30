@@ -134,22 +134,7 @@ struct InAppDraftWrite: Hashable, Sendable {
         if let knownVersionID {
             versionID = knownVersionID
         } else {
-            let versions = try await transport.fetch(versionsPath)
-            rateLimit = versions.rateLimit
-            if let editable = Self.editableVersionID(in: versions.data) {
-                versionID = editable
-            } else {
-                let created: AppStoreConnectResponse
-                do {
-                    created = try await transport.send(createVersion)
-                } catch let refusal as AppStoreConnectError where Self.isRefusal(refusal) {
-                    let latest = Self.latestVersion(in: versions.data)
-                    throw InAppDraftRefusal(latestVersion: latest?.version, latestState: latest?.state, refusal: refusal)
-                }
-                rateLimit = created.rateLimit
-                guard let id = Self.createdID(in: created.data) else { throw AppStoreConnectError.unexpectedPayload }
-                versionID = id
-            }
+            (versionID, rateLimit) = try await editableVersion(via: transport)
         }
         let localizations = try await transport.fetch(localizationsPath(versionID: versionID))
         if let id = existingLocalizationID(in: localizations.data) {
@@ -160,12 +145,29 @@ struct InAppDraftWrite: Hashable, Sendable {
         return (versionID, Self.createdID(in: response.data), response.rateLimit ?? localizations.rateLimit ?? rateLimit)
     }
 
+    /// The owner's newest version that takes edits, else a new draft, with
+    /// the last response's rate limit. Throws `InAppDraftRefusal` when App
+    /// Store Connect won't make one.
+    func editableVersion(via transport: any PushTransport) async throws -> (versionID: String, rateLimit: AppStoreConnectRateLimit?) {
+        let versions = try await transport.fetch(versionsPath)
+        if let editable = Self.editableVersionID(in: versions.data) { return (editable, versions.rateLimit) }
+        let created: AppStoreConnectResponse
+        do {
+            created = try await transport.send(createVersion)
+        } catch let refusal as AppStoreConnectError where Self.isRefusal(refusal) {
+            let latest = Self.latestVersion(in: versions.data)
+            throw InAppDraftRefusal(latestVersion: latest?.version, latestState: latest?.state, refusal: refusal)
+        }
+        guard let id = Self.createdID(in: created.data) else { throw AppStoreConnectError.unexpectedPayload }
+        return (id, created.rateLimit)
+    }
+
     /// Apple said no (409, 422 or another 4xx), rather than a rate limit,
     /// a key problem or an outage the push handles itself.
     private static func isRefusal(_ error: AppStoreConnectError) -> Bool {
         switch error {
         case .rejected: true
-        case let .server(statusCode, _, _): (400..<500).contains(statusCode)
+        case let .server(statusCode, _, _, _): (400..<500).contains(statusCode)
         default: false
         }
     }

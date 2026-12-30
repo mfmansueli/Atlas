@@ -46,10 +46,18 @@ struct SubscriptionOfferValidationTests {
         #expect(SubscriptionOfferRules.customCodeProblems("BETA", taken: []).contains { if case .customCodeGuideline = $0 { true } else { false } })
     }
 
-    @Test func datesStartTodayOrLaterAndEndAfterTheStart() {
-        #expect(SubscriptionOfferRules.dateProblems(start: Self.today, end: nil, today: Self.today).isEmpty)
-        #expect(SubscriptionOfferRules.dateProblems(start: Self.day("2026-11-01"), end: nil, today: Self.today) == [.startsInThePast])
-        #expect(SubscriptionOfferRules.dateProblems(start: Self.day("2026-12-10"), end: Self.day("2026-12-01"), today: Self.today) == [.endsBeforeStart])
+    /// Apple's Help: from one day after today, for three days or more.
+    @Test(arguments: [
+        ("2026-11-24", nil, []),
+        ("2026-11-23", nil, [SubscriptionOfferProblem.startsTooSoon]),
+        ("2026-11-01", nil, [.startsTooSoon]),
+        ("2026-12-10", "2026-12-12", []),
+        ("2026-12-10", "2026-12-11", [.tooShort(days: 3)]),
+        ("2026-12-10", "2026-12-10", [.endsBeforeStart]),
+        ("2026-12-10", "2026-12-01", [.endsBeforeStart]),
+    ] as [(String, String?, [SubscriptionOfferProblem])])
+    func aWinBackOfferStartsTomorrowAndRunsThreeDays(start: String, end: String?, problems: [SubscriptionOfferProblem]) {
+        #expect(SubscriptionOfferRules.winBackDateProblems(start: Self.day(start), end: end.map(Self.day), today: Self.today) == problems)
     }
 
     // MARK: - Terms
@@ -122,8 +130,9 @@ struct SubscriptionOfferValidationTests {
         late.settings.eligibility.paidMonths = 0
         late.settings.eligibility.waitMonths = 99
         let problems = late.problems(period: .oneMonth, subscriptionPrice: nil, existing: [], today: Self.today)
-        #expect(problems.contains(.startsInThePast))
-        #expect(problems.count(where: { if case .invalidEligibilityMonths = $0 { true } else { false } }) == 2)
+        #expect(problems.contains(.startsTooSoon))
+        #expect(problems.contains(.invalidPaidMonths))
+        #expect(problems.count(where: { if case .invalidEligibilityMonths = $0 { true } else { false } }) == 1)
 
         let existing = ExistingWinBackOffer(
             id: "w1", referenceName: "Old", offerID: "we_miss_you", mode: .freeTrial, duration: .oneWeek, settings: settings
@@ -132,13 +141,12 @@ struct SubscriptionOfferValidationTests {
             == [.identifierTaken(NewWinBackOffer.identifierLabel, value: "we_miss_you")])
     }
 
-    @Test func aStartedWinBackOfferKeepsItsStart() {
-        let settings = WinBackOfferSettings(startDate: Self.day("2026-11-01"), endDate: Self.day("2026-12-31"))
-        #expect(settings.problems(today: Self.today, startIsFixed: true).isEmpty)
-        #expect(settings.problems(today: Self.today) == [.startsInThePast])
-        var ended = settings
-        ended.endDate = Self.day("2026-11-20")
-        #expect(ended.problems(today: Self.today, startIsFixed: true) == [.endsBeforeStart])
+    /// 1 to 24 months, or 3, 4 or 5 years.
+    @Test(arguments: [(1, true), (24, true), (36, true), (60, true), (0, false), (25, false), (30, false), (72, false)])
+    func howLongTheyPaidTakesApplesValues(months: Int, isValid: Bool) {
+        var settings = WinBackOfferSettings(startDate: Self.day("2026-12-01"))
+        settings.eligibility.paidMonths = months
+        #expect(settings.problems(today: Self.today).contains(.invalidPaidMonths) == !isValid)
     }
 
     // MARK: - Offer codes
@@ -166,6 +174,53 @@ struct SubscriptionOfferValidationTests {
         #expect(more.contains(.expiresInThePast))
     }
 
+    /// Deactivated, or in an offer that is: the code is free again.
+    @Test func onlyACustomCodeThatRedeemsIsTaken() {
+        var code = NewOfferCode(name: "Newsletter", terms: Self.trial)
+        code.customCode = NewCustomCode(code: "PODCAST30", numberOfCodes: 1000)
+        let ended = ExistingCustomCode(id: "cc1", code: "PODCAST30", numberOfCodes: 10, isActive: false)
+        let offer = ExistingOfferCode(id: "c1", name: "Podcast", eligibilities: [.new], mode: .freeTrial, duration: .oneWeek, customCodes: [ended])
+        #expect(code.problems(period: .oneMonth, subscriptionPrice: nil, existing: [offer], today: Self.today).isEmpty)
+        #expect(code.problems(period: .oneMonth, subscriptionPrice: nil, existing: [], takenCustomCodes: ["PODCAST30"], today: Self.today)
+            == [.customCodeTaken("PODCAST30")])
+    }
+
+    /// Only a free offer can end without renewing, in the introductory
+    /// offer's place.
+    @Test func anOfferThatEndsIsFreeAndReplacesTheIntroductoryOne() {
+        var code = NewOfferCode(name: "Podcast", terms: Self.trial)
+        code.autoRenews = false
+        code.offerEligibility = .replaceIntroOffers
+        #expect(code.problems(period: .oneMonth, subscriptionPrice: nil, existing: [], today: Self.today).isEmpty)
+        code.offerEligibility = .stackWithIntroOffers
+        #expect(code.problems(period: .oneMonth, subscriptionPrice: nil, existing: [], today: Self.today) == [.endsBeforeIntroductoryOffer])
+        code.offerEligibility = .replaceIntroOffers
+        code.terms = Self.paid
+        #expect(code.problems(period: .oneMonth, subscriptionPrice: nil, existing: [], today: Self.today) == [.onlyFreeOffersEnd])
+        code.autoRenews = true
+        #expect(code.problems(period: .oneMonth, subscriptionPrice: nil, existing: [], today: Self.today).isEmpty)
+    }
+
+    // MARK: - What Apple may refuse
+
+    /// Apple's Help names numbers its API doesn't: they warn, and the codes
+    /// can go.
+    @Test func helpsNumbersOnlyWarn() {
+        let small = NewOneTimeCodes(numberOfCodes: 5, expirationDate: Self.day("2027-01-31"))
+        #expect(small.problems(today: Self.today).isEmpty)
+        #expect(small.cautions(today: Self.today) == [.batchSize(500...25000)])
+        var sandbox = small
+        sandbox.environment = .sandbox
+        sandbox.numberOfCodes = 10
+        #expect(sandbox.cautions(today: Self.today).isEmpty)
+        #expect(NewOneTimeCodes(numberOfCodes: 500, expirationDate: Self.day("2027-06-30")).cautions(today: Self.today) == [.lastsLong(months: 6)])
+
+        let custom = NewCustomCode(code: "PODCAST30", numberOfCodes: 25001, expirationDate: Self.day("2027-05-24"))
+        #expect(custom.problems(taken: [], today: Self.today).isEmpty)
+        #expect(custom.cautions(today: Self.today) == [.customCodeRedemptions(limit: 25000), .lastsLong(months: 6)])
+        #expect(NewCustomCode(code: "PODCAST30", numberOfCodes: 25000, expirationDate: Self.day("2027-05-23")).cautions(today: Self.today).isEmpty)
+    }
+
     @Test func onlyActiveOfferCodesCountTowardTen() {
         let inactive = (1...10).map {
             ExistingOfferCode(id: "c\($0)", name: "C\($0)", eligibilities: [.new], mode: .freeTrial, duration: .oneWeek, isActive: false)
@@ -183,7 +238,9 @@ struct SubscriptionOfferValidationTests {
             .missingName("reference name"), .nameTooLong("reference name", limit: 64), .invalidIdentifier("offer ID"),
             .identifierTaken("offer ID", value: "x"), .tooMany(.promotional, limit: 10), .subscriptionNotCreated,
             .noCustomerEligibility, .invalidEligibilityMonths("How long they paid", range: 1...60), .sinceLastSubscribedReversed,
-            .startsInThePast, .endsBeforeStart, .invalidCustomCode, .customCodeTaken("X"), .customCodeGuideline("No Android."),
+            .startsTooSoon, .tooShort(days: 3), .endsBeforeStart, .invalidPaidMonths, .onlyPriorityChanges, .subscriptionNotApproved,
+            .promotionalOffersRunEverywhere, .onlyFreeOffersEnd, .endsBeforeIntroductoryOffer, .customCodeRepeated("X"),
+            .invalidCustomCode, .customCodeTaken("X"), .customCodeGuideline("No Android."),
             .numberOfCodesOutOfRange(1...10), .expiresInThePast, .notActive, .nothingChanged,
         ]
         for problem in problems {

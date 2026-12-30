@@ -47,10 +47,9 @@ struct SettingsPaneTests {
     }
 
     @Test func theSourcesUseTheDesignsWords() {
-        #expect(TranslationProvider.assistant.sourceTitle == "Your assistant")
-        #expect(TranslationProvider.aiProvider.sourceTitle == "An API key")
-        #expect(TranslationProvider.appleTranslation.sourceTitle == "Built-in only")
-        #expect(TranslationProvider.aiProvider.sourceDetail.hasPrefix("Atlas asks the provider directly"))
+        #expect(SuggestionWriter.allCases.map(\.title) == ["Your assistant", "An API key", "Apple, on this Mac"])
+        #expect(SuggestionWriter.apple.detail.contains("nothing leaves this Mac"))
+        #expect(SuggestionWriter.apiKey.detail.hasPrefix("Atlas asks the provider"))
     }
 
     @Test func confirmationsCaptionCountsWhatsOff() {

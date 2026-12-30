@@ -14,7 +14,8 @@ import SwiftUI
 /// the tooltip. Wider, when a long device name (Apple Vision Pro, iPhone
 /// Duo · outer display) leaves no room for both names, Preview folds first,
 /// so the AI button keeps its name. When even the icons don't fit (860 pt
-/// with a long device name), the buttons take a second line.
+/// with a long device name), the buttons take a second line. While Apple
+/// has the version, only Preview stays.
 struct ScreenshotsControlRow: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let locale: StoreLocale
@@ -95,11 +96,16 @@ struct ScreenshotsControlRow: View {
 
     @ViewBuilder
     private func actions(showsMakeName: Bool, showsPreviewName: Bool) -> some View {
-        ScreenshotsMakeButton(viewModel: viewModel, showsName: showsMakeName)
-        ScreenshotsPreviewButton(viewModel: viewModel, showsName: showsPreviewName)
-        if kind == .screenshots, !viewModel.pageShowsAll {
-            ScreenshotHandManageMenu(viewModel: viewModel, locale: locale)
+        // While Apple has the version its screenshots are to look at; header
+        // and search artwork can still change.
+        let canEdit = kind == .headerAndSearch || viewModel.canEditShots
+        if canEdit { ScreenshotsMakeButton(viewModel: viewModel, showsName: showsMakeName) }
+        ScreenshotsPreviewButton(viewModel: viewModel, showsName: showsPreviewName || !canEdit)
+        if canEdit {
+            if kind == .screenshots, !viewModel.pageShowsAll {
+                ScreenshotHandManageMenu(viewModel: viewModel, locale: locale)
+            }
+            ScreenshotsMoreMenu(viewModel: viewModel)
         }
-        ScreenshotsMoreMenu(viewModel: viewModel)
     }
 }

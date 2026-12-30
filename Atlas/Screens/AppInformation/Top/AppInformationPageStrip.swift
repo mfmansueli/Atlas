@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// App Information's seven pages as a strip of cards that scrolls
+/// App Information's eight pages as a strip of cards that scrolls
 /// sideways (board 88), under the top: each card's symbol, name and state
 /// ("3 suggested", "2 need you", "Ready"), with "Only Apple sees" before
 /// App Review and Export Compliance. Opening a page scrolls its card into

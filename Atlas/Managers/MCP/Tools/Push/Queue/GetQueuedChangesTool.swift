@@ -21,7 +21,8 @@ struct GetQueuedChangesTool: MCPTool {
         needsDecision when App Store Connect changed or two versions wait, awaitingAcceptance) and the alternative \
         version beside the person's. Filter with section (storePage, screenshots, productPages, inAppEvents, \
         nominations, appInformation, subscriptionPricing, reviews, analytics) or mine: true. push says what a push \
-        running now does with each change. Take your own back with withdraw_changes; only the person pushes.
+        running now does with each change. isStep marks a new version that's created only for other changes: it \
+        isn't in count. Take your own back with withdraw_changes; only the person pushes.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -40,15 +41,17 @@ struct GetQueuedChangesTool: MCPTool {
         let mine = try arguments.optionalBool("mine") ?? false
         let limit = try max(1, arguments.optionalInt("limit") ?? Self.defaultLimit)
         let source = context.source
-        let changes = context.workspace.changes.changes(for: app.id)
+        let queue = context.workspace.changes
+        let steps = queue.versionSteps
+        let changes = queue.changes(for: app.id)
             .filter { section == nil || $0.section == section }
             .filter { !mine || $0.source == source || $0.alternative?.source == source }
             .sorted { $0.createdAt < $1.createdAt }
         var result: [String: JSONValue] = [
             "appId": .string(app.id),
-            "count": .int(changes.count),
-            "ready": .int(changes.count { !$0.isBlocked }),
-            "changes": .array(changes.prefix(limit).map { MCPQueuedChangeJSON.json($0, source: source) }),
+            "count": .int(queue.count(of: changes)),
+            "ready": .int(queue.count(of: changes.filter { !$0.isBlocked })),
+            "changes": .array(changes.prefix(limit).map { MCPQueuedChangeJSON.json($0, source: source, isStep: steps.contains($0.id)) }),
         ]
         if changes.count > limit { result["more"] = .int(changes.count - limit) }
         if let push = context.workspace.push(), push.isRunning || !push.items.isEmpty {

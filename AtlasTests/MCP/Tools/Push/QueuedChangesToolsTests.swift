@@ -66,6 +66,22 @@ struct QueuedChangesToolsTests {
         await #expect(throws: MCPToolError.self) { try await list(["section": "nowhere"]) }
     }
 
+    /// The version is listed, says it's a step, and isn't counted.
+    @Test func aNewVersionForATextIsAStep() async throws {
+        let version = QueuedAppVersion(appID: Fixtures.lumen, version: NewAppVersion(versionString: "1.5", platform: "IOS"))
+        let path = "/v1/appStoreVersionLocalizations/\(version.localizationToken(.englishUS))"
+        var text = PushFixtures.listing("whatsNew", app: Fixtures.lumen)
+        text.requests = [PushRequest(method: .patch, path: path)]
+        changes.upsert(version.tie(text))
+        let outcome = try await list()
+        #expect(outcome.result["count"] == 1)
+        #expect(outcome.result["ready"] == 1)
+        let rows = try #require(outcome.result["changes"]?.arrayValue)
+        #expect(rows.count == 2)
+        #expect(rows.first { $0["changeId"] == .string(version.changeID) }?["isStep"] == true)
+        #expect(rows.first { $0["changeId"] == .string(text.id) }?["isStep"] == nil)
+    }
+
     @Test func aLimitSaysHowManyMore() async throws {
         try await queueMineAndThePersons()
         let outcome = try await list(["limit": 1])

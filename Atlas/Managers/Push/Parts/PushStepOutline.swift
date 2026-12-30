@@ -32,6 +32,10 @@ struct PushStepOutline: Hashable, Sendable {
         if path[1] == "subscriptions", path.last == "introductoryOffers" {
             return String(localized: "Old introductory offer", comment: "kind:progress-step")
         }
+        // `PromotedOrderWrite`'s: an app's own path otherwise.
+        if path[1] == "apps", path.last == PromotedPurchaseCreate.type {
+            return String(localized: "Order", comment: "kind:progress-step · promoted purchases")
+        }
         return titles[path[1]] ?? (path[1].hasSuffix("Localizations") ? texts : details)
     }
 
@@ -48,13 +52,14 @@ struct PushStepOutline: Hashable, Sendable {
         let prices = String(localized: "Prices", comment: "kind:label")
         let message = String(localized: "Message", comment: "kind:progress-step")
         let reviewScreenshot = String(localized: "Review screenshot", comment: "kind:section-title")
-        let submission = String(localized: "Review submission", comment: "kind:progress-step")
         let offerCode = String(localized: "Offer code", comment: "kind:section-title")
         let codes = String(localized: "Codes", comment: "kind:section-title")
+        let picture = String(localized: "Picture", comment: "kind:progress-step · a promoted purchase")
         return [
             "subscriptions": String(localized: "Subscription", comment: "kind:label · a kind of product"),
             "inAppPurchases": String(localized: "In-app purchase", comment: "kind:progress-step"),
             "subscriptionGroupLocalizations": String(localized: "Group name", comment: "kind:section-title"),
+            "subscriptionPlanAvailabilities": availability,
             "subscriptionAvailabilities": availability,
             "inAppPurchaseAvailabilities": availability,
             "subscriptionPrices": prices,
@@ -68,13 +73,15 @@ struct PushStepOutline: Hashable, Sendable {
             "subscriptionOfferCodeOneTimeUseCodes": codes,
             "inAppPurchaseOfferCodeCustomCodes": codes,
             "inAppPurchaseOfferCodeOneTimeUseCodes": codes,
+            ReviewerFilePush.type: String(localized: "File for the reviewer", comment: "kind:label · Review & Push, a file attached for App Review"),
             "appEvents": String(localized: "Event", comment: "kind:section-title"),
             "appCustomProductPages": String(localized: "Product page", comment: "kind:column · Break It Down"),
             "retentionMessages": message,
             "retentionMessageVersions": message,
             "appAssetLibraryPlacements": String(localized: "Image", comment: "kind:section-title"),
-            "reviewSubmissions": submission,
-            "reviewSubmissionItems": submission,
+            PromotedPurchaseCreate.type: String(localized: "Promotion", comment: "kind:progress-step · a promoted purchase"),
+            PromotedPurchaseKind.subscription.imageType: picture,
+            PromotedPurchaseKind.inAppPurchase.imageType: picture,
         ]
     }()
 }

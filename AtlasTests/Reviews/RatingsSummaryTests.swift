@@ -29,7 +29,21 @@ struct RatingsSummaryTests {
         #expect(summary.ratingCount == 400)
         #expect(summary.storefrontCount == 2)
         #expect(summary.averageText == "3.5")
-        #expect(summary.countText == "400 ratings in 2 countries, Apple’s average. Bars: the 6 written reviews of the last 90 days.")
+        #expect(summary.countText
+            == "400 ratings in 2 countries, Apple’s average. No answer from France yet. Bars: the 6 written reviews of the last 90 days.")
+    }
+
+    @Test func countriesThatDidntAnswerAreNamed() {
+        var ratings = StoreRatings.unchecked
+        ratings.record(.rated(5), count: 100, inCountry: "US")
+        ratings.record(.unrated, inCountry: "JP")
+        let summary = RatingsSummary.make(ratings: ratings, countries: ["US", "JP", "FR", "DE"], reviews: [], version: nil, now: Data.now)
+        #expect(summary.missingCountries == ["DE", "FR"])
+        #expect(summary.missingText == "2 countries haven’t answered yet.")
+        #expect(summary.missingNames == "Not in the average yet: France and Germany.")
+        let answered = RatingsSummary.make(ratings: ratings, countries: ["US", "JP"], reviews: [], version: nil, now: Data.now)
+        #expect(answered.missingText == nil)
+        #expect(answered.missingNames == nil)
     }
 
     @Test func ratingsWithoutAWrittenReviewAreTheRestOfApplesCount() {

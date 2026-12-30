@@ -16,6 +16,15 @@ struct LiveScreenshots: Codable, Hashable, Sendable {
         self.previewSets = previewSets
     }
 
+    /// Shows `sets`, from the App Asset Library, in place of the old type's
+    /// for the same language and device: a page never lists both.
+    mutating func useLibrarySets(_ sets: [LiveScreenshotSet]) {
+        for set in sets {
+            screenshotSets.removeAll { $0.locale == set.locale && $0.displayType == set.displayType }
+            screenshotSets.append(set)
+        }
+    }
+
     func set(locale: String, displayType: ScreenshotDisplayType) -> LiveScreenshotSet? {
         screenshotSets.first { $0.locale == locale && $0.displayType == displayType && !$0.screenshots.isEmpty }
     }

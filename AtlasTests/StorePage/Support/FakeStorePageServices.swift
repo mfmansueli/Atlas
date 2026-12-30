@@ -24,6 +24,8 @@ final class FakeStorePageServices: StorePageServices {
     var screenshots: any ScreenshotsServices = FakeScreenshotsServices()
     /// What the app's project supports; nil when no assistant reported it.
     var appSupport: AppSupportCenter?
+    /// What Apple's public search answers in Check Words; nobody by default.
+    var storeSearch = StoreSearchLookup.none
     let translator: any ListingTranslator
     let machineTranslations: any MachineTranslationStore
 

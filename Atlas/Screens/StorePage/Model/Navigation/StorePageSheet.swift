@@ -19,6 +19,9 @@ enum StorePageSheet: String, Identifiable, Hashable, Sendable {
     case acceptAll
     /// "New Version": a version to create in App Store Connect.
     case newVersion
+    /// "Change Number": another number for the next version, while App Store
+    /// Connect doesn't have it.
+    case changeNumber
 
     var id: String { rawValue }
 }

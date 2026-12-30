@@ -65,7 +65,7 @@ struct AnalyticsDatasetArrivingTests {
         #expect(complete["downloadsWithoutPage"] == .int(3))
         let partial = AnalyticsMCPJSON.inputs(EngagementInputs(getTapsFromResults: 4, isComplete: false))
         #expect(partial["getTaps"] == .null)
-        #expect(partial["note"]?.stringValue?.contains("read again") == true)
+        #expect(partial["note"]?.stringValue?.contains("the next refresh reads them again") == true)
         #expect(AnalyticsMCPJSON.arriving(dataset)["from"] == .string(Data.through.adding(-2).iso))
     }
 

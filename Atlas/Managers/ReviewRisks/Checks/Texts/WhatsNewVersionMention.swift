@@ -25,16 +25,22 @@ enum WhatsNewVersionMention {
         return nil
     }
 
-    /// Whether `number` is `version`, or the start of it, trailing zeros
-    /// ignored ("1.2.0" is "1.2").
+    /// Whether `number` is `version`, trailing zeros ignored ("1.2.0" is
+    /// "1.2"), or the start of it as people shorten it: "1.2" for 1.2.2,
+    /// while "1.2.0" is another version.
     static func same(_ number: String, _ version: String) -> Bool {
         let mentioned = parts(number)
         let preparing = parts(version)
-        return mentioned == preparing || (mentioned.count < preparing.count && Array(preparing.prefix(mentioned.count)) == mentioned)
+        if trimmed(mentioned) == trimmed(preparing) { return true }
+        return mentioned.count < preparing.count && Array(preparing.prefix(mentioned.count)) == mentioned
     }
 
     private static func parts(_ version: String) -> [Int] {
-        var parts = version.split(separator: ".").compactMap { Int($0) }
+        version.split(separator: ".").compactMap { Int($0) }
+    }
+
+    private static func trimmed(_ parts: [Int]) -> [Int] {
+        var parts = parts
         while parts.count > 1, parts.last == 0 { parts.removeLast() }
         return parts
     }

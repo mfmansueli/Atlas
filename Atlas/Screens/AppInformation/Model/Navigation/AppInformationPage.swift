@@ -8,6 +8,7 @@ import Foundation
 /// One page of App Information, in the order of the page strip.
 enum AppInformationPage: String, CaseIterable, Identifiable, Hashable, Sendable {
     case general
+    case appTags
     case appCompliance
     case ageRating
     case accessibility
@@ -20,6 +21,7 @@ enum AppInformationPage: String, CaseIterable, Identifiable, Hashable, Sendable 
     var title: String {
         switch self {
         case .general: String(localized: "General")
+        case .appTags: String(localized: "App Tags", comment: "kind:label · App Information page, Apple's own name for them")
         case .appCompliance: String(localized: "App Compliance")
         case .ageRating: String(localized: "Age Rating")
         case .accessibility: String(localized: "Accessibility")
@@ -33,6 +35,7 @@ enum AppInformationPage: String, CaseIterable, Identifiable, Hashable, Sendable 
     var systemImage: String {
         switch self {
         case .general: "info.circle"
+        case .appTags: "tag"
         case .appCompliance: "checkmark.shield"
         case .ageRating: "person.crop.square"
         case .accessibility: "accessibility"
@@ -56,6 +59,8 @@ enum AppInformationPage: String, CaseIterable, Identifiable, Hashable, Sendable 
             return version.isEmpty
                 ? String(localized: "Copyright, categories and how the version is released.")
                 : String(localized: "Copyright, categories and how \(version) is released.")
+        case .appTags:
+            return String(localized: "Short labels Apple puts on \(appName), in the United States.", comment: "kind:description · App Tags page")
         case .appCompliance: return String(localized: "Rules and permits for some countries or kinds of apps.")
         case .ageRating: return String(localized: "Apple sets \(appName)’s age rating from these answers.")
         case .accessibility: return String(localized: "Accessibility Nutrition Labels: what people can do with each feature, per device.")
@@ -77,6 +82,11 @@ enum AppInformationPage: String, CaseIterable, Identifiable, Hashable, Sendable 
         }
         return switch self {
         case .general: String(localized: "On the App Store: the category under the name, and the Information section.")
+        case .appTags:
+            String(
+                localized: "On the App Store in the United States: in search and on \(appName)’s page.",
+                comment: "kind:description · App Tags page, where it shows"
+            )
         case .appCompliance: String(localized: "Partly on the App Store: a trader’s details show on \(appName)’s page in the EU.")
         case .ageRating: String(localized: "On the App Store: the age under the name, such as 4+.")
         case .accessibility: String(localized: "On the App Store: the Accessibility section lists what \(appName) supports.")

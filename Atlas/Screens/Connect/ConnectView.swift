@@ -7,12 +7,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// First launch (and after the last key is removed): asks for a team API
-/// key (Issuer ID, Key ID and the `.p8` private key), checks it with App
-/// Store Connect and hands it to `AppSession`, which saves it in the
-/// Keychain. "Add Another Key…" shows the same form in a sheet, under the
-/// same compact header, with Cancel (the canvas's Welcome `addkey`).
-/// Rewritten 22 November (README-Welcome): "Before you start" makes the key
-/// in three steps, "Then paste it here" takes the three things from it.
+/// key (Issuer ID, Key ID and the `.p8` private key) or the person's own
+/// (the `.p8` alone, board 113), checks it with App Store Connect and hands
+/// it to `AppSession`, which saves it in the Keychain. "Add Another Key…"
+/// shows the same form in a sheet, under the same compact header, with
+/// Cancel (the canvas's Welcome `addkey`). Atlas looks in Downloads first
+/// (board 102) and asks only for what the file doesn't say; when it can't
+/// look, "Before you start" makes the key in three steps and "Then paste it
+/// here" takes the three things from it (README-Welcome).
 struct ConnectView: View {
     @State private var viewModel: ConnectViewModel
     @State private var isImportingKey = false
@@ -34,9 +36,18 @@ struct ConnectView: View {
     /// sheet's, decides what hides and whether the cards sit side by side
     /// (README-Welcome). Nil shows everything.
     private let layout: WelcomeLayout?
+    /// Where to look for a key just downloaded; nil doesn't look.
+    private let keyFinder: DownloadsKeyFinder?
+    /// "Add a Team Key…": the sheet's title and line for someone whose own
+    /// key can't read a page.
+    private let asksForTeamKey: Bool
 
     init(
         checker: any KeyChecker,
+        keyKind: AppStoreConnectKeyKind? = nil,
+        defaults: UserDefaults? = nil,
+        keyFinder: DownloadsKeyFinder? = nil,
+        asksForTeamKey: Bool = false,
         notice: String? = nil,
         onCancel: (() -> Void)? = nil,
         onBack: (() -> Void)? = nil,
@@ -46,10 +57,12 @@ struct ConnectView: View {
         startsConnecting: Bool = false,
         onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
     ) {
-        let viewModel = ConnectViewModel(checker: checker, onConnect: onConnect)
+        let viewModel = ConnectViewModel(checker: checker, keyKind: keyKind, defaults: defaults, onConnect: onConnect)
         prefill?(viewModel)
         self.init(
             viewModel: viewModel,
+            keyFinder: keyFinder,
+            asksForTeamKey: asksForTeamKey,
             notice: notice,
             onCancel: onCancel,
             onBack: onBack,
@@ -64,6 +77,8 @@ struct ConnectView: View {
     /// zone.
     init(
         viewModel: ConnectViewModel,
+        keyFinder: DownloadsKeyFinder? = nil,
+        asksForTeamKey: Bool = false,
         notice: String? = nil,
         onCancel: (() -> Void)? = nil,
         onBack: (() -> Void)? = nil,
@@ -73,6 +88,8 @@ struct ConnectView: View {
         startsConnecting: Bool = false
     ) {
         _viewModel = State(initialValue: viewModel)
+        self.keyFinder = keyFinder
+        self.asksForTeamKey = asksForTeamKey
         self.layout = layout
         self.notice = notice
         self.onCancel = onCancel
@@ -116,49 +133,43 @@ struct ConnectView: View {
         .fileDialogDefaultDirectory(viewModel.downloadsKey == nil ? nil : DownloadsKeyFinder.userDownloads)
         .task {
             if startsConnecting { viewModel.startConnect() }
+            await viewModel.lookForKey(with: keyFinder)
         }
     }
 
     private var page: some View {
-        ScrollView {
-            VStack(spacing: showsExplanations ? Spacing.large : Spacing.medium) {
-                title
-                if let notice {
-                    InlineMessage.warning(notice)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let foundState {
-                    // Atlas looked in Downloads (board 102): one column.
-                    ConnectFoundKeyForm(
-                        viewModel: viewModel, state: foundState, focusedField: $focusedField, showsHints: showsFieldHints,
-                        onChooseFile: { isImportingKey = true }, onDrop: importKey(at:)
-                    )
-                    .frame(maxWidth: .infinity)
-                } else {
-                    cards
-                    // Under the fields, where the person fixes it (board 45).
-                    if let failure = viewModel.failure {
-                        ConnectFailureBanner(failure: failure) { viewModel.startConnect() }
-                    }
-                }
-                footer
+        SetupStepPage(isShort: !showsExplanations, width: foundState == nil ? SetupStepMetrics.cards : SetupStepMetrics.column) {
+            title
+            if let notice {
+                InlineMessage.warning(notice)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: 820)
-            .padding(.horizontal, Spacing.xxxLarge)
-            .padding(.vertical, verticalPadding)
-            .frame(maxWidth: .infinity)
+            ConnectKeyKindPicker(selection: $viewModel.keyKind)
+                .disabled(viewModel.isVerifying)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let foundState {
+                // Atlas looked in Downloads (board 102): one column.
+                ConnectFoundKeyForm(
+                    viewModel: viewModel, state: foundState, focusedField: $focusedField, showsHints: showsFieldHints,
+                    onChooseFile: { isImportingKey = true }, onDrop: importKey(at:)
+                )
+            } else {
+                cards
+                // Under the fields, where the person fixes it (board 45).
+                if let failure = viewModel.failure {
+                    ConnectFailureBanner(failure: failure, kind: viewModel.keyKind) { viewModel.startConnect() }
+                }
+            }
+        } footer: {
+            footer
         }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
     }
 
     private var isSheet: Bool { onCancel != nil }
 
-    /// The found-key card's state once Atlas has looked in Downloads, on
-    /// the first run only; nil keeps the two cards.
-    private var foundState: FoundFileState? {
-        isSheet ? nil : viewModel.foundFileState
-    }
+    /// The found-key card's state once Atlas has looked in Downloads, and
+    /// for an own key; nil keeps the two cards.
+    private var foundState: FoundFileState? { viewModel.foundFileState }
 
     /// The sheet's layout, or the preferred sheet's when none was given.
     private var sheetLayout: WelcomeLayout {
@@ -171,55 +182,33 @@ struct ConnectView: View {
     /// Below 900 points of width the hints beside the field names hide.
     private var showsFieldHints: Bool { layout?.showsFieldHints ?? true }
 
-    private var verticalPadding: CGFloat {
-        if onBack == nil, !isSheet { return Spacing.xxxLarge }
-        return showsExplanations ? Spacing.xLarge : Spacing.medium
-    }
-
     /// Under the header: the step (in the sheet, "Another App Store Connect
     /// team"), the title and what the key is for, no tile (the header is
     /// the icon).
     private var title: some View {
-        VStack(spacing: Spacing.xxSmall) {
-            if let eyebrow {
-                Text(eyebrow)
-                    .atlasTextStyle(.subheadline)
-                    .fontWeight(.semibold)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Palette.accentText)
-                    .accessibilityIdentifier(isSheet ? "connect.eyebrow" : "connect.step")
-            }
-            Text(titleKey)
-                .atlasTextStyle(showsExplanations ? .largeTitle : .title1)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("connect.title")
-            if showsExplanations {
-                subtitle
-                    .atlasTextStyle(.title3)
-                    .fontWeight(.regular)
-                    .foregroundStyle(Palette.label2)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 520)
-                    .accessibilityIdentifier("connect.subtitle")
-            }
-        }
+        SetupStepTitle(
+            eyebrow: eyebrow, title: Text(titleText), subtitle: subtitle, isShort: !showsExplanations, identifier: "connect",
+            eyebrowIdentifier: isSheet ? "connect.eyebrow" : "connect.step"
+        )
     }
 
-    private var titleKey: LocalizedStringKey {
-        isSheet ? "Add Another Key" : "Connect to App Store Connect"
+    private var titleText: String {
+        if asksForTeamKey { return AddKeyCopy.teamKeyTitle }
+        return isSheet ? String(localized: "Add Another Key") : String(localized: "Connect to App Store Connect")
     }
 
     /// "Step 1 of 2" on first launch; in the sheet, while another team
     /// stays connected, "Another App Store Connect team".
     private var eyebrow: String? {
         guard isSheet else { return String(localized: "Step 1 of 2", comment: "kind:label") }
+        guard !asksForTeamKey else { return nil }
         return keptTeam.map { _ in AddKeyCopy.eyebrow }
     }
 
     /// In the sheet, the team that stays connected and where to switch.
     private var subtitle: Text {
+        if asksForTeamKey { return Text(AddKeyCopy.teamKeySubtitle) }
+        if viewModel.keyKind == .individual { return Text(OwnKeyCopy.subtitle) }
         if isSheet, let keptTeam { return Text(AddKeyCopy.subtitle(keeping: keptTeam)) }
         // Board 102's shorter line over the found key.
         if foundState != nil { return Text("Atlas uses an App Store Connect key to read your apps and push what you approve.") }
@@ -261,18 +250,17 @@ struct ConnectView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: Spacing.large) {
-            ConnectTrustNote()
-            Spacer(minLength: Spacing.small)
+        SetupStepFooter(
+            note: String(localized: "The key never leaves this Mac. Every request is signed here and sent straight to Apple."),
+            help: String(localized: "Each request uses a 15-minute ES256 token signed on this Mac.")
+        ) {
             if let onCancel {
                 Button("Cancel", action: onCancel)
-                    .controlSize(.large)
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("connect.cancelButton")
             }
             if let onBack {
                 Button("Back", action: onBack)
-                    .controlSize(.large)
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("connect.backButton")
             }
@@ -280,14 +268,12 @@ struct ConnectView: View {
                 // Apple refused the found key's role (board 102, `h-err`).
                 Button("Try Again") { viewModel.retryRefusedKey() }
                     .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("connect.tryAgainButton")
             } else {
                 connectButton
             }
         }
-        .padding(.horizontal, Spacing.xSmall)
     }
 
     private var connectButton: some View {
@@ -305,7 +291,6 @@ struct ConnectView: View {
             .frame(minWidth: 84)
         }
         .buttonStyle(.borderedProminent)
-        .controlSize(.large)
         .keyboardShortcut(.defaultAction)
         .disabled(!viewModel.canConnect)
         .accessibilityIdentifier("connect.connectButton")

@@ -30,7 +30,10 @@ enum ReleaseProposalRules {
 
     /// Why not, without what's possible instead.
     private static func reason(_ action: ReleaseProposal.Action, in status: ReleaseStatus) -> String? {
-        let state = String(localized: "\(status.version.versionString) is \(status.phase.pillTitle)")
+        let version = status.version.versionString
+        let state = status.phase == .live
+            ? String(localized: "\(version) is on the App Store", comment: "kind:title · version card")
+            : String(localized: "\(version) is \(status.phase.pillTitle)")
         switch action {
         case .submit: return submitReason(status, state: state)
         case .release: return releaseReason(status, state: state)
@@ -50,6 +53,10 @@ enum ReleaseProposalRules {
     private static func releaseReason(_ status: ReleaseStatus, state: String) -> String? {
         switch status.phase {
         case .pendingDeveloperRelease: nil
+        case .accepted: String(
+                localized: "\(state), not approved yet: Apple releases nothing until it has accepted everything sent with it.",
+                comment: "kind:error · propose_release_action refused, read by the assistant"
+            )
         case .pendingAppleRelease: String(localized: "\(state): Apple releases it automatically.")
         default: String(localized: "\(state). Only a version App Review approved and that waits for the person (Pending Developer Release) can be released.")
         }
@@ -91,6 +98,10 @@ enum ReleaseProposalRules {
         if status.submission?.isCanceling == true { return String(localized: "Read it again in a few minutes.") }
         return switch status.phase {
         case .inReview: String(localized: "Nothing can be done until App Review finishes.")
+        case .accepted: String(
+                localized: "Something else sent with it still needs a change in App Store Connect.",
+                comment: "kind:error · propose_release_action refused, read by the assistant"
+            )
         case .pendingAppleRelease: String(localized: "Nothing to do: Apple releases it.")
         case .live: String(localized: "Nothing to do: everyone gets it.")
         default: String(localized: "Nothing can be done with it now.")

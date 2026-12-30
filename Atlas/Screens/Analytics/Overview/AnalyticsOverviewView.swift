@@ -51,8 +51,8 @@ struct AnalyticsOverviewView: View {
                         viewModel.tab = .afterChanges
                     }
                 }
-                if viewModel.afterDownload != nil || viewModel.webPreview != nil {
-                    FunnelMoreView(afterDownload: viewModel.afterDownload, webPreview: viewModel.webPreview)
+                if let numbers = viewModel.afterDownload, numbers.hasRates {
+                    AfterDownloadBox(numbers: numbers)
                 }
             }
             .padding(.bottom, Spacing.xLarge)

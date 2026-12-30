@@ -146,35 +146,6 @@ enum RetentionRequests {
         ])
     }
 
-    /// `POST /v1/reviewSubmissions`: a submission for the app, without an
-    /// app version.
-    static func createReviewSubmission(appID: String) -> PushRequest {
-        request(.post, reviewSubmissionsPath, [
-            "data": ["type": "reviewSubmissions", "relationships": ["app": ["data": ["type": "apps", "id": appID]]]],
-        ])
-    }
-
-    /// `POST /v1/reviewSubmissionItems`: the message version goes to App
-    /// Review in that submission.
-    static func addReviewItem(submissionID: String, versionID: String) -> PushRequest {
-        request(.post, reviewItemsPath, [
-            "data": [
-                "type": "reviewSubmissionItems",
-                "relationships": [
-                    "reviewSubmission": ["data": ["type": "reviewSubmissions", "id": submissionID]],
-                    "retentionMessageVersion": ["data": ["type": "retentionMessageVersions", "id": versionID]],
-                ],
-            ],
-        ])
-    }
-
-    /// `PATCH /v1/reviewSubmissions/{id}` with `submitted: true`.
-    static func submit(submissionID: String) -> PushRequest {
-        request(.patch, "\(reviewSubmissionsPath)/\(submissionID)", [
-            "data": ["type": "reviewSubmissions", "id": submissionID, "attributes": ["submitted": true]],
-        ])
-    }
-
     static func request(_ method: PushRequest.Method, _ path: String, _ body: Any) -> PushRequest {
         let data = (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data()
         return PushRequest(method: method, path: path, body: data)

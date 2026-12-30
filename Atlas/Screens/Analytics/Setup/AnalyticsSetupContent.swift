@@ -14,6 +14,7 @@ struct AnalyticsSetupContent: View {
 
     /// The window's navigator; nil in previews.
     @Environment(WorkspaceNavigator.self) private var navigator: WorkspaceNavigator?
+    @Environment(\.appStoreConnectKeyKind) private var keyKind
 
     var body: some View {
         page
@@ -39,6 +40,8 @@ struct AnalyticsSetupContent: View {
                     viewModel.openSettings(focus: .vendorNumber)
                 }
             }
+        case .needsAdminKey where keyKind == .individual:
+            NeedsTeamKeyView(topic: .page(.analytics))
         case .needsAdminKey:
             centered {
                 AnalyticsKeyCannotAskView(keyID: viewModel.keyID) {

@@ -37,9 +37,10 @@ struct ReviewChangeRow: View {
                 if let region = change.flagRegion {
                     FlagTile(regionCode: region)
                 }
+                // A tag's title is the whole sentence: never cut to the column.
                 Text(change.title)
-                    .lineLimit(1)
-                    .frame(width: 170, alignment: .leading)
+                    .lineLimit(change.appTag == nil ? 1 : 2)
+                    .frame(width: change.appTag == nil ? 170 : nil, alignment: .leading)
                 values
                 Spacer(minLength: Spacing.small)
                 if let waiting = change.waitingText() {
@@ -139,7 +140,15 @@ struct ReviewChangeRow: View {
 
     @ViewBuilder
     private var values: some View {
-        if change.option != nil {
+        if let words = change.wordsText {
+            // The two whole lists would look the same cut to a line.
+            Text(words)
+                .font(.callout)
+                .fontWeight(.semibold)
+                .lineLimit(2)
+                .help(change.newValue)
+                .accessibilityIdentifier("review.words.\(change.id)")
+        } else if change.option != nil {
             stackedValues
         } else {
             inlineValues

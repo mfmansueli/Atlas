@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// Screenshots, one language at a time (board 93A, README-DS §17): the top
-/// (the section's sentence and Accept), the language strip with All
+/// (the section's sentence and Accept), the version's bar while Apple has it
+/// (README-DS §20; not on Header and Search), the language strip with All
 /// Languages, one row of controls (Screenshots · Header and Search, the
 /// device menu, Make…, Preview, Manage), then the device's screenshots, or
 /// the language's header and search artwork (board 94). All Languages lists
@@ -18,6 +19,7 @@ struct ScreenshotsLanguagePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 ScreenshotsTopBar(viewModel: viewModel)
+                versionBar
                 ScreenshotsLanguageStrip(viewModel: viewModel)
                 ScreenshotsControlRow(viewModel: viewModel, locale: locale)
                 content
@@ -44,6 +46,18 @@ struct ScreenshotsLanguagePage: View {
     }
 
     private var locale: StoreLocale { viewModel.currentPageLocale }
+
+    /// Shown while the device in view's screenshots can't change. Header and
+    /// search artwork doesn't go with the version.
+    @ViewBuilder
+    private var versionBar: some View {
+        if viewModel.viewState.kind == .screenshots, let context = viewModel.versionContext, !context.canEditScreenshots {
+            SentVersionBar(
+                app: viewModel.app, context: context, page: .screenshots,
+                waiting: viewModel.waitingSuggestionCount, shots: viewModel.waitingShotCount
+            )
+        }
+    }
 
     @ViewBuilder
     private var content: some View {

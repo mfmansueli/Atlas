@@ -26,6 +26,14 @@ struct BreakdownView: View {
                     viewModel.includeAllAgain()
                 }
             }
+            if let text = table.insteadText {
+                // A line, not a banner: the page can already have one.
+                Text(text)
+                    .atlasTextStyle(.subheadline)
+                    .foregroundStyle(Palette.label2)
+                    .lineLimit(2)
+                    .accessibilityIdentifier("analytics.breakdown.month")
+            }
             if let explanation = viewModel.proceedsBannerText {
                 BreakdownProceedsBanner(explanation: explanation) {
                     viewModel.closeProceedsBanner()
@@ -61,8 +69,7 @@ struct BreakdownView: View {
                 columnsPicker.pickerStyle(.segmented).fixedSize()
             }
             HStack(spacing: Spacing.medium) {
-                dimensionPicker.pickerStyle(.menu).fixedSize()
-                moreMenu
+                dimensionMenu
                 columnsPicker.pickerStyle(.menu).fixedSize()
                 Spacer(minLength: 0)
             }
@@ -77,6 +84,29 @@ struct BreakdownView: View {
         }
         .labelsHidden()
         .accessibilityIdentifier("analytics.breakdown.dimension")
+    }
+
+    /// A narrow window's one menu for every split. The segments' selection
+    /// is empty while Referrer or Campaign shows, which a menu draws as a
+    /// blank button.
+    private var dimensionMenu: some View {
+        Picker(String(localized: "Break down by", comment: "kind:label · Break It Down"), selection: chosenDimension) {
+            ForEach(BreakdownDimension.segmented) { dimension in
+                Text(dimension.segmentTitle).tag(dimension)
+            }
+            Divider()
+            ForEach(BreakdownDimension.more) { dimension in
+                Text(dimension.title).tag(dimension)
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityIdentifier("analytics.breakdown.dimension")
+    }
+
+    private var chosenDimension: Binding<BreakdownDimension> {
+        Binding(get: { viewModel.dimension }, set: { viewModel.choose($0) })
     }
 
     /// Store funnel or subscribers and after download, once the newer

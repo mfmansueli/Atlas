@@ -10,7 +10,7 @@ import Testing
 /// An event read with more than one schedule, in either order: App Store
 /// Connect checks each, so a date that has passed in any of them is a
 /// need, named with that schedule's dates, in the "Before App Review"
-/// list, the Submit sheet, the settings and a refusal's words. (The
+/// list and the settings. (The
 /// `PATCH` writes every schedule: `InAppEventDatesChangeTests`.)
 @MainActor
 @Suite("In-App Events · every schedule's dates")
@@ -73,17 +73,5 @@ struct InAppEventSchedulesCheckTests {
         #expect(publish.isProblem)
         #expect(publish.value.hasPrefix("Show time "), "\(publish.value)")
         #expect(publish.value.contains(Self.gmt.dayAndTime(Data.day(-1), now: Data.now)))
-    }
-
-    @Test func aRefusalNamesTheScheduleWhoseDatePassed() {
-        let event = Self.winter([Self.new, Self.old])
-        let plan = SubmissionPlan(
-            appID: Data.app.id, versionID: "v", platform: "IOS", buildID: "b", attachedBuildID: "b", usesNonExemptEncryption: nil,
-            timing: .manual, isPhased: false, eventIDs: [event.id]
-        )
-        let failure = SubmissionFailure(step: .addEvent(event.id), message: ReleaseViewModel.pastDateReason, submissionID: nil, eventIDs: [])
-        let lines = ReleaseViewModel.pastDateLines(failure, events: [event], plan: plan, now: Data.now, format: Self.gmt)
-        #expect(lines.count == 1)
-        #expect(lines.first?.contains(Self.gmt.date(Data.day(-1))) == true)
     }
 }

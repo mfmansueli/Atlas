@@ -49,8 +49,8 @@ struct ProductPageTestRunTests {
         #expect(created.failedLocales.isEmpty)
         #expect(!created.isStarted)
         #expect(outcome.title == "Test created as a draft")
-        #expect(created.summary.contains("is a draft in App Store Connect"))
-        #expect(created.summary.contains("Start it there"))
+        #expect(created.summary.contains("is a draft with"))
+        #expect(created.summary.contains("Submit it for review, then start it in App Store Connect."))
 
         let group = AssetLibraryRefDataSample.headerGroup
         let header = ExtrasPushKind.productPageHeader
@@ -75,7 +75,24 @@ struct ProductPageTestRunTests {
         #expect(exportedFiles(in: folder).isEmpty)
     }
 
-    @Test func itsSentToReviewOnlyWhenAsked() async throws {
+    /// A test Apple has to review first isn't sent from here: it joins
+    /// what's ready in the Submit sheet.
+    @Test func aTestAppleReviewsWaitsForTheSubmitSheet() async throws {
+        let (run, tester, _) = try await run(.init(reviewsNewTest: true), startsTest: true)
+
+        guard case let .created(created) = run.outcome else {
+            Issue.record("Expected a created test")
+            return
+        }
+        #expect(created.needsReview)
+        #expect(!created.isStarted)
+        #expect(created.startFailure == nil)
+        #expect(!tester.log.contains("start exp-1"))
+        #expect(run.outcome?.title == "Test created as a draft")
+        #expect(created.summary.contains("Submit it for review"))
+    }
+
+    @Test func itStartsOnlyWhenAsked() async throws {
         let (run, tester, _) = try await run(startsTest: true)
 
         guard case let .created(created) = run.outcome else {
@@ -84,7 +101,7 @@ struct ProductPageTestRunTests {
         }
         #expect(created.isStarted)
         #expect(tester.log.last == "start exp-1")
-        #expect(run.outcome?.title == "Test sent to App Review")
+        #expect(run.outcome?.title == "The test is running")
     }
 
     @Test func aRefusedStartStillLeavesTheDraftAndSaysWhy() async throws {
@@ -96,7 +113,7 @@ struct ProductPageTestRunTests {
         }
         #expect(!created.isStarted)
         #expect(created.summary.contains("is a draft"))
-        #expect(created.summary.contains("couldn’t be sent to App Review (STATE_ERROR — The treatment has no screenshots)"))
+        #expect(created.summary.contains("It couldn’t start (STATE_ERROR — The treatment has no screenshots)."))
     }
 
     // MARK: - A test in the way

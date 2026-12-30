@@ -34,20 +34,7 @@ struct ConnectBeforeYouStart: View {
                 )
                 VStack(alignment: .leading, spacing: showsExplanation ? Spacing.small : Spacing.xSmall) {
                     ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                            Text(verbatim: "\(index + 1)")
-                                .atlasTextStyle(.callout)
-                                .fontWeight(.bold)
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.accentText)
-                                .frame(width: Metrics.symbolColumn, height: Metrics.symbolColumn)
-                                .background(Palette.accentTint, in: Circle())
-                                .accessibilityHidden(true)
-                            Text(step)
-                                .atlasTextStyle(.body)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
+                        ConnectStepRow(number: index + 1, step: Text(step))
                     }
                 }
                 .accessibilityElement(children: .contain)

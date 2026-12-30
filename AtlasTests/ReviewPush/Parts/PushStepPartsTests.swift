@@ -43,9 +43,12 @@ struct PushStepPartsTests {
 
     @Test func theErrorNamesUpToThreeAndCountsMore() {
         let two = PushStepPartsRefused(kind: .countries, ids: ["IND", "BRA"], reason: "Not allowed.")
-        #expect(two.errorDescription == "\(["Brazil", "India"].formatted(.list(type: .and))) didn’t go in: Not allowed. The rest did. Retry sends only what’s missing.")
+        #expect(two.errorDescription == """
+        Apple refused \(["Brazil", "India"].formatted(.list(type: .and))). The rest went in. Retry sends only what’s missing.
+        Details: Not allowed.
+        """)
         let many = PushStepPartsRefused(kind: .countries, ids: ["IND", "BRA", "USA", "GBR"], reason: "Not allowed")
-        #expect(many.errorDescription?.hasPrefix("4 countries didn’t go in: Not allowed. The rest did.") == true)
+        #expect(many.errorDescription?.hasPrefix("Apple refused 4 countries. The rest went in.") == true)
     }
 
     /// One that timed out may have gone through.
@@ -54,7 +57,7 @@ struct PushStepPartsTests {
         #expect(PushProgressState(partError: URLError(.notConnectedToInternet)) == .notSent)
         #expect(PushProgressState(partError: URLError(.timedOut)).failureReason != nil)
         let refusal = IntroductoryOffersTransport.refusal
-        #expect(PushProgressState(partError: refusal) == .failed(refusal.pushFailureText))
+        #expect(PushProgressState(partError: refusal) == .failed(PushController.refusalText(refusal)))
     }
 
     @Test func onlyA4xxAboutTheRequestIsARefusal() {

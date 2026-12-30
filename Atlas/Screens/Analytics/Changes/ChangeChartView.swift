@@ -7,7 +7,7 @@ import Charts
 import SwiftUI
 
 /// The measured step around a push (board 92): the 28 days before shaded,
-/// the daily rate as a line, and a rule on the day it was pushed.
+/// the daily rate (or times shown) as a line, and a rule on the day it was pushed.
 struct ChangeChartView: View {
     let chart: ChangeChart
 
@@ -18,7 +18,11 @@ struct ChangeChartView: View {
                 legend(String(localized: "\(chart.afterStart) days before", comment: "kind:label · After Changes chart legend")) {
                     Rectangle().fill(Palette.fill2)
                 }
-                legend(String(localized: "Daily rate", comment: "kind:label · After Changes chart legend")) {
+                legend(
+                    chart.isCount
+                        ? String(localized: "Times a day", comment: "kind:label · After Changes chart legend")
+                        : String(localized: "Daily rate", comment: "kind:label · After Changes chart legend")
+                ) {
                     Rectangle().fill(Palette.accent).frame(height: 2)
                 }
                 legend(String(localized: "Pushed from Atlas", comment: "kind:label · After Changes chart legend")) {
@@ -59,7 +63,7 @@ struct ChangeChartView: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                 AxisGridLine().foregroundStyle(Palette.separator)
                 AxisValueLabel {
-                    if let number = value.as(Double.self) { Text(AnalyticsText.percent(number)).monospacedDigit() }
+                    if let number = value.as(Double.self) { Text(chart.text(number)).monospacedDigit() }
                 }
             }
         }

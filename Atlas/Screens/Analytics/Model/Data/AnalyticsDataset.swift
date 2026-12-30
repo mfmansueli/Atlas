@@ -20,6 +20,9 @@ struct AnalyticsDataset: Hashable, Sendable {
     var active: [ActiveSubscriptionsFact] = []
     /// The newer reports: retention, subscribers by page, crashes, deletions…
     var reports = ReportsArchive()
+    /// Apple's weekly and monthly files, on their own: no total of days has
+    /// them in it.
+    var periods = PeriodArchive()
     /// Billing Grace Period; nil until read.
     var gracePeriod: GracePeriodSetting?
     var engagementState: EngagementState = .ready

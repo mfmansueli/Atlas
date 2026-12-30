@@ -8,9 +8,10 @@ import Foundation
 /// A write into a custom product page's version that takes edits: its
 /// deep link, or one language's promotional text and keywords. Which
 /// version that is only shows when it's sent: the one being prepared or
-/// rejected, else a new one after the approved one (an approved version
-/// can't change). The same push reuses that version for the page's other
-/// changes. A language the version doesn't have is created.
+/// rejected; else the approved one, whose texts Apple lets change without a
+/// review ("You can update the Promotional Text … at any time"); and only
+/// when Apple refuses that, a new one after it. The same push reuses that
+/// version for the page's other changes. A language the version doesn't have is created.
 ///
 /// It travels in Review & Push as a `POST /v1/appCustomProductPageLocalizations`
 /// whose body is this write (`ProductPageLocaleWrite.Body`), never sent as is.
@@ -113,12 +114,8 @@ struct ProductPageLocaleWrite: Hashable, Sendable {
     // MARK: - Sending
 
     /// Sends it into `knownVersionID`, else the version that takes edits,
-    /// else a new one. Returns the version and the language, with the last
-    /// response's rate limit.
-    func send(
-        via transport: any PushTransport,
-        knownVersionID: String?
-    ) async throws -> (versionID: String, localizationID: String?, rateLimit: AppStoreConnectRateLimit?) {
+    /// else (texts and keywords only) the approved one, else a new one.
+    func send(via transport: any PushTransport, knownVersionID: String?) async throws -> ProductPageWriteResult {
         var rateLimit: AppStoreConnectRateLimit?
         let versionID: String
         var createdVersion = false
@@ -129,6 +126,8 @@ struct ProductPageLocaleWrite: Hashable, Sendable {
             rateLimit = versions.rateLimit
             if let editable = Self.editableVersionID(in: versions.data) {
                 versionID = editable
+            } else if let approved = try await sendToApproved(in: versions.data, via: transport) {
+                return approved
             } else {
                 let created = try await transport.send(createVersion)
                 rateLimit = created.rateLimit ?? rateLimit
@@ -142,19 +141,52 @@ struct ProductPageLocaleWrite: Hashable, Sendable {
             let response = try await transport.send(updateDeepLink(versionID: versionID, to: link))
             rateLimit = response.rateLimit ?? rateLimit
         }
-        guard let locale = content.locale else { return (versionID, nil, rateLimit) }
+        guard let locale = content.locale else { return ProductPageWriteResult(versionID: versionID, rateLimit: rateLimit) }
         let language = try await localization(locale, versionID: versionID, via: transport)
-        rateLimit = language.rateLimit ?? rateLimit
-        let localizationID = language.id
+        let last = try await writeKeywords(into: language.id, via: transport)
+        return ProductPageWriteResult(versionID: versionID, localizationID: language.id, rateLimit: last ?? language.rateLimit ?? rateLimit)
+    }
+
+    /// The texts and keywords of a language the approved version has, on
+    /// it. Nil when it isn't only that, or when Apple refuses it: then it
+    /// takes a new version, which gets all of it.
+    private func sendToApproved(in versions: Data, via transport: any PushTransport) async throws -> ProductPageWriteResult? {
+        guard content.deepLink == nil, let locale = content.locale, let versionID = Self.approvedVersionID(in: versions),
+              content.promotionalText != nil || !content.addKeywords.isEmpty || !content.removeKeywords.isEmpty
+        else { return nil }
+        let localizations = try await transport.fetch(localizationsPath(versionID: versionID))
+        guard let localizationID = Self.localizationID(for: locale, in: localizations.data) else { return nil }
+        do {
+            let text = try await writeText(into: localizationID, via: transport)
+            let last = try await writeKeywords(into: localizationID, via: transport)
+            return ProductPageWriteResult(
+                versionID: versionID, localizationID: localizationID, rateLimit: last ?? text ?? localizations.rateLimit, isOnApproved: true
+            )
+        } catch let error as AppStoreConnectError where Self.isRefusal(error) {
+            return nil
+        }
+    }
+
+    /// App Store Connect answered that it doesn't take it.
+    private static func isRefusal(_ error: AppStoreConnectError) -> Bool {
+        switch error {
+        case .rejected, .forbidden: true
+        case let .server(statusCode, _, _, _): (400..<500).contains(statusCode)
+        default: false
+        }
+    }
+
+    /// Takes keywords out, then adds the new ones; returns the rate limit.
+    private func writeKeywords(into localizationID: String, via transport: any PushTransport) async throws -> AppStoreConnectRateLimit? {
+        var rateLimit: AppStoreConnectRateLimit?
         if !content.removeKeywords.isEmpty {
-            let response = try await transport.send(keywords(.delete, content.removeKeywords, localizationID: localizationID))
-            rateLimit = response.rateLimit ?? rateLimit
+            rateLimit = try await transport.send(keywords(.delete, content.removeKeywords, localizationID: localizationID)).rateLimit
         }
         if !content.addKeywords.isEmpty {
             let response = try await transport.send(keywords(.post, content.addKeywords, localizationID: localizationID))
             rateLimit = response.rateLimit ?? rateLimit
         }
-        return (versionID, localizationID, rateLimit)
+        return rateLimit
     }
 
     /// The version's language for `locale` with this write's text: the one
@@ -188,8 +220,17 @@ struct ProductPageLocaleWrite: Hashable, Sendable {
 
     /// The newest version that takes edits.
     static func editableVersionID(in data: Data) -> String? {
+        newestVersionID(in: data, states: editableStates)
+    }
+
+    /// The version people see.
+    static func approvedVersionID(in data: Data) -> String? {
+        newestVersionID(in: data, states: ["APPROVED"])
+    }
+
+    private static func newestVersionID(in data: Data, states: Set<String>) -> String? {
         resources(in: data)
-            .filter { editableStates.contains(attributes(of: $0)["state"] as? String ?? "") }
+            .filter { states.contains(attributes(of: $0)["state"] as? String ?? "") }
             .max { number(of: $0) < number(of: $1) }?["id"] as? String
     }
 

@@ -46,7 +46,9 @@ struct SubscriptionsSoFar: Hashable, Sendable {
 
     /// What Atlas reads as a sale: everything that starts a subscription,
     /// trials included.
-    static let saleKinds: Set<SubscriptionEventKind> = [.trialStart, .paidStart, .paidFromTrial, .renewal, .reactivation]
+    static let saleKinds: Set<SubscriptionEventKind> = [
+        .trialStart, .paidStart, .paidFromTrial, .offerStart, .paidFromOffer, .renewal, .reactivation,
+    ]
 
     /// Subscription reports start the day after the first sale.
     var reportsStart: AnalyticsDay? { firstSale?.adding(1) }
@@ -78,6 +80,8 @@ struct SubscriptionsSoFar: Hashable, Sendable {
         let trials = total(.trialStart)
         let paidStarts = total(.paidStart)
         let converted = total(.paidFromTrial)
+        let offerStarts = total(.offerStart)
+        let fromOffers = total(.paidFromOffer)
         let latest = dataset.active.map(\.day).max()
         let snapshot = dataset.active.filter { $0.day == latest }
         let activePaid = snapshot.reduce(0) { $0 + $1.paid }
@@ -90,7 +94,7 @@ struct SubscriptionsSoFar: Hashable, Sendable {
         let renewing = Dictionary(grouping: events.filter { $0.kind == .renewal }, by: \.day).values
             .map { $0.reduce(0) { $0 + $1.quantity } }
             .max() ?? 0
-        let paid = max(paidStarts + converted, activePaid, renewing)
+        let paid = max(paidStarts + converted + fromOffers, activePaid, renewing)
         let firstTrial = events.filter { $0.kind == .trialStart }.map(\.day).min()
         return SubscriptionsSoFar(
             sellsSubscriptions: dataset.sellsSubscriptions,
@@ -100,7 +104,7 @@ struct SubscriptionsSoFar: Hashable, Sendable {
             paidFromTrials: converted,
             paid: paid,
             hasPayments: paid > 0 || charges > 0 || total(.reactivation) > 0,
-            people: max(trials + paidStarts, activePaid + activeTrials, paid),
+            people: max(trials + paidStarts + offerStarts, activePaid + activeTrials, paid),
             firstTrialEnds: firstTrial.flatMap { day in trialDays(dataset.reports).map { day.adding($0) } },
             today: AnalyticsDay.pacific(now)
         )

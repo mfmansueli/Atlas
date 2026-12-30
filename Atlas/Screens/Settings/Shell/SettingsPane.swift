@@ -40,7 +40,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .general: String(localized: "How Atlas looks, where it lives, and how careful it is before pushing.")
         case .accounts: String(localized: "The App Store Connect keys Atlas uses. They stay in this Mac’s Keychain.")
-        case .assistants: String(localized: "Where suggestions come from, and what an assistant may and may not do.")
+        case .assistants: String(localized: "Where suggestions come from, and what assistants may do.", comment: "kind:description · Settings → AI Assistants")
         case .suggestions: String(localized: "How Atlas writes, what it checks by itself, and what it never accepts for you.")
         case .pricing: String(localized: "Defaults for new apps and for prices by country.")
         case .screenshots: String(localized: "What event artwork from Claude starts with.")
@@ -77,10 +77,10 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable, Sendable {
              "push", "discard", "price increases"]
         case .accounts:
             ["key", "keys", "app store connect", "issuer", "keychain", "remove", "test connection", "vendor number", "sales",
-             "analytics", "reports", "team"]
+             "analytics", "reports", "team", "provider number", "campaign links"]
         case .assistants:
             ["assistant", "mcp", "claude code", "cursor", "api key", "anthropic", "openai", "gemini", "server", "pair", "revoke",
-             "claude design", "design project", "activity", "built-in"]
+             "claude design", "design project", "activity", "built-in", "apple intelligence", "apple’s model", "on this mac"]
         case .suggestions:
             ["source language", "tone", "never translated", "glossary", "checks", "keywords", "repeated", "accept all",
              "accept", "translate", "privacy", "age rating", "compliance"]

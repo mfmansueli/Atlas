@@ -25,7 +25,11 @@ struct ChangeAppKeyValueBox: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .atlasTextStyle(.callout)
-                .accessibilityElement(children: .combine)
+                // Not `.combine`: with a text that can be selected, the
+                // row isn't there for VoiceOver.
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityLabel(Text(verbatim: "\(row.key), \(row.value)"))
             }
         }
         .padding(Spacing.medium)

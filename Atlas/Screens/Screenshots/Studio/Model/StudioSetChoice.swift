@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// The header's Live · New: what's on the App Store now, or the set
+/// The header's Current · New: the set App Store Connect has, or the one
 /// waiting in Review & Push.
 enum StudioSetChoice: String, CaseIterable, Hashable, Sendable, Identifiable {
     case live
@@ -15,7 +15,7 @@ enum StudioSetChoice: String, CaseIterable, Hashable, Sendable, Identifiable {
 
     var title: String {
         switch self {
-        case .live: String(localized: "Live")
+        case .live: String(localized: "Current", comment: "kind:tab · Screenshots, the set App Store Connect has now")
         case .new: String(localized: "New")
         }
     }

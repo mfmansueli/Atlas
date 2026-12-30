@@ -20,14 +20,20 @@ struct GetComplianceTool: MCPTool {
         medicalDevice), its state (needsAnswer, toEnter, \
         notPushed, passes), what Apple asks, the person's current answer, the answers you may propose with \
         propose_compliance_answers (empty when it takes none, with why), an open suggestion if there is one, and \
-        the trader details Atlas prepared from the team's name and App Review's contact. Apple's API takes none of \
+        the trader details Atlas prepared from the team's name and App Review's contact (the contact's phone and email \
+        only with include: ["reviewContact"]; Atlas fills them in either way). Apple's API takes none of \
         these answers: the person enters them in App Store Connect, except stopping sales in China mainland, which \
         is pushed. Each regulation's pushedAnswers lists the answers that become a change in Review & Push once \
         accepted (stopSelling); every other answer is kept in Atlas until the person enters it in App Store Connect \
-        and marks it as declared. Export compliance (encryption) is get_export_compliance.
+        and marks it as declared. offSale lists the countries the person sells in where Apple keeps the app off sale, by \
+        reason, and whether the person can fix it (missingRating with propose_age_rating; the rest in App Store \
+        Connect). Export compliance (encryption) is get_export_compliance.
         """,
         inputSchema: MCPToolDefinition.schema(
-            ["appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps.")],
+            [
+                "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
+                "include": MCPReviewContact.property,
+            ],
             required: ["appId"]
         ),
         proposalKind: nil
@@ -35,13 +41,22 @@ struct GetComplianceTool: MCPTool {
 
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         let app = try await context.workspace.app(matching: arguments.string("appId"))
+        let withContact = try MCPReviewContact.isIncluded(arguments)
         let state = try await MCPComplianceState.load(app, in: context)
         let report = state.report
         let result: JSONValue = [
             "app": ["appId": .string(app.id), "name": .string(app.name)],
             "summary": .string(report.headline),
             "regulations": .array(ComplianceRule.allCases.map { regulation($0, in: state) }),
-            "preparedTraderDetails": Self.json(state.preparedTraderDetails),
+            "offSale": .array(report.offSale.map { notice in
+                [
+                    "reason": .string(notice.reason.rawValue),
+                    "territories": .array(notice.territoryIDs.map { .string($0) }),
+                    "why": .string(notice.why(appName: app.name)),
+                    "personCanFix": .bool(notice.reason.isYours),
+                ]
+            }),
+            "preparedTraderDetails": Self.prepared(in: state, withContact: withContact),
             "note": """
             Every answer you propose waits on its card until the person accepts it; Accept All never takes them. \
             Accepting stopSelling queues a change in Review & Push; the person enters every other answer in App \
@@ -122,6 +137,15 @@ struct GetComplianceTool: MCPTool {
                 "technologyOwner": .string(filing.technologyOwner),
             ],
         ]
+    }
+
+    /// Without App Review's phone and email unless `withContact`.
+    private static func prepared(in state: MCPComplianceState, withContact: Bool) -> JSONValue {
+        let details = json(state.preparedTraderDetails)
+        guard state.preparesReviewContact, !withContact, case var .object(object) = details else { return details }
+        for field in [TraderDetailField.phone, .email] { object[field.rawValue] = nil }
+        object["hidden"] = .string(MCPReviewContact.hiddenNote)
+        return .object(object)
     }
 
     static func json(_ details: TraderDetails) -> JSONValue {

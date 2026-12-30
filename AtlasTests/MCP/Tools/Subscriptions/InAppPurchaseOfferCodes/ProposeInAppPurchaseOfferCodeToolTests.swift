@@ -164,7 +164,7 @@ struct ProposeInAppPurchaseOfferCodeToolTests {
         #expect(code["customCodes"]?.arrayValue?.first?["code"] == "LUMENLIFE")
         #expect(code["oneTimeCodes"]?.arrayValue?.first?["numberOfCodes"] == 300)
         #expect(lifetime["queuedOffers"]?.arrayValue?.first?["kind"] == "offerCode")
-        #expect(outcome.result["offerRules"]?["activeOfferCodesPerInAppPurchase"] == 10)
+        #expect(outcome.result["offerRules"]?["activeInAppPurchaseOfferCodesPerApp"] == 10)
     }
 
     @Test func theToolProposesPricesAndIsInTheStandardToolbox() {

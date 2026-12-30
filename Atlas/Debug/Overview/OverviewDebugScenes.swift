@@ -13,8 +13,10 @@ import SwiftUI
 ///   the lower list; `ov-a-row` with a risk open, `ov-a-later` with a row of
 ///   the lower list open, `ov-part` after 2 answers, `ov-risks` with
 ///   only risks left, `ov-ready`, `ov-build` without a build.
-/// - `ov-waiting`, `ov-review`, `ov-rejected`, `ov-fixes`, `ov-approved`,
-///   `ov-phased`, `ov-paused`, `ov-live`: after submitting.
+/// - `ov-waiting`, `ov-review`, `ov-accepted`, `ov-rejected`, `ov-fixes`,
+///   `ov-approved`, `ov-approved-apple`, `ov-phased`, `ov-paused`,
+///   `ov-live`: after submitting. `ov-due`: on the App Store with the two
+///   age rating answers Apple wants by January 12; `ov-due-past`, after it.
 /// - `ov-plan`, `ov-plan-done`, `ov-plan-run`, `ov-plan-err`, `ov-bar`: the
 ///   grow plan's order, under way, being made, stopped, and in the bar.
 /// - `ov-new`: the first days' numbers; `ov-quiet`: nothing to do;
@@ -25,7 +27,8 @@ import SwiftUI
 enum OverviewDebugScenes {
     static let ids = [
         "ov-a", "ov-a-row", "ov-a-later", "ov-part", "ov-risks", "ov-ready", "ov-build",
-        "ov-waiting", "ov-review", "ov-rejected", "ov-fixes", "ov-approved", "ov-phased", "ov-paused", "ov-live",
+        "ov-waiting", "ov-review", "ov-accepted", "ov-rejected", "ov-fixes", "ov-approved", "ov-approved-apple", "ov-phased", "ov-paused", "ov-live",
+        "ov-due", "ov-due-past",
         "ov-plan", "ov-plan-done", "ov-plan-run", "ov-plan-err", "ov-bar",
         "ov-new", "ov-quiet", "ov-free", "ov-crash", "ov-load", "ov-err", "ov-err-first",
         "ov-q", "ov-q-check", "ov-link", "ov-message",

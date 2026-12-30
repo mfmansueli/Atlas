@@ -54,13 +54,13 @@ struct ProposeAppPreviewOrderTool: MCPTool {
         let target = "\(app.name) · \(locale.code) · \(display.shortTitle) · App Previews"
         guard context.allows(.screenshots) else { return .refused(MCPProposalKind.screenshots.refusal, target: target) }
         let (screenshotsContext, live) = try await ProposeAppPreviewFileTool.read(app, in: workspace)
-        guard let localizationID = screenshotsContext.localizations.first(where: { $0.key.code == locale.code })?.value else {
+        if let reason = screenshotsContext.versionBlock { return .refused(reason, target: target) }
+        let liveSet = live.previewSets.first { $0.locale == locale.code && $0.displayType == display }
+        guard let start = AppPreviewHandChange.set(
+            locale: locale.code, displayType: display, live: liveSet, context: screenshotsContext, appID: app.id, queue: workspace.changes
+        ) else {
             return .refused(String(localized: "\(app.name)’s version has no \(locale.name). Add the language first."), target: target)
         }
-        let liveSet = live.previewSets.first { $0.locale == locale.code && $0.displayType == display }
-        let queued = AppPreviewHandChange.queued(in: workspace.changes, appID: app.id, locale: locale.code, displayType: display)
-        let start = queued.flatMap(AppPreviewHandChange.content)
-            ?? .start(appID: app.id, localizationID: localizationID, locale: locale.code, displayType: display, live: liveSet)
         let content: AppPreviewSetPush.Content
         switch Self.edit(start, deleting: deletions, order: order) {
         case let .success(edited): content = edited
@@ -69,13 +69,13 @@ struct ProposeAppPreviewOrderTool: MCPTool {
         let id = AppPreviewHandChange.id(appID: app.id, locale: locale.code, displayType: display)
         if content.isUnchanged(from: liveSet) {
             if workspace.changes.change(id: id)?.source == context.source { workspace.changes.discard(id: id) }
-            let note = String(localized: "That’s the set live on the App Store; nothing waits for it now.")
+            let note = String(localized: "That’s the set App Store Connect has; nothing waits for it now.", comment: "kind:other · an answer to an assistant")
             return MCPToolOutcome(result: ["status": "unchanged", "note": .string(note)], isError: false, logLines: [.init(target: target, outcome: .read)])
         }
         let liveCount = liveSet?.previews?.count ?? liveSet?.previewCount ?? 0
         let change = AppPreviewHandChange.change(content, localeName: locale.name, liveCount: liveCount, source: context.source, reason: reason)
         let layers = try arguments.layers()
-        workspace.changes.upsert(change)
+        AppPreviewHandChange.queue(change, context: screenshotsContext, in: workspace.changes)
         workspace.changes.attach(layers?.nonEmpty, to: change.id)
         let result: [String: JSONValue] = [
             "status": "queued",

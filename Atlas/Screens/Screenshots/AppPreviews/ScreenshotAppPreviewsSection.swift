@@ -96,10 +96,12 @@ struct ScreenshotAppPreviewsSection: View {
     }
 
     private func tiles(_ content: AppPreviewSetPush.Content) -> some View {
-        FlowLayout(alignment: .top, spacing: Spacing.small) {
+        let live = viewModel.liveAppPreviews(locale: locale.code, displayType: display)?.previews ?? []
+        return FlowLayout(alignment: .top, spacing: Spacing.small) {
             ForEach(Array(content.slots.enumerated()), id: \.offset) { index, slot in
                 ScreenshotAppPreviewTile(
-                    slot: slot, position: index, count: content.slots.count, displayType: display,
+                    slot: slot, live: live.first { $0.id == slot.liveID }, place: viewModel.shotsPlace, position: index,
+                    count: content.slots.count, displayType: display,
                     onReplace: { choose(room: 1, replacing: index) },
                     onMove: { offset in viewModel.moveAppPreview(at: index, by: offset, locale: locale.code, displayType: display, queue: queue) },
                     onDelete: { viewModel.deleteAppPreview(at: index, locale: locale.code, displayType: display, queue: queue) }
@@ -108,14 +110,14 @@ struct ScreenshotAppPreviewsSection: View {
         }
     }
 
-    /// "1 live App Preview will be deleted when you push."
+    /// "1 current App Preview will be deleted when you push."
     private func deletedLine(_ content: AppPreviewSetPush.Content) -> String? {
         let replaced = Set(content.slots.compactMap { $0.file == nil ? nil : $0.replacesID })
         let deleted = content.deletedIDs.count { !replaced.contains($0) }
         guard deleted > 0 else { return nil }
         return deleted == 1
-            ? String(localized: "1 live App Preview will be deleted when you push.", comment: "kind:caption")
-            : String(localized: "\(deleted) live App Previews will be deleted when you push.", comment: "kind:caption")
+            ? String(localized: "1 current App Preview will be deleted when you push.", comment: "kind:caption · Screenshots, App Previews")
+            : String(localized: "\(deleted) current App Previews will be deleted when you push.", comment: "kind:caption · Screenshots, App Previews")
     }
 
     private func choose(room: Int, replacing: Int?) {

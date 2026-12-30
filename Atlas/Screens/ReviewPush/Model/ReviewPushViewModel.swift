@@ -30,6 +30,11 @@ final class ReviewPushViewModel {
 
     let queue: ChangeQueue
     let push: PushController
+    /// What Apple says the waiting prices do to the people subscribed now.
+    let pricePreviews = PriceChangePreviewStore()
+    /// Which changes belong to something in a draft submission
+    /// (`ReviewPushViewModel+DraftSubmission`).
+    let drafts: DraftSubmissionCenter
     let selectedAppID: StoreApp.ID?
     /// The selected app's version that can still change, as its release
     /// model read it (`ReviewPushViewModel+Version`).
@@ -50,12 +55,13 @@ final class ReviewPushViewModel {
     ) {
         self.queue = queue
         self.push = push
+        drafts = DraftSubmissionCenter(queue: queue) { [weak push] in push?.transport }
         self.selectedAppID = selectedAppID
         self.appName = appName
         self.pushConfirmation = pushConfirmation
         self.confirmsPriceIncreases = confirmsPriceIncreases
         let hasAppChanges = selectedAppID.map { queue.hasChanges(for: $0) } ?? false
-        scope = hasAppChanges || queue.totalCount == 0 ? .thisApp : .allApps
+        scope = hasAppChanges || queue.changes.isEmpty ? .thisApp : .allApps
     }
 
     // MARK: - What shows
@@ -74,7 +80,7 @@ final class ReviewPushViewModel {
     var sectionCount: Int {
         guard let sectionFocus, let selectedAppID else { return 0 }
         let images = sectionFocus == .screenshots ? imageCount(thisAppOnly: true) : 0
-        return queue.changes(for: selectedAppID, section: sectionFocus).count + images
+        return queue.count(for: selectedAppID, section: sectionFocus) + images
     }
 
     /// This app | All apps, only when other apps have changes too; with a
@@ -135,7 +141,7 @@ final class ReviewPushViewModel {
     /// All, then You, Machine translation and each assistant that has
     /// changes in scope.
     var sourceOptions: [ReviewSourceOption] {
-        let scoped = scopedChanges.map(\.source.filter) + scopedImages.map(\.source.filter)
+        let scoped = queue.counted(scopedChanges).map(\.source.filter) + scopedImages.map(\.source.filter)
         var options = [ReviewSourceOption(filter: nil, count: scoped.count)]
         var order: [ChangeSourceFilter] = [.you, .machineTranslation]
         for filter in scoped where !order.contains(filter) {
@@ -165,6 +171,7 @@ final class ReviewPushViewModel {
     /// Visible changes grouped by app, then by heading, in the order made.
     var appGroups: [ReviewAppGroup] {
         var apps: [ReviewAppGroup] = []
+        let steps = queue.versionSteps
         for change in visibleChanges {
             let appIndex = apps.firstIndex { $0.id == change.appID } ?? {
                 apps.append(ReviewAppGroup(id: change.appID, appName: appName(change.appID), groups: []))
@@ -180,8 +187,15 @@ final class ReviewPushViewModel {
                     section: change.section,
                     groupID: change.groupID,
                     note: change.groupNote,
-                    changes: [change]
+                    changes: [change],
+                    versionSteps: steps
                 ))
+            }
+        }
+        for appIndex in apps.indices {
+            for index in apps[appIndex].groups.indices {
+                guard let note = AppTagReviewNote.text(for: apps[appIndex].groups[index].changes, pushing: visibleChanges) else { continue }
+                apps[appIndex].groups[index].note = note
             }
         }
         return apps
@@ -190,7 +204,7 @@ final class ReviewPushViewModel {
     var attentionCount: Int { visibleChanges.count(where: \.isBlocked) }
 
     var subtitle: String {
-        let count = visibleChanges.count
+        let count = queue.count(of: visibleChanges)
         if count == 0, let images = imagesSubtitle { return images }
         var changes = count == 1 ? String(localized: "1 change") : String(localized: "\(count) changes")
         if let images = imagesCountTitle { changes += " · " + images }
@@ -200,6 +214,14 @@ final class ReviewPushViewModel {
 
     var pushableChanges: [PendingChange] { visibleChanges.filter { !$0.isBlocked } }
     var selectedPushableChanges: [PendingChange] { pushableChanges.filter { selection.contains($0.id) } }
+
+    /// How many changes a push of `changes` sends, with `images`: a
+    /// version counts when nothing for it goes along (`ChangeCount`).
+    func pushCount(of changes: [PendingChange], with images: [ScreenshotPlanItem] = []) -> Int {
+        let creations = creations(for: screenshotPlans, sending: Set(images.map(\.id)))
+        return ChangeCount.counted(changes, imagesWaitFor: Set(creations.map(\.id))).count
+    }
+
     var estimate: PushEstimate { PushEstimate(changes: selection.isEmpty ? pushableChanges : selectedPushableChanges) }
 
     /// What the footer says about options that are on, e.g. "2 declarations
@@ -251,6 +273,8 @@ final class ReviewPushViewModel {
     /// Discards what would be created, with its fields.
     func discard(_ creation: ReviewCreation) {
         selection.subtract(creation.changeIDs)
+        // The screenshots that go in a new version go with it.
+        screenshots.discardImages(waitingFor: Set(creation.changeIDs))
         queue.discard(ids: creation.changeIDs)
     }
 
@@ -258,6 +282,7 @@ final class ReviewPushViewModel {
     func discardVisible() {
         let ids = visibleChanges.map(\.id)
         selection.subtract(ids)
+        screenshots.discardImages(waitingFor: Set(ids))
         queue.discard(ids: ids)
     }
 
@@ -293,8 +318,9 @@ final class ReviewPushViewModel {
     /// before pushing price changes".
     func confirmationMessage(for changes: [PendingChange]) -> String? {
         var lines: [String] = []
-        if pushConfirmation.requiresConfirmation(changeCount: changes.count) {
-            lines.append(String(localized: "\(changes.count) changes go to App Store Connect, up to \(PushSchedule.concurrentChanges) at once."))
+        let count = pushCount(of: changes)
+        if pushConfirmation.requiresConfirmation(changeCount: count) {
+            lines.append(String(localized: "\(count) changes go to App Store Connect, up to \(PushSchedule.concurrentChanges) at once."))
         }
         let increases = changes.count { $0.section == .subscriptionPricing && ($0.deltaPercent ?? 0) > 0 }
         if confirmsPriceIncreases, increases > 0 {

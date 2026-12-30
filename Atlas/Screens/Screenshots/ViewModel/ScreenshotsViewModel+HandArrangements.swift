@@ -10,9 +10,11 @@ import Foundation
 // page beside the suggested files: Accept deletes or moves them as Delete…
 // and ◀ ▶ do, waiting in Review & Push; Dismiss drops the suggestion.
 extension ScreenshotsViewModel {
-    /// The removals and orders waiting for a language on a device.
+    /// The removals and orders waiting for a language on a device; none
+    /// while its version can't change.
     func handArrangements(locale: String, displayType: ScreenshotDisplayType) -> [ScreenshotHandArrangement] {
-        (document?.handArrangements ?? []).filter { $0.isWaiting && $0.locale == locale && $0.displayType == displayType }
+        guard canEditShots(on: displayType) else { return [] }
+        return (document?.handArrangements ?? []).filter { $0.isWaiting && $0.locale == locale && $0.displayType == displayType }
     }
 
     /// "Delete screenshots 2 and 4", "New order: 3, 1, 2, 4, 5".
@@ -77,10 +79,10 @@ extension ScreenshotsViewModel {
         case .order:
             String(localized: "\(name)’s screenshots are in \(arrangement.client)’s order. In Review & Push.")
         }
-        await commit(document)
+        let started = await commit(document)
         handRevision += 1
         captionUndo = { [weak self] in
-            await self?.commit(before)
+            await self?.undo(to: before, started: started)
             self?.handRevision += 1
         }
         captionToast = ToastMessage(text: text, canUndo: true, actionTitle: String(localized: "Review & Push"))

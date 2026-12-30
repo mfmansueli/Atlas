@@ -70,12 +70,39 @@ struct ScreenshotPushPlannerTests {
         #expect(plan.items.count == 30)
         #expect(plan.missingLocalizations.count == 10)
         #expect(plan.missingLocalizations.allSatisfy { $0.cell.locale == "nl-NL" && !$0.isFailedCheck })
+        #expect(!plan.missingLocalizations.contains { $0.goesWithPage }, "The version is there: the language is added to it first")
     }
 
-    @Test func aLiveVersionBlocksThePush() {
+    /// The App Store's version takes none: they go in the one after it,
+    /// which the push creates.
+    @Test func aLiveVersionsImagesGoInTheNextOne() {
         let plan = plan(context: Fixtures.context(version: ScreenshotsTestFixtures.liveVersion))
+        #expect(plan.canPush)
+        #expect(plan.items.count == 40)
+        #expect(plan.nextVersion == NewAppVersion(versionString: "1.4", platform: "IOS"))
+        #expect(!plan.groups.contains { !$0.waitsForVersion })
+        #expect(plan.heading == "Lumen Journal · Screenshots · Version 1.4")
+    }
+
+    @Test func theVersionBeingWrittenHereGivesItsNumber() {
+        var input = Fixtures.input(context: Fixtures.context(version: ScreenshotsTestFixtures.liveVersion))
+        input.nextVersion = NewAppVersion(versionString: "2.0", platform: "IOS")
+        #expect(ScreenshotPushPlanner().plan(input).targetVersionString == "2.0")
+    }
+
+    /// Submitted, or in a draft submission: Apple takes no images.
+    @Test(arguments: [
+        (ListingVersionState.inReview, "Apple has version 1.4. Its screenshots can change once it can."),
+        (.readyForReview, "1.4 is in a draft submission, which takes no images. Take it out of the draft first."),
+    ])
+    func aVersionThatTakesNoImagesBlocksThePush(state: ListingVersionState, reason: String) {
+        let locked = StoreVersionFixtures.version("1.4", state)
+        var context = Fixtures.context(version: ScreenshotsVersion(id: locked.id, versionString: "1.4", stateTitle: state.title, isEditable: false))
+        context.lockedVersion = locked
+        let plan = plan(context: context)
         #expect(!plan.canPush)
-        #expect(plan.blockedReason?.contains("1.3") == true)
+        #expect(plan.blockedReason == reason)
+        #expect(plan.nextVersion == nil)
     }
 
     @Test func aDiscardKeepsTheRenderOutUntilItChanges() throws {

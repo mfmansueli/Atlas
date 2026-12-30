@@ -59,8 +59,8 @@ extension ExtrasPushRun {
             let id = try await call { try await library.assetLibraryID(appID: appID) }
             libraryIDs[appID] = id
             return id
-        } catch let AppStoreConnectError.notFound(detail) {
-            throw ExtrasPushFailure.noLibrary(detail: detail ?? "NOT_FOUND")
+        } catch let AppStoreConnectError.notFound(code, detail) {
+            throw ExtrasPushFailure.noLibrary(detail: detail ?? code ?? "NOT_FOUND")
         }
     }
 

@@ -17,8 +17,10 @@ struct PushStepPartsRefused: LocalizedError, Hashable, Sendable {
     static let namesShown = 3
 
     var errorDescription: String? {
-        let reason = reason.hasSuffix(".") ? reason : reason + "."
-        return String(localized: "\(who) didn’t go in: \(reason) The rest did. Retry sends only what’s missing.", comment: "kind:error")
+        AppleErrorCopy(
+            summary: String(localized: "Apple refused \(who). The rest went in. Retry sends only what’s missing.", comment: "kind:error"),
+            details: reason
+        ).text
     }
 
     /// "Brazil and India", "12 countries".

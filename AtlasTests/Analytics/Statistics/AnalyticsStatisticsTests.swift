@@ -30,6 +30,9 @@ struct AnalyticsStatisticsTests {
     @Test func missingCountsAreMissing() {
         #expect(AnalyticsStatistics.rate(count: nil, total: 100) == .missing)
         #expect(AnalyticsStatistics.rate(count: 5, total: nil) == .missing)
+        // Page views from a website have no impressions to be a share of.
+        #expect(AnalyticsStatistics.rate(count: 12, total: 0) == .missing)
+        #expect(AnalyticsStatistics.rate(count: 0, total: 0) == .tooFew(count: 0, total: 0))
         #expect(AnalyticsRate.missing.text == "—")
     }
 

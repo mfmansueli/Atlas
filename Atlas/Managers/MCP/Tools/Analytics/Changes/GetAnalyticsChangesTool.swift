@@ -20,12 +20,17 @@ struct GetAnalyticsChangesTool: MCPTool {
         Reads what the person's pushes did, as Analytics → Changes shows them, newest first: each change (search \
         text, page text, screenshots, prices, in-app texts) with its date, title, languages, from → to for a single \
         text, and its result: the \(ResultsEvaluator.windowDays) days before against the \(ResultsEvaluator.windowDays) \
-        after on the step it works on (main) and the steps after (others), each rate before and after with the \
+        after on the step it works on (main) and the steps after (others), each before and after with the \
         comparison (higherSure, higherFairlySure, aboutTheSame, lowerFairlySure, lowerSure or tooFewToTell). state is final, measuring (day N of \
         \(ResultsEvaluator.windowDays), final on ends) or noBefore (Apple's data doesn't reach back). The after side \
         leaves out the newest three days, which Apple is still completing. beforeDays is how many days the before side \
         covers: partialBefore true means Apple's data starts inside the \(ResultsEvaluator.windowDays) days, so the before \
-        rate rests on fewer days; say so. Never claim a change worked while it's measuring or tooFewToTell. Prices also have Pricing → Results. limit is \
+        rate rests on fewer days; say so. A search text's main is a count, not a rate: timesShown in App Store search \
+        (Search Ads included), its days and perWeek; elsewhere is the same in the countries that can't show the changed \
+        languages, and againstElsewhere true means the comparison and change are net of what happened there. A share of \
+        page views that fell while timesShown rose isn't a worse search text. smallestChangeSeen is the smallest now ÷ \
+        before that \(ResultsEvaluator.windowDays) days could show at this traffic (null: none), so aboutTheSame with 1.8 \
+        only rules out larger changes. Never claim a change worked while it's measuring or tooFewToTell. Prices also have Pricing → Results. limit is \
         \(defaultLimit) changes unless given. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -90,11 +95,32 @@ struct GetAnalyticsChangesTool: MCPTool {
     }
 
     private static func side(_ side: ChangeResult.Side) -> JSONValue {
-        [
+        let smallest = side.smallest.map { JSONValue.double(($0.ratio * 100).rounded() / 100) } ?? .null
+        guard let reach = side.reach else {
+            return [
+                "step": .string(side.title),
+                "before": AnalyticsMCPJSON.rate(side.before),
+                "after": AnalyticsMCPJSON.rate(side.after),
+                "comparison": AnalyticsMCPJSON.comparison(side.comparison),
+                "smallestChangeSeen": smallest,
+            ]
+        }
+        var object: [String: JSONValue] = [
             "step": .string(side.title),
-            "before": AnalyticsMCPJSON.rate(side.before),
-            "after": AnalyticsMCPJSON.rate(side.after),
-            "comparison": AnalyticsMCPJSON.comparison(side.comparison),
+            "counts": "timesShown",
+            "before": shown(reach.before),
+            "after": shown(reach.after),
+            "comparison": AnalyticsMCPJSON.countComparison(reach.comparison),
+            "againstElsewhere": .bool(reach.isAgainstElsewhere),
+            "smallestChangeSeen": smallest,
         ]
+        if let elsewhere = reach.elsewhere {
+            object["elsewhere"] = ["before": shown(elsewhere.before), "after": shown(elsewhere.after)]
+        }
+        return .object(object)
+    }
+
+    private static func shown(_ shown: ChangeReach.Shown) -> JSONValue {
+        ["timesShown": .int(shown.count), "days": .int(shown.days), "perWeek": .double((shown.perWeek * 10).rounded() / 10)]
     }
 }

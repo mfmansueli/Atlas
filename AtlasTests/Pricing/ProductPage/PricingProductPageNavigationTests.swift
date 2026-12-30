@@ -107,7 +107,7 @@ struct PricingProductPageNavigationTests {
         let model = await loaded()
         model.openProduct(DebugPricingCatalog.lumenAnnualID, tab: .results)
         #expect(model.productRoute?.tab == .results)
-        #expect(PricingProductTab.allCases == [.pricesByCountry, .results, .offers, .reviewScreenshot, .details])
+        #expect(PricingProductTab.allCases == [.pricesByCountry, .waysToPay, .results, .offers, .reviewScreenshot, .details])
     }
 
     @Test func pricesByCountryCountsTheOpenSuggestions() async throws {

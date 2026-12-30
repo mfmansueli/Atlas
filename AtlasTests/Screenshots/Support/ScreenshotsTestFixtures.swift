@@ -17,7 +17,7 @@ enum ScreenshotsTestFixtures {
 
     static let editableVersion = ScreenshotsVersion(id: "v14", versionString: "1.4", stateTitle: "Prepare for Submission", isEditable: true)
 
-    static let liveVersion = ScreenshotsVersion(id: "v13", versionString: "1.3", stateTitle: "Ready for Distribution", isEditable: false)
+    static let liveVersion = ScreenshotsVersion(id: "v13", versionString: "1.3", stateTitle: "On the App Store", isEditable: false)
 
     static func snapshot(_ document: ScreenshotsDocument, live: LiveScreenshots = ScreenshotsDebugDocuments.live) -> ScreenshotsSnapshot {
         ScreenshotsSnapshot(
@@ -33,12 +33,10 @@ enum ScreenshotsTestFixtures {
     /// A loaded view model on `document` with the sample live sets.
     static func viewModel(
         _ document: ScreenshotsDocument = ScreenshotsDebugDocuments.standard,
-        version: ScreenshotsVersion = editableVersion,
-        locked: StorePageVersion? = nil
+        version: ScreenshotsVersion = editableVersion
     ) async -> (ScreenshotsViewModel, FakeScreenshotsServices) {
         let services = FakeScreenshotsServices(document: document, live: ScreenshotsDebugDocuments.live)
-        var context = ScreenshotsContext(primaryLocale: .englishUS, version: version)
-        context.lockedVersion = locked
+        let context = ScreenshotsContext(primaryLocale: .englishUS, version: version)
         let model = ScreenshotsViewModel(app: app, services: services, context: context)
         await model.load()
         model.renderQueue.cancel()

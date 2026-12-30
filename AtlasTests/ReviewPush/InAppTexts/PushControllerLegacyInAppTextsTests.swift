@@ -159,6 +159,8 @@ struct PushControllerLegacyInAppTextsTests {
 
     @Test func otherRefusalsKeepApplesWords() {
         let refusal = InAppDraftRefusal(latestVersion: 3, latestState: "APPROVED", refusal: Self.unmodifiable)
-        #expect(refusal.localizedDescription.hasPrefix("App Store Connect didn’t make a new version for these texts: ENTITY_ERROR"))
+        #expect(refusal.localizedDescription == AppleErrorCopy(
+            summary: "Apple didn’t make a new version for these texts. See Details, then push again.", details: Self.unmodifiable.pushFailureText
+        ).text)
     }
 }

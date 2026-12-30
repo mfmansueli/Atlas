@@ -35,6 +35,17 @@ final class AppPrivacyUITests: XCTestCase {
         XCTAssertTrue(element("appInformation.appPrivacy.worksheet").waitForExistence(timeout: 5))
     }
 
+    func testAnAppWithTVOSWritesItsPolicyPerLanguage() {
+        launch(scene: "priv-urls-tv")
+        let french = element("appInformation.appPrivacy.urls.fr-FR.tvPolicy")
+        XCTAssertTrue(french.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("appInformation.appPrivacy.urls.en-US.tvPolicy").exists)
+        french.click()
+        french.typeText("Lumen garde tout sur votre appareil.")
+        app.buttons["workspace.reviewPushButton"].click()
+        XCTAssertTrue(element("review.row.appInformation.6450000001.appPrivacy.tvPolicy.fr-FR").waitForExistence(timeout: 5))
+    }
+
     func testStartingFromScratchOpensTheWorksheet() {
         launch(scene: "priv-empty")
         let scratch = element("appInformation.appPrivacy.start.scratch")

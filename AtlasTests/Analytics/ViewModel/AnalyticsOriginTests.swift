@@ -69,7 +69,7 @@ struct AnalyticsOriginTests {
             (.retention, .subscriptionPricing, .showRetention),
             (.offerMessage, .subscriptionPricing, .newRetentionMessage),
             (.retentionLanguages(count: 2), .subscriptionPricing, .showRetention),
-            (.inAppTexts, .storePage, nil),
+            (.inAppTexts, .storePage, .showInAppTexts),
             (.productPage(name: "Mood"), .productPages, .showProductPage(name: "Mood")),
             (.pageScreenshots(name: "Mood"), .productPages, .makePageScreenshots(name: "Mood")),
         ]

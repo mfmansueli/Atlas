@@ -12,20 +12,19 @@ import SwiftUI
 /// suggestions · about 10 min", Analytics' range and "Data through Nov
 /// 9"), else the section's summary line when something waits
 /// (`\.sectionSummary`). The section's title and state are in the
-/// toolbar, not here.
+/// toolbar, not here. In a narrow window, or with longer words, the
+/// controls go under the text rather than cut it or widen the page.
 struct SectionHeader<Detail: View, Trailing: View>: View {
     let subtitle: String
     @ViewBuilder var detail: () -> Detail
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
-        HStack(spacing: Spacing.medium) {
+        WrappingRow {
             VStack(alignment: .leading, spacing: 1) {
                 Text(subtitle)
                     .font(.callout)
                     .foregroundStyle(Palette.label2)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
                     .accessibilityIdentifier("section.description")
                 if Detail.self == EmptyView.self {
                     SectionSummaryLine()
@@ -33,11 +32,10 @@ struct SectionHeader<Detail: View, Trailing: View>: View {
                     detail()
                 }
             }
-            Spacer(minLength: Spacing.small)
-            HStack(spacing: Spacing.small) {
-                trailing()
-            }
-            .fixedSize()
+            .padding(.trailing, Spacing.small)
+            .growsInRow(minWidth: Metrics.sectionHeaderTextMinWidth)
+            // One child, so the controls go under the text together.
+            WrappingRow { trailing() }
         }
         .frame(minHeight: 32)
     }

@@ -61,10 +61,6 @@ struct ReviewPushPill: View {
 
     /// What waits in Review & Push now.
     private var snapshot: PushQueueSnapshot {
-        PushQueueSnapshot(
-            changes: changes.changes,
-            imageCount: push.screenshots.imageCount,
-            extras: push.screenshots.extras.orderedPlans.flatMap(\.items)
-        )
+        PushQueueSnapshot(queue: changes, screenshots: push.screenshots)
     }
 }

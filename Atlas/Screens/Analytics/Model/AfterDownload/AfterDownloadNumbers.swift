@@ -22,6 +22,7 @@ struct AfterDownloadNumbers: Hashable, Sendable {
     /// active all 28 days counts 28 times. Not a count of devices.
     var deviceDays = 0
     var sessionSeconds = 0
+    /// Devices that added a widget; only the assistants' tools say it.
     var widgetDevices = 0
     var days = 0
 
@@ -45,10 +46,8 @@ struct AfterDownloadNumbers: Hashable, Sendable {
         deviceDays > 0 ? Double(sessions) / Double(deviceDays) * 7 : nil
     }
 
-    /// Of the devices that installed, how many added a widget.
-    var widgetShare: AnalyticsRate {
-        AnalyticsStatistics.rate(count: min(widgetDevices, installs), total: installs)
-    }
+    /// Whether either number of the Overview's box can be said.
+    var hasRates: Bool { deletedWithin30.measured != nil || sessionsPerWeek != nil }
 
     var isEmpty: Bool { installs == 0 && deletions == 0 && sessions == 0 }
 

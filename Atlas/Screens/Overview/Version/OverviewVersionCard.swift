@@ -10,7 +10,6 @@ import SwiftUI
 /// Primary is the page's only filled blue button.
 struct OverviewVersionCard<Notice: View>: View {
     let content: OverviewVersionContent
-    let version: String
     let isNarrow: Bool
     /// A write is on its way to App Store Connect.
     let isBusy: Bool
@@ -41,7 +40,7 @@ struct OverviewVersionCard<Notice: View>: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
-            OverviewVersionTrack(steps: content.steps, version: version, isNarrow: isNarrow)
+            OverviewVersionTrack(steps: content.steps, version: content.version, isNarrow: isNarrow)
                 .padding(.bottom, Spacing.large)
             header
             if let error {
@@ -82,16 +81,33 @@ struct OverviewVersionCard<Notice: View>: View {
 
     @ViewBuilder
     private var header: some View {
-        if isNarrow {
-            VStack(alignment: .leading, spacing: Spacing.medium) {
-                texts
-                if !content.buttons.isEmpty { buttons }
-            }
+        if content.buttons.isEmpty {
+            texts
+        } else if isNarrow {
+            stackedHeader
         } else {
-            HStack(alignment: .center, spacing: Spacing.xLarge) {
-                texts
-                if !content.buttons.isEmpty { buttons }
+            // Three buttons, or long ones in another language, would leave
+            // the title no room beside them.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: Spacing.xLarge) {
+                    texts
+                        .frame(minWidth: textWidth, idealWidth: textWidth, maxWidth: .infinity)
+                    HStack(spacing: Spacing.small) { buttonItems }
+                        .fixedSize()
+                }
+                stackedHeader
             }
+        }
+    }
+
+    /// The least the title and sentence get beside the buttons.
+    private var textWidth: CGFloat { 260 }
+
+    /// The buttons under the texts, on more lines when they need them.
+    private var stackedHeader: some View {
+        VStack(alignment: .leading, spacing: Spacing.medium) {
+            texts
+            FlowLayout(spacing: Spacing.small) { buttonItems }
         }
     }
 
@@ -108,18 +124,6 @@ struct OverviewVersionCard<Notice: View>: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Two buttons that don't fit side by side in a narrow window go one
-    /// under the other.
-    @ViewBuilder
-    private var buttons: some View {
-        if isNarrow {
-            FlowLayout(spacing: Spacing.small) { buttonItems }
-        } else {
-            HStack(spacing: Spacing.small) { buttonItems }
-                .fixedSize()
-        }
     }
 
     @ViewBuilder

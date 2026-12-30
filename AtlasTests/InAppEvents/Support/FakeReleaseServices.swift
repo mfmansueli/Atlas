@@ -10,21 +10,26 @@ import Foundation
 @MainActor
 final class FakeReleaseServices: ReleaseServices {
     var status: ReleaseStatus?
+    /// What App Review has and what could go; nothing by default.
+    var reviewSnapshot = ReviewSnapshot()
+    /// The review can't be read.
+    var failsReview = false
     var refuses = false
-    private(set) var submittedEvents: [[String]] = []
     private(set) var plans: [SubmissionPlan] = []
     private(set) var actions: [String] = []
+    private(set) var reviewReads = 0
 
     func status(for _: StoreApp, platform _: String?) async throws -> ReleaseStatus? { status }
+
+    func review(for _: StoreApp, platform _: String?) async throws -> ReviewSnapshot {
+        reviewReads += 1
+        if failsReview { throw AppStoreConnectError.forbidden(detail: nil) }
+        return reviewSnapshot
+    }
 
     func submit(_ plan: SubmissionPlan) async throws {
         try check()
         plans.append(plan)
-    }
-
-    func submitEvents(_ eventIDs: [String], for _: StoreApp, platform _: String?) async throws {
-        try check()
-        submittedEvents.append(eventIDs)
     }
 
     func cancelSubmission(_ id: VersionSubmission.ID) async throws {
@@ -32,9 +37,14 @@ final class FakeReleaseServices: ReleaseServices {
         actions.append("cancel \(id)")
     }
 
-    func resubmit(_ id: VersionSubmission.ID) async throws {
+    func resubmit(_ id: VersionSubmission.ID, fixed itemIDs: [ReviewSubmissionItem.ID]) async throws {
         try check()
-        actions.append("resubmit \(id)")
+        actions.append("resubmit \(id) \(itemIDs.joined(separator: ","))")
+    }
+
+    func takeOut(_ itemID: ReviewSubmissionItem.ID) async throws {
+        try check()
+        actions.append("takeOut \(itemID)")
     }
 
     func release(versionID: String) async throws {

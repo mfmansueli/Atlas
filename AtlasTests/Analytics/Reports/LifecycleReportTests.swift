@@ -81,7 +81,8 @@ struct LifecycleReportTests {
         #expect(all.trialConverted == 80)
         #expect(all.trialLapsed == 100)
         #expect(all.trialToPaidFraction == 80.0 / 180.0)
-        let sleep = archive.subscribers(in: period) { ReportsArchive.pageName($0, defaultName: "Default") == "Sleep" }
+        // Only the Detailed file names pages.
+        let sleep = archive.byPage.subscribers(in: period) { ReportsArchive.pageName($0, defaultName: "Default") == "Sleep" }
         #expect(sleep.paid == 4)
         #expect(archive.hasPageRows)
     }

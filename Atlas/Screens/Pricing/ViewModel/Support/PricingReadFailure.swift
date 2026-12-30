@@ -16,6 +16,11 @@ enum PricingReadFailure {
         (error as? AppStoreConnectError)?.isServerFailure ?? false
     }
 
+    /// Reading it again may work: the server failed, or the Mac was offline.
+    static func canTryAgain(_ error: any Error) -> Bool {
+        isProductFailure(error) || error is URLError
+    }
+
     /// "Couldn’t read Atlas Pro Yearly’s prices. App Store Connect had a
     /// problem on its side."
     static func text(productName: String) -> String {

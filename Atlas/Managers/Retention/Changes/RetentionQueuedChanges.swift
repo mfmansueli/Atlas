@@ -53,7 +53,7 @@ enum RetentionQueuedChanges {
             assetID: upload == nil ? imageID : nil,
             name: title,
             fileName: upload?.fileName,
-            pixelWidth: size?.width ?? RetentionLimits.imageWidth,
+            pixelWidth: size?.width ?? RetentionLimits.imageSize.width,
             pixelHeight: size?.height ?? 0,
             localPath: upload?.path,
             isPNG: upload.map { $0.path.lowercased().hasSuffix(".png") }

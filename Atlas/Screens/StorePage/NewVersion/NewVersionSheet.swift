@@ -7,16 +7,24 @@ import SwiftUI
 
 /// "New Version": the number (the latest plus one to start with) and, for
 /// an app on several platforms, which one. Add to Review & Push queues it;
-/// App Store Connect creates it when the person pushes.
+/// App Store Connect creates it when the person pushes. "Change Number" is
+/// the same question about the version that's already being written.
 struct NewVersionSheet: View {
+    enum Purpose {
+        case newVersion
+        case changeNumber
+    }
+
     let viewModel: StorePageViewModel
+    let purpose: Purpose
 
     @State private var draft: NewAppVersion
     @Environment(\.dismiss) private var dismiss
 
-    init(viewModel: StorePageViewModel) {
+    init(viewModel: StorePageViewModel, purpose: Purpose = .newVersion) {
         self.viewModel = viewModel
-        _draft = State(initialValue: viewModel.newVersionStart)
+        self.purpose = purpose
+        _draft = State(initialValue: purpose == .newVersion ? viewModel.newVersionStart : viewModel.nextNumberStart)
     }
 
     private var problem: NewAppVersionProblem? { viewModel.newVersionProblem(draft) }
@@ -24,9 +32,9 @@ struct NewVersionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
-                Text("New Version")
+                Text(title)
                     .font(.title2.weight(.semibold))
-                Text("Created in Prepare for Submission when you push. Then edit its texts here.")
+                Text(explanation)
                     .font(.callout)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -42,13 +50,11 @@ struct NewVersionSheet: View {
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("storePage.newVersion.cancel")
                 Spacer()
-                Button("Add to Review & Push") {
-                    viewModel.queueNewVersion(draft)
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(problem != nil)
-                .accessibilityIdentifier("storePage.newVersion.add")
+                Button(actionTitle, action: act)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(problem != nil)
+                    .accessibilityIdentifier("storePage.newVersion.add")
             }
             .buttonBorderShape(.capsule)
             .padding(Spacing.large)
@@ -58,9 +64,39 @@ struct NewVersionSheet: View {
         .accessibilityIdentifier("storePage.newVersion")
     }
 
+    private var title: String {
+        switch purpose {
+        case .newVersion: String(localized: "New Version")
+        case .changeNumber: String(localized: "Change Number", comment: "kind:title · Store Page, the next version’s number")
+        }
+    }
+
+    private var explanation: String {
+        switch purpose {
+        case .newVersion: String(localized: "Created in Prepare for Submission when you push. Then edit its texts here.")
+        case .changeNumber:
+            String(localized: "What you wrote stays. App Store Connect gets the number when you push.", comment: "kind:description · Change Number sheet")
+        }
+    }
+
+    private var actionTitle: String {
+        switch purpose {
+        case .newVersion: String(localized: "Add to Review & Push")
+        case .changeNumber: String(localized: "Change", comment: "kind:button · Change Number sheet")
+        }
+    }
+
+    private func act() {
+        switch purpose {
+        case .newVersion: viewModel.queueNewVersion(draft)
+        case .changeNumber:
+            if viewModel.changeNextNumber(to: draft.versionString) == nil { dismiss() }
+        }
+    }
+
     private var form: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Spacing.medium, verticalSpacing: Spacing.small) {
-            if viewModel.newVersionPlatforms.count > 1 {
+            if purpose == .newVersion, viewModel.newVersionPlatforms.count > 1 {
                 GridRow {
                     Text("Platform")
                         .gridColumnAlignment(.trailing)
@@ -98,10 +134,16 @@ struct NewVersionSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("storePage.newVersion.problem")
         } else if let latest = viewModel.latestVersion(on: draft.platform) {
-            Text("The latest is \(latest.versionString), \(latest.state.title).")
-                .font(.subheadline)
-                .foregroundStyle(Palette.label2)
-                .accessibilityIdentifier("storePage.newVersion.latest")
+            Group {
+                if latest.state.isLive {
+                    Text("The latest is \(latest.versionString), on the App Store.", comment: "kind:description · New Version sheet")
+                } else {
+                    Text("The latest is \(latest.versionString), \(latest.state.title).")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Palette.label2)
+            .accessibilityIdentifier("storePage.newVersion.latest")
         }
     }
 

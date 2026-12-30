@@ -11,7 +11,7 @@ import Testing
 /// The Live preview: what the App Store shows in a language now, falling
 /// back to the primary language's set and, on iPad, to iPhone's.
 @MainActor
-@Suite("StudioPreviewBuilder · Live")
+@Suite("StudioPreviewBuilder · Current")
 struct StudioPreviewBuilderLiveTests {
     @Test func thePrimaryLanguageShowsItsOwnSet() {
         let preview = StudioTestFixtures.builder().preview()
@@ -19,7 +19,7 @@ struct StudioPreviewBuilderLiveTests {
         #expect(preview.shots.map(\.name) == StudioTestFixtures.slotNames)
         #expect(preview.shots.allSatisfy { $0.chip == nil })
         #expect(preview.shots.allSatisfy { $0.pixelSize == ScreenshotDisplayType.iPhone.portraitPixelSize })
-        #expect(preview.note == "Live now · made with Atlas")
+        #expect(preview.note == "On the App Store · made with Atlas")
         #expect(preview.searchNote == "The first screenshots, at the size search results show them.")
         #expect(preview.getTitle == "Get")
         #expect(!preview.isRightToLeft)
@@ -29,7 +29,7 @@ struct StudioPreviewBuilderLiveTests {
         let preview = StudioTestFixtures.builder(locale: "ar-SA").preview()
         #expect(preview.shots.count == 5)
         #expect(preview.shots.allSatisfy { $0.chip == .fallback(language: "English") })
-        #expect(preview.note == "Live now · Arabic falls back to English (U.S.)")
+        #expect(preview.note == "On the App Store · Arabic uses English (U.S.)’s")
         #expect(preview.isRightToLeft)
         #expect(preview.getTitle == "احصل")
         // The shots are English's, drawn from English's renders.
@@ -43,14 +43,14 @@ struct StudioPreviewBuilderLiveTests {
         let preview = builder.preview()
         #expect(preview.displayType == .iPhone)
         #expect(preview.shots.count == 5)
-        #expect(preview.note == "Live now · no iPad screenshots, so iPad shows these")
+        #expect(preview.note == "On the App Store · no iPad screenshots, so iPad shows these")
         #expect(preview.searchShots.count == 3)
     }
 
     @Test func iPadWithItsOwnSetStaysOnIPad() {
         let preview = StudioTestFixtures.builder(displayType: .iPad).preview()
         #expect(preview.displayType == .iPad)
-        #expect(preview.note == "Live now · made with Atlas")
+        #expect(preview.note == "On the App Store · made with Atlas")
         #expect(preview.searchShots.count == 2)
     }
 
@@ -74,7 +74,7 @@ struct StudioPreviewBuilderLiveTests {
 
     @Test func aSetUploadedByHandDownloadsAndSaysSo() {
         let preview = StudioTestFixtures.builder(locale: "en-GB").preview()
-        #expect(preview.note == "Live now · added by hand")
+        #expect(preview.note == "On the App Store · added by hand")
         #expect(preview.shots.allSatisfy { $0.chip == nil })
         #expect(preview.shots.allSatisfy { shot in
             if case .live = shot.image { return true }
@@ -88,7 +88,7 @@ struct StudioPreviewBuilderLiveTests {
         let preview = builder.preview()
         #expect(preview.shots.isEmpty)
         #expect(preview.searchShots.isEmpty)
-        #expect(preview.note == "Nothing live yet")
+        #expect(preview.note == "No screenshots yet")
         #expect(preview.searchNote == "Search results show the first screenshots once there are some.")
     }
 

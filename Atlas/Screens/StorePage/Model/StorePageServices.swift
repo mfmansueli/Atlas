@@ -13,8 +13,12 @@ protocol StorePageServices {
     func summary(for app: StoreApp) async throws -> StorePageSummary
 
     /// The app's versions and one version's texts in every locale: the one
-    /// with `versionID`, or the newest editable one (else the live one).
+    /// with `versionID`, or the next one (else the live one).
     func content(for app: StoreApp, versionID: String?) async throws -> StorePageContent
+
+    /// The version on the App Store and the next one, each with its texts,
+    /// on `platform` (the one `content(for:versionID:)` opens on when nil).
+    func pages(for app: StoreApp, platform: String?) async throws -> StorePages
 
     /// Subscription and in-app purchase names and descriptions.
     func inAppTexts(for app: StoreApp) async throws -> InAppTextsContent
@@ -37,15 +41,37 @@ protocol StorePageServices {
     /// its assistant reported it.
     var appSupport: AppSupportCenter? { get }
 
+    /// Apple's public search, for Check Words.
+    var storeSearch: StoreSearchLookup { get }
+
     /// Whether the build attached to the version has an Apple Watch app, so
     /// App Store Connect wants Apple Watch screenshots.
     func hasWatchApp(for app: StoreApp, versionID: String) async throws -> Bool
 }
 
 extension StorePageServices {
+    /// One version at a time; `LiveStorePageServices` shares the requests
+    /// both need.
+    func pages(for app: StoreApp, platform: String?) async throws -> StorePages {
+        let opened = try await content(for: app, versionID: nil)
+        let platform = platform ?? opened.version.platform ?? StorePageVersion.iOSPlatform
+        let pair = StorePages.pair(on: platform, in: opened.versions)
+        var pages = StorePages(versions: opened.versions, platform: platform)
+        if let live = pair.live {
+            pages.live = live.id == opened.version.id ? opened : try await content(for: app, versionID: live.id)
+        }
+        if let next = pair.next {
+            pages.next = next.id == opened.version.id ? opened : try await content(for: app, versionID: next.id)
+        }
+        return pages
+    }
+
     func customerReviews(for _: StoreApp, limit _: Int) async throws -> [CustomerReview] { [] }
 
     var appSupport: AppSupportCenter? { nil }
+
+    /// Asks nobody, so a stand-in never reaches Apple by accident.
+    var storeSearch: StoreSearchLookup { .none }
 
     func hasWatchApp(for _: StoreApp, versionID _: String) async throws -> Bool { false }
 }

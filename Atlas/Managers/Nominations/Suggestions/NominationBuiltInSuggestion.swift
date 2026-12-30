@@ -24,7 +24,7 @@ struct NominationBuiltInSuggestion: Identifiable, Hashable, Sendable {
 
     /// The suggestions for `nomination`'s empty type and description.
     static func suggestions(for nomination: Nomination, context: NominationContext) -> [NominationBuiltInSuggestion] {
-        guard nomination.isEditable else { return [] }
+        guard nomination.state == .draft else { return [] }
         var suggestions: [NominationBuiltInSuggestion] = []
         if nomination.content.type == nil, let type = suggestedType(for: nomination, context: context) {
             suggestions.append(type)
@@ -78,6 +78,10 @@ struct NominationBuiltInSuggestion: Identifiable, Hashable, Sendable {
             sources.append(event.name)
         }
         guard !sentences.isEmpty else { return nil }
+        // Whole sentences, as many as Apple takes.
+        if let limit = NominationField.description.limit {
+            while sentences.count > 1, limit.isExceeded(by: sentences.joined(separator: " ")) { sentences.removeLast() }
+        }
         let why = String(localized: "Written from \(sources.formatted(.list(type: .and))).", comment: "kind:suggestion-why")
         return NominationBuiltInSuggestion(
             field: .description, nominationID: nomination.id, text: sentences.joined(separator: " "), why: why, confidence: .fairlySure

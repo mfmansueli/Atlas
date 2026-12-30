@@ -10,15 +10,15 @@ import Testing
 
 /// `propose_release_action` with submit on Lumen Journal 1.4: checked
 /// like the Submit sheet (a build App Review can take, What's New in
-/// every language, an encryption answer, a date ahead, events that can
-/// go), refused with how to fix it, and otherwise kept with its choices.
+/// every language, an encryption answer, a date ahead, things that are
+/// ready), refused with how to fix it, and otherwise kept with its choices.
 @MainActor
 @Suite("Proposing a submission")
 struct ReleaseSubmitProposalToolTests {
     @Test func aSubmissionIsKeptWithItsChoices() async throws {
         let fixtures = MCPReleaseFixtures(.prepare)
         let result = try await fixtures.propose("submit", [
-            "buildNumber": "211", "releaseType": "AFTER_APPROVAL", "phasedRelease": false, "eventIds": [.string(DebugInAppEventsData.moodID)],
+            "buildNumber": "211", "releaseType": "AFTER_APPROVAL", "phasedRelease": false, "itemIds": [.string(DebugInAppEventsData.moodID), "family"],
         ])
         #expect(result["status"] == "queued")
         let notes = try #require(MCPReleaseFixtures.strings(result["notes"]))
@@ -30,30 +30,35 @@ struct ReleaseSubmitProposalToolTests {
         #expect(submission.timing == .afterApproval)
         #expect(!submission.isPhased)
         #expect(submission.encryption == nil, "Build 211 carries its answer")
-        #expect(submission.eventIDs == [DebugInAppEventsData.moodID])
+        #expect(submission.itemIDs == [ReviewItem.id(.event, DebugInAppEventsData.moodID), ReviewItem.id(.subscription, "family")])
         #expect(fixtures.release.plans.isEmpty, "Nothing goes to App Review")
 
         let read = try await fixtures.get()
         let listed = try #require(read["proposals"]?.arrayValue?.first)
         #expect(listed["submit"]?["buildNumber"] == "211")
         #expect(listed["submit"]?["releaseType"] == "AFTER_APPROVAL")
+        #expect(listed["submit"]?["itemIds"]?.arrayValue?.count == 2)
     }
 
-    @Test func aSubmissionCanLeaveTheWaitingChangesUnpushed() async throws {
+    /// Everything ready goes unless it says otherwise.
+    @Test func aSubmissionCanSendOnlyTheVersion() async throws {
         let fixtures = MCPReleaseFixtures(.prepare)
-        let result = try await fixtures.propose("submit", ["encryption": "exempt", "pushesChanges": false])
+        let result = try await fixtures.propose("submit", ["encryption": "exempt", "itemIds": []])
         #expect(result["status"] == "queued")
         let id = try #require(result["proposalId"]?.stringValue)
-        let submission = try #require(fixtures.proposals.proposal(id: id)?.submission)
-        #expect(submission.pushesChanges == false)
-        #expect(submission.lines(version: "1.4") { $0 }.contains("Without pushing what waits in Review & Push"))
-        let read = try await fixtures.get()
-        let listed = try #require(read["proposals"]?.arrayValue?.first)
-        #expect(listed["submit"]?["pushesChanges"] == false)
+        #expect(fixtures.proposals.proposal(id: id)?.submission?.itemIDs == [])
+    }
 
-        let pushing = try await fixtures.propose("submit", ["encryption": "exempt"])
-        let pushingID = try #require(pushing["proposalId"]?.stringValue)
-        #expect(fixtures.proposals.proposal(id: pushingID)?.submission?.pushesChanges == nil, "The sheet's default: push them")
+    /// The person sends what waits in Review & Push first.
+    @Test func whatWaitsInReviewAndPushIsANote() async throws {
+        let fixtures = MCPReleaseFixtures(.prepare, encryption: .exempt)
+        fixtures.changes.upsert(PendingChange(
+            id: "listing.de-DE.subtitle", appID: DebugFixtures.AppID.lumen, section: .storePage, group: "German", title: "Subtitle",
+            oldValue: "", newValue: "Schreib es auf", source: .you, requests: []
+        ))
+        let result = try await fixtures.propose("submit")
+        #expect(result["status"] == "queued")
+        #expect(MCPReleaseFixtures.strings(result["notes"])?.contains { $0.contains("Submit sends them first") } == true)
     }
 
     @Test func withoutAnEncryptionAnswerItIsRefused() async throws {
@@ -69,7 +74,7 @@ struct ReleaseSubmitProposalToolTests {
         let id = try #require(answered["proposalId"]?.stringValue)
         #expect(fixtures.proposals.proposal(id: id)?.submission?.buildID == "build-212")
         #expect(fixtures.proposals.proposal(id: id)?.submission?.encryptionAnswer == .exempt)
-        #expect(fixtures.proposals.proposal(id: id)?.submission?.eventIDs == nil, "The sheet's ticks stay")
+        #expect(fixtures.proposals.proposal(id: id)?.submission?.itemIDs == nil, "Everything ready stays checked")
     }
 
     @Test func aBuildAppleIsStillProcessingIsRefused() async throws {
@@ -106,12 +111,16 @@ struct ReleaseSubmitProposalToolTests {
         #expect(fixtures.proposals.proposal(id: id)?.submission?.timing == .scheduled(date), "On the hour")
     }
 
-    @Test func anEventThatCantGoIsRefused() async throws {
+    @Test func whatIsntReadyIsRefused() async throws {
         let fixtures = MCPReleaseFixtures(.prepare, encryption: .exempt)
-        let result = try await fixtures.propose("submit", ["eventIds": ["event-404"]])
-        let reason = try #require(result["reasons"]?.arrayValue?.first?.stringValue)
-        #expect(reason.contains("event-404"))
+        let unknown = try await fixtures.propose("submit", ["itemIds": ["event-404"]])
+        let reason = try #require(unknown["reasons"]?.arrayValue?.first?.stringValue)
+        #expect(reason.contains("event-404 isn’t ready"))
         #expect(reason.contains("Mood Calendar"))
+
+        fixtures.release.reviewSnapshot = DebugReviewSnapshots.snapshot(purchases: [DebugReviewSnapshots.family(hasScreenshot: false)])
+        let missing = try await fixtures.propose("submit", ["itemIds": ["family"]])
+        #expect(missing["reasons"]?.arrayValue?.first?.stringValue?.contains("Lumen Plus Family can’t go yet") == true)
     }
 
     @Test func aVersionAlreadyWithAppReviewIsntSubmittedAgain() async throws {
@@ -119,7 +128,7 @@ struct ReleaseSubmitProposalToolTests {
         let result = try await fixtures.propose("submit", ["encryption": "exempt"])
         #expect(result["status"] == "refused")
         #expect(result["reason"]?.stringValue?.contains("submitted already") == true)
-        #expect(result["possibleActions"] == [])
+        #expect(result["possibleActions"] == ["cancel_submission"])
     }
 }
 #endif

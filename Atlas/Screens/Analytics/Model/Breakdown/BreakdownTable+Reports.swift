@@ -17,8 +17,11 @@ extension BreakdownTable {
         }
     }
 
-    mutating func addReports(_ reports: ReportsArchive) {
-        guard Self.reportsSplit(dimension), !reports.isEmpty else { return }
+    mutating func addReports(_ archive: ReportsArchive) {
+        guard Self.reportsSplit(dimension), !archive.isEmpty else { return }
+        // Pages and campaigns are only in the Detailed files; each row is
+        // compared with the rest of the same files.
+        let reports = dimension == .productPage || dimension == .campaign ? archive.byPage : archive
         let hasSubscribers = reports.hasRows(.subscriptionEvents)
         let hasAfter = reports.hasRows(.installs) || reports.hasRows(.sessions)
         guard hasSubscribers || hasAfter else { return }

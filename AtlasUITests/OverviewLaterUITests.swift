@@ -29,6 +29,7 @@ final class OverviewLaterUITests: XCTestCase {
         XCTAssertTrue(says("overview.later.detail", "Apple doesn’t need them"))
         XCTAssertEqual(more.label, "Show 3 More")
         XCTAssertFalse(app.buttons["overview.row.suggestions.locale.ko"].exists)
+        more.bringIntoView(in: app)
         more.click()
         XCTAssertTrue(app.buttons["overview.row.suggestions.locale.ko"].waitForExistence(timeout: 5))
         XCTAssertEqual(more.label, "Show Less")
@@ -103,7 +104,8 @@ final class OverviewLaterUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("5 steps"), card.label)
         XCTAssertTrue(element("barPlan.show").exists)
         attach("ov-bar")
-        app.buttons["barPlan.accept"].click()
+        // By its place: the chat’s scroll view has no hit point of its own.
+        app.buttons["barPlan.accept"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Once accepted, the Overview has it")
     }
 

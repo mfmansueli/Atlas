@@ -37,8 +37,20 @@ extension ScreenshotsViewModel {
     }
 
     /// Captions waiting to be accepted or dismissed, in every language.
+    /// None while Apple has the version: they wait with it
+    /// (`waitingSuggestionCount`) and come back after.
     var proposedCaptions: [ProposedCaption] {
-        document?.openProposedCaptions ?? []
+        canEditCaptions ? document?.openProposedCaptions ?? [] : []
+    }
+
+    /// What a screenshot (or a language) that's as App Store Connect has it
+    /// is: "On the App Store", "In 1.4" or "Sent".
+    var unchangedTitle: String { shotsPlace.title }
+
+    /// A cell's state in words, with where the version is for one that has
+    /// nothing left to push.
+    func stateTitle(of cell: ScreenshotCell) -> String {
+        cell.state == .live ? unchangedTitle : cell.state.title
     }
 
     func proposedCaptions(in locale: StoreLocale) -> [ProposedCaption] {
@@ -89,7 +101,8 @@ extension ScreenshotsViewModel {
         return String(localized: "Template: \(name). Autopilot makes a new look.")
     }
 
-    /// "Caption suggested", "Not pushed" or "Live" under a screenshot.
+    /// "Caption suggested", "Not pushed", "On the App Store" or "Sent"
+    /// under a screenshot.
     func pageStatus(of cell: ScreenshotCell) -> (title: String, isSuggested: Bool) {
         if cell.state == .willBeDeleted { return (cell.state.title, false) }
         if cell.image.renderJob != nil, cell.hand?.isChanged != true, proposedCaption(locale: cell.key.locale, slot: cell.key.slot) != nil {
@@ -97,7 +110,7 @@ extension ScreenshotsViewModel {
         }
         if cell.state.isPending { return (cell.state.title, false) }
         if cell.state.isFailed { return (cell.state.title, false) }
-        return (String(localized: "Live"), false)
+        return (unchangedTitle, false)
     }
 
     /// "3 captions suggested", or the language's state, for All Languages.
@@ -107,11 +120,11 @@ extension ScreenshotsViewModel {
         if count > 1 { return String(localized: "\(count) captions suggested") }
         let items = handPageItems(locale: locale.code, displayType: displayType)
         let pending = items.count { $0.cell.state.isPending }
-        if pending > 0 { return String(localized: "\(pending) not pushed") }
-        if items.isEmpty, locale.code != context.primaryLocale.code {
+        if pending > 0, !showsSentShots { return String(localized: "\(pending) not pushed") }
+        if showsSentShots ? !hasSentShots(items) : items.isEmpty, locale.code != context.primaryLocale.code {
             return String(localized: "Uses \(context.primaryLocale.name)")
         }
-        return String(localized: "Live")
+        return unchangedTitle
     }
 
     /// All Languages' strip under a language: its own screenshots on the
@@ -251,8 +264,8 @@ extension ScreenshotsViewModel {
         guard var document, !ids.isEmpty else { return }
         let before = document
         guard document.decideCaptions(ids, accept: accept, date: .now) > 0 else { return }
-        await commit(document)
-        captionUndo = { [weak self] in await self?.commit(before) }
+        let started = await commit(document)
+        captionUndo = { [weak self] in await self?.undo(to: before, started: started) }
         if let text {
             captionToast = ToastMessage(text: text, canUndo: true, actionTitle: accept && offersReview ? String(localized: "Review & Push") : nil)
         }

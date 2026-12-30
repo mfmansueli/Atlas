@@ -6,18 +6,19 @@
 import Foundation
 
 /// Fills in a new version's placeholders (`QueuedVersionPlaceholder`) in
-/// its texts' requests: the version this push created, or one an earlier
-/// push did (looked up by number and platform); its localizations, which
+/// its texts' requests: the version this push created, or the one App Store
+/// Connect already had (`AppStoreVersionLookup`); its localizations, which
 /// App Store Connect copied from the version before; its App Review
 /// details, made with the first one's fields when it has none; and the app
 /// info being prepared with it (name, subtitle, privacy URLs, categories,
 /// age rating), its localizations and age rating declaration. Each is read
-/// once per push.
+/// once per push, and again after a pause while a version this push just
+/// made doesn't have it yet (`pacing`).
 @MainActor
 final class QueuedVersionPushState {
     /// Where the version stands in this push.
     enum Made: Equatable {
-        /// Created: its ID.
+        /// Created, or found there: its ID.
         case made(String)
         /// In this push and not created (it failed, or wasn't sent).
         case notMade
@@ -25,6 +26,12 @@ final class QueuedVersionPushState {
         case notInPush
     }
 
+    /// How long it waits for what App Store Connect makes with a version
+    /// (tests: `.immediate`).
+    var pacing = QueuedVersionPacing.standard
+
+    /// The versions this push made itself.
+    private var newVersions: Set<String> = []
     /// Each version's ID, by `appID|platform|versionString`.
     private var versionIDs: [String: String] = [:]
     /// Each version's localizations, by locale code.
@@ -39,16 +46,14 @@ final class QueuedVersionPushState {
     /// Each app info's age rating declaration.
     private var ageRatings: [String: String] = [:]
 
-    /// The app info states App Store Connect lets name and subtitle change
-    /// in: the one made with a version that isn't live yet.
-    static let editableAppInfoStates: Set = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "WAITING_FOR_REVIEW"]
-
-    /// Reads in flight or made this push, by path: texts going side by
-    /// side share one read of their version's localizations.
+    /// Reads in flight or made this push, by path and which look it is:
+    /// texts going side by side share one read of their version's
+    /// localizations.
     private var fetches: [String: Task<AppStoreConnectResponse, any Error>] = [:]
 
     func reset() {
         fetches = [:]
+        newVersions = []
         versionIDs = [:]
         localizations = [:]
         reviewDetails = [:]
@@ -78,7 +83,7 @@ final class QueuedVersionPushState {
                 let id = try await localizationID(locale, versionID: versionID, placeholder: placeholder, transport: transport, note: note)
                 request = request.replacing(placeholder.token, with: id)
             case .appInfo, .appInfoLocalization, .ageRating:
-                let id = try await appInfoResourceID(placeholder, appID: appID, transport: transport, note: note)
+                let id = try await appInfoResourceID(placeholder, appID: appID, versionID: versionID, transport: transport, note: note)
                 request = request.replacing(placeholder.token, with: id)
             case .reviewDetail:
                 if let id = try await reviewDetailID(versionID: versionID, transport: transport, note: note) {
@@ -91,17 +96,76 @@ final class QueuedVersionPushState {
         return (request, nil)
     }
 
-    /// `path`, read once per push however many texts ask at the same time.
-    private func fetch(_ path: String, transport: any PushTransport) async throws -> AppStoreConnectResponse {
-        if let task = fetches[path] { return try await task.value }
+    /// `path`, read once per push and look however many texts ask at the
+    /// same time.
+    private func fetch(_ path: String, look: Int = 0, transport: any PushTransport) async throws -> AppStoreConnectResponse {
+        let key = "\(look) \(path)"
+        if let task = fetches[key] { return try await task.value }
         let task = Task { try await transport.fetch(path) }
-        fetches[path] = task
+        fetches[key] = task
         do {
             return try await task.value
         } catch {
-            fetches[path] = nil
+            fetches[key] = nil
             throw error
         }
+    }
+
+    /// Reads until `read` finds what it's after: with pauses in a version
+    /// this push made, since App Store Connect may still be filling it in,
+    /// and once in any other.
+    private func reading<Value>(in versionID: String, _ read: @MainActor (Int) async throws -> Value?) async throws -> Value? {
+        guard isNew(versionID) else { return try await read(0) }
+        return try await pacing.first(read)
+    }
+
+    /// Images that wait for a version to be made or not
+    /// (`PushController.versionForImages`).
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    /// Until something of the push ended.
+    func waitForProgress() async {
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// A change ended, or the push did: who waits looks again.
+    func wakeWaiting() {
+        let ready = waiting
+        waiting = []
+        for continuation in ready { continuation.resume() }
+    }
+
+    /// The version this push made with its own `POST`.
+    func noteNew(_ versionID: String) {
+        newVersions.insert(versionID)
+    }
+
+    /// Whether this push made the version: it holds nothing but what App
+    /// Store Connect copied from the one before.
+    func isNew(_ versionID: String) -> Bool {
+        newVersions.contains(versionID)
+    }
+
+    /// Whether this push made any version: App Store Connect may still be
+    /// copying things into it.
+    var madeOne: Bool { !newVersions.isEmpty }
+
+    /// The path of a conflict check with its placeholders filled in; nil
+    /// when there's nothing to check: this push made the version, or it has
+    /// no App Review details yet.
+    func checkPath(
+        _ path: String,
+        appID: StoreApp.ID,
+        made: (QueuedVersionPlaceholder) -> Made,
+        transport: any PushTransport,
+        note: (AppStoreConnectRateLimit?) -> Void
+    ) async throws -> String? {
+        guard let placeholder = QueuedVersionPlaceholder.all(in: path).first else { return path }
+        let versionID = try await versionID(of: placeholder, appID: appID, made: made(placeholder), transport: transport, note: note)
+        guard !isNew(versionID) else { return nil }
+        let request = PushRequest(method: .patch, path: path)
+        let resolved = try await resolving(request, appID: appID, made: made, transport: transport, note: note)
+        return resolved.makesReviewDetailFor == nil ? resolved.request.path : nil
     }
 
     /// The App Review details a `POST` from `resolving` made.
@@ -125,18 +189,16 @@ final class QueuedVersionPushState {
         case let .made(made):
             id = made
         case .notMade:
-            throw QueuedVersionPlaceholder.NotCreated(versionString: placeholder.versionString)
+            throw QueuedVersionPlaceholder.CreationFailed(versionString: placeholder.versionString)
         case .notInPush:
             let version = NewAppVersion(versionString: placeholder.versionString, platform: placeholder.platform)
-            guard let create = NewAppStoreVersionCreate(NewAppVersionChangeBuilder.request(for: version, appID: appID)) else {
-                throw QueuedVersionPlaceholder.NotCreated(versionString: placeholder.versionString)
+            let found = try await AppStoreVersionLookup(appID: appID, version: version).find { path in
+                let response = try await fetch(path, transport: transport)
+                note(response.rateLimit)
+                return response.data
             }
-            let response = try await fetch(create.lookupPath, transport: transport)
-            note(response.rateLimit)
-            guard let found = create.versionID(in: response.data) else {
-                throw QueuedVersionPlaceholder.NotCreated(versionString: placeholder.versionString)
-            }
-            id = found
+            guard let found else { throw QueuedVersionPlaceholder.NotCreated(versionString: placeholder.versionString) }
+            id = found.id
         }
         versionIDs[key] = id
         return id
@@ -151,34 +213,30 @@ final class QueuedVersionPushState {
         transport: any PushTransport,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws -> String {
-        if localizations[versionID]?[locale] == nil {
-            localizations[versionID] = try await localizationIDs(versionID: versionID, transport: transport, note: note)
+        if let known = localizations[versionID]?[locale] { return known }
+        let path = "/v1/appStoreVersions/\(versionID)/appStoreVersionLocalizations?fields%5BappStoreVersionLocalizations%5D=locale&limit=50"
+        let id = try await reading(in: versionID) { look in
+            let ids = try await localeIDs(from: path, look: look, transport: transport, note: note)
+            localizations[versionID] = ids
+            return ids[locale]
         }
-        guard let id = localizations[versionID]?[locale] else {
+        guard let id else {
             throw QueuedVersionPlaceholder.MissingLocalization(locale: locale, versionString: placeholder.versionString)
         }
         return id
     }
 
-    private func localizationIDs(
-        versionID: String,
-        transport: any PushTransport,
-        note: (AppStoreConnectRateLimit?) -> Void
-    ) async throws -> [String: String] {
-        let path = "/v1/appStoreVersions/\(versionID)/appStoreVersionLocalizations?fields%5BappStoreVersionLocalizations%5D=locale&limit=50"
-        return try await localeIDs(from: path, transport: transport, note: note)
-    }
-
     /// Every resource's ID by its `locale`, following pages from `path`.
     private func localeIDs(
         from path: String,
+        look: Int,
         transport: any PushTransport,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws -> [String: String] {
         var next: String? = path
         var ids: [String: String] = [:]
         while let page = next {
-            let response = try await fetch(page, transport: transport)
+            let response = try await fetch(page, look: look, transport: transport)
             note(response.rateLimit)
             let object = try? JSONSerialization.jsonObject(with: response.data) as? [String: Any]
             for resource in object?["data"] as? [[String: Any]] ?? [] {
@@ -196,22 +254,25 @@ final class QueuedVersionPushState {
 
     /// The app info being prepared with the version (made with it, or
     /// already there for another platform's), or its localization or age
-    /// rating declaration. Without one being prepared, the live one: App
-    /// Store Connect then takes what can change there and says what can't.
+    /// rating declaration. Never the live one: nothing of it can change.
     private func appInfoResourceID(
         _ placeholder: QueuedVersionPlaceholder,
         appID: StoreApp.ID,
+        versionID: String,
         transport: any PushTransport,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws -> String {
-        let infoID = try await appInfoID(appID: appID, placeholder: placeholder, transport: transport, note: note)
+        let infoID = try await appInfoID(appID: appID, versionID: versionID, placeholder: placeholder, transport: transport, note: note)
         switch placeholder.kind {
         case let .appInfoLocalization(locale):
-            if appInfoLocalizations[infoID]?[locale] == nil {
-                let path = "/v1/appInfos/\(infoID)/appInfoLocalizations?fields%5BappInfoLocalizations%5D=locale&limit=50"
-                appInfoLocalizations[infoID] = try await localeIDs(from: path, transport: transport, note: note)
+            if let known = appInfoLocalizations[infoID]?[locale] { return known }
+            let path = "/v1/appInfos/\(infoID)/appInfoLocalizations?fields%5BappInfoLocalizations%5D=locale&limit=50"
+            let id = try await reading(in: versionID) { look in
+                let ids = try await localeIDs(from: path, look: look, transport: transport, note: note)
+                appInfoLocalizations[infoID] = ids
+                return ids[locale]
             }
-            guard let id = appInfoLocalizations[infoID]?[locale] else {
+            guard let id else {
                 throw QueuedVersionPlaceholder.MissingLocalization(locale: locale, versionString: placeholder.versionString)
             }
             return id
@@ -232,21 +293,26 @@ final class QueuedVersionPushState {
 
     private func appInfoID(
         appID: StoreApp.ID,
+        versionID: String,
         placeholder: QueuedVersionPlaceholder,
         transport: any PushTransport,
         note: (AppStoreConnectRateLimit?) -> Void
     ) async throws -> String {
         if let known = appInfos[appID] { return known }
-        let response = try await fetch("/v1/apps/\(appID)/appInfos?fields%5BappInfos%5D=state&limit=50", transport: transport)
-        note(response.rateLimit)
-        let object = try? JSONSerialization.jsonObject(with: response.data) as? [String: Any]
-        let infos: [(id: String, state: String)] = (object?["data"] as? [[String: Any]] ?? []).compactMap { resource in
-            guard let id = resource["id"] as? String else { return nil }
-            return (id, (resource["attributes"] as? [String: Any])?["state"] as? String ?? "")
+        let id = try await reading(in: versionID) { look in
+            let response = try await fetch("/v1/apps/\(appID)/appInfos?fields%5BappInfos%5D=state&limit=50", look: look, transport: transport)
+            note(response.rateLimit)
+            let object = try? JSONSerialization.jsonObject(with: response.data) as? [String: Any]
+            let infos = (object?["data"] as? [[String: Any]] ?? []).compactMap { resource -> (id: String, state: AppInfoState)? in
+                guard let id = resource["id"] as? String else { return nil }
+                return (id, AppInfoState(apiValue: (resource["attributes"] as? [String: Any])?["state"] as? String))
+            }
+            if let prepared = infos.first(where: \.state.isEditable) { return prepared.id }
+            // Another platform's version took it to Apple.
+            if infos.contains(where: { !$0.state.isFinished }) { throw QueuedVersionPlaceholder.AppInfoWithApple() }
+            return nil
         }
-        guard let id = infos.first(where: { Self.editableAppInfoStates.contains($0.state) })?.id
-            ?? infos.first(where: { $0.state == "READY_FOR_DISTRIBUTION" })?.id
-        else { throw QueuedVersionPlaceholder.NoAppInfo(versionString: placeholder.versionString) }
+        guard let id else { throw QueuedVersionPlaceholder.NoAppInfo(versionString: placeholder.versionString) }
         appInfos[appID] = id
         return id
     }

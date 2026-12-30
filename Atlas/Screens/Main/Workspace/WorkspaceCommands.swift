@@ -15,6 +15,7 @@ import SwiftUI
 /// standard symbol has it (README-DS §13); lists of choices don't.
 struct WorkspaceCommands: Commands {
     @FocusedValue(\.workspaceNavigator) private var navigator
+    @FocusedValue(\.versionLockReason) private var versionLockReason
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
@@ -57,10 +58,22 @@ struct WorkspaceCommands: Commands {
         }
         CommandMenu("Store Page") {
             Group {
-                Button("Translate Missing…", systemImage: "translate") { navigator?.open(.storePage, intent: .translateMissing) }
+                Group {
+                    Button { navigator?.open(.storePage, intent: .translateMissing) } label: {
+                        LockableMenuLabel(
+                            title: String(localized: "Translate Missing…", comment: "kind:menu-item"), systemImage: "translate", reason: versionLockReason
+                        )
+                    }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
-                Button("Import Translations…", systemImage: "square.and.arrow.down") { navigator?.open(.storePage, intent: .importTranslations) }
+                    Button { navigator?.open(.storePage, intent: .importTranslations) } label: {
+                        LockableMenuLabel(
+                            title: String(localized: "Import Translations…", comment: "kind:menu-item"),
+                            systemImage: "square.and.arrow.down", reason: versionLockReason
+                        )
+                    }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
+                }
+                .disabled(versionLockReason != nil)
             }
             .disabled(navigator == nil)
         }

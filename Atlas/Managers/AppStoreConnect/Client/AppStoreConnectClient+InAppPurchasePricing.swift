@@ -17,7 +17,7 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "fields[territories]", value: "currency"),
         ])
         do {
-            return try await readRetry.run { try await get(scheduleURL) }
+            return try await get(scheduleURL)
         } catch AppStoreConnectError.notFound {
             return nil
         }

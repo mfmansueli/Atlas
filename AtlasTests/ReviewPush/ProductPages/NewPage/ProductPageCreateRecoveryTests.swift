@@ -77,7 +77,7 @@ struct ProductPageCreateRecoveryTests {
         let text = try #require(failureText(controller))
         #expect(text.contains("\nDetails: UNEXPECTED_ERROR"))
         #expect(text.contains("may still be making it"))
-        #expect(!text.contains(PushController.serverFailureText))
+        #expect(!text.contains(PushController.timedOutText))
         #expect(transport.log.count { $0 == "create page" } == 1)
         #expect(transport.log.count { $0 == "list pages" } == 1 + ProductPagePushPacing.immediate.looks.count)
         #expect(controller.items.first?.mayHaveMadePage == "Private diary")
@@ -138,7 +138,7 @@ struct ProductPageCreateRecoveryTests {
         let transport = FakeNewPageTransport(.init(createFailure: badRequest, madeAnyway: false))
         let controller = try await push(transport)
 
-        #expect(controller.items.first?.status == .failed(badRequest.pushFailureText))
+        #expect(controller.items.first?.status == .failed(PushController.refusalText(badRequest)))
         #expect(transport.log.count { $0 == "list pages" } == 1)
         #expect(controller.items.first?.mayHaveMadePage == nil)
     }
@@ -169,7 +169,7 @@ struct ProductPageCreateRecoveryTests {
         #expect(text.contains("“Private diary” is in App Store Connect"))
         #expect(text.contains("\(ProductPageField.keywords.title) · \(ProductPageChangeBuilder.localeName(first))"))
         #expect(text.contains("UNEXPECTED_ERROR"))
-        #expect(!text.contains(PushController.serverFailureText))
+        #expect(!text.contains(PushController.timedOutText))
         #expect(controller.items.first?.sentRequestCount == 1)
 
         controller.retryFailed()

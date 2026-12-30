@@ -32,6 +32,8 @@ struct NominationNeed: Hashable, Sendable {
         var queued: Set<NominationChangeBuilder.Kind>
         var isRefused: Bool
         var actionRequest: NominationActionRequest?
+        /// Changed on this Mac, not in App Store Connect yet.
+        var isEdited = false
         var now: Date
     }
 
@@ -48,13 +50,15 @@ struct NominationNeed: Hashable, Sendable {
         case .archived:
             let date = (nomination.lastModifiedDate ?? nomination.submittedDate).map { $0.formatted(date: .abbreviated, time: .omitted) }
             self.init(
-                text: date.map { String(localized: "Archived \($0) · read-only", comment: "kind:description") }
-                    ?? String(localized: "Archived · read-only", comment: "kind:description"),
+                text: date.map { String(localized: "Archived \($0) · can’t change now", comment: "kind:description · Nominations' list") }
+                    ?? String(localized: "Archived · can’t change now", comment: "kind:description · Nominations' list"),
                 tone: .quiet
             )
         case .submitted:
             if facts.queued.contains(.archive) {
                 self.init(text: String(localized: "Archive waits in Review & Push", comment: "kind:description"), tone: .queued)
+            } else if let need = Self.changes(facts) {
+                self = need
             } else if let request = facts.actionRequest {
                 self.init(text: String(localized: "\(request.client) suggests archiving it", comment: "kind:description"), tone: .suggested)
             } else {
@@ -65,14 +69,37 @@ struct NominationNeed: Hashable, Sendable {
         }
     }
 
-    private static func draft(_ facts: Facts, days: Int?) -> NominationNeed {
-        let missing = facts.nomination.content.missing
+    /// A submitted nomination's changes on this Mac: refused, missing or too
+    /// long, queued, or not added yet; nil without any.
+    private static func changes(_ facts: Facts) -> NominationNeed? {
+        if let need = unready(facts) { return need }
+        if facts.queued.contains(.update) {
+            return NominationNeed(text: String(localized: "Waits in Review & Push", comment: "kind:description"), tone: .queued)
+        }
+        guard facts.isEdited else { return nil }
+        return NominationNeed(text: String(localized: "Ready to add to Review & Push", comment: "kind:description"), tone: .quiet)
+    }
+
+    /// What stops it from going to Apple: a refusal, a missing field, a
+    /// text over Apple's limit.
+    private static func unready(_ facts: Facts) -> NominationNeed? {
+        let content = facts.nomination.content
         if facts.isRefused {
             return NominationNeed(text: String(localized: "Apple refused it: see why", comment: "kind:description"), tone: .warning)
         }
-        if !missing.isEmpty {
-            return NominationNeed(text: String(localized: "Add \(missing.formatted(.list(type: .and)))", comment: "kind:description"), tone: .warning)
+        if !content.missing.isEmpty {
+            return NominationNeed(text: String(localized: "Add \(content.missing.formatted(.list(type: .and)))", comment: "kind:description"), tone: .warning)
         }
+        guard !content.overLimit.isEmpty else { return nil }
+        let fields = content.overLimit.map(\.title).formatted(.list(type: .and))
+        return NominationNeed(
+            text: String(localized: "Over Apple’s limit: \(fields)", comment: "kind:description · a nomination, e.g. “Over Apple’s limit: Name and Materials”"),
+            tone: .warning
+        )
+    }
+
+    private static func draft(_ facts: Facts, days: Int?) -> NominationNeed {
+        if let need = unready(facts) { return need }
         if let days, days < 0 {
             return NominationNeed(text: String(localized: "Start date has passed: pick a new one", comment: "kind:description"), tone: .warning)
         }

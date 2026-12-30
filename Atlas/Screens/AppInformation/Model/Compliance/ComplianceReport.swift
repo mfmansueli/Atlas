@@ -27,6 +27,9 @@ struct ComplianceReport: Hashable, Sendable {
     var sellsInApp: Bool?
     /// The primary category's ID, for the lines that name it.
     var primaryCategory: String?
+    /// The countries the person sells in where Apple keeps the app off
+    /// sale, by reason.
+    var offSale: [OffSaleNotice]
 
     init(
         appName: String,
@@ -47,6 +50,8 @@ struct ComplianceReport: Hashable, Sendable {
         self.stopsSellingInChina = stopsSellingInChina
         self.sellsInApp = sellsInApp
         primaryCategory = general.primaryCategory
+        // Stopping sales in China mainland settles its reasons too.
+        offSale = OffSaleNotice.notices(in: content).filter { !(stopsSellingInChina && $0.territoryIDs == [ComplianceRegion.chinaMainland]) }
     }
 
     // MARK: - States
@@ -147,6 +152,20 @@ struct ComplianceReport: Hashable, Sendable {
 
     /// Nothing left for the person, here or in App Store Connect.
     var isUpToDate: Bool { needCount == 0 && toEnterCount == 0 }
+
+    /// China mainland's game approval number, shown with its other rows.
+    var chinaGameNumber: OffSaleNotice? { offSale.first(where: \.isChinaGameNumber) }
+
+    /// The other countries the person can get back, and those where Apple
+    /// doesn't sell apps like this one.
+    var recoverable: [OffSaleNotice] { offSale.filter { $0.reason.isYours && !$0.isChinaGameNumber } }
+    var restricted: [OffSaleNotice] { offSale.filter { !$0.reason.isYours } }
+
+    /// How many of the countries the person sells in it isn't on sale in.
+    var offSaleCount: Int { Set(offSale.flatMap(\.territoryIDs)).count }
+
+    /// Some of them wait for the person.
+    var canRecover: Bool { offSale.contains(where: \.reason.isYours) }
 
     // MARK: - Trader suggestion
 

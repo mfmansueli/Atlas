@@ -71,15 +71,17 @@ struct ListingFieldValidatorTests {
         "HTTPS://Lumen.Example/a?b=c#top",
         " https://lumen.example/support\n",
         "https://www.lumen.example:8443/path",
+        "http://support.lumen.example",
     ])
-    func fullHTTPSAddressesAreValid(url: String) {
+    func fullAddressesAreValid(url: String) {
         #expect(ListingFieldValidator.isValidURL(url))
         #expect(ListingFieldValidator.validate(url, for: .supportURL) == .valid)
     }
 
     @Test(arguments: [
         "lumen.example/ar/support",
-        "http://lumen.example",
+        "http://",
+        "http://localhost",
         "ftp://lumen.example",
         "https://",
         "https://localhost",
@@ -94,7 +96,7 @@ struct ListingFieldValidatorTests {
         let validation = ListingFieldValidator.validate(url, for: .marketingURL)
         #expect(validation == .invalidURL)
         #expect(validation.isBlocking)
-        #expect(validation.message == "Use a full https:// address.")
+        #expect(validation.message == "Use a full address, like https://example.com.")
     }
 
     // MARK: - Counter

@@ -9,8 +9,8 @@ import Testing
 @testable import Atlas
 
 /// `get_analytics_retention`, `get_analytics_subscribers`,
-/// `get_analytics_crashes`, `get_analytics_after_download` and
-/// `get_analytics_web_preview` against the sample account's reports.
+/// `get_analytics_crashes`, `get_analytics_after_download`,
+/// `get_analytics_web_preview` and `get_analytics_purchases` against the sample account's reports.
 @MainActor
 @Suite("Analytics MCP tools · Apple's newer reports")
 struct AnalyticsReportsToolsTests {
@@ -27,7 +27,7 @@ struct AnalyticsReportsToolsTests {
     @Test func theToolsAreInTheToolboxAndFree() {
         let names: Set = [
             "get_analytics_retention", "get_analytics_subscribers", "get_analytics_crashes", "get_analytics_after_download",
-            "get_analytics_web_preview",
+            "get_analytics_web_preview", "get_analytics_purchases",
         ]
         #expect(MCPToolbox.standard.toolNames.isSuperset(of: names))
         #expect(names.allSatisfy { ProAssistantGate.refusal(forTool: $0, isPro: false) == nil })
@@ -143,6 +143,65 @@ struct AnalyticsReportsToolsTests {
         let result = try await call(GetAnalyticsWebPreviewTool(store: store), ["appId": "Lumen Journal"]).result
         #expect(result["pageViews"] == .int(1840))
         #expect(result["taps"] == .int(305))
+    }
+
+    /// Off the screen, still here: with what they count.
+    @Test func theNumbersTakenOffTheScreenSayWhatTheyCount() async throws {
+        let result = try await call(GetAnalyticsAfterDownloadTool(store: store), ["appId": "Lumen Journal"]).result
+        #expect(result["all"]?["installs"] == .int(3100))
+        #expect(result["all"]?["widgetDevices"] == .int(62))
+        let after = GetAnalyticsAfterDownloadTool().definition.description
+        #expect(after.contains("`installs`") && after.contains("`widgetDevices`"))
+        let web = GetAnalyticsWebPreviewTool().definition.description
+        #expect(web.contains("`pageViews`") && web.contains("`taps`") && web.contains("not people"))
+    }
+
+    @Test func subscribersSayHowManyTurnedRenewalOff() async throws {
+        let result = try await call(GetAnalyticsSubscribersTool(store: store), ["appId": "Lumen Journal"]).result
+        #expect(result["renewalOff"]?["count"] == .int(184))
+        #expect(result["renewalOff"]?["activeSubscribers"] == .int(1240))
+        #expect(result["notes"]?.arrayValue?.first?.stringValue?.contains("under 5 people") == true)
+    }
+
+    /// Too few people a day: Apple's month, named, and not the 28 days.
+    @Test func referrersOfAQuietAppAreApplesMonth() async throws {
+        let store = DebugAnalyticsData.store()
+        store.load(
+            appID: DebugFixtures.AppID.quiet, record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.today, lastChecked: DebugAnalyticsData.today),
+            archive: DebugAnalyticsData.archive(days: 120, impressions: 13.6, views: 0.75, downloads: 0.14, seed: 9),
+            reports: DebugReportsData.quiet, periods: DebugPeriodsData.october
+        )
+        let result = try await call(GetAnalyticsBreakdownTool(store: store), ["appId": "Quiet Timer", "by": "referrer"]).result
+        #expect(result["periodFile"] == "October")
+        #expect(result["period"]?["through"] == "2026-10-31")
+        #expect(result["period"]?["days"] == .int(31))
+        #expect(result["rows"]?.arrayValue?.contains { $0["name"] == "reddit.com" && $0["pageViews"] == .int(31) } == true)
+        let countries = try await call(GetAnalyticsBreakdownTool(store: store), ["appId": "Quiet Timer"]).result
+        #expect(countries["periodFile"] == .null)
+        #expect(countries["period"]?["days"] == .int(28))
+    }
+
+    /// Days an older Atlas read from the Detailed files alone.
+    @Test func daysThatLeavePeopleOutAreNamed() async throws {
+        let store = DebugAnalyticsData.store()
+        var reports = DebugReportsData.lumen
+        reports.reader = nil
+        reports.detailed = nil
+        reports.rereadForNewerReader()
+        store.load(
+            appID: DebugFixtures.AppID.lumen, record: AnalyticsAppRecord(askedOn: DebugAnalyticsData.today, lastChecked: DebugAnalyticsData.today),
+            archive: DebugAnalyticsData.lumenArchive, reports: reports
+        )
+        let result = try await call(GetAnalyticsAfterDownloadTool(store: store), ["appId": "Lumen Journal"]).result
+        #expect(result["reports"]?.arrayValue?.first?["partialDays"] != nil)
+        let full = try await call(GetAnalyticsAfterDownloadTool(store: self.store), ["appId": "Lumen Journal"]).result
+        #expect(full["reports"]?.arrayValue?.first?["partialDays"] == nil)
+    }
+
+    @Test func oneTimePurchasesNeedAReportWithRows() async {
+        await #expect(throws: MCPToolError.self) {
+            _ = try await call(GetAnalyticsPurchasesTool(store: store), ["appId": "Lumen Journal"])
+        }
     }
 
     @Test func addFindingKeepsWhatItRead() async throws {

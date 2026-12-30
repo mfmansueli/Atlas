@@ -9,21 +9,46 @@ import SwiftUI
 /// language for Lumen Journal, with the text below", then each field it's
 /// created with: "Name", "Empty → Lumen — Dziennik", who wrote it. The
 /// fields' checkboxes follow the page's: they can't be pushed without it.
+/// Prices in 173 countries are one row with their number, which opens.
 struct ReviewCreationRows: View {
     let creation: ReviewCreation
     let isSelected: Bool
     let onToggle: () -> Void
     let onDiscard: () -> Void
 
+    @State private var isOpen = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            ForEach(creation.fields) { field in
-                Divider()
-                fieldRow(field)
+            if isOpen || !creation.startsClosed {
+                ForEach(creation.fields) { field in
+                    Divider()
+                    fieldRow(field)
+                }
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// How many there are, and the chevron that lists them.
+    @ViewBuilder
+    private var fieldCount: some View {
+        if creation.startsClosed {
+            Pill(text: "\(creation.fields.count)", style: .accent)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("\(creation.fields.count) lines"))
+                .accessibilityIdentifier("review.creation.\(creation.id).count")
+        }
+    }
+
+    @ViewBuilder
+    private var chevron: some View {
+        if creation.startsClosed {
+            PushDisclosureButton(disclosure: PushRowDisclosure(
+                isOpen: isOpen, title: creation.title, identifier: "review.creation.\(creation.id).open", toggle: { isOpen.toggle() }
+            ))
+        }
     }
 
     private var header: some View {
@@ -38,9 +63,12 @@ struct ReviewCreationRows: View {
                 .accessibilityLabel(Text("Select \(creation.title)"))
                 .accessibilityIdentifier("review.creation.\(creation.id).toggle")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(creation.title)
-                        .fontWeight(.semibold)
-                        .accessibilityIdentifier("review.creation.\(creation.id).title")
+                    HStack(spacing: Spacing.small) {
+                        Text(creation.title)
+                            .fontWeight(.semibold)
+                            .accessibilityIdentifier("review.creation.\(creation.id).title")
+                        fieldCount
+                    }
                     Text(creation.detail)
                         .font(.subheadline)
                         .foregroundStyle(Palette.label2)
@@ -49,6 +77,7 @@ struct ReviewCreationRows: View {
                 Spacer(minLength: Spacing.small)
                 if let confidence = creation.layers?.confidence { HowSureMeter(confidence: confidence) }
                 SourceTag(source: creation.source)
+                chevron
                 Button(action: onDiscard) {
                     Image(systemName: "xmark")
                         .font(.subheadline.weight(.semibold))
@@ -99,8 +128,8 @@ struct ReviewCreationRows: View {
             }
             Spacer(minLength: Spacing.small)
             SourceTag(source: field.source)
-                // Lines up with the page's tag, past its discard button.
-                .padding(.trailing, 22)
+                // Lines up with the page's tag, past its buttons.
+                .padding(.trailing, creation.startsClosed ? 22 + Metrics.pushChevron + Spacing.small : 22)
         }
         .padding(.horizontal, Spacing.medium)
         .padding(.vertical, Spacing.small)

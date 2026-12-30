@@ -13,8 +13,8 @@ import Foundation
 /// Infrequent / Frequent.
 ///
 /// Dating and relationships, shared location and age-restricted social
-/// media came later (in the 4.6 spec): Yes/No capabilities that don't move
-/// the calculated rating here, since Apple doesn't say how they count.
+/// media came later (in the 4.6 spec): Yes/No capabilities. How each answer
+/// counts is in Apple's tables (`AgeRatingTable`).
 enum AgeRatingQuestion: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
     case cartoonViolence
     case realisticViolence

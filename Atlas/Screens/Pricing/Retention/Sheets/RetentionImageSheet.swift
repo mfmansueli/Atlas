@@ -18,10 +18,13 @@ struct RetentionImageSheet: View {
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text("Image for the Message")
                     .font(.title2.weight(.semibold))
-                Text("From the Asset Library. PNG, 3840 wide, 160 to 2160 tall, no transparency. Apple shows it in light and dark.")
-                    .font(.callout)
-                    .foregroundStyle(Palette.label2)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "From the Asset Library. PNG, 3840 × 2160 or 5244 × 2950, no transparency. Apple shows it in light and dark.",
+                    comment: "kind:description"
+                )
+                .font(.callout)
+                .foregroundStyle(Palette.label2)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding([.horizontal, .top], Spacing.xLarge)
             ScrollView {
@@ -114,7 +117,7 @@ struct RetentionImageSheet: View {
 
     private var makeOne: some View {
         HStack(spacing: Spacing.small) {
-            Text("Need one? Claude draws it in the app’s design language at 3840 × 1000; it joins the Asset Library when you push.")
+            Text("Need one? Claude draws it in the app’s look at 3840 × 2160. It joins the Asset Library when you push.")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -16,6 +16,8 @@ struct BackgroundJob: Identifiable, Hashable, Sendable {
         case suggestEverything
         /// Claude drawing an In-App Event's artwork.
         case eventArtwork
+        /// The assistant drawing a promoted purchase's picture (board 110).
+        case promotedPicture
         /// A custom product page's own screenshots: planned, laid out or
         /// changed (board 52).
         case pageScreenshots

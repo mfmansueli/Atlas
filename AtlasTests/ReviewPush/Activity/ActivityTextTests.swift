@@ -72,6 +72,17 @@ struct ActivityTextTests {
         #expect(copy.details?.contains("ENTITY_ERROR.RELATIONSHIP.INVALID") == true)
     }
 
+    /// Every error Apple sent is Apple's text, also on lines of their own.
+    @Test func severalOfApplesErrorsStayInDetails() throws {
+        var record = DebugReviewData.activityRecords[1]
+        let change = try #require(record.failedChanges.first)
+        let text = "ENTITY_ERROR.ATTRIBUTE.INVALID — Too long.\nENTITY_ERROR.ATTRIBUTE.REQUIRED — Missing."
+        record.failures[change.id] = text
+        let copy = ActivityText.failure(of: change, in: record)
+        #expect(copy.summary == "\(change.title): Apple refused the change. See Details.")
+        #expect(copy.details == text)
+    }
+
     @Test func atlassOwnReasonIsShown() throws {
         var record = DebugReviewData.activityRecords[1]
         let change = try #require(record.failedChanges.first)

@@ -43,7 +43,7 @@ struct GetReviewRisksTool: MCPTool {
         let workspace = context.workspace
         let app = try await workspace.app(matching: arguments.string("appId"))
         let loader = ReviewRiskFactsLoader(
-            services: workspace.services, changes: workspace.changes, apps: workspace.apps, launcher: context.launcher
+            services: workspace.services, changes: workspace.changes, versions: workspace.versions, apps: workspace.apps, launcher: context.launcher
         )
         let report = try await center.check(app, loader: loader, refresh: arguments.optionalBool("refresh") ?? false)
         return .read(Self.json(report), target: String(localized: "\(app.name) · App Review risks"))

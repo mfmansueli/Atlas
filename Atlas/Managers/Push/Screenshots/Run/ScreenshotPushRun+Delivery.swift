@@ -16,7 +16,8 @@ extension ScreenshotPushRun {
     func confirmDelivery(_ groupID: String) async {
         var waiting = items.indices.filter { index in
             let item = items[index]
-            return item.groupID == groupID && item.isCommitted && !item.isDeliveryConfirmed && item.screenshotID != nil
+            return item.groupID == groupID && item.isCommitted && !item.isDeliveryConfirmed
+                && (item.screenshotID != nil || unplacedImage(item) != nil)
         }
         var check = 0
         while !waiting.isEmpty, check < environment.deliveryChecks {
@@ -33,6 +34,7 @@ extension ScreenshotPushRun {
     /// One check of one image; a check that can't be read counts as still
     /// processing.
     private func isStillProcessing(_ index: Int) async -> Bool {
+        if let image = unplacedImage(items[index]) { return await isLibraryImageProcessing(index, image) }
         guard let id = items[index].screenshotID,
               let response = try? await fetch(ScreenshotUploadRequests.statusPath(screenshotID: id)),
               let delivery = ScreenshotUploadRequests.deliveryState(in: response.data) else { return true }

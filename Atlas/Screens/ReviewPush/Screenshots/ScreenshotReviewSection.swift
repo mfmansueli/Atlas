@@ -20,9 +20,18 @@ struct ScreenshotReviewSection: View {
                 .padding(.horizontal, Spacing.small)
                 .accessibilityAddTraits(.isHeader)
             if let reason = plan.blockedReason {
-                Banner(kind: .warning, title: String(localized: "These images can’t be pushed yet."), message: reason)
-                    .padding(.horizontal, -Spacing.large)
-                    .accessibilityIdentifier("review.shots.blocked")
+                let draft = viewModel.drafts.item(forVersion: plan.version.id).map { [$0] } ?? []
+                Banner(kind: .warning, title: String(localized: "These images can’t be pushed yet."), message: reason) {
+                    if !draft.isEmpty {
+                        TakeOutOfDraftButton(title: plan.heading, appID: plan.appID, items: draft, drafts: viewModel.drafts)
+                    }
+                }
+                .padding(.horizontal, -Spacing.large)
+                .accessibilityIdentifier("review.shots.blocked")
+                if let problem = viewModel.drafts.problem(with: draft) {
+                    DraftSubmissionProblemLine(text: problem)
+                        .padding(.horizontal, Spacing.small)
+                }
             }
             ForEach(plan.groups) { group in
                 ScreenshotReviewGroupView(group: group, viewModel: viewModel, primaryLocaleName: plan.primaryLocaleName)

@@ -65,4 +65,14 @@ struct NewOneTimeCodes: Hashable, Sendable {
         if Calendar.current.startOfDay(for: expirationDate) <= Calendar.current.startOfDay(for: today) { problems.append(.expiresInThePast) }
         return problems
     }
+
+    /// What Apple's Help says no to and its API doesn't document.
+    func cautions(today: Date) -> [SubscriptionOfferCaution] {
+        var cautions: [SubscriptionOfferCaution] = []
+        if !environment.usualBatch.contains(numberOfCodes) { cautions.append(.batchSize(environment.usualBatch)) }
+        if SubscriptionOfferRules.isPastCodeMonths(expirationDate, today: today) {
+            cautions.append(.lastsLong(months: SubscriptionOfferRules.codeMonths))
+        }
+        return cautions
+    }
 }

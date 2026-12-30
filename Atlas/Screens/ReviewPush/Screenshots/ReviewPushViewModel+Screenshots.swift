@@ -48,7 +48,7 @@ extension ReviewPushViewModel {
     /// discards to undo.
     var showsScreenshots: Bool { screenshotPlans.contains { !$0.isEmpty } }
 
-    /// Images a push can send: not on a version that's live.
+    /// Images a push can send: not while Apple has their version.
     var pushableImages: [ScreenshotPlanItem] { screenshotPlans.filter(\.canPush).flatMap(\.items) }
 
     var checkedImages: [ScreenshotPlanItem] { pushableImages.filter { !uncheckedImages.contains($0.id) } }
@@ -66,6 +66,16 @@ extension ReviewPushViewModel {
 
     /// Renders waiting for a localization, in scope.
     var unlocalizedRenders: [ScreenshotPlanExclusion] { screenshotPlans.flatMap(\.missingLocalizations) }
+
+    /// Those renders go in a version the push creates: writing their
+    /// language's page is enough.
+    var unlocalizedGoWithPage: Bool { unlocalizedRenders.allSatisfy(\.goesWithPage) }
+
+    /// The new languages' pages that images can go with: another set of
+    /// them plans the images again.
+    var pagesForImages: Set<PendingChange.ID> {
+        Set(queue.drafts.flatMap { queue.newPages(for: $0.queuedVersion).values })
+    }
 
     /// Images, and Autopilot's extras, waiting to go.
     func imageCount(thisAppOnly: Bool) -> Int {
@@ -87,7 +97,10 @@ extension ReviewPushViewModel {
     /// The header's line when only images wait.
     var imagesSubtitle: String? {
         guard let count = imagesCountTitle else { return nil }
-        let explanation = String(localized: "old → new for each slot. Uncheck an image to leave it out of this push; discard it to keep what’s live.")
+        let explanation = String(
+            localized: "old → new for each slot. Uncheck an image to leave it out of this push; discard it to keep the current one.",
+            comment: "kind:description · Review & Push, screenshots"
+        )
         return "\(count) · \(explanation)"
     }
 
@@ -142,7 +155,8 @@ extension ReviewPushViewModel {
     /// What Push Selected sends: the selected changes, and the checked
     /// images when some are unchecked.
     var selectedPushCount: Int {
-        selectedPushableChanges.count + (hasPartialImageSelection ? checkedImages.count : 0)
+        let images = hasPartialImageSelection ? checkedImages : []
+        return pushCount(of: selectedPushableChanges, with: images) + images.count
     }
 
     /// The count Push n Selected shows: what it sends, or while nothing is
@@ -152,7 +166,11 @@ extension ReviewPushViewModel {
     }
 
     /// What Push All sends: every pushable change and image.
-    var allPushCount: Int { pushableChanges.count + pushableImages.count }
+    var allPushCount: Int { pushCount(of: pushableChanges, with: pushableImages) + pushableImages.count }
+
+    /// Push All sends only images: with nothing else for it, their version
+    /// is a step of theirs.
+    var pushesOnlyImages: Bool { allPushCount == pushableImages.count }
 
     /// "About 168 requests · 2 min · 5% of the hourly limit" for what Push
     /// All sends, or Push Selected when something is selected.
@@ -166,15 +184,34 @@ extension ReviewPushViewModel {
         return cost.reviewText(otherRequests: PushEstimate(changes: changes).requestCount)
     }
 
-    /// Starts the screenshot push: every pushable image, or for Push
-    /// Selected the checked ones when some are unchecked.
-    func startImagePush(selectedOnly: Bool) {
-        let plans = screenshotPlans.filter(\.canPush)
-        let images = selectedOnly ? (hasPartialImageSelection ? checkedImages : []) : pushableImages
+    /// Starts the push of `changes` with the screenshots: every pushable
+    /// image, or for Push Selected the checked ones when some are unchecked;
+    /// none when `selectedImagesOnly` is nil. Images for a version App
+    /// Store Connect doesn't have bring its creation along, and wait for it.
+    func startPush(_ changes: [PendingChange], selectedImagesOnly: Bool?) {
+        let images: [ScreenshotPlanItem] = switch selectedImagesOnly {
+        case nil: []
+        case true: hasPartialImageSelection ? checkedImages : []
+        case false: pushableImages
+        }
         let ids = Set(images.map(\.id))
+        let plans = screenshotPlans.filter(\.canPush)
+        let all = changes + creations(for: plans, sending: ids).filter { creation in !changes.contains { $0.id == creation.id } }
+        // First: the images look for their version in it.
+        if !all.isEmpty { startPush(all) }
         guard !ids.isEmpty else { return }
         uncheckedImages = []
         screenshots.push(plans, selection: ids)
+    }
+
+    /// "Create version 1.4" for each app with images that go in it.
+    func creations(for plans: [ScreenshotPushPlan], sending ids: Set<ScreenshotPlanItem.ID>) -> [PendingChange] {
+        plans.compactMap { plan in
+            guard let version = plan.nextVersion,
+                  plan.groups.contains(where: { group in group.waitsForVersion && group.items.contains { ids.contains($0.id) } })
+            else { return nil }
+            return queue.change(id: NewAppVersionChangeBuilder(appID: plan.appID).changeID(platform: version.platform))
+        }
     }
 
     /// Loads the plans for the scope. `refreshCount` is Refresh's count.

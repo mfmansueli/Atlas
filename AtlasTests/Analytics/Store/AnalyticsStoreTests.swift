@@ -131,7 +131,9 @@ struct AnalyticsStoreTests {
         await store.refreshSales(services: services)
         #expect(services.salesDays.first?.count == AnalyticsStore.salesHistoryDays)
         #expect(services.salesDays.first?.first == Data.through.adding(1))
-        #expect(services.activeDays.first?.count == 4)
+        // Now, the day before (yesterday's file may not be there), and one
+        // for each period.
+        #expect(services.activeDays.first?.count == 5)
         #expect(store.salesState == .ready)
         #expect(store.dataset(for: app, sellsSubscriptions: true).events.count == 1)
 

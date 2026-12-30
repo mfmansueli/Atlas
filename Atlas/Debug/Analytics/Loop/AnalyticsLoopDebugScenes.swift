@@ -113,10 +113,11 @@ enum AnalyticsLoopDebugScenes {
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.analytics = analytics
+        services.release = DebugReleaseServices(state: DebugAnalyticsData.release)
         AnalyticsDebugLaunch.pending = AnalyticsDebugLaunch(tab: tab, loop: loop)
         return AnyView(DebugMainScene(
             services: services, selectedAppID: app, section: .analytics, pendingChanges: [], pushRecords: DebugAnalyticsData.pushRecords,
-            analytics: store ?? Data.store()
+            analytics: store ?? Data.store(), release: DebugReleaseData.store(.phased)
         ))
     }
 }

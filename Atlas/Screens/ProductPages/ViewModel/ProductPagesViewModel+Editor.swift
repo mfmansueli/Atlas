@@ -81,7 +81,7 @@ extension ProductPagesViewModel {
         if page.isDraft { return true }
         switch page.editing?.state {
         case .prepareForSubmission, .readyForReview, .rejected: return true
-        case .approved, .accepted: return !edits(of: page).isEmpty
+        case .approved: return !edits(of: page).isEmpty
         default: return false
         }
     }

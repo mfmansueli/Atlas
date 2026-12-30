@@ -59,6 +59,10 @@ final class AssistantConfigAccess: AssistantConfigWriting {
         try? data.write(to: file, options: .atomic)
     }
 
+    func mayRemoveAtlas(from assistant: ConnectableAssistant) -> Bool {
+        assistant.configFileName != nil && bookmarkedFolder(of: assistant) != nil
+    }
+
     // MARK: - The folder
 
     /// The bookmarked folder, else the one the person allows now.

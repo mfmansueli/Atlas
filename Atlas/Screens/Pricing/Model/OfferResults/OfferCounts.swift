@@ -21,9 +21,13 @@ struct OfferCounts: Hashable, Sendable {
     var directPurchases = 0
     /// Every subscription's trials that became paid.
     var allPaidFromTrial = 0
+    /// Every subscription's offers that aren't introductory (codes,
+    /// promotional, win-back) and became the standard price.
+    var allPaidFromOffers = 0
     /// The days Apple's reports cover on this side.
     var days = 0
 
-    /// Every subscription's paid starts, after a trial or without one.
-    var paid: Int { allPaidFromTrial + directPurchases }
+    /// Every subscription's paid starts, after a trial, after another offer
+    /// or without one.
+    var paid: Int { allPaidFromTrial + allPaidFromOffers + directPurchases }
 }

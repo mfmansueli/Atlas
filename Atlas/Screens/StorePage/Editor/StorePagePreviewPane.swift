@@ -5,13 +5,16 @@
 
 import SwiftUI
 
-/// Beside the editor: the language's App Store page, as it is now or with
-/// the suggestions on top, with the real rating of that storefront and the
+/// Beside the texts: the language's App Store page in the version in view,
+/// what people see now or how the next one will look, as it is or with the
+/// suggestions on top, with the real rating of that storefront and the
 /// In-App Event live now. A click on the App Preview and screenshots opens
 /// Screenshots; on the event, In-App Events.
 struct StorePagePreviewPane: View {
     let viewModel: StorePageViewModel
-    let locale: StoreLocale
+    /// The language picked; one without a page shows the page people using
+    /// it see.
+    let pickedLocale: StoreLocale
 
     @Environment(AppSummaryStore.self) private var summaries
     /// Nil in previews without the window's.
@@ -19,6 +22,13 @@ struct StorePagePreviewPane: View {
     @Environment(InAppEventsStore.self) private var events: InAppEventsStore?
     @State private var showsSuggested = true
     @State private var ratings = StoreRatings.unchecked
+
+    init(viewModel: StorePageViewModel, locale: StoreLocale) {
+        self.viewModel = viewModel
+        pickedLocale = locale
+    }
+
+    private var locale: StoreLocale { viewModel.shownLanguage(for: pickedLocale) }
 
     private struct RatingKey: Hashable {
         var appID: String
@@ -28,22 +38,32 @@ struct StorePagePreviewPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             HStack(spacing: Spacing.small) {
-                Text("On the App Store")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Picker("Preview", selection: $showsSuggested) {
-                    Text("Now").tag(false)
-                    Text("Suggested").tag(true)
+                VStack(alignment: .leading, spacing: Metrics.versionBarTextSpacing) {
+                    Text(viewModel.previewTitle)
+                        .atlasTextStyle(.headline)
+                    Text(viewModel.previewSubtitle(in: pickedLocale))
+                        .atlasTextStyle(.subheadline)
+                        .foregroundStyle(Palette.label2)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
-                .fixedSize()
-                .accessibilityIdentifier("storePreview.mode")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("storePreview.title")
+                if viewModel.showsSuggestedPreview(in: locale) {
+                    Picker("Preview", selection: $showsSuggested) {
+                        Text("As Is", comment: "kind:tab · Store Page’s preview, without the suggestions").tag(false)
+                        Text("Suggested").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .fixedSize()
+                    .accessibilityIdentifier("storePreview.mode")
+                }
             }
             ScrollView {
                 let services = viewModel.services.screenshots
-                let localizations = viewModel.content?.ids.versionLocalizations ?? [:]
+                let localizations = viewModel.previewLocalizations
                 let primary = viewModel.listing?.primaryLocale ?? locale
                 let model = model
                 let openArtwork = links?.artwork.map { open in { open(locale.code) } }
@@ -74,7 +94,7 @@ struct StorePagePreviewPane: View {
             .leavesChatRoom()
             .scrollIndicators(.never)
         }
-        .frame(width: 290)
+        .frame(width: Metrics.storePreviewWidth)
         .task(id: RatingKey(appID: viewModel.app.id, country: locale.regionCode)) {
             let loaded = await StoreRatingLookup().ratings(appID: viewModel.app.id, countries: [locale.regionCode])
             guard !Task.isCancelled else { return }

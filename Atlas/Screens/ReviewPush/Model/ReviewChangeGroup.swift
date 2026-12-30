@@ -16,6 +16,33 @@ struct ReviewChangeGroup: Identifiable, Hashable, Sendable {
     var groupID: String?
     var note: String?
     var changes: [PendingChange]
+    /// The queue's versions that are only created for something else in it:
+    /// rows, and not counted (`ChangeCount`).
+    var versionSteps: Set<PendingChange.ID> = []
+
+    /// The line under the heading: a price group's says when all its prices
+    /// start and what that means for the people subscribed.
+    var shownNote: String? { PriceSchedule.groupNote(for: changes) ?? waysToPayNote ?? note }
+
+    /// The line's symbol: most say when; App Tags' and Ways to Pay's say
+    /// what may happen.
+    var noteSymbol: String { isWaysToPay || changes.contains { $0.appTag != nil } ? "info.circle" : "calendar" }
+
+    /// Whether "Edit…" beside the line opens the day its prices start.
+    /// Ways to Pay has its own page for that.
+    var editsSchedule: Bool { section == .subscriptionPricing && !isWaysToPay }
+
+    private var isWaysToPay: Bool { changes.contains { $0.waysToPay != nil } }
+
+    /// What every way to pay in it does, each said once: whichever was
+    /// queued first may have nothing to say.
+    private var waysToPayNote: String? {
+        var notes: [String] = []
+        for note in changes.filter({ $0.waysToPay != nil }).compactMap(\.groupNote) where !notes.contains(note) {
+            notes.append(note)
+        }
+        return notes.isEmpty ? nil : notes.joined(separator: " ")
+    }
 
     /// What its changes create, one row each with their fields under it:
     /// a new App Store language. A change that needs a decision shows as
@@ -31,12 +58,17 @@ struct ReviewChangeGroup: Identifiable, Hashable, Sendable {
 
     /// The heading's count: "3 changes", or for a new language "New page ·
     /// 8 fields". What other sections create (a subscription, an In-App
-    /// Event) and a new version count as changes: they aren't pages.
+    /// Event) count as changes: they aren't pages. A version created for
+    /// what goes in it doesn't: "Created first" when that's elsewhere.
     var countText: String {
         let creations = creations
         let createsPages = !creations.contains { $0.id.hasPrefix(NewAppVersionChangeBuilder.idPrefix) }
         guard section == .storePage, !creations.isEmpty, plainChanges.isEmpty, createsPages else {
-            return changes.count == 1 ? String(localized: "1 change") : String(localized: "\(changes.count) changes")
+            let count = changes.count { !versionSteps.contains($0.id) }
+            if count == 0 {
+                return String(localized: "Created first", comment: "kind:pill · Review & Push heading of a version that’s created for other rows")
+            }
+            return count == 1 ? String(localized: "1 change") : String(localized: "\(count) changes")
         }
         let fields = creations.reduce(0) { $0 + $1.fields.count }
         let pages = creations.count == 1 ? String(localized: "New page") : String(localized: "\(creations.count) new pages")

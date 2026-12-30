@@ -9,18 +9,20 @@ import SwiftUI
 /// lays them out: the type, duration and periods; the US price (equalized
 /// everywhere else) with any country or region priced apart; and where it
 /// runs. `fixesTerms` shows the type and duration without changing them,
-/// for an offer App Store Connect has.
+/// for an offer App Store Connect has. `choosesWhere` is off for a
+/// promotional offer, which runs everywhere the subscription is sold.
 struct OfferTermsFields: View {
     @Binding var draft: OfferTermsDraft
     let period: SubscriptionPeriod
     /// `pricing.promotionalOffer`, for the controls' identifiers.
     let identifier: String
     var fixesTerms = false
+    var choosesWhere = true
 
     var body: some View {
         termsSection
         if draft.mode != .freeTrial { priceSection }
-        territorySection
+        if choosesWhere { territorySection }
     }
 
     private var termsSection: some View {

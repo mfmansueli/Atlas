@@ -47,16 +47,67 @@ struct ReviewAndExportChangeTests {
         var edited = saved
         edited.password = "sandbox-2026"
         let change = try #require(builder.reviewFieldChange(.password, from: saved, to: edited))
-        #expect(builder.review(saved, with: [change]) { "from-keychain" }.password == "from-keychain")
-        #expect(builder.review(saved, with: [change]) { nil }.password.isEmpty)
+        #expect(builder.review(saved, with: [change]) { _ in "from-keychain" }.password == "from-keychain")
+        #expect(builder.review(saved, with: [change]) { _ in nil }.password.isEmpty)
+    }
+
+    /// A version App Store Connect doesn't have keeps the password under its
+    /// platform, so another number or its real ID still finds it.
+    @Test func aNextVersionsPasswordSurvivesItsNumber() throws {
+        func builder(_ number: String) -> AppInformationChangeBuilder {
+            let version = QueuedAppVersion(appID: Support.appID, version: NewAppVersion(versionString: number, platform: "IOS"))
+            var ids = Support.ids
+            ids.versionID = version.versionToken
+            ids.reviewDetailID = version.reviewDetailToken
+            return AppInformationChangeBuilder(appID: Support.appID, ids: ids, versionString: number)
+        }
+        #expect(builder("1.4").passwordSecretName == "appInformation.\(Support.appID).appReview.next-IOS.password")
+        #expect(builder("1.4").passwordSecretName == builder("2.0").passwordSecretName)
+        var edited = saved
+        edited.password = "sandbox-2026"
+        let change = try #require(builder("1.4").reviewFieldChange(.password, from: saved, to: edited))
+        var asked: [String] = []
+        _ = builder("1.4").review(saved, with: [change]) { name in
+            asked.append(name)
+            return nil
+        }
+        #expect(asked == [builder("2.0").passwordSecretName])
     }
 
     @Test func notesOverTheLimitAreBlocked() {
         var edited = saved
-        edited.notes = String(repeating: "a", count: AppReviewField.notesLimit + 1)
+        edited.notes = String(repeating: "a", count: 4001)
         #expect(builder.reviewFieldChange(.notes, from: saved, to: edited)?.blockedReason != nil)
-        edited.notes = String(repeating: "a", count: AppReviewField.notesLimit)
+        edited.notes = String(repeating: "a", count: 4000)
         #expect(builder.reviewFieldChange(.notes, from: saved, to: edited)?.blockedReason == nil)
+    }
+
+    /// Apple counts bytes: "é" is two, "あ" three.
+    @Test func notesAreCountedInBytes() {
+        var edited = saved
+        edited.notes = String(repeating: "é", count: 2001)
+        #expect(edited.notes.count < 4000)
+        #expect(builder.reviewFieldChange(.notes, from: saved, to: edited)?.blockedReason != nil)
+        edited.notes = String(repeating: "é", count: 2000)
+        #expect(builder.reviewFieldChange(.notes, from: saved, to: edited)?.blockedReason == nil)
+        edited.notes = String(repeating: "あ", count: 1334)
+        #expect(builder.reviewFieldChange(.notes, from: saved, to: edited)?.blockedReason != nil)
+    }
+
+    @Test(arguments: ["+39 011 555 0142", "+1 (415) 555-0142", "+55 11 95555-0142"])
+    func aPhoneWithItsCountryCodeGoes(_ phone: String) {
+        var edited = saved
+        edited.phone = phone
+        #expect(AppReviewField.isInternationalPhone(phone))
+        #expect(builder.reviewFieldChange(.phone, from: saved, to: edited)?.blockedReason == nil)
+    }
+
+    @Test(arguments: ["011 555 0142", "0039 011 555 0142", "+", "+12", "+39 call me"])
+    func aPhoneWithoutItWaits(_ phone: String) {
+        var edited = saved
+        edited.phone = phone
+        #expect(!AppReviewField.isInternationalPhone(phone))
+        #expect(builder.reviewFieldChange(.phone, from: saved, to: edited)?.blockedReason?.contains("country code") == true)
     }
 
     @Test func aVersionWithoutReviewDetailsGetsOnePost() throws {

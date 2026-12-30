@@ -34,13 +34,13 @@ extension PricingViewModel {
         String(localized: "Recommended prices wait for \(product.name)", comment: "kind:banner")
     }
 
-    /// "112 countries and regions could pay less. Apple’s prices are live meanwhile."
+    /// "112 countries and regions could pay less. Apple’s prices apply meanwhile."
     func reviewLaterDetail(_ product: PricingProduct) -> String {
         let places = reviewLaterPlaces(productID: product.id)
         let lower = places.count(where: \.isLower)
         return lower == places.count
-            ? String(localized: "\(lower) countries and regions could pay less. Apple’s prices are live meanwhile.", comment: "kind:banner")
-            : String(localized: "\(places.count) countries and regions have a recommended price. Apple’s prices are live meanwhile.", comment: "kind:banner")
+            ? String(localized: "\(lower) countries and regions could pay less. Apple’s prices apply meanwhile.", comment: "kind:banner")
+            : String(localized: "\(places.count) countries and regions have a recommended price. Apple’s prices apply meanwhile.", comment: "kind:banner")
     }
 
     /// Apply Selected or Apply All: those countries' recommended prices go

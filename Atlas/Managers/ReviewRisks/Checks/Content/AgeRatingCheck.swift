@@ -33,9 +33,10 @@ struct AgeRatingCheck: ReviewRiskCheck {
         Rule(topics: [.wellness], question: .wellness, level: .check, howSure: .notVerySure),
     ]
 
-    /// Added to the questionnaire later (API 4.6): App Store Connect may
-    /// not ask for them yet everywhere.
-    static let newerQuestions: Set<AgeRatingQuestion> = [.socialMediaAgeRestricted, .datingAndRelationships, .sharedLocation]
+    /// Asked only of apps with social media, so it may not stop this one.
+    /// Dating and Relationships and Shared Location are asked of every app
+    /// (`AgeRatingDeadline`).
+    static let conditionalQuestions: Set<AgeRatingQuestion> = [.socialMediaAgeRestricted]
 
     /// Categories that make health topics likely.
     static let healthCategories: Set<String> = ["HEALTH_AND_FITNESS", "MEDICAL"]
@@ -56,7 +57,7 @@ struct AgeRatingCheck: ReviewRiskCheck {
             risks.append(mismatch(rule, answer: answers[rule.question], signals: signals))
         }
         if !content.unansweredQuestions.isEmpty {
-            risks.insert(unansweredRisk(content.unansweredQuestions, signals: found), at: 0)
+            risks.insert(unansweredRisk(content.unansweredQuestions, signals: found, now: facts.now), at: 0)
         }
         return .risks(risks)
     }
@@ -117,17 +118,18 @@ struct AgeRatingCheck: ReviewRiskCheck {
         )
     }
 
-    private func unansweredRisk(_ questions: [AgeRatingQuestion], signals: [AgeRatingQuestion: [ReviewRiskSignal]]) -> ReviewRisk {
+    private func unansweredRisk(_ questions: [AgeRatingQuestion], signals: [AgeRatingQuestion: [ReviewRiskSignal]], now: Date) -> ReviewRisk {
         let count = questions.count
+        let deadline = AgeRatingDeadline(unanswered: questions, now: now).flatMap { $0.count == count ? $0 : nil }
         let title = count == 1
             ? String(localized: "1 age rating question not answered", comment: "kind:title · an App Review risk")
             : String(localized: "\(count) age rating questions not answered", comment: "kind:title · an App Review risk")
-        let why = count == 1
+        let why = deadline?.why ?? (count == 1
             ? String(localized: "App Store Connect won’t take the version for review until it’s answered.", comment: "kind:why · an App Review risk")
             : String(
                 localized: "App Store Connect won’t take the version for review until all \(count) are answered.",
                 comment: "kind:why · an App Review risk"
-            )
+            ))
         let pointed = questions.filter { signals[$0] != nil }
         let advice = pointed.isEmpty
             ? String(localized: "Answer them on the Age Rating page.", comment: "kind:detail · how to fix an App Review risk")
@@ -149,7 +151,7 @@ struct AgeRatingCheck: ReviewRiskCheck {
             title: title,
             why: why,
             evidence: questionEvidence + signalEvidence,
-            howSure: questions.allSatisfy { Self.newerQuestions.contains($0) } ? .fairlySure : .sure,
+            howSure: questions.allSatisfy { Self.conditionalQuestions.contains($0) } ? .fairlySure : .sure,
             fix: ReviewRiskFix(
                 advice: advice,
                 tool: "propose_age_rating",

@@ -57,7 +57,7 @@ struct ProductPageVersionCompare: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Palette.label2)
             value(
-                String(localized: "Promotional text"),
+                String(localized: "Promotional Text"),
                 text.isEmpty ? String(localized: "Same as the default page") : text, isChanged: changed.contains(.text)
             )
             value(

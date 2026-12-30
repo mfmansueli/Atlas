@@ -14,7 +14,7 @@ enum PriceTestDebugScenes {
     static let ids = [
         "pt-strat", "pt-res", "pt-res-empty", "pt-setup", "pt-setup-pp", "pt-setup-up", "pt-setup-few", "pt-setup-ctl", "pt-confirm",
         "pt-rp", "pt-run", "pt-run-prices", "pt-run-list", "pt-pop", "pt-conflict", "pt-acc", "pt-stop", "pt-ready", "pt-ready-det",
-        "pt-keep", "pt-kept", "pt-worse", "pt-few", "pt-cc", "pt-res-free",
+        "pt-keep", "pt-kept", "pt-worse", "pt-few", "pt-cc", "pt-res-free", "pt-starting", "pt-return", "pt-return-lost",
     ]
 
     private static let annual = DebugPricingCatalog.lumenAnnualID
@@ -33,6 +33,9 @@ enum PriceTestDebugScenes {
         case "pt-confirm": scene(.setup(.europe, .percent(-20), confirming: true), tab: .results)
         case "pt-rp": scene(.queued, tab: .results)
         case "pt-run": scene(.running, tab: .results)
+        case "pt-starting": scene(.starting, tab: .results)
+        case "pt-return": scene(.returning(isDiscarded: false), tab: .results)
+        case "pt-return-lost": scene(.returning(isDiscarded: true), tab: .results)
         case "pt-run-prices": scene(.running, tab: .pricesByCountry)
         case "pt-run-list": scene(.running, tab: nil)
         case "pt-pop": scene(.running, tab: .pricesByCountry, countries: PricesByCountryDebugLaunch(popoverTerritory: "DEU"))

@@ -28,6 +28,7 @@ extension NewPromotionalOffer {
             problems.append(.identifierTaken(Self.identifierLabel, value: identifier))
         }
         problems += terms.problems(period: period, subscriptionPrice: subscriptionPrice)
+        if terms.territories != .everywhere { problems.append(.promotionalOffersRunEverywhere) }
         return problems
     }
 

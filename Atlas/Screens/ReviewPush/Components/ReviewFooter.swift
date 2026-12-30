@@ -15,13 +15,13 @@ struct ReviewFooter: View {
     let onPush: ([PendingChange]) -> Void
 
     var body: some View {
-        HStack(spacing: Spacing.small) {
+        ReviewSheetFooter {
             Button("Discard All", role: .destructive, action: onDiscardAll)
                 .buttonStyle(.borderless)
                 .foregroundStyle(viewModel.canDiscardAll ? Palette.err : Palette.label3)
                 .disabled(!viewModel.canDiscardAll)
                 .accessibilityIdentifier("review.discardAll")
-            Spacer()
+        } sentence: {
             ForEach(viewModel.optionFootnotes, id: \.self) { footnote in
                 Text(footnote)
                     .font(.subheadline)
@@ -35,6 +35,7 @@ struct ReviewFooter: View {
                     .foregroundStyle(Palette.label2)
                     .monospacedDigit()
             }
+        } buttons: {
             Button("Cancel", action: onCancel)
                 .keyboardShortcut(.cancelAction)
             Button("Push Selected") { onPush(viewModel.selectedPushableChanges) }
@@ -46,13 +47,12 @@ struct ReviewFooter: View {
                 .disabled(viewModel.pushableChanges.isEmpty)
                 .accessibilityIdentifier("review.pushAll")
         }
-        .buttonBorderShape(.capsule)
         .padding(.horizontal, Spacing.xLarge)
         .padding(.vertical, Spacing.medium)
     }
 
     private var pushAllTitle: String {
-        let count = viewModel.pushableChanges.count
+        let count = viewModel.pushCount(of: viewModel.pushableChanges)
         if let section = viewModel.scope.section { return ReviewPushViewModel.pushTitle(count, from: section) }
         return count == 1 ? String(localized: "Push 1 Change") : String(localized: "Push \(count) Changes")
     }

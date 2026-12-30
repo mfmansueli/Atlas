@@ -15,11 +15,17 @@ import Foundation
 ///   primary language gets the site the others link to.
 enum StorePageBuiltInSuggestions {
     /// `checksKeywords` off (Settings → Suggestions) leaves the keywords
-    /// alone.
-    static func suggestions(for listing: StoreListing, appID: StoreApp.ID, checksKeywords: Bool = true) -> [FieldSuggestion] {
-        listing.displayLocales.flatMap { locale in
+    /// alone. `waits` is a version Apple has: its texts are checked as they
+    /// will be once they can change again, so the count of what waits is
+    /// the one that comes back.
+    static func suggestions(
+        for listing: StoreListing, appID: StoreApp.ID, checksKeywords: Bool = true, waits: Bool = false
+    ) -> [FieldSuggestion] {
+        let urls = [ListingField.privacyPolicyURL, .supportURL, .marketingURL].filter { waits || listing.canEdit($0) }
+        let checksKeywords = checksKeywords && (waits || listing.canEdit(.keywords))
+        return listing.displayLocales.flatMap { locale in
             [checksKeywords ? keywords(in: locale, listing: listing, appID: appID) : nil]
-                + [ListingField.privacyPolicyURL, .supportURL, .marketingURL].map { emptyURL($0, in: locale, listing: listing, appID: appID) }
+                + urls.map { emptyURL($0, in: locale, listing: listing, appID: appID) }
         }
         .compactMap(\.self)
     }
@@ -27,7 +33,6 @@ enum StorePageBuiltInSuggestions {
     // MARK: - Keywords
 
     private static func keywords(in locale: StoreLocale, listing: StoreListing, appID: StoreApp.ID) -> FieldSuggestion? {
-        guard listing.canEdit(.keywords) else { return nil }
         let analysis = KeywordAnalysis(
             keywords: listing.value(.keywords, in: locale),
             name: listing.value(.name, in: locale),
@@ -66,7 +71,7 @@ enum StorePageBuiltInSuggestions {
     // MARK: - URLs
 
     private static func emptyURL(_ field: ListingField, in locale: StoreLocale, listing: StoreListing, appID: StoreApp.ID) -> FieldSuggestion? {
-        guard listing.canEdit(field), listing.value(field, in: locale).trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        guard listing.value(field, in: locale).trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         let others = listing.displayLocales.filter { $0 != locale }.compactMap { other -> (StoreLocale, String)? in
             let value = listing.value(field, in: other).trimmingCharacters(in: .whitespaces)
             return ListingFieldValidator.isValidURL(value) ? (other, value) : nil

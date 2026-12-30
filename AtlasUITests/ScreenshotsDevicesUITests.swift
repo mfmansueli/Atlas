@@ -52,10 +52,9 @@ final class ScreenshotsDevicesUITests: XCTestCase {
     func testAWrongSizeIsRefusedWithTheSizesTheDeviceTakes() {
         app.launch(debugScene: "sh94-dev-wrong-size")
         XCTAssertTrue(element("screenshots.hand.addSheet").waitForExistence(timeout: 20))
-        let problem = element("screenshots.hand.add.problem")
-        XCTAssertTrue(problem.waitForExistence(timeout: 5))
-        XCTAssertTrue(text(of: problem).contains("1179 × 2556"), text(of: problem))
-        XCTAssertTrue(text(of: problem).contains("1320 × 2868"), text(of: problem))
+        let refused = file(saying: "1179 × 2556")
+        XCTAssertTrue(refused.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: refused).contains("1320 × 2868"), text(of: refused))
         XCTAssertEqual(text(of: element("screenshots.hand.sheet.ok")), "Add 1")
         attachScreenshot("Wrong size refused")
     }
@@ -63,9 +62,7 @@ final class ScreenshotsDevicesUITests: XCTestCase {
     func testAWatchFileOfAnotherSizeIsRefused() {
         app.launch(debugScene: "sh94-dev-watch-mismatch")
         XCTAssertTrue(element("screenshots.hand.addSheet").waitForExistence(timeout: 20))
-        let problem = element("screenshots.hand.add.problem")
-        XCTAssertTrue(problem.waitForExistence(timeout: 5))
-        XCTAssertTrue(text(of: problem).contains("The other languages use 422 × 514."), text(of: problem))
+        XCTAssertTrue(file(saying: "The other languages use 422 × 514.").waitForExistence(timeout: 5))
         XCTAssertFalse(element("screenshots.hand.sheet.ok").isEnabled)
         attachScreenshot("Watch size mismatch")
     }
@@ -77,6 +74,12 @@ final class ScreenshotsDevicesUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// The chosen file whose row says `words`: each row reads as one.
+    private func file(saying words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "screenshots.hand.add.file")
+            .matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", words, words)).firstMatch
     }
 
     private func text(of element: XCUIElement) -> String {

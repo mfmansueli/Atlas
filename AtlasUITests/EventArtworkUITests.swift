@@ -29,7 +29,7 @@ final class EventArtworkUITests: XCTestCase {
         app.launch(debugScene: "ea-brief")
         XCTAssertTrue(element("events.art.title").waitForExistence(timeout: 15))
         XCTAssertEqual(text(of: element("events.art.title")), "Artwork for Winter Reflection 2026")
-        XCTAssertTrue(text(of: element("events.art.subtitle")).hasSuffix("They are drawn while you keep working."))
+        XCTAssertTrue(text(of: element("events.art.subtitle")).hasSuffix("while you keep working."))
         XCTAssertTrue(element("events.art.brief.text").exists)
         // The row's "Recommended" pill carries the same identifier.
         XCTAssertTrue(app.buttons["events.art.look.newLook"].isSelected)
@@ -180,7 +180,9 @@ final class EventArtworkUITests: XCTestCase {
     func testTheViewersDetailsImageSaysWhenTheEventRuns() {
         app.launch(debugScene: "ev-view-details")
         XCTAssertTrue(element("events.art.viewer.storeText").waitForExistence(timeout: 15))
-        XCTAssertTrue(text(of: element("events.art.viewer.storeText")).contains("Starts "), text(of: element("events.art.viewer.storeText")))
+        // "Starts Dec 1" before the event's first day, which passed.
+        let said = text(of: element("events.art.viewer.storeText"))
+        XCTAssertTrue(["Starts ", "Now available", "Ended"].contains(where: said.contains), said)
         attach("ev-view-details")
     }
 

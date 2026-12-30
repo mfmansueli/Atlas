@@ -69,6 +69,7 @@ struct ReviewShotsPreviewSheet: View {
         }
         .padding(Spacing.xLarge)
         .frame(minWidth: 3 * Self.columnWidth + 2 * Spacing.large + 2 * Spacing.xLarge, minHeight: 520)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pricing.reviewShots.preview")
         .onAppear(perform: pickProducts)
     }

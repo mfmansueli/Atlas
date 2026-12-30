@@ -26,7 +26,7 @@ final class OverviewPageUITests: XCTestCase {
         let downloads = app.buttons["overview.number.downloads"]
         XCTAssertTrue(downloads.waitForExistence(timeout: 15))
         XCTAssertEqual(downloads.label, "Downloads. 28. Half came from App Store search")
-        XCTAssertTrue(element("overview.number.pageOpens").label.contains("Fell since the new screenshots"))
+        XCTAssertTrue(element("overview.number.pageOpens").label.contains("Fell by half since the new screenshots"))
         XCTAssertTrue(element("overview.number.trials").label.contains("0 of 28"))
         XCTAssertTrue(says("overview.watch", "Atlas is still checking how the new screenshots did."))
         downloads.click()
@@ -79,7 +79,7 @@ final class OverviewPageUITests: XCTestCase {
 
     func testNothingToDoLeavesOutTheList() {
         app.launch(debugScene: "ov-quiet")
-        XCTAssertTrue(says("overview.version.sentence", "Nothing needs you right now.", timeout: 15))
+        XCTAssertTrue(says("overview.version.sentence", "Everyone gets it now. Nothing needs you.", timeout: 15))
         XCTAssertFalse(element("overview.later").exists)
         attach("ov-quiet")
     }

@@ -14,4 +14,6 @@ struct EngagementBatch: Hashable, Sendable {
     var isDetailed: Bool
     var processing: AnalyticsDay
     var facts: [EngagementFact]
+    /// The rows about in-app event pages.
+    var eventFacts: [InAppEventFact] = []
 }

@@ -20,7 +20,7 @@ extension AppStoreConnectClient {
     func nominations(state: String, appID: String) async throws -> [NominationsDocument] {
         do {
             return try await nominationPages(Self.nominationsQuery(state: state, appID: appID))
-        } catch let error as AppStoreConnectError where Self.isParameterError(error) {
+        } catch let error as AppStoreConnectError where error.isParameterError {
             return try await nominationPages(Self.nominationsPlainQuery(state: state, appID: appID))
         }
     }
@@ -63,13 +63,6 @@ extension AppStoreConnectClient {
     /// are few, and Apple's server has refused field names its spec lists.
     static func draftNominationsPath(appID: String) -> String {
         "/v1/nominations?filter%5Bstate%5D=DRAFT&filter%5BrelatedApps%5D=\(appID)&limit=200"
-    }
-
-    /// 400 `PARAMETER_ERROR`, e.g. `PARAMETER_ERROR.INVALID`: Apple
-    /// refused a query parameter, not the account or the app.
-    static func isParameterError(_ error: AppStoreConnectError) -> Bool {
-        guard case let .server(statusCode, code, _) = error else { return false }
-        return statusCode == 400 && (code ?? "").hasPrefix("PARAMETER_ERROR")
     }
 
     private func nominationPages(_ query: [URLQueryItem]) async throws -> [NominationsDocument] {

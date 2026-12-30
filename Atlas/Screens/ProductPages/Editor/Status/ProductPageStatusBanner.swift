@@ -6,8 +6,8 @@
 import SwiftUI
 
 /// Where the page stands with App Review, above its fields, with what can
-/// be done from here: Cancel Submission, Edit… or Open in App Store
-/// Connect.
+/// be done from here: Cancel Submission… (which asks first), Edit… or Open
+/// in App Store Connect.
 struct ProductPageStatusBanner: View {
     @Bindable var viewModel: ProductPagesViewModel
     let page: ProductPage
@@ -42,12 +42,10 @@ struct ProductPageStatusBanner: View {
         switch action {
         case .cancelSubmission:
             HStack(spacing: Spacing.xSmall) {
-                if viewModel.isCancellingSubmission { ProgressView().controlSize(.small) }
-                Button("Cancel Submission") {
-                    Task { await viewModel.cancelSubmission(of: page) }
-                }
-                .disabled(viewModel.isCancellingSubmission)
-                .accessibilityIdentifier("pages.status.cancel")
+                if viewModel.isFindingSubmission { ProgressView().controlSize(.small) }
+                Button("Cancel Submission…") { Task { await viewModel.cancelSubmission(of: page) } }
+                    .disabled(viewModel.isFindingSubmission)
+                    .accessibilityIdentifier("pages.status.cancel")
             }
             .controlSize(.regular)
         case .edit:

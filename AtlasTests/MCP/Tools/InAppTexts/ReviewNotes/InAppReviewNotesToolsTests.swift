@@ -20,7 +20,7 @@ struct InAppReviewNotesToolsTests {
     private static let oldNote = "Unlocks the MCP tools set_camera and set_location."
 
     private var content: InAppTextsContent {
-        var content = InAppTextsContent(products: [complete, monthly, annual], texts: [:], groupID: "grp")
+        var content = InAppTextsContent(products: [complete, monthly, annual], texts: [:], groups: [.only("grp")])
         content.productResourceIDs = [complete.id: "iap1", monthly.id: "sub1", annual.id: "sub2"]
         content.reviewNotes = [complete.id: Self.oldNote, monthly.id: "Monthly unlocks everything."]
         content.productStates = [complete.id: "APPROVED", monthly.id: "READY_TO_SUBMIT", annual.id: "IN_REVIEW"]

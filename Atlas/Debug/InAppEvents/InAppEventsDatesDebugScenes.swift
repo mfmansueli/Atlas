@@ -18,13 +18,19 @@ import SwiftUI
 ///   Review & Push.
 /// - `ev-dates-soon`: the Mood Calendar starts in 20 hours: a warning
 ///   about App Review's time, which doesn't block.
+/// - `ev-dates-approved`: approved, before its dates: Apple lets those and
+///   the priority change, nothing else.
+/// - `ev-dates-live`: on the App Store and not begun: its start and end.
+///   `ev-dates-started`: begun: only its end.
 /// - `ev-dates-unknown`: an event read without its territories: the
 ///   dates show as text, with why Atlas can't change them.
 enum InAppEventsDatesDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
     typealias Data = DebugInAppEventsData
 
-    static let ids = ["ev-dates-past", "ev-dates-queued", "ev-dates-soon", "ev-dates-unknown"]
+    static let ids = [
+        "ev-dates-past", "ev-dates-queued", "ev-dates-soon", "ev-dates-approved", "ev-dates-live", "ev-dates-started", "ev-dates-unknown",
+    ]
 
     static let gratitudeID = "event-seven-days"
 
@@ -61,6 +67,16 @@ enum InAppEventsDatesDebugScenes {
         return event
     }
 
+    /// "7 Days of Gratitude" once App Review approved it, showing from
+    /// `publish` and starting on `start`.
+    static func approved(_ state: InAppEventState, publish: Date, start: Date) -> InAppEvent {
+        var event = sevenDays
+        event.state = state
+        event.schedules[0].publishStart = publish
+        event.schedules[0].eventStart = start
+        return event
+    }
+
     /// The new "Shows from" for "7 Days of Gratitude", waiting.
     @MainActor
     static func queuedFix() -> [PendingChange] {
@@ -81,6 +97,15 @@ enum InAppEventsDatesDebugScenes {
             return scene(seven, events: [sevenDays, Data.winter, Data.gratitude], pendingChanges: queuedFix())
         case "ev-dates-soon":
             return scene(InAppEventsDebugLaunch(eventID: Data.moodID, locale: "en-US"), events: [Data.winter, soonMood, Data.gratitude])
+        case "ev-dates-approved":
+            let event = approved(.approved, publish: Data.date(month: 11, day: 18, hour: 12), start: Data.date(month: 11, day: 20, hour: 0))
+            return scene(seven, events: [event, Data.winter, Data.gratitude])
+        case "ev-dates-live":
+            let event = approved(.published, publish: Data.date(month: 11, day: 14, hour: 0), start: Data.date(month: 11, day: 20, hour: 0))
+            return scene(seven, events: [event, Data.winter, Data.gratitude])
+        case "ev-dates-started":
+            let event = approved(.published, publish: Data.date(month: 11, day: 10, hour: 0), start: Data.date(month: 11, day: 15, hour: 0))
+            return scene(seven, events: [event, Data.winter, Data.gratitude])
         case "ev-dates-unknown":
             var unknown = sevenDays
             unknown.schedules[0].territories = []

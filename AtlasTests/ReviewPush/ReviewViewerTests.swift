@@ -39,7 +39,7 @@ struct ReviewViewerTests {
         #expect(viewer.current.title == group.items[1].title(localeName: "German"))
         #expect(viewer.list.countTitle == "2 of 3")
         #expect(viewer.shownSide == .new)
-        #expect(viewer.subtitle.hasPrefix("New · replaces what’s live"), "\(viewer.subtitle)")
+        #expect(viewer.subtitle.hasPrefix("New · replaces the current one"), "\(viewer.subtitle)")
         #expect(viewer.current.comparesSides)
     }
 
@@ -49,7 +49,7 @@ struct ReviewViewerTests {
         vm.openScreenshot(group.items[0], in: group, side: .live, primaryLocaleName: primary)
         let viewer = try #require(vm.viewer)
         #expect(viewer.shownSide == .live)
-        #expect(viewer.subtitle.hasPrefix("Live now on App Store Connect"), "\(viewer.subtitle)")
+        #expect(viewer.subtitle.hasPrefix("In App Store Connect now"), "\(viewer.subtitle)")
     }
 
     @Test func stepsKeepTheSideAndStopAtTheEnds() throws {
@@ -80,14 +80,14 @@ struct ReviewViewerTests {
     @Test func aSlotWithNothingLiveSaysThePushAddsIt() {
         let group = ScreenshotPushTestFixtures.group(.german, live: ScreenshotPushTestFixtures.liveSet(.german, count: 1), slots: [0, 1])
         let item = ReviewPushViewModel.viewerItem(group.items[1], in: group, primaryLocaleName: primary)
-        #expect(item.subtitle(.live) == "Nothing live in this position: the push adds it")
+        #expect(item.subtitle(.live) == "Nothing in this position now: the push adds it")
         #expect(item.subtitle.hasPrefix("New · adds a screenshot here"), "\(item.subtitle)")
     }
 
     @Test func aLanguageWithoutASetSaysWhatItShowsMeanwhile() {
         let group = ScreenshotPushTestFixtures.group(.german, live: nil, slots: [0])
         let item = ReviewPushViewModel.viewerItem(group.items[0], in: group, primaryLocaleName: primary)
-        #expect(item.subtitle(.live) == "Nothing live: German shows English (U.S.)’s screenshots until this push")
+        #expect(item.subtitle(.live) == "Nothing here now: German shows English (U.S.)’s screenshots until this push")
     }
 
     @Test func aProposalSaysWhoMadeIt() {

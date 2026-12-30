@@ -153,7 +153,7 @@ final class SettingsPanesUITests: XCTestCase {
     func testNotificationsBlockedSaysSo() {
         app.launch(debugScene: "set-notif-blocked")
         XCTAssertTrue(element("settings.notif.blocked").waitForExistence(timeout: 15))
-        XCTAssertTrue(text(of: element("settings.notif.permission")).hasPrefix("Notifications are turned off for Atlas"))
+        XCTAssertTrue(text(of: element("settings.notif.permission")).hasPrefix("Notifications are off for Atlas"))
         XCTAssertTrue(app.buttons["settings.notif.openSystemSettings"].exists)
         attach("set-notif-blocked")
     }
@@ -193,6 +193,8 @@ final class SettingsPanesUITests: XCTestCase {
         let reset = app.buttons["settings.privacy.resetConfirmations"]
         XCTAssertTrue(reset.waitForExistence(timeout: 15))
         XCTAssertTrue(anyText(containing: "3 confirmations are turned off.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("settings.privacy.links.privacyPolicy").exists)
+        XCTAssertTrue(element("settings.privacy.links.supportPage").exists)
         attach("set-privacy")
         reset.click()
         XCTAssertTrue(anyText(containing: "Every confirmation is on.").waitForExistence(timeout: 5))

@@ -11,8 +11,8 @@ import Testing
 /// A retention push against a simulated App Store Connect: the image's
 /// placement group and asset category from Apple's reference data, a
 /// local image uploaded to the Asset Library once, an offer's equalized
-/// prices, a message a retried push made, a refused review submission,
-/// and a whole message through `PushController`. Nothing reaches the
+/// prices, a message a retried push made, one queued with a review of its
+/// own, and a whole message through `PushController`. Nothing reaches the
 /// network.
 @MainActor
 @Suite("Retention push steps")
@@ -168,16 +168,24 @@ struct RetentionPushStepsTests {
         #expect(made == ["retentionMessages rm-7"])
     }
 
-    @Test func aRefusedReviewSubmissionSaysWhy() async {
-        let request = RetentionRequests.createReviewSubmission(appID: "app-1")
-        let push = FakePushTransport(createFailures: [
-            RetentionRequests.reviewSubmissionsPath: AppStoreConnectError.rejected(statusCode: 409, code: "STATE_ERROR", detail: "A submission is open"),
-        ])
-        let error = await #expect(throws: RetentionPushError.self) {
-            try await RetentionPushSteps.sendSetupStep(request, via: push) { _ in } created: { _, _ in }
-        }
-        guard case let .submissionRefused(detail) = error else { Issue.record("\(String(describing: error))"); return }
-        #expect(detail == "A submission is open")
+    /// A message queued before the one Submit sheet carries its own review
+    /// submission: pushing it only writes the message.
+    @Test func aMessageQueuedWithItsOwnReviewOnlyWritesTheMessage() throws {
+        var change = Fixtures.builder().change(for: Fixtures.englishDraft(), messageCount: 1)
+        let steps = change.requests
+        #expect(change.withoutOwnReview == change)
+        change.requests += [
+            PushRequest(method: .post, path: "/v1/reviewSubmissions"), PushRequest(method: .post, path: "/v1/reviewSubmissionItems"),
+            PushRequest(method: .patch, path: "/v1/reviewSubmissions/{createdID:reviewSubmissions}"),
+        ]
+        #expect(change.withoutOwnReview.requests == steps)
+
+        // The queue drops them as it reads what was kept.
+        let file = FileManager.default.temporaryDirectory.appending(path: "RetentionReview-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let persistence = FileChangeQueuePersistence(url: file)
+        try persistence.save([change])
+        #expect(ChangeQueue(persistence: persistence).changes.first?.requests == steps)
     }
 
     @Test func otherRequestsAreLeftToThePush() async throws {
@@ -200,8 +208,6 @@ struct RetentionPushStepsTests {
             RetentionRequests.placementsPath: Self.created("appAssetLibraryPlacements", "pl-1"),
             RetentionRequests.versionsPath: Self.created("retentionMessageVersions", "rv-1"),
             RetentionRequests.localizationsPath: Self.created("retentionMessageLocalizations", "rl-1"),
-            RetentionRequests.reviewSubmissionsPath: Self.created("reviewSubmissions", "rs-1"),
-            RetentionRequests.reviewItemsPath: Self.created("reviewSubmissionItems", "ri-1"),
         ]
         let transport = FakePushTransport(remote: [AssetLibraryRequests.refDataPath: Self.refData], responses: paths)
         let push = PushController(queue: queue, history: PushHistory(), transport: transport)
@@ -219,18 +225,12 @@ struct RetentionPushStepsTests {
             "POST /v1/retentionMessageLocalizations",
             "POST /v1/retentionMessageLocalizations",
             "PATCH /v1/subscriptions/\(Fixtures.monthly.id)/relationships/retentionMessage",
-            "POST /v1/reviewSubmissions",
-            "POST /v1/reviewSubmissionItems",
-            "PATCH /v1/reviewSubmissions/rs-1",
-        ])
+        ], "It goes to App Review from the Submit sheet")
         #expect(Fixtures.data(sent[5])["id"] as? String == "rm-1")
         #expect(placement(of: sent[1]).group == "RETENTION_UNIVERSAL")
         let version = Fixtures.data(sent[2])["relationships"] as? [String: Any]
         #expect(((version?["placement"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "pl-1")
         #expect(((version?["retentionMessage"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "rm-1")
-        let item = Fixtures.data(sent[7])["relationships"] as? [String: Any]
-        #expect(((item?["retentionMessageVersion"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "rv-1")
-        #expect(((item?["reviewSubmission"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "rs-1")
         #expect(!sent.contains { String(data: $0.body ?? Data(), encoding: .utf8)?.contains("{createdID") == true })
     }
 }

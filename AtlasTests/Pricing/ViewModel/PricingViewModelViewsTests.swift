@@ -97,7 +97,7 @@ struct PricingViewModelViewsTests {
         #expect(!model.isScheduleSheetPresented)
         #expect(model.matrix?.schedule == schedule)
         #expect(!queue.changes.isEmpty)
-        #expect(queue.changes.allSatisfy { $0.groupNote == schedule.note })
+        #expect(queue.changes.allSatisfy { $0.groupNote == schedule.note(for: [$0]) })
     }
 
     @Test func resultsLoadPerProductAndReloadAfterAPush() async throws {
@@ -124,6 +124,15 @@ struct PricingViewModelViewsTests {
         // Suggestions are on the cards.
         #expect(await model.handle(.reviewSuggestions))
         #expect(model.productRoute == nil)
+    }
+
+    /// The menu bar's line about a purchase's pictures, over whatever page
+    /// was open.
+    @Test func thePromotedIntentOpensItsPage() async {
+        let model = await PricingModelFixtures.viewModel()
+        model.openProduct(DebugPricingCatalog.lumenAnnualID, tab: .results)
+        #expect(await model.handle(.showPromoted))
+        #expect(model.page == .promoted)
     }
 
     @Test func thePricingMenuShowsTheMapOrTheHistogram() async {

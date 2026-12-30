@@ -35,7 +35,8 @@ struct ExtrasPushProgressTests {
         #expect(run.status(of: preview).isDone)
         let log = overlapping.log
         let reservedPreview = log.firstIndex { $0.hasPrefix("reserve video") }
-        let placedHeader = log.firstIndex { $0.hasPrefix("place image-1") }
+        // Whichever was reserved first: the image's number says no more.
+        let placedHeader = log.firstIndex { $0.hasPrefix("place image-") }
         #expect(try reservedPreview != nil && placedHeader != nil && #require(reservedPreview) < #require(placedHeader), "\(log)")
 
         let oneByOne = FakeAssetLibrary(script)

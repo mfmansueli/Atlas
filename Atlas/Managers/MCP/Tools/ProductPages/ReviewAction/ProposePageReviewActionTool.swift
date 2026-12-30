@@ -19,8 +19,9 @@ struct ProposePageReviewActionTool: MCPTool {
         title: "Suggest a product page's review step",
         description: """
         Suggests what to do with a custom product page and App Review, as its editor offers it: action submit (a page \
-        that isn't with App Review or approved; its changes waiting in Review & Push are pushed first, then Submit \
-        for Review opens), cancelSubmission (while it's Waiting for Review) or newVersion (an approved page: Edit… \
+        that isn't with App Review or approved; its changes waiting in Review & Push are sent first; Submit for Review… \
+        opens the one Submit sheet with everything that's ready, this page checked), cancelSubmission (while it's Waiting \
+        for Review or In Review: everything in the same review comes back too) or newVersion (an approved page: Edit… \
         starts the next version, so texts, keywords and the deep link can change; App Review approves it before it \
         replaces the live one). why says why in one sentence. It waits on the page's editor; only the person submits, \
         cancels or starts the version, with the page's own button. withdraw: true takes it back.
@@ -70,8 +71,7 @@ struct ProposePageReviewActionTool: MCPTool {
             return .refused(reason, target: target)
         }
         let pending = state.builder.changes(of: page.id, in: state.changes).count
-        let canCancel = context.workspace.services.productPages.canCancelSubmission
-        if let refusal = Self.refusal(action, page: page, canCancel: canCancel) { return .refused(refusal, target: target) }
+        if let refusal = Self.refusal(action, page: page) { return .refused(refusal, target: target) }
         suggestions.suggest(ProductPageReviewSuggestion(appID: app.id, pageID: page.id, action: action, why: why, client: context.clientName, layers: layers))
         var result: [String: JSONValue] = [
             "status": "suggested",
@@ -86,7 +86,7 @@ struct ProposePageReviewActionTool: MCPTool {
     }
 
     /// Why `action` doesn't fit the page now; nil when it does.
-    static func refusal(_ action: ProductPageReviewAction, page: ProductPage, canCancel: Bool) -> String? {
+    static func refusal(_ action: ProductPageReviewAction, page: ProductPage) -> String? {
         let state = page.isDraft ? nil : page.editing?.state
         let name = page.name
         switch action {
@@ -94,14 +94,19 @@ struct ProposePageReviewActionTool: MCPTool {
             switch state {
             case nil, .prepareForSubmission?, .readyForReview?, .rejected?: return nil
             case .waitingForReview?, .inReview?: return String(localized: "“\(name)” is with App Review already.", comment: "kind:error")
-            case .accepted?, .approved?, .replacedWithNewVersion?:
+            case .accepted?:
+                return String(
+                    localized: "Apple accepted “\(name)”. It isn’t out yet: something else sent with it still needs a change. There’s nothing to submit.",
+                    comment: "kind:error · an answer to an assistant"
+                )
+            case .approved?, .replacedWithNewVersion?:
                 return String(localized: "“\(name)” is approved. Suggest newVersion first; submit once the new version’s changes are pushed.", comment: "kind:error")
             }
         case .cancelSubmission:
-            guard state == .waitingForReview else {
-                return String(localized: "“\(name)” isn’t Waiting for Review, so there’s no submission to cancel.", comment: "kind:error")
+            guard state == .waitingForReview || state == .inReview else {
+                return String(localized: "“\(name)” isn’t with App Review, so there’s no submission to cancel.", comment: "kind:error")
             }
-            return canCancel ? nil : String(localized: "App Store Connect can’t take this submission back through the API.", comment: "kind:error")
+            return nil
         case .newVersion:
             guard state?.isApproved == true, page.nextVersion == nil else {
                 return String(localized: "Only an approved page with no newer version starts a new version.", comment: "kind:error")

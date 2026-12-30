@@ -151,9 +151,11 @@ final class AppComplianceUITests: XCTestCase {
         XCTAssertTrue(number.waitForExistence(timeout: 5))
         let declare = app.buttons["appInformation.compliance.aiGeneratedContent.markDeclared"]
         XCTAssertFalse(declare.isEnabled, "A Yes needs its filing first")
+        reveal(number)
         number.click()
         number.typeText("Shanghai-LumenReflect-202603120001")
         let name = app.textFields["appInformation.compliance.ai.name"]
+        reveal(name)
         name.click()
         name.typeText("Lumen Reflect")
         XCTAssertTrue(value(of: "appInformation.compliance.aiGeneratedContent.detail").contains("number Shanghai-LumenReflect-202603120001"))
@@ -167,11 +169,21 @@ final class AppComplianceUITests: XCTestCase {
     /// App Store Connect asks China mainland's two declarations of every
     /// app: one not sold there starts at No, ready to mark as declared,
     /// with no Stop Selling choice.
+    func testWhereAppleKeepsTheAppOffSaleSaysWhy() {
+        launch(scene: "info-comp-offsale")
+        XCTAssertTrue(element("appInformation.compliance.offSale.gameNumberMissing").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("appInformation.compliance.offSale.brazilTaxForm").exists)
+        let open = app.buttons["appInformation.compliance.offSale.ageRating.open"]
+        XCTAssertTrue(open.exists)
+        open.click()
+        XCTAssertTrue(element("appInformation.ageRating").waitForExistence(timeout: 5))
+    }
+
     func testOutsideChinaMainlandBothAreStillAskedWithNo() {
         launch(scene: "info-comp-outside-china")
         let declare = app.buttons["appInformation.compliance.securityAssessment.markDeclared"]
         XCTAssertTrue(declare.waitForExistence(timeout: 10))
-        XCTAssertTrue(value(of: "appInformation.compliance.securityAssessment.detail").contains("even one not sold in China mainland"))
+        XCTAssertTrue(value(of: "appInformation.compliance.securityAssessment.detail").contains("isn’t sold in China mainland, so answer No there"))
         XCTAssertTrue(app.buttons["appInformation.compliance.aiGeneratedContent.no"].exists)
         XCTAssertFalse(app.buttons["appInformation.compliance.aiGeneratedContent.stopSelling"].exists)
         XCTAssertTrue(value(of: "appInformation.compliance.headline").hasPrefix("2 need your answer · 2 to enter in App Store Connect"))
@@ -206,14 +218,14 @@ final class AppComplianceUITests: XCTestCase {
         return text.value as? String ?? ""
     }
 
-    /// Scrolls the page until `target` is fully in view, so a click on a
-    /// lower card lands inside the window.
+    /// Scrolls the page until `target` is fully in view and above the
+    /// Autopilot bar, so a click on a lower card lands on it.
     private func reveal(_ target: XCUIElement) {
         let page = element("appInformation.pageContent")
         guard page.exists else { return }
         var tries = 0
         while tries < 12 {
-            if target.frame.minY >= page.frame.minY, target.frame.maxY <= page.frame.maxY - 8 { return }
+            if target.frame.minY >= page.frame.minY, target.frame.maxY <= page.frame.maxY - 80 { return }
             page.scroll(byDeltaX: 0, deltaY: target.frame.minY < page.frame.minY ? 200 : -200)
             tries += 1
         }

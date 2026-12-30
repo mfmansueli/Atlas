@@ -25,7 +25,7 @@ enum ChangeAppSheetState: Equatable {
         }
     }
 
-    /// The failed sheet's Steps row: “Read ✓ · Change ✓ · Build failed ·
+    /// The failed sheet's Steps row: “Read done · Change done · Build failed ·
     /// Tests not run”, from the report, else from how far the run came.
     static func stepsLine(report: ChangeAppReport?, reached: ChangeAppProgress.Step) -> String {
         let failedStep: ChangeAppProgress.Step = if let report {
@@ -35,7 +35,7 @@ enum ChangeAppSheetState: Equatable {
         }
         return ChangeAppProgress.Step.allCases.map { step in
             if step.rawValue < failedStep.rawValue {
-                String(localized: "\(step.word) ✓", comment: "kind:label · a Change the App… step that worked")
+                String(localized: "\(step.word) done", comment: "kind:label · a Change the App… step that worked")
             } else if step == failedStep {
                 String(localized: "\(step.word) failed", comment: "kind:label · the Change the App… step that failed")
             } else {

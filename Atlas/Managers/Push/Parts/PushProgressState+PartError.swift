@@ -16,7 +16,7 @@ extension PushProgressState {
         case AppStoreConnectError.rateLimited:
             self = .notSent
         case let error as AppStoreConnectError:
-            self = .failed(error.pushFailureText)
+            self = .failed(PushController.refusalText(error))
         case let error as URLError where error.code != .timedOut && AppleErrorCopy.offlineCodes.contains(error.code):
             self = .notSent
         default:

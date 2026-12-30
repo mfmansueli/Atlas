@@ -70,7 +70,7 @@ struct OverviewVersionBuilderTests {
     @Test func nothingLeftIsReadyToSubmit() {
         let content = Support.content()
         #expect(content.title == "1.2.2 is ready to submit")
-        #expect(primaries(content).map(\.action) == [.submit])
+        #expect(primaries(content).map(\.action) == [.submit(.version)])
         #expect(content.groups.isEmpty)
         #expect(content.steps.map(\.state) == [.done, .upcoming, .upcoming])
     }
@@ -92,7 +92,7 @@ struct OverviewVersionBuilderTests {
 
     @Test func oneOtherThingIsNamedInTheTitle() {
         let content = Support.content { $0.blockers = [.whatsNew(missing: [.italian])] }
-        #expect(content.title == "Write What’s New to submit 1.2.2")
+        #expect(content.title == "Add What’s New in Italian to submit 1.2.2")
         #expect(primaries(content).map(\.action) == [.open(.section(.storePage, .showLanguage("it")))])
         #expect(content.groups.first?.rows.first?.line == "Italian has none")
     }

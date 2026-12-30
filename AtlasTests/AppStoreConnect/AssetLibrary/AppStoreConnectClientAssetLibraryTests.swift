@@ -256,7 +256,7 @@ struct AppStoreConnectClientAssetLibraryTests {
 
     @Test func aMissingLibraryIsNotFound() async {
         let transport = FakeHTTPTransport([.init(statusCode: 404, body: #"{"errors":[{"status":"404","code":"NOT_FOUND","detail":"No asset library."}]}"#)])
-        await #expect(throws: AppStoreConnectError.notFound(detail: "No asset library.")) {
+        await #expect(throws: AppStoreConnectError.notFound(code: "NOT_FOUND", detail: "No asset library.")) {
             try await client(transport).assetLibraryID(appID: "123")
         }
     }

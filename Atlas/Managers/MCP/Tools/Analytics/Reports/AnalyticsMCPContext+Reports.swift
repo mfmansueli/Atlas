@@ -41,8 +41,33 @@ extension AnalyticsMCPContext {
             object["reason"] = .string(reason.rawValue)
         }
         if let detail = current.detail { object["why"] = .string(detail) }
+        let partial = reports.detailedOnlyDays(kind)
+        if let first = partial.first, let last = partial.last {
+            object["partialDays"] = [
+                "first": .string(first.iso), "last": .string(last.iso), "count": .int(partial.count),
+                "why": "Read from a file that leaves out groups under 5 people, so they count too few. Atlas replaces them if Apple still has the full one.",
+            ]
+        }
+        if let month = periodTotals(kind) { object["longerFile"] = month }
         return .object(object)
     }
+
+    /// The newest month's (or week's) totals from Apple's own file, for a
+    /// report without daily rows; never added to daily numbers.
+    private func periodTotals(_ kind: AppleReportKind) -> JSONValue? {
+        guard !reports.hasRows(kind), let numbers = dataset.periods.numbers.first(where: { !($0.reports[kind.rawValue] ?? []).isEmpty }) else { return nil }
+        let records = (numbers.reports[kind.rawValue] ?? []).map { ReportRecord(kind: kind, fact: $0) }
+        var object: [String: JSONValue] = ["name": .string(numbers.name), "period": AnalyticsMCPJSON.period(numbers.period)]
+        // Devices can be in several rows, so they aren't added up.
+        for measure in kind.measures where measure != .uniqueDevices { object[measure.rawValue] = .int(records.total(measure)) }
+        return .object(object)
+    }
+
+    /// Said beside every split by page, campaign or referrer.
+    static let detailedNote = """
+    Rows by product page and campaign come from Apple's Detailed files, which leave out groups under 5 people and add noise of \
+    about ±2 to the rest, so they add up to less than `all`; everything else counts everyone.
+    """
 
     /// The reason a report's tool has nothing to say, for MCPToolError.
     func noRows(_ kind: AppleReportKind) -> String {
@@ -51,7 +76,7 @@ extension AnalyticsMCPContext {
         case let .noData(reason):
             "Apple has made no \(kind.title) report for \(app.name): \(reason.detail) It isn't late; it comes once there's enough to count."
         case .weeklyOrMonthlyOnly:
-            "Apple made only weekly or monthly \(kind.title) reports for \(app.name), and Atlas reads daily ones."
+            "Apple made only weekly or monthly \(kind.title) reports for \(app.name): too few people a day for a daily one."
         case .notListed:
             "Apple doesn't list a \(kind.title) report for \(app.name)'s request."
         case .waiting, .notAsked, .ready:

@@ -20,7 +20,7 @@ enum KeyCheckFailure: Equatable, Sendable {
     init(_ error: any Error) {
         switch error {
         case AppStoreConnectError.unauthorized: self = .rejected
-        case AppStoreConnectError.forbidden: self = .roleTooLow
+        case let error as AppStoreConnectError where error.isRoleRefusal: self = .roleTooLow
         case let error as URLError where Self.offlineCodes.contains(error.code): self = .offline
         // What to do, then Apple's or the system's own words under Details.
         default: self = .other(AppleErrorCopy(summary: AppleErrorCopy.nextStep(for: error) ?? "", details: AppleErrorCopy.details(for: error)).text)
@@ -36,12 +36,17 @@ enum KeyCheckFailure: Equatable, Sendable {
         }
     }
 
-    var message: String {
-        switch self {
-        case .rejected: String(localized: "Check the Key ID matches the .p8 file and the key isn’t revoked.")
-        case .roleTooLow: String(localized: "Create a Team Key with the Admin or App Manager role, then connect again.")
-        case .offline: String(localized: "Nothing was sent. Connect again when this Mac is back online.")
-        case let .other(message): message
+    /// What to do about it, which depends on the kind of key.
+    func message(for kind: AppStoreConnectKeyKind = .team) -> String {
+        switch (self, kind) {
+        case (.rejected, .team): String(localized: "Check the Key ID matches the .p8 file and the key isn’t revoked.")
+        case (.rejected, .individual):
+            String(localized: "Check it’s your own key, not a team key, and that it isn’t revoked.", comment: "kind:error")
+        case (.roleTooLow, .team): String(localized: "Create a Team Key with the Admin or App Manager role, then connect again.")
+        case (.roleTooLow, .individual):
+            String(localized: "Your key does what you can do there. Ask an Admin to give you access to the apps.", comment: "kind:error")
+        case (.offline, _): String(localized: "Nothing was sent. Connect again when this Mac is back online.")
+        case let (.other(message), _): message
         }
     }
 

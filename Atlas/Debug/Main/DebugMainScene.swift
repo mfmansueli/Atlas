@@ -12,10 +12,13 @@ import SwiftUI
 /// key the person hasn't named, so the switcher shows the name the app list
 /// services give the team.
 struct DebugMainScene: View {
-    private let services: WorkspaceServices
+    /// Kept from the first time the scene is made: it's made again on every
+    /// render, and its pages have to go on following the same version.
+    @State private var services: WorkspaceServices
     private let selectedAppID: StoreApp.ID?
     private let section: AppWorkspaceSection
     @State private var changes: ChangeQueue
+    @State private var versions: StoreVersionStore
     @State private var history: PushHistory
     @State private var push: PushController
     @State private var pricingModes: PricingModeStore
@@ -62,9 +65,10 @@ struct DebugMainScene: View {
         notice: PushNotice? = nil,
         isFirstSync: Bool = false,
         unnamedKey: Bool = false,
+        keyInUse: AppStoreConnectCredentials? = nil,
         prefetchesSections: Bool = false
     ) {
-        self.services = services
+        _services = State(initialValue: services.followingOneVersion())
         self.selectedAppID = selectedAppID
         self.section = section
         self.autoPush = autoPush
@@ -75,6 +79,7 @@ struct DebugMainScene: View {
         let changes = ChangeQueue(changes: pendingChanges)
         let history = PushHistory(records: pushRecords)
         _changes = State(initialValue: changes)
+        _versions = State(initialValue: StoreVersionStore(queue: changes))
         _history = State(initialValue: history)
         // The scene's in-memory secrets, e.g. App Review's demo password, so
         // pushing in a scene never reads the Keychain.
@@ -90,7 +95,8 @@ struct DebugMainScene: View {
         _release = State(initialValue: release)
         _freeGate = State(initialValue: isFree ? ProGate(entitlements: Entitlements(store: DebugProStore())) : nil)
         let key = AppStoreConnectCredentials(issuerID: DebugFixtures.issuerID, keyID: DebugFixtures.keyID, privateKeyPEM: DebugFixtures.privateKey.pem)
-        _keySession = State(initialValue: unnamedKey ? AppSession(store: DebugCredentialsStore(keys: [key])) : nil)
+        let keys = keyInUse.map { [$0] } ?? (unnamedKey ? [key] : nil)
+        _keySession = State(initialValue: keys.map { AppSession(store: DebugCredentialsStore(keys: $0)) })
     }
 
     var body: some View {
@@ -110,6 +116,7 @@ struct DebugMainScene: View {
             prefetchesSections: prefetchesSections
         )
         .environment(changes)
+        .environment(versions)
         .environment(history)
         .environment(push)
         .environment(pricingModes)
@@ -121,7 +128,17 @@ struct DebugMainScene: View {
         .environment(artwork)
         .environment(pageShots)
         .environment(release)
+        .environment(keySession ?? session)
+        .modifier(DebugAddKeySheet(session: keySession))
         .modifier(DebugFreeGate(gate: freeGate))
+        // Here, not in init: a scene is made again on every render, and the
+        // stores have to go on following the versions on screen.
+        .onAppear {
+            suggestions.follow(versions)
+            analytics.follow(versions)
+            // The app the scene opens with is Free's, as when it's picked.
+            if let selectedAppID { _ = (freeGate ?? launchGate)?.mayOpen(appID: selectedAppID) }
+        }
         .task {
             // Push scenes start with every pending change already sending.
             if autoPush, push.phase == .idle { push.push(changes.changes) }

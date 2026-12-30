@@ -45,7 +45,9 @@ struct PushControllerAppPriceAvailabilityTests {
     }
 
     @Test func aRefusedPaidPriceNamesTheAgreement() async throws {
-        let refusal = AppStoreConnectError.forbidden(detail: "The Paid Applications agreement is not in effect.")
+        let refusal = AppStoreConnectError.forbidden(
+            code: "FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED", detail: "The Paid Applications agreement is not in effect."
+        )
         let transport = FakePushTransport(failures: ["/v1/appPriceSchedules": refusal])
         let controller = await push([price], via: transport)
 
@@ -55,7 +57,7 @@ struct PushControllerAppPriceAvailabilityTests {
             return
         }
         #expect(message.contains("Paid prices need the Paid Applications agreement"))
-        #expect(message.contains("FORBIDDEN_ERROR — The Paid Applications agreement is not in effect."))
+        #expect(message.contains("FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED — The Paid Applications agreement is not in effect."))
         #expect(queue.change(id: price.id) != nil)
     }
 

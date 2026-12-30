@@ -19,6 +19,9 @@ struct BreakdownTable: Hashable, Sendable {
     /// What's said once under the table: Apple's privacy threshold, how
     /// languages are derived, what isn't split this way.
     var footer: String
+    /// The month or week shown instead of the chosen days, when Apple's
+    /// daily files hold too little (`periodInstead`); `period` is its days.
+    var instead: PeriodNumbers?
     /// By territory, the territories the person left out (board 96): their
     /// own numbers, greyed under the table, in no total.
     var leftOut: [BreakdownRow] = []
@@ -34,11 +37,18 @@ struct BreakdownTable: Hashable, Sendable {
         }
         return rows.sorted { lhs, rhs in
             switch (lhs.sortValue(column), rhs.sortValue(column)) {
-            case let (left?, right?): left == right ? lhs.name < rhs.name : (ascending ? left < right : left > right)
+            case let (left?, right?): left == right ? isFirst(lhs, rhs) : (ascending ? left < right : left > right)
             case (_?, nil): true
             case (nil, _?): false
-            case (nil, nil): lhs.name < rhs.name
+            case (nil, nil): isFirst(lhs, rhs)
             }
         }
+    }
+
+    /// Rows with the same value: more page views first, then by name.
+    /// Links from websites and apps have no impressions to sort by.
+    private func isFirst(_ lhs: BreakdownRow, _ rhs: BreakdownRow) -> Bool {
+        let (left, right) = (lhs.totals.pageViews ?? 0, rhs.totals.pageViews ?? 0)
+        return left == right ? lhs.name < rhs.name : left > right
     }
 }

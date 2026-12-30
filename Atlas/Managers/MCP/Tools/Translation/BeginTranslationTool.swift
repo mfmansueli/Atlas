@@ -111,8 +111,9 @@ struct BeginTranslationTool: MCPTool {
             languages.append(language)
         }
         guard !languages.isEmpty else {
-            let result: JSONValue = ["run": .null, "languages": [], "nothingToDo": .array(nothingToDo)]
-            return .read(result, target: String(localized: "\(app.name) · nothing to translate", comment: "kind:other"))
+            var result: [String: JSONValue] = ["run": .null, "languages": [], "nothingToDo": .array(nothingToDo)]
+            if let reason = listing?.version.lockReason { result["note"] = .string(reason) }
+            return .read(.object(result), target: String(localized: "\(app.name) · nothing to translate", comment: "kind:other"))
         }
         let run = store.startRun(appID: app.id, client: context.clientName, plan: plan, kind: .translation, languages: languages.map(\.locale.code))
         let result: JSONValue = [

@@ -19,10 +19,14 @@ struct ScreenshotsShotsTab: View {
 
     var body: some View {
         ScreenshotHandSetView(viewModel: viewModel, locale: locale)
-        if viewModel.takesAppPreviews(device.displayType) {
-            ScreenshotAppPreviewsSection(viewModel: viewModel, locale: locale)
+        // While Apple has the version, the set above shows what was sent and
+        // nothing here can be changed or accepted.
+        if viewModel.canEditShots {
+            if viewModel.takesAppPreviews(device.displayType) {
+                ScreenshotAppPreviewsSection(viewModel: viewModel, locale: locale)
+            }
+            suggestions
         }
-        suggestions
     }
 
     @ViewBuilder

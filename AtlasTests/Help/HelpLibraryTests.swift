@@ -40,9 +40,9 @@ struct HelpLibraryTests {
         #expect(starts == [1, 2, 3, 4])
         let pictures = article.blocks.filter { if case .image = $0 { true } else { false } }
         #expect(pictures.count == 4)
-        #expect(article.blocks.last == HelpBlock.note(
-            "**Don’t see Integrations?** Only the Account Holder or an Admin can make keys. Ask them for one."
-        ))
+        #expect(article.blocks.contains(HelpBlock.note(
+            "**Don’t see Integrations?** Only the Account Holder or an Admin can make team keys. Ask them for one, or use your own key."
+        )))
         #expect(article.link?.url == ConnectBeforeYouStart.integrationsURL)
     }
 

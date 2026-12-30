@@ -56,6 +56,28 @@ struct NewInAppPurchaseOfferCodeTests {
         #expect(code().problems(purchasePrice: Self.price, existing: inactive, today: today).isEmpty)
     }
 
+    /// The app's in-app purchases share the ten active codes and their names.
+    @Test func otherInAppPurchasesCodesCount() {
+        var neighbours = OfferNeighbours()
+        neighbours.activeInAppPurchaseCodes = 9
+        neighbours.inAppPurchaseCodeNames = ["Launch week"]
+        #expect(code(name: "Press").problems(purchasePrice: Self.price, existing: [], neighbours: neighbours, today: today).isEmpty)
+        #expect(code().problems(purchasePrice: Self.price, existing: [], neighbours: neighbours, today: today)
+            == [.inAppPurchaseOfferCodeNameTaken("Launch week")])
+        let own = [ExistingInAppPurchaseOfferCode(id: "ioc1", name: "Other", eligibilities: [.nonSpender])]
+        #expect(code(name: "Press").problems(purchasePrice: Self.price, existing: own, neighbours: neighbours, today: today)
+            == [.tooManyInAppPurchaseOfferCodes(limit: 10)])
+    }
+
+    /// Apple's Help names numbers its API doesn't: they warn, and it can go.
+    @Test func applesHelpLimitsOnlyWarn() {
+        var code = code()
+        code.customCode = NewCustomCode(code: "PODCAST30", numberOfCodes: 30000)
+        code.oneTimeCodes = NewOneTimeCodes(numberOfCodes: 100, expirationDate: NewIntroductoryOffer.day(from: "2027-11-23") ?? today)
+        #expect(code.problems(purchasePrice: Self.price, existing: [], today: today).isEmpty)
+        #expect(code.cautions(today: today) == [.customCodeRedemptions(limit: 25000), .batchSize(500...25000), .lastsLong(months: 6)])
+    }
+
     @Test func aCustomCodeIsUniqueForTheAppAndFollowsAppReview() {
         let existing = [ExistingInAppPurchaseOfferCode(
             id: "ioc1", name: "Other", eligibilities: [.nonSpender],

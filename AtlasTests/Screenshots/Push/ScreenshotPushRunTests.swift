@@ -64,7 +64,7 @@ struct ScreenshotPushRunTests {
 
         #expect(run.doneCount == 2)
         #expect(transport.log.contains("delete live-de-DE-0"))
-        #expect(run.items.first?.note == "Nothing to keep: the live screenshot had no image in App Store Connect.")
+        #expect(run.items.first?.note == "Nothing to keep: the current screenshot had no image in App Store Connect.")
         #expect(run.items.last?.note == nil)
         let backup = try #require(backups.backup(id: run.backupID, appID: Fixtures.app.id))
         #expect(backup.images.map(\.liveID) == ["live-de-DE-1"])
@@ -82,7 +82,7 @@ struct ScreenshotPushRunTests {
 
         #expect(run.doneCount == 1)
         let failed = try #require(run.items.first { $0.status.isFailure })
-        #expect(failed.status.failureText == "Not replaced: the live screenshot is still processing. Try again in a few minutes.")
+        #expect(failed.status.failureText == "Not replaced: the current screenshot is still processing. Try again in a few minutes.")
         #expect(!transport.log.contains("reserve de-DE_iPhone_2_Week.png set-de-DE"))
         #expect(!transport.log.contains("delete live-de-DE-1"))
     }
@@ -164,12 +164,12 @@ struct ScreenshotPushRunTests {
 
         #expect(run.doneCount == 1)
         let failed = try #require(run.items.first { $0.status.isFailure })
-        #expect(failed.status.failureText == "Part 2 of 2 timed out. Nothing was replaced; the live screenshot stays.")
+        #expect(failed.status.failureText == "Part 2 of 2 timed out. Nothing was replaced; the current screenshot stays.")
         #expect(transport.log.contains("delete shot-2"))
         #expect(!transport.log.contains("delete live-de-DE-1"))
         #expect(transport.log.last == "reorder set-de-DE shot-1,live-de-DE-1,live-de-DE-2")
         #expect(run.title == "1 of 2 images pushed")
-        #expect(run.subtitle == "1 failed. Its live screenshot wasn’t touched.")
+        #expect(run.subtitle == "1 failed. Its current screenshot wasn’t touched.")
     }
 
     @Test func appleFailingToProcessDropsTheImage() async throws {
@@ -178,7 +178,7 @@ struct ScreenshotPushRunTests {
         let run = await Fixtures.push([plan], environment: Fixtures.environment(transport))
 
         let failed = try #require(run.items.first { $0.status.isFailure })
-        #expect(failed.status.failureText == "Apple couldn’t process the image (IMAGE_TOOL_FAILURE). The live screenshot stays.")
+        #expect(failed.status.failureText == "Apple couldn’t process the image. The current screenshot stays.\nDetails: IMAGE_TOOL_FAILURE")
         #expect(transport.log.contains("delete shot-3"))
     }
 
@@ -252,7 +252,7 @@ struct ScreenshotPushRunTests {
     @Test func aBlockedPlanSendsNothing() {
         let plan = Fixtures.plan([Fixtures.group(.arabic, live: nil, slots: [0])], version: ScreenshotsTestFixtures.liveVersion)
         var blocked = plan
-        blocked.blockedReason = "Version 1.3 is live."
+        blocked.blockedReason = "Version 1.3 is on the App Store."
         let run = ScreenshotPushRun(plans: [blocked], environment: Fixtures.environment(FakeScreenshotUploadTransport()))
         #expect(run.items.isEmpty)
     }

@@ -53,13 +53,21 @@ struct AppInformationViewModelTests {
         #expect(!vm.hasPendingChanges(on: .general))
     }
 
-    @Test func aLiveVersionIsReadOnly() async {
-        let vm = await loaded()
-        await vm.selectVersion(DebugAppInformationContent.liveVersionID)
-        #expect(vm.content?.version?.versionString == "1.3")
-        #expect(!vm.isReviewEditable)
-        vm.setReviewText("someone@example.com", for: .email)
-        #expect(queue.changes.isEmpty)
+    private func services(_ phase: DebugReleasePhase) -> DebugAppInformationServices {
+        var services = DebugAppInformationServices()
+        services.releaseState = DebugReleaseState(phase)
+        return services
+    }
+
+    /// Nothing after 1.3 yet: the pages write 1.4, which the first change
+    /// starts.
+    @Test func aLiveAppsPagesWriteTheNextVersion() async {
+        let vm = await loaded(services(.notStarted))
+        #expect(vm.versionContext?.stage == .notStarted)
+        #expect(vm.content?.version?.versionString == "1.4")
+        vm.setCopyright("© 2027 Northpier Studio")
+        #expect(vm.versionContext?.stage == .writing)
+        #expect(queue.draft(for: app.id, platform: "IOS")?.version.versionString == "1.4")
     }
 
     @Test func yourAnswerReplacesAnAssistantsAndConfirmingUnblocksIt() async throws {

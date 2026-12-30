@@ -26,7 +26,7 @@ struct InAppEventArtworkPushTests {
         )
     }
 
-    private static func send(_ push: InAppEventArtworkPush, via transport: FakeEventArtworkTransport) async throws -> String {
+    private static func send(_ push: InAppEventArtworkPush, via transport: FakeEventArtworkTransport) async throws -> MediaPushResult {
         try await push.send(via: transport, readFile: { _ in file }, sleep: { _ in })
     }
 
@@ -37,9 +37,9 @@ struct InAppEventArtworkPushTests {
 
     @Test func anImageCardIsReservedUploadedCommittedAndReplacesTheOldOnes() async throws {
         let transport = FakeEventArtworkTransport(.init(existing: Self.existing))
-        let id = try await Self.send(Self.push(), via: transport)
+        let result = try await Self.send(Self.push(), via: transport)
 
-        #expect(id == "shot-1")
+        #expect(result == MediaPushResult(id: "shot-1"))
         #expect(transport.log == [
             "list appEventScreenshots loc-en", "list appEventVideoClips loc-en",
             "reserve appEventScreenshots card.png EVENT_CARD loc-en",
@@ -67,9 +67,9 @@ struct InAppEventArtworkPushTests {
     @Test func aVideoDetailsPageNamesItsPosterFrameAndWaitsForProcessing() async throws {
         let transport = FakeEventArtworkTransport(.init(processingChecks: 2))
         let push = Self.push(kind: .details, isVideo: true, localizationID: "loc-de", timeCode: "00:00:01:15")
-        let id = try await Self.send(push, via: transport)
+        let result = try await Self.send(push, via: transport)
 
-        #expect(id == "clip-1")
+        #expect(result == MediaPushResult(id: "clip-1"))
         #expect(transport.log == [
             "list appEventScreenshots loc-de", "list appEventVideoClips loc-de",
             "reserve appEventVideoClips loop.mov EVENT_DETAILS_PAGE loc-de",
@@ -100,23 +100,44 @@ struct InAppEventArtworkPushTests {
         ])
     }
 
+    /// Two old ones: only as many go as it takes.
+    @Test func roomIsMadeOneAtATime() async throws {
+        let transport = FakeEventArtworkTransport(.init(existing: Self.existing, refusesSecondOfType: true))
+        _ = try await Self.send(Self.push(), via: transport)
+        #expect(transport.log.filter { $0.hasPrefix("reserve") || $0.hasPrefix("delete") } == [
+            "reserve appEventScreenshots card.png EVENT_CARD loc-en refused",
+            "delete appEventVideoClips old-clip",
+            "reserve appEventScreenshots card.png EVENT_CARD loc-en refused",
+            "delete appEventScreenshots old-card",
+            "reserve appEventScreenshots card.png EVENT_CARD loc-en",
+        ])
+    }
+
+    @Test func aLostConnectionTakesTheReservationBackAndKeepsTheOldArt() async throws {
+        let transport = FakeEventArtworkTransport(.init(existing: Self.existing, losesPart: 1))
+        await #expect(throws: URLError.self) { _ = try await Self.send(Self.push(), via: transport) }
+        #expect(transport.log.filter { $0.hasPrefix("delete") } == ["delete appEventScreenshots shot-1"])
+        // The next push goes through.
+        #expect(try await Self.send(Self.push(), via: transport) == MediaPushResult(id: "shot-2"))
+        #expect(transport.log.suffix(2) == ["delete appEventScreenshots old-card", "delete appEventVideoClips old-clip"])
+    }
+
     @Test func aFailedProcessingSaysWhyAndKeepsTheOldOne() async throws {
         let transport = FakeEventArtworkTransport(.init(existing: Self.existing, fails: true))
         await #expect(throws: InAppEventArtworkPushError.refused(fileName: "card.png", details: "The image couldn’t be read.")) {
             _ = try await Self.send(Self.push(), via: transport)
         }
-        #expect(!transport.log.contains { $0.hasPrefix("delete") })
+        #expect(transport.log.filter { $0.hasPrefix("delete") } == ["delete appEventScreenshots shot-1"], "Only the refused one")
     }
 
-    @Test func aFileThatIsGoneOrAnUploadThatNeverFinishesSaysSo() async throws {
+    @Test func aFileThatIsGoneOrStillProcessingSaysSo() async throws {
         let push = Self.push()
         await #expect(throws: InAppEventArtworkPushError.fileMissing(fileName: "card.png")) {
             _ = try await push.send(via: FakeEventArtworkTransport(), readFile: { _ in throw CocoaError(.fileNoSuchFile) }, sleep: { _ in })
         }
         let slow = FakeEventArtworkTransport(.init(processingChecks: 10000))
-        await #expect(throws: InAppEventArtworkPushError.timedOut(fileName: "card.png")) {
-            _ = try await Self.send(push, via: slow)
-        }
+        // Apple has the file: it counts as pushed.
+        #expect(try await Self.send(push, via: slow) == MediaPushResult(id: "shot-1", isProcessing: true))
         await #expect(throws: InAppEventArtworkPushError.cannotUpload) {
             _ = try await push.send(via: FakePushTransport(), readFile: { _ in Self.file }, sleep: { _ in })
         }

@@ -76,11 +76,11 @@ struct ScreenshotStudioRunChoiceTests {
         let studio = model.studio
         let plan = try #require(center.run(for: appID)?.plan)
         #expect(studio.screenshotsRowDetail(plan) == "15 screens per language")
-        #expect(studio.appPreviewRowDetail(plan) == "Off · any live App Preview stays")
-        #expect(studio.artworkRowDetail(plan) == "Off · any live artwork stays")
+        #expect(studio.appPreviewRowDetail(plan) == "Off · any current App Preview stays")
+        #expect(studio.artworkRowDetail(plan) == "Off · any current artwork stays")
 
         studio.setMakesScreenshots(false)
-        #expect(try studio.screenshotsRowDetail(#require(center.run(for: appID)?.plan)) == "Off · the live screenshots stay as they are")
+        #expect(try studio.screenshotsRowDetail(#require(center.run(for: appID)?.plan)) == "Off · the current screenshots stay as they are")
     }
 
     @Test func theCapturesNoteSaysWhatReusingMeans() async throws {

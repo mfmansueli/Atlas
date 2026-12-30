@@ -171,7 +171,7 @@ struct AppStorePagePreview<Shots: View>: View {
 
     private func highlighted(_ text: AppStorePreviewText, display: String? = nil) -> some View {
         Text(display ?? text.value)
-            .modifier(AppStorePreviewHighlight(isOn: text.isSuggested))
+            .modifier(AppStorePreviewHighlight(isSuggested: text.isSuggested, isChanged: text.isChanged))
     }
 
     private var header: some View {
@@ -267,9 +267,15 @@ struct AppStorePagePreview<Shots: View>: View {
                         .foregroundStyle(Palette.label2)
                 }
             }
-            highlighted(model.whatsNew, display: AppStorePreviewModel.clipped(model.whatsNew.value, to: 160))
-                .font(.system(size: 12))
-                .lineLimit(3)
+            if let note = model.whatsNewNote {
+                Text(note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.label2)
+            } else {
+                highlighted(model.whatsNew, display: AppStorePreviewModel.clipped(model.whatsNew.value, to: 160))
+                    .font(.system(size: 12))
+                    .lineLimit(3)
+            }
         }
     }
 

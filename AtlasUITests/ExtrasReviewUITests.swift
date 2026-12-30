@@ -183,10 +183,20 @@ final class ExtrasReviewUITests: XCTestCase {
 
         let open = app.buttons["push.extras.row.header-en-US.open"]
         XCTAssertTrue(open.exists)
-        open.click()
         let viewer = element("review.viewer")
-        XCTAssertTrue(viewer.waitForExistence(timeout: 5))
-        XCTAssertTrue(text(of: element("review.viewer.title")).contains("Header"), text(of: element("review.viewer.title")))
+        let viewerTitle = element("review.viewer.title")
+        // The rows above get shorter as they finish: a click can land beside
+        // it, or on the row that took its place.
+        for _ in 0..<4 where !(viewer.exists && text(of: viewerTitle).contains("Header")) {
+            if viewer.exists {
+                app.typeKey(.escape, modifierFlags: [])
+                XCTAssertTrue(viewer.waitForNonExistence(timeout: 5))
+            }
+            open.click()
+            _ = viewer.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(viewer.exists)
+        XCTAssertTrue(text(of: viewerTitle).contains("Header"), text(of: viewerTitle))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(viewer.waitForNonExistence(timeout: 5))
         XCTAssertTrue(title.exists, "Esc closes the viewer, not the progress")

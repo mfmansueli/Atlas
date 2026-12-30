@@ -34,7 +34,7 @@ struct GetTranslationBriefTool: MCPTool {
                     "description": "Only these fields (e.g. subtitle, keywords, whatsNew, or captions). Leave it out for every field the source has.",
                 ],
                 "run": MCPToolDefinition.string("The run you send the texts with, from begin_translation or begin_suggestions."),
-                "version": MCPToolDefinition.string("The version string, e.g. 1.4, or a new version queued with propose_app_version."),
+                "version": MCPToolDefinition.string("The version string, e.g. 1.4. Leave it out for the next version."),
             ],
             required: ["appId", "locale"]
         )

@@ -184,21 +184,21 @@ final class ProductPagesUITests: XCTestCase {
 
     // MARK: - Board 54: submitting and where it stands
 
-    func testSubmittingSendsThePageAndSaysItWaits() {
+    /// The one Submit sheet, with the page checked, without a version.
+    func testSubmitForReviewOpensTheSheetOnThePage() {
         app.launch(debugScene: "cp-submit")
-        XCTAssertTrue(element("pages.submitSheet").waitForExistence(timeout: 15))
-        XCTAssertTrue(element("pages.submit.visible").exists)
-        XCTAssertTrue(element("pages.submit.check.version").exists)
+        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 20))
+        let row = element("submit.check.productPage.5b7e0c2a-93d4-4f1e-8a6b-d20c4e9f7a31")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.label.contains("Private diary, product page"), row.label)
         attach("cp-submit")
-        element("pages.submit.confirm").click()
-        XCTAssertTrue(waitForGone(element("pages.submitSheet")))
-        XCTAssertTrue(element("pages.status.cancel").waitForExistence(timeout: 10))
+        element("submit.submit").click()
+        XCTAssertTrue(waitForGone(element("submit.sheet")))
+        XCTAssertTrue(element("pages.status.cancel").waitForExistence(timeout: 15), "The page waits for review")
     }
 
-    /// An accepted suggestion's brief under the screenshots, and at Submit
-    /// the warning that a page with keywords still shows the default
-    /// page's screenshots in search.
-    func testAnAcceptedSuggestionsBriefShowsUnderTheScreenshotsAndAtSubmit() {
+    /// An accepted suggestion's brief under the screenshots.
+    func testAnAcceptedSuggestionsBriefShowsUnderTheScreenshots() {
         app.launch(debugScene: "cp-edit-brief")
         XCTAssertTrue(element("pages.brief").waitForExistence(timeout: 15))
         let screens = text(of: element("pages.brief.screens"))
@@ -206,13 +206,6 @@ final class ProductPagesUITests: XCTestCase {
         // A draft: nothing in App Store Connect to open yet.
         XCTAssertFalse(element("pages.brief.open").exists)
         attach("cp-edit-brief")
-        app.terminate()
-
-        app.launch(debugScene: "cp-submit-brief")
-        let check = element("pages.submit.check.screenshots")
-        XCTAssertTrue(check.waitForExistence(timeout: 15))
-        XCTAssertTrue(text(of: check).contains("The brief asks for: Lock"), text(of: check))
-        attach("cp-submit-brief")
     }
 
     func testAWaitingPageCanBeCancelled() {
@@ -221,13 +214,17 @@ final class ProductPagesUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 15))
         attach("cp-waiting")
         cancel.click()
-        XCTAssertTrue(waitForGone(cancel))
+        let confirm = app.buttons["overview.version.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "It finds the page’s review, then asks")
+        attach("cp-waiting-confirm")
+        confirm.click()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 15), "The page can change again")
     }
 
     func testTheStatusBanners() {
         app.launch(debugScene: "cp-inreview")
         XCTAssertTrue(element("pages.status").waitForExistence(timeout: 15))
-        XCTAssertFalse(element("pages.status.cancel").exists)
+        XCTAssertTrue(element("pages.status.cancel").exists, "Apple lets it be taken back in review too")
         app.terminate()
 
         app.launch(debugScene: "cp-rejected")

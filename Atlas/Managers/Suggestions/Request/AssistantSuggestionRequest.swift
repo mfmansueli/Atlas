@@ -66,9 +66,23 @@ struct AssistantSuggestionRequest: Hashable, Sendable {
     /// The toast once it's over: "Claude Code sent 4 suggestions. Nothing
     /// changes until you accept them."
     var finishedText: String {
-        received == 1
+        if AppleModelSource.isSource(client) { return appleFinishedText }
+        return received == 1
             ? String(localized: "\(client) sent 1 suggestion. Nothing changes until you accept it.")
             : String(localized: "\(client) sent \(received) suggestions. Nothing changes until you accept them.")
+    }
+
+    /// "Apple’s model wrote 4 suggestions…": it runs here, it sends nothing.
+    private var appleFinishedText: String {
+        received == 1
+            ? String(
+                localized: "Apple’s model wrote 1 suggestion. Nothing changes until you accept it.",
+                comment: "kind:toast · Store Page, after Write with Apple’s model"
+            )
+            : String(
+                localized: "Apple’s model wrote \(received) suggestions. Nothing changes until you accept them.",
+                comment: "kind:toast · Store Page, after Write with Apple’s model"
+            )
     }
 
     /// The window's toast after an ask from the toolbar's flight: where

@@ -22,9 +22,10 @@ struct AppInformationContentLoader: Sendable {
         let release = versionResources.first { $0.id == version?.id }?.attributes
 
         let appInfos = try await client.appInfos(appID: app.id)
-        guard let appInfoID = StorePageContentLoader.preferredAppInfo(in: appInfos)?.id else {
+        guard let preferredInfo = StorePageContentLoader.preferredAppInfo(in: appInfos) else {
             throw AppStoreConnectError.notFound(detail: String(localized: "This app has no app information yet."))
         }
+        let appInfoID = preferredInfo.id
         let appInfo = try await client.appInfoDetail(appInfoID: appInfoID)
         let appResource = try await client.appInformationApp(appID: app.id)
         let declaration = try await client.ageRatingDeclaration(appInfoID: appInfoID)
@@ -47,14 +48,22 @@ struct AppInformationContentLoader: Sendable {
         export.declaredAnswers = Self.declaredAnswers(declarations)
         export.declarations = Self.declarations(declarations)
 
+        // Only the page's second opinion: without it, the calculation stands.
+        let territories = declaration == nil ? nil : try? await client.territoryAgeRatings(appInfoID: appInfoID)
+
         return AppInformationContent(
             versions: versions,
             version: version,
             ids: ids,
             general: Self.general(appInfo: appInfo, app: appResource?.attributes, release: release),
-            ageRating: Self.ageRating(declaration?.attributes, currentRating: appInfo?.attributes.appStoreAgeRating),
+            ageRating: Self.ageRating(
+                declaration?.attributes,
+                currentRating: appInfo?.attributes.appStoreAgeRating,
+                territories: territories.flatMap { $0.isEmpty ? nil : AgeRatingTerritoryValues(values: $0) }
+            ),
             review: review,
-            export: export
+            export: export,
+            appInfoState: preferredInfo.attributes.infoState
         )
     }
 
@@ -70,7 +79,7 @@ struct AppInformationContentLoader: Sendable {
 
     // MARK: - Mapping
 
-    /// A version the picker knows. `READY_FOR_SALE` (the older state) is live.
+    /// A version Atlas shows (`ListingVersionState.init(listed:)`).
     static func version(_ resource: AppStoreConnectResource<AppStoreVersionReleaseAttributes>, isFirstVersion: Bool) -> StorePageVersion? {
         guard let state = state(of: resource.attributes) else { return nil }
         return StorePageVersion(
@@ -82,8 +91,7 @@ struct AppInformationContentLoader: Sendable {
     }
 
     static func state(of attributes: AppStoreVersionReleaseAttributes) -> ListingVersionState? {
-        if let state = attributes.state.flatMap(ListingVersionState.init(rawValue:)) { return state }
-        return attributes.appStoreState == "READY_FOR_SALE" ? .readyForDistribution : nil
+        ListingVersionState(listed: attributes.state ?? attributes.appStoreState)
     }
 
     static func general(
@@ -105,13 +113,20 @@ struct AppInformationContentLoader: Sendable {
         )
     }
 
-    static func ageRating(_ attributes: AgeRatingDeclarationAttributes?, currentRating: String?) -> AgeRatingValues {
+    /// `currentRating` is the app info's, for when the countries' couldn't be
+    /// read.
+    static func ageRating(
+        _ attributes: AgeRatingDeclarationAttributes?,
+        currentRating: String?,
+        territories: AgeRatingTerritoryValues? = nil
+    ) -> AgeRatingValues {
         let values = attributes?.values ?? [:]
         let override = attributes?.ageRatingOverride.flatMap { AgeRating(apiValue: $0) }
         return AgeRatingValues(
             answers: AgeRatingAnswers(attributes: values),
             override: override,
-            currentRating: AgeRating.title(forAPIValue: currentRating),
+            currentRating: (territories?.everywhereElse ?? currentRating).map(AgeRatingTerritoryValues.title),
+            territories: territories,
             apiValues: values
         )
     }

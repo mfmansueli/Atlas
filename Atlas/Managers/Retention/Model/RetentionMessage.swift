@@ -80,6 +80,13 @@ struct RetentionMessage: Identifiable, Hashable, Codable, Sendable {
         texts.filter(\.value.isTooLong).map(\.key).sorted()
     }
 
+    /// The image App Store Connect shows with the message already: Apple took
+    /// it, whatever its size.
+    var hasRemoteImage: Bool {
+        guard let imageID = remote?.imageID else { return false }
+        return image?.assetID == imageID
+    }
+
     /// Whether the editor's copy differs from App Store Connect's: new, or
     /// another name, subscriptions, kind, image or text.
     var hasChanges: Bool {

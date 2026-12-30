@@ -25,6 +25,8 @@ struct AnalyticsSectionView: View {
     @Environment(WorkspaceNavigator.self) private var navigator
     @Environment(AppSession.self) private var session: AppSession?
     @Environment(ReviewsStore.self) private var reviewsStore: ReviewsStore?
+    /// Every page's versions; nil in previews without the main window.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     /// The window's kept models; nil in previews without the main window.
     @Environment(WorkspaceSectionModels.self) private var sectionModels: WorkspaceSectionModels?
 
@@ -58,6 +60,7 @@ struct AnalyticsSectionView: View {
                 Color.clear
             }
         }
+        .reportsPageAction(shownModel?.newLinkActionState ?? .hidden, for: .analytics)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace.analytics")
         .task(id: app.id) { await start() }
@@ -66,7 +69,11 @@ struct AnalyticsSectionView: View {
         }
         .onChange(of: summaries.pricing[app.id]?.value) { configure() }
         .onChange(of: history.records) { configure() }
+        // A version that went out is compared from then on.
+        .onChange(of: versions?.released(for: app.id)) { viewModel?.recompute() }
         .onChange(of: navigator.requestedAnalyticsTab) { takeRequestedTab() }
+        .onChange(of: navigator.intent) { takePageAction() }
+        .onChange(of: session?.campaignLinkAccount) { _, account in viewModel?.links.account = account }
     }
 
     /// The kept model before `start()` has run, so a section read ahead (or
@@ -85,6 +92,7 @@ struct AnalyticsSectionView: View {
         kept?.analytics = model
         model.keyID = session?.currentKeyID
         model.onWrite = { [history] record in history.add(record) }
+        setUpLinks(model.links)
         model.recompute()
         viewModel = model
         configure()
@@ -103,7 +111,7 @@ struct AnalyticsSectionView: View {
         configure()
         async let refresh: Void = model.refresh()
         if kept?.needsLoad(.analytics, refreshCount: navigator.refreshCount) ?? true {
-            await Self.readContext(model, services: services, into: kept, refreshCount: navigator.refreshCount)
+            await Self.readContext(model, services: services, versions: versions, into: kept, refreshCount: navigator.refreshCount)
         }
         await refresh
     }
@@ -113,13 +121,15 @@ struct AnalyticsSectionView: View {
     /// set up) and stamps `kept`, under the Refresh count the read started
     /// with, once the store page was read: a failed read is tried again
     /// the next time Analytics opens.
-    static func readContext(_ model: AnalyticsViewModel, services: WorkspaceServices, into kept: AppSectionModels?, refreshCount: Int) async {
+    static func readContext(
+        _ model: AnalyticsViewModel, services: WorkspaceServices, versions: StoreVersionStore?, into kept: AppSectionModels?, refreshCount: Int
+    ) async {
         if let fixed = services.analytics.fixedContext {
             model.setContext(fixed)
             kept?.didLoad(.analytics, refreshCount: refreshCount)
             return
         }
-        let loader = AnalyticsContextLoader(services: services)
+        let loader = AnalyticsContextLoader(services: services, versions: versions)
         let page = await loader.storePage(for: model.app)
         model.setContext(page)
         if model.setup == .ready {
@@ -136,6 +146,26 @@ struct AnalyticsSectionView: View {
         // here sell one, and the steps say what's missing otherwise.
         let sells = summaries.pricing[app.id]?.value.map { $0.subscriptionCount > 0 } ?? true
         viewModel?.configure(sellsSubscriptions: sells, changes: ChangeLog.changes(for: app.id, in: history.records))
+    }
+
+    /// Campaign links (board 109): whose provider number they carry, and
+    /// the product pages they can open, as the Product Pages section read
+    /// them when that's fresh.
+    private func setUpLinks(_ links: CampaignLinksModel) {
+        links.account = session?.campaignLinkAccount
+        links.vendorNumber = store.settings.vendorNumber.isEmpty ? nil : store.settings.vendorNumber
+        links.readPages = { [app, services, navigator, sectionModels] in
+            if let kept = sectionModels?.freshProductPages(app.id, refreshCount: navigator.refreshCount) { return kept.pages }
+            return try await services.productPages.pages(for: app).pages
+        }
+    }
+
+    /// The toolbar's New Link….
+    private func takePageAction() {
+        guard navigator.intent == .pageAction, let viewModel, viewModel.newLinkActionState.isEnabled,
+              navigator.requestedAppID.map({ $0 == app.id }) ?? true else { return }
+        navigator.consume(.pageAction)
+        viewModel.links.startNewLink()
     }
 
     private func takeRequestedTab() {
@@ -172,11 +202,12 @@ struct AnalyticsSectionView: View {
                 average: summary.average, ratingCount: summary.ratingCount, reviews: archive.reviews, currentVersion: archive.currentVersion
             )
             rating.territories = summary.territories
+            rating.missingCount = summary.missingCountries.count
             return rating
         }
     }
 
     private func waitingCount(_ finding: AnalyticsFinding) -> Int {
-        changes.changes(for: app.id, section: finding.area.section).count
+        changes.count(for: app.id, section: finding.area.section)
     }
 }

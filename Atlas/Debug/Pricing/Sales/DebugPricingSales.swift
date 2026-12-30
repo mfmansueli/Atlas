@@ -210,11 +210,11 @@ enum DebugPricingSales {
         days.upperBound.number - days.lowerBound.number + 1
     }
 
-    /// Day `index`'s part of `total` spread over `days`: the first
-    /// `total % days` days get one more.
+    /// Day `index`'s part of `total` spread evenly over `days`: any stretch
+    /// of them has its share.
     private static func share(_ total: Int, _ index: Int, of days: ClosedRange<AnalyticsDay>) -> Int {
         let count = max(dayCount(days), 1)
-        return total / count + (index < total % count ? 1 : 0)
+        return total * (index + 1) / count - total * index / count
     }
 
     private static func signal(_ window: SalesWindow) -> SalesSignal {

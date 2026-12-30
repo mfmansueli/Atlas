@@ -22,19 +22,38 @@ extension LifecycleReport {
             period: period,
             offers: offers,
             offerAverage: average,
-            couldNotCharge: events.filter { $0.lower(.grouping).hasPrefix("entered billing") }.total(),
+            couldNotCharge: events.filter(isFirstFailedCharge).total(),
             recovered: events.filter { $0.lower(.grouping).hasPrefix("recoveries from billing") }.total(),
             lost: involuntary.total(),
             cancellations: voluntary.total() + involuntary.total(),
             inGracePeriod: stateDay == nil ? nil : latest.filter { $0.lower(.subType) == "grace period" }.total(),
             inBillingRetry: stateDay == nil ? nil : latest.filter { $0.lower(.subType) == "billing retry" }.total(),
+            renewalOff: renewalOff(latest),
             planChanges: planChanges(events),
             cancelReasons: cancelReasons(voluntary + involuntary)
         )
     }
 
+    /// Active subscriptions (trials, offers and paid plans; not billing
+    /// issues or churned ones) whose Auto-Renew Status is off. A file saved
+    /// before Atlas kept the column says nothing.
+    private static func renewalOff(_ states: [ReportRecord]) -> RenewalOff? {
+        let active = states.filter { ["subscription offers", "paid plans"].contains($0.lower(.grouping)) && !$0[.autoRenew].isEmpty }
+        guard let day = active.first?.day, active.total() > 0 else { return nil }
+        return RenewalOff(count: active.filter { $0.lower(.autoRenew) == "auto-renew off" }.total(), active: active.total(), day: day)
+    }
+
+    /// A charge that failed, counted once: with Billing Grace Period on, the
+    /// same subscription enters the grace period and then billing retry
+    /// ("Entered Billing Retry from Grace Period").
+    private static func isFirstFailedCharge(_ event: ReportRecord) -> Bool {
+        event.lower(.grouping).hasPrefix("entered billing") && !event.lower(.subType).hasSuffix("from grace period")
+    }
+
     /// Trials, paid starts and trial → paid for the events `matching`
-    /// lets through, e.g. one product page's.
+    /// lets through, e.g. one product page's. A trial counts as paid only in
+    /// Apple's group "Paid Subscriptions from Offers": "Entered Billing
+    /// Retry from Free Trial" is a trial Apple couldn't charge.
     static func subscribers(_ events: [ReportRecord]) -> SubscriberCounts {
         var counts = SubscriberCounts()
         for event in events {
@@ -44,10 +63,9 @@ extension LifecycleReport {
             if grouping.hasPrefix("offer starts"), subType.contains("free trial") || event.lower(.offerType).contains("intro") {
                 counts.trials += count
             }
-            if grouping.hasPrefix("paid subscription starts") || grouping.hasPrefix("paid subscriptions from offers") {
-                counts.paid += count
-            }
-            if subType.hasSuffix("from free trial") { counts.trialConverted += count }
+            let isPaidFromOffer = grouping.hasPrefix("paid subscriptions from offers")
+            if grouping.hasPrefix("paid subscription starts") || isPaidFromOffer { counts.paid += count }
+            if isPaidFromOffer, subType.hasSuffix("from free trial") { counts.trialConverted += count }
             if subType.hasSuffix("from free trials"), grouping.contains("churn") { counts.trialLapsed += count }
         }
         return counts

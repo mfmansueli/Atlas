@@ -32,12 +32,10 @@ struct ReviewPushVersion: Hashable, Sendable {
         self.canSubmit = canSubmit
     }
 
-    /// A Store Page text of this version that goes live with it: every
-    /// version field but Promotional Text, which goes live when pushed.
+    /// A Store Page text of this version, which people see once it's out.
+    /// The App Store version's Promotional Text isn't one: it has that
+    /// version's ID.
     func holds(_ change: PendingChange) -> Bool {
-        guard change.appID == appID, change.section == .storePage,
-              change.id.hasPrefix("storePage.\(appID).version.\(versionID).")
-        else { return false }
-        return !change.id.hasSuffix(".\(ListingField.promotionalText.rawValue)")
+        change.appID == appID && change.section == .storePage && change.id.hasPrefix("storePage.\(appID).version.\(versionID).")
     }
 }

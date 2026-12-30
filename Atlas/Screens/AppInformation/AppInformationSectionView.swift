@@ -13,6 +13,8 @@ struct AppInformationSectionView: View {
     let services: any AppInformationServices
 
     @Environment(ChangeQueue.self) private var queue
+    /// Every page's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(AppSummaryStore.self) private var summaries
     @Environment(PushController.self) private var push
     @Environment(WorkspaceNavigator.self) private var navigator
@@ -44,6 +46,9 @@ struct AppInformationSectionView: View {
             }
         }
         .onChange(of: navigator.intent) { handleIntent() }
+        // Another page read the version since, or it was started, renamed
+        // or given up somewhere else.
+        .onChange(of: viewModel?.versionContext) { viewModel?.versionsDidChange() }
     }
 
     /// Opens the page another part of the window asked for.
@@ -66,11 +71,14 @@ struct AppInformationSectionView: View {
         guard !Task.isCancelled else { return }
         if let model = kept?.appInformation, model.isLoaded {
             viewModel = model
+            model.versionsDidChange()
             handleIntent()
             if kept?.needsLoad(.appInformation, refreshCount: navigator.refreshCount) == true { await load(model) }
             return
         }
-        let model = AppInformationViewModel(app: app, services: services, queue: queue, suggestions: suggestions, summaries: summaries, push: push)
+        let model = AppInformationViewModel(
+            app: app, services: services, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries, push: push
+        )
         model.sellerName = session?.currentKeyID.flatMap { session?.teamNames[$0] }
         kept?.appInformation = model
         viewModel = model

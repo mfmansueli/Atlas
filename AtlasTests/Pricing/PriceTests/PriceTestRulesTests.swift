@@ -44,9 +44,13 @@ struct PriceTestRulesTests {
     }
 
     @Test func aFinishedTestFreesItsRegion() {
-        let finished = Fixtures.test(startedOn: PricingSampleData.date("2026-10-01"))
+        let start = PricingSampleData.date("2026-10-01")
+        let finished = Fixtures.test(startedOn: start, wayBack: nil)
         let ended = Fixtures.test(state: .endedEarly)
         #expect(PriceTestRules.regionsUnderTest([finished, ended], on: Fixtures.today).isEmpty)
+        // Over, but the old prices were never pushed: people still pay the test's.
+        let stillThere = Fixtures.test(startedOn: start, wayBack: .waiting)
+        #expect(PriceTestRules.regionsUnderTest([stillThere], on: Fixtures.today) == [.europe])
     }
 
     @Test func automaticPicksTheMostSimilarTraffic() {

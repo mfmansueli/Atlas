@@ -95,8 +95,13 @@ extension NominationsViewModel {
         store.removeProposal(id, for: app.id)
         let queued = addToReviewPush(nominationID, source: .assistant(client: proposal.client), layers: proposal.evidence.layers)
         selection = .nomination(nominationID)
-        let text = queued
+        let isSubmitted = nomination(nominationID)?.state == .submitted
+        let text = queued && isSubmitted
+            ? String(localized: "Accepted. It’s in Review & Push. Nothing is sent until you push.", comment: "kind:toast · a submitted nomination")
+            : queued
             ? String(localized: "Accepted. It’s in Review & Push as a draft. Nothing is sent until you push.", comment: "kind:toast")
+            : isSubmitted
+            ? String(localized: "Accepted. Fix what it needs, then add it to Review & Push.", comment: "kind:toast · a submitted nomination")
             : String(localized: "Accepted as a draft on this Mac. Fix what it needs, then add it to Review & Push.", comment: "kind:toast")
         show(text) { [weak self] in
             guard let self else { return }

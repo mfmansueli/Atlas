@@ -16,6 +16,7 @@ struct ScreenshotReviewGroupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+            if group.movesToLibrary { libraryLine }
             FlowLayout(alignment: .top, spacing: 10, lineSpacing: 10) {
                 ForEach(group.items) { item in
                     ScreenshotReviewItemCard(item: item, group: group, viewModel: viewModel, primaryLocaleName: primaryLocaleName)
@@ -74,6 +75,39 @@ struct ScreenshotReviewGroupView: View {
         .padding(.horizontal, Spacing.medium)
         .padding(.vertical, Spacing.small)
         .background(Palette.fill1)
+    }
+
+    /// What happens to the screenshots of a set that's still of the old
+    /// type: they move to the App Asset Library with the new ones.
+    private var libraryLine: some View {
+        Text(libraryText)
+            .font(.subheadline)
+            .foregroundStyle(Palette.label2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Spacing.medium)
+            .padding(.top, 10)
+            .accessibilityIdentifier("review.shots.library.\(group.locale.code)")
+    }
+
+    private var libraryText: String {
+        switch group.movedCount {
+        case 0:
+            String(
+                localized: "These go to the App Asset Library. The old ones are deleted once these are on the page.",
+                comment: "kind:description · a set of screenshots in Review & Push"
+            )
+        case 1:
+            String(
+                localized: "These go to the App Asset Library, and the 1 you keep moves with them. The old copies are deleted after.",
+                comment: "kind:description · a set of screenshots in Review & Push"
+            )
+        default:
+            String(
+                localized: "These go to the App Asset Library, and the \(group.movedCount) you keep move with them. The old copies are deleted after.",
+                comment: "kind:description · a set of screenshots in Review & Push"
+            )
+        }
     }
 
     private func itemBinding(_ item: ScreenshotPlanItem) -> Binding<Bool> {

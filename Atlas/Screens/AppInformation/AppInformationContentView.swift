@@ -7,16 +7,19 @@ import SwiftUI
 
 /// App Information as board 88 lays it out: the top (the page's sentence,
 /// how many suggestions wait, Accept n on This Page and Accept All Pages),
-/// the strip of the seven pages, then the open page with its fields the
+/// the strip of the eight pages, then the open page with its fields the
 /// whole width, with the accessibility editor sheet and the toast. App
 /// Privacy lays out its own columns and scrolling under the same top and
-/// strip.
+/// strip, and "Needs a team key" takes App Tags' place once Apple refused
+/// the person's own key what it reads.
 struct AppInformationContentView: View {
     @Bindable var viewModel: AppInformationViewModel
 
     @Environment(\.undoManager) private var undoManager
     @Environment(AppPreferences.self) private var preferences
     @Environment(WorkspaceNavigator.self) private var navigator
+    /// Nil in previews and scenes without a key.
+    @Environment(AppSession.self) private var session: AppSession?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -29,6 +32,8 @@ struct AppInformationContentView: View {
             .padding(.top, Spacing.small)
             if viewModel.page == .appPrivacy {
                 AppPrivacyPageView(viewModel: viewModel.privacy)
+            } else if viewModel.page == .appTags, tagsNeedTeamKey {
+                NeedsTeamKeyView(topic: .appInformationPage(.appTags))
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.large) {
@@ -86,9 +91,15 @@ struct AppInformationContentView: View {
         }
     }
 
+    private var tagsNeedTeamKey: Bool {
+        OwnKeyRefusals.shared.cannotRead(path: AppTagListRequest.path(appID: viewModel.app.id), keyID: session?.credentials?.keyID)
+    }
+
     @ViewBuilder
     private var page: some View {
         switch viewModel.page {
+        // Read on its own, so it shows whatever became of the others.
+        case .appTags: AppTagsPageView(viewModel: viewModel)
         case .accessibility: AccessibilityPageView(viewModel: viewModel)
         case .appPrivacy: EmptyView()
         case .general, .appCompliance, .ageRating, .appReview, .exportCompliance:
@@ -112,14 +123,15 @@ struct AppInformationContentView: View {
         case .ageRating: AgeRatingPageView(viewModel: viewModel)
         case .appReview: AppReviewPageView(viewModel: viewModel)
         case .exportCompliance: ExportCompliancePageView(viewModel: viewModel)
-        case .accessibility, .appPrivacy: EmptyView()
+        case .appTags, .accessibility, .appPrivacy: EmptyView()
         }
     }
 
     /// A reload failed after the pages had loaded: they stay, with why.
+    /// Accessibility, App Tags and App Privacy load and say it on their own.
     @ViewBuilder
     private var refreshBanner: some View {
-        if viewModel.isLoaded, let message = viewModel.errorMessage, viewModel.page != .accessibility, viewModel.page != .appPrivacy {
+        if viewModel.isLoaded, let message = viewModel.errorMessage, ![.accessibility, .appTags, .appPrivacy].contains(viewModel.page) {
             Banner(kind: .apiError, title: String(localized: "Couldn’t refresh app information"), message: message) {
                 Button(String(localized: "Try Again")) {
                     Task { await viewModel.loadContent() }

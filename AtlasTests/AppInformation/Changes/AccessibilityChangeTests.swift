@@ -69,7 +69,7 @@ struct AccessibilityChangeTests {
         let option = try #require(change.option)
         #expect(!option.isOn)
         #expect(!option.isEnabled)
-        #expect(option.disabledReason == "Saved as a draft: Apple Vision Pro has no live version. Publish it after 1.4 is released.")
+        #expect(option.disabledReason == "Saved as a draft: the app isn’t on the App Store for Apple Vision Pro. Publish it after 1.4 is released.")
         #expect(change.pushRequests.count == 1)
         #expect(option.footnote?.text(count: 2) == "2 declarations go live when pushed")
     }

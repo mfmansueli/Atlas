@@ -54,7 +54,8 @@ final class ProductPagePushAndFilesUITests: XCTestCase {
 
         app.launch(debugScene: "cp-push-partial")
         XCTAssertTrue(element("review.sheet").waitForExistence(timeout: 15))
-        let failed = app.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "didn’t go in", "didn’t go in")).firstMatch
+        let says = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "didn’t go in", "didn’t go in")
+        let failed = app.descendants(matching: .any).matching(says).firstMatch
         XCTAssertTrue(failed.waitForExistence(timeout: 15))
         attach("cp-push-partial")
     }

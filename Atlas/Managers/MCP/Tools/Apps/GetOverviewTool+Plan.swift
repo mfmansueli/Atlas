@@ -14,10 +14,12 @@ import Foundation
 extension GetOverviewTool {
     static let planDays = 28
 
-    static func forAPlan(app: StoreApp, in context: MCPToolContext, analytics: AnalyticsStore, now: Date) async -> JSONValue {
+    static func forAPlan(
+        app: StoreApp, release: Result<ReleaseStatus?, any Error>, in context: MCPToolContext, analytics: AnalyticsStore, now _: Date
+    ) async -> JSONValue {
         var object: [String: JSONValue] = [:]
         object["funnel"] = await funnel(app: app, in: context, analytics: analytics)
-        object["submission"] = await submission(app: app, in: context, now: now)
+        object["submission"] = await submission(release, app: app, in: context)
         object["plan"] = plan(GrowPlanStore.shared.plan(for: app.id))
         let waiting = ChangeAppStore.shared.links(appID: app.id).filter { $0.phase != .failed && $0.phase != .stopped }
         if !waiting.isEmpty {
@@ -56,16 +58,25 @@ extension GetOverviewTool {
         return .object(object)
     }
 
-    /// What blocks submitting the version being prepared.
-    private static func submission(app: StoreApp, in context: MCPToolContext, now: Date) async -> JSONValue {
-        let status: ReleaseStatus?
+    /// Where the version is, or why it couldn't be read.
+    static func releaseStatus(_ app: StoreApp, in context: MCPToolContext) async -> Result<ReleaseStatus?, any Error> {
         do {
-            status = try await context.workspace.services.release.status(for: app, platform: nil)
+            return try await .success(context.workspace.services.release.status(for: app, platform: nil))
         } catch {
-            return ["error": .string(error.localizedDescription)]
+            return .failure(error)
+        }
+    }
+
+    /// What blocks submitting the version being prepared.
+    private static func submission(_ release: Result<ReleaseStatus?, any Error>, app: StoreApp, in context: MCPToolContext) async -> JSONValue {
+        let status: ReleaseStatus?
+        switch release {
+        case let .success(read): status = read
+        case let .failure(error): return ["error": .string(error.localizedDescription)]
         }
         guard let status else { return ["version": .null, "blockers": []] }
-        let readiness = await MCPReleaseReadiness.load(for: status, app: app, in: context, now: now)
+        if let draft = writtenDraft(after: status, app: app, in: context.workspace.changes) { return submission(of: draft) }
+        let readiness = await MCPReleaseReadiness.load(for: status, app: app, in: context)
         let blockers = readiness.blockers(for: status)
         return [
             "version": .string(status.version.versionString),

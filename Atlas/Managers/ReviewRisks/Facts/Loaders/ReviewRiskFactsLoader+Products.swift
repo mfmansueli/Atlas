@@ -17,6 +17,10 @@ extension ReviewRiskFactsLoader {
     func productFacts(for app: StoreApp, shared: ReviewRiskSharedContent) async -> ReviewRiskProductFacts? {
         guard let catalog = shared.catalog else { return nil }
         var facts = Self.productFacts(catalog: catalog, inAppTexts: shared.inAppTexts, storePage: shared.storePage)
+        // The next version written on this Mac, before App Store Connect has it.
+        if facts.preparedVersion == nil, let context = versions?.context(for: app.id), context.stage == .writing {
+            facts.preparedVersion = context.nextNumber
+        }
         var reads = 0
         for index in facts.products.indices where facts.products[index].isBeforeReview && reads < Self.reviewScreenshotReads {
             reads += 1

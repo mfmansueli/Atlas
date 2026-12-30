@@ -98,38 +98,6 @@ struct SubmissionFactsTests {
         #expect(SubmissionBlocker.whatsNew(missing: [.italian]).check(version: "1.4") == nil)
     }
 
-    // MARK: - The Submit sheet's checks
-
-    @Test func theSheetsChecksHaveTheirOwnMarks() {
-        var facts = ready
-        facts.unansweredAgeRating = [.wellness, .messaging, .webAccess]
-        facts.screenshots = nil
-        let screenshots = ReleaseViewModel.screenshotsCheck(facts)
-        #expect(screenshots.state == .notChecked)
-        #expect(screenshots.destination == .section(.screenshots, nil))
-        let ageRating = ReleaseViewModel.ageRatingCheck(facts)
-        #expect(ageRating.state == .missing)
-        #expect(ageRating.detail == "3 questions have no answer")
-        #expect(ageRating.accessibilityText == "Age Rating, missing. 3 questions have no answer")
-        #expect(ReleaseViewModel.reviewCheck(facts).state == .ready)
-        let compliance = ReleaseViewModel.complianceCheck(facts)
-        #expect(compliance.state == .ready)
-        #expect(compliance.detail == "Nothing needed where it sells")
-    }
-
-    @Test func missingScreenshotsAndComplianceSayWhat() {
-        var facts = ready
-        facts.screenshots?.hasAny = false
-        facts.compliance = .init(toAnswer: 1, toEnter: 0)
-        let screenshots = ReleaseViewModel.screenshotsCheck(facts)
-        #expect(screenshots.state == .missing)
-        #expect(screenshots.detail == "None in English (U.K.). App Review needs at least one set.")
-        #expect(screenshots.destination == .section(.screenshots, .showScreenshotsLanguage("en-GB", displayType: .iPhone)))
-        let compliance = ReleaseViewModel.complianceCheck(facts)
-        #expect(compliance.state == .missing)
-        #expect(compliance.detail == "1 answer needed to sell in some countries")
-    }
-
     // MARK: - Look for Improvements
 
     @Test func theWatchCountsWhatItNames() {

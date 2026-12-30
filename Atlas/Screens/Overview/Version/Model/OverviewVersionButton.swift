@@ -10,12 +10,15 @@ import Foundation
 struct OverviewVersionButton: Identifiable, Hashable, Sendable {
     enum Action: Hashable, Sendable {
         case answerQuestions
-        case submit
+        case submit(SubmitIntent)
         case submitAgain
         case release(ReleaseAction)
         case openAppStoreConnect
         case pasteMessage
-        case newVersion
+        /// The Reviews section.
+        case seeReviews
+        /// Next Version on the Store Page.
+        case editNextVersion
         case openXcode
         case open(SubmissionBlocker.Destination)
     }

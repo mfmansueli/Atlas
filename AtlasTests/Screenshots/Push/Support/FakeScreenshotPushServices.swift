@@ -18,6 +18,8 @@ final class FakeScreenshotPushServices: ScreenshotPushServices {
     var extrasLibrary = FakeAssetLibrary()
     var productPageTester = FakeProductPageTesting()
     private(set) var contextCount = 0
+    /// The languages of a version a push made, by version ID.
+    var madeLocalizations: [String: [StoreLocale: String]] = [:]
 
     init(transport: FakeScreenshotUploadTransport = FakeScreenshotUploadTransport(), context: ScreenshotsContext) {
         self.transport = transport
@@ -31,6 +33,10 @@ final class FakeScreenshotPushServices: ScreenshotPushServices {
     func context(for _: StoreApp) async throws -> ScreenshotsContext {
         contextCount += 1
         return screenshotsContext
+    }
+
+    func localizations(ofVersion versionID: String) async throws -> [StoreLocale: String] {
+        madeLocalizations[versionID] ?? [:]
     }
 
     func liveImageData(_ screenshot: LiveScreenshot) async throws -> Data {

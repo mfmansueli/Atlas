@@ -18,4 +18,7 @@ struct PushProgressEntry: Hashable, Sendable, Identifiable {
     /// The share of it that went while it's on its way, 0 to 1: a change's
     /// steps and countries.
     var fraction: Double = 0
+    /// A version created only for other rows: it shows, and isn't counted
+    /// (`ChangeCount`).
+    var isVersionStep = false
 }

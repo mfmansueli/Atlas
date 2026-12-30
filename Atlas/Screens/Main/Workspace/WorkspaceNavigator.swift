@@ -99,12 +99,15 @@ final class WorkspaceNavigator {
     var requestedSubscriptionsPane: SubscriptionsPane?
     /// The toast the whole window shows, over any section.
     var toast: WorkspaceToast?
-    /// Submit for Review, from the Overview's version card or the sidebar's
-    /// footer.
-    var isSubmitPresented = false
-    /// Submit for Review… at the end of a push: the Submit sheet opens once
-    /// Review & Push has closed, since one sheet can't open over another.
-    var opensSubmitAfterReview = false
+    /// Why the Submit sheet is open, which decides where it starts; nil
+    /// while it's closed.
+    var submitIntent: SubmitIntent?
+    /// The Submit sheet opens once Review & Push has closed, since one sheet
+    /// can't open over another: Submit for Review… at the end of a push, and
+    /// back from the sheet's own Read Them….
+    var submitAfterReview: SubmitIntent?
+    /// What the Submit sheet left to do once it has closed.
+    @ObservationIgnored var submitExit: SubmitExit?
     /// Whether the sidebar shows: hidden, the toolbar has the section menu
     /// and the app's title instead.
     var isSidebarShown = true
@@ -259,9 +262,9 @@ final class WorkspaceNavigator {
         reviewSection = nil
         isReviewTabChosen = false
         highlightedPushID = nil
-        if opensSubmitAfterReview {
-            opensSubmitAfterReview = false
-            isSubmitPresented = true
+        if let intent = submitAfterReview {
+            submitAfterReview = nil
+            openSubmit(intent)
         }
     }
 
@@ -373,7 +376,7 @@ final class WorkspaceNavigator {
     /// version card, doing what the footer's button says.
     func openVersion(_ action: VersionStatusSummary.Action?) {
         guard action != .submit else {
-            isSubmitPresented = true
+            openSubmit()
             return
         }
         open(.overview)

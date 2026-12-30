@@ -10,7 +10,7 @@ import Foundation
 /// subcategories, the primary and the secondary category's), content
 /// rights and release, Age Rating's questions,
 /// Accessibility's features per device and its URL, App Privacy's User
-/// Privacy Choices URL per language, and App Review's contact, sign-in
+/// Privacy Choices URL (and a tvOS app's policy text) per language, and App Review's contact, sign-in
 /// (never the password) and notes, with App Store Connect's values where
 /// they differ, the choices of picked fields and answers, and the open
 /// suggestions.
@@ -19,15 +19,19 @@ struct GetAppInformationTool: MCPTool {
         name: "get_app_information",
         title: "Get App Information for suggestions",
         description: """
-        Reads an app's App Information in Atlas for suggestions, for the newest editable version (else \
-        the live one): page general (copyright, primaryCategory, secondaryCategory, gamesSubcategories, \
-        secondaryGamesSubcategories, contentRights, release), page ageRating (one entry per question, with its answers), \
-        page accessibility (per device, one entry \
-        per feature with Apple's meaning, answered Yes or No, and the app's accessibilityUrl in `url`), page appPrivacy \
-        (the User Privacy Choices URL, privacyChoicesUrl, per language in `locales`) and page review (contactFirstName, \
-        contactLastName, contactPhone, contactEmail, demoAccountRequired, demoAccountName, notes). Each field has its current \
+        Reads an app's App Information in Atlas for suggestions, for the next version (when App Store Connect has \
+        none, the one Atlas starts with its first change, which has the App Store's values): page general (copyright, \
+        primaryCategory, secondaryCategory, gamesSubcategories, secondaryGamesSubcategories, contentRights, release), \
+        page ageRating (one entry per question, with its answers; `due` has the ones Apple wants from every app by a day), \
+        page accessibility (per device, one entry per feature with Apple's meaning, answered Yes or No, and the app's \
+        accessibilityUrl in `url`), page appPrivacy (the User Privacy Choices URL, privacyChoicesUrl, per language in \
+        `locales`; for an app with a tvOS version also privacyPolicyText, the policy's whole text for Apple TV, which Apple \
+        requires) and page review (contactFirstName, contactLastName, contactPhone, contactEmail, demoAccountRequired, \
+        demoAccountName, notes). The four contact fields are a \
+        person's name, phone and email: without include: ["reviewContact"] each only says whether it's set (`isSet`). \
+        contactPhone starts with + and the country code, and notes is limited in UTF-8 bytes. Every other field has its current \
         value, App Store Connect's (`live`) where it differs, \
-        its limit, and whether it's locked (the version is in review or live); an unanswered question or \
+        its limit, and whether it's locked (Apple has the version); an unanswered question or \
         feature has value null. Categories, both Games subcategory fields, contentRights and release are picked from \
         `choices`, by id. gamesSubcategories (up to two, comma-separated, e.g. "GAMES_PUZZLE,GAMES_WORD"; "" clears them) \
         can be suggested only while the primary category is GAMES, and secondaryGamesSubcategories (the same, from \
@@ -46,20 +50,17 @@ struct GetAppInformationTool: MCPTool {
         the ones already open with their source. App Store Connect won't create review details without a \
         contact email: when the review contact is empty, suggest it from what the project shows (a support or \
         contact email in the app or its docs, or the git author's name and email), and never make up a phone \
-        number. Send suggestions with suggest_fields. Pass `version` with a new version queued with \
-        propose_app_version to read it before it's in App Store Connect: its copyright, release and App Review \
-        fields start from the version before it and aren't locked, and what suggest_fields sends for them with the \
-        same `version` waits with it in Review & Push, as do its categories, both Games subcategories and User Privacy \
-        Choices URLs (App Store Connect makes a new app info with the version). contentRights and accessibilityUrl \
-        belong to the app, not to a version: they're never locked, and with `version` they're suggested for the app \
-        as without, not queued with the new version.
+        number. The tags Apple gave the app are read with get_app_tags. Send suggestions with suggest_fields. Pass `version` with \
+        the one on the App Store to read its values. accessibilityUrl belongs to the app, not to a version: it's never \
+        locked.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "version": MCPToolDefinition.string(
-                    "A version, e.g. 1.2: the one being prepared (when left out), or a new one queued with propose_app_version."
+                    "A version, e.g. 1.2. Leave it out for the next one."
                 ),
+                "include": MCPReviewContact.property,
             ],
             required: ["appId"]
         )
@@ -67,11 +68,15 @@ struct GetAppInformationTool: MCPTool {
 
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         let draft = try await MCPAppInformationDraft.load(
-            app: arguments.string("appId"), version: arguments.optionalString("version"), in: context.workspace, includesPrivacyURLs: true
+            app: arguments.string("appId"), version: arguments.optionalString("version"), reach: .any, in: context.workspace,
+            includesPrivacyURLs: true
         )
+        let withContact = try MCPReviewContact.isIncluded(arguments)
         let open = context.workspace.suggestions?.open(for: draft.app.id, area: .appInformation) ?? []
         let pages = AppInformationSuggestionField.pages.map { page -> JSONValue in
-            let fields = AppInformationSuggestionField.fields(on: page).map { field in (field.rawValue, Self.entry(for: field, in: draft)) }
+            let fields = AppInformationSuggestionField.fields(on: page).map { field in
+                (field.rawValue, Self.entry(for: field, in: draft, withContact: withContact))
+            }
             return [
                 "page": .string(SuggestFieldsTool.mcpPageName(page.rawValue)),
                 "fields": .object(Dictionary(uniqueKeysWithValues: fields)),
@@ -88,17 +93,24 @@ struct GetAppInformationTool: MCPTool {
                 "release": .array(ReleaseOption.allCases.map { ["id": .string($0.rawValue), "name": .string($0.title)] }),
                 "contentRights": .array(ContentRights.allCases.map(\.mcpChoice)),
             ],
-            "suggestions": .array(open.map(\.mcpJSON)),
+            "suggestions": .array(open.map { $0.json(withContact: withContact) }),
         ]
         return .read(result, target: draft.target(nil))
     }
 
-    private static func entry(for field: AppInformationSuggestionField, in draft: MCPAppInformationDraft) -> JSONValue {
+    private static func entry(for field: AppInformationSuggestionField, in draft: MCPAppInformationDraft, withContact: Bool) -> JSONValue {
         let value = draft.value(field)
+        guard withContact || !field.isReviewContact else {
+            return [
+                "isSet": .bool(!value.trimmingCharacters(in: .whitespaces).isEmpty),
+                "locked": .bool(draft.isLocked(field)),
+                "hidden": .string(MCPReviewContact.hiddenNote),
+            ]
+        }
         var entry: [String: JSONValue] = [
             "value": .string(value),
             "locked": .bool(draft.isLocked(field)),
-            "limit": field.limit.map { ["max": .int($0), "unit": "characters"] } ?? .null,
+            "limit": field.limit?.mcpJSON ?? .null,
         ]
         if field.isPicked, !value.isEmpty { entry["name"] = .string(field.displayValue(value)) }
         if field == .gamesSubcategories || field == .secondaryGamesSubcategories {
@@ -122,10 +134,12 @@ struct GetAppInformationTool: MCPTool {
             entry["title"] = .string(question.title)
             return (question.rawValue, JSONValue.object(entry))
         }
+        let unanswered = AgeRatingQuestion.allCases.filter { draft.slots.value(.ageRating($0)).isEmpty }
         return [
             "page": .string(AppInformationPage.ageRating.rawValue),
             "available": .bool(draft.slots.canSuggest(.ageRating(.wellness))),
             "questions": .object(Dictionary(uniqueKeysWithValues: questions)),
+            "due": AgeRatingDeadline(unanswered: unanswered, now: .now)?.mcpJSON ?? .null,
         ]
     }
 
@@ -155,15 +169,16 @@ struct GetAppInformationTool: MCPTool {
         ]
     }
 
-    /// The User Privacy Choices URL in each language App Privacy has, or
+    /// The User Privacy Choices URL, and a tvOS app's Apple TV Privacy
+    /// Policy, in each language App Privacy has, or
     /// `available: false` when the URLs couldn't be read.
     private static func appPrivacy(in draft: MCPAppInformationDraft) -> JSONValue {
         let locales = draft.slots.privacyLocales.map { locale -> JSONValue in
-            [
-                "locale": .string(locale.code),
-                "name": .string(locale.name),
-                "fields": [AppInformationSuggestionSlot.privacyChoicesField: .object(urlEntry(.privacyChoicesURL(locale), in: draft))],
-            ]
+            var fields = [AppInformationSuggestionSlot.privacyChoicesField: JSONValue.object(urlEntry(.privacyChoicesURL(locale), in: draft))]
+            if draft.slots.privacyURLs?.hasTVOS == true {
+                fields[AppInformationSuggestionSlot.tvPolicyField] = .object(urlEntry(.appleTVPolicy(locale), in: draft))
+            }
+            return ["locale": .string(locale.code), "name": .string(locale.name), "fields": .object(fields)]
         }
         return [
             "page": .string(AppInformationPage.appPrivacy.rawValue),

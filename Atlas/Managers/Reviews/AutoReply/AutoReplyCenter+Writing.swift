@@ -28,9 +28,11 @@ extension AutoReplyCenter {
     /// On a check: starts Claude Code on the app's new reviews, in a
     /// project folder Atlas already knows (never asking for one with
     /// nobody looking); else the person's API key writes them, when it may
-    /// read reviews. Without either, the reviews wait and the strip says
-    /// why.
-    func writeReplies(app: StoreApp, reviews store: ReviewsStore, launcher: ClaudeCodeLauncher, keyAssistant: KeyAssistantController?) async {
+    /// read reviews; else Apple's model, when the person turned it on, which
+    /// only drafts. Without any, the reviews wait and the strip says why.
+    func writeReplies(
+        app: StoreApp, reviews store: ReviewsStore, launcher: ClaudeCodeLauncher, keyAssistant: KeyAssistantController?, apple: AppleReviewWriter? = nil
+    ) async {
         guard isPro() else { return }
         let toWrite = reviewsToWrite(for: app.id, reviews: store.archive(for: app.id))
         guard !toWrite.isEmpty else { return }
@@ -38,6 +40,10 @@ extension AutoReplyCenter {
             await startClaudeCode(app: app, reviews: toWrite, launcher: launcher)
         } else if let keyAssistant, keyAssistant.isReady, Self.keyProblem(keyAssistant) == nil {
             await writeWithKey(app: app, reviews: toWrite, store: store, keyAssistant: keyAssistant)
+        } else if let apple, apple.center.writesReplies {
+            await writeWithAppleModel(app: app, reviews: toWrite, store: store, writer: apple)
+        } else if let apple, apple.center.isWaitingForReplies {
+            update(app.id) { $0.writeProblem = String(localized: "Waiting for Apple’s model", comment: "kind:loading") }
         } else {
             update(app.id) { $0.writeProblem = Self.writeProblem(app: app, launcher: launcher, keyAssistant: keyAssistant) }
         }

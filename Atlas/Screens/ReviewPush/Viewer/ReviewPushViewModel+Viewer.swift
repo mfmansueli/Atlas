@@ -6,7 +6,7 @@
 import Foundation
 
 /// Review & Push's viewer: a click on a slot's live or new screenshot opens
-/// that set's slots large, on that side (Live Now | New, or ↑ ↓, switches);
+/// that set's slots large, on that side (Current | New, or ↑ ↓, switches);
 /// a click on a header, search image or App Preview opens its card's
 /// languages, where the App Preview and a motion image play.
 extension ReviewPushViewModel {
@@ -43,9 +43,9 @@ extension ReviewPushViewModel {
 
     // MARK: - Items
 
-    /// "German · iPhone · 2 Week": "New · replaces what’s live · 1320 ×
-    /// 2868", and on the live side "Live now on App Store Connect · 1320 ×
-    /// 2868", or what shows there without one.
+    /// "German · iPhone · 2 Week": "New · replaces the current one ·
+    /// 1320 × 2868", and on the current side "In App Store Connect now ·
+    /// 1320 × 2868", or what shows there without one.
     static func viewerItem(_ item: ScreenshotPlanItem, in group: ScreenshotPlanGroup, primaryLocaleName: String) -> ReviewViewerItem {
         let content = ReviewViewerContent.screenshot(item)
         let change = if let date = group.restoredFrom {
@@ -53,16 +53,22 @@ extension ReviewPushViewModel {
         } else if item.old == nil {
             String(localized: "New · adds a screenshot here")
         } else {
-            String(localized: "New · replaces what’s live")
+            String(localized: "New · replaces the current one", comment: "kind:caption · Review & Push's viewer, under a new screenshot")
         }
         let source = item.source == .you ? nil : String(localized: "from \(item.source.title)")
         let newParts = [change, content.pixelSize(.new)?.title, source].compactMap(\.self)
         let live: String = if item.old != nil {
-            [String(localized: "Live now on App Store Connect"), content.pixelSize(.live)?.title].compactMap(\.self).joined(separator: " · ")
+            [String(
+                localized: "In App Store Connect now",
+                comment: "kind:caption · Review & Push's viewer, under the current screenshot"
+            ), content.pixelSize(.live)?.title].compactMap(\.self).joined(separator: " · ")
         } else if group.liveSet == nil {
-            String(localized: "Nothing live: \(group.locale.name) shows \(primaryLocaleName)’s screenshots until this push")
+            String(
+                localized: "Nothing here now: \(group.locale.name) shows \(primaryLocaleName)’s screenshots until this push",
+                comment: "kind:caption · Review & Push's viewer, a language without screenshots of its own"
+            )
         } else {
-            String(localized: "Nothing live in this position: the push adds it")
+            String(localized: "Nothing in this position now: the push adds it", comment: "kind:caption · Review & Push's viewer")
         }
         return ReviewViewerItem(
             id: "shot.\(item.id)", title: item.title(localeName: group.locale.name), subtitle: newParts.joined(separator: " · "),

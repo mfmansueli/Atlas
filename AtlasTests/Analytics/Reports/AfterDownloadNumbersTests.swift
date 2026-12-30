@@ -30,7 +30,7 @@ struct AfterDownloadNumbersTests {
     }
 
     @Test func deletedWithin30DaysIsOfFirstDownloadsAndRedownloads() {
-        let numbers = AfterDownloadNumbers.make(archive, period: period) { ReportsArchive.pageName($0, defaultName: "Default") == "Default" }
+        let numbers = AfterDownloadNumbers.make(archive.byPage, period: period) { ReportsArchive.pageName($0, defaultName: "Default") == "Default" }
         // Restores aren't new downloads.
         #expect(numbers.installs == 500)
         #expect(numbers.deletions == 100)

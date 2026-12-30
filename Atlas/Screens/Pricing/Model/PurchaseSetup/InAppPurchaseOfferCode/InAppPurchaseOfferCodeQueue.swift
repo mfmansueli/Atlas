@@ -7,12 +7,14 @@ import Foundation
 
 /// Checks and queues an in-app purchase's offer codes the same way from
 /// Pricing's sheets and `propose_in_app_purchase_offer_code`: what App
-/// Store Connect has for the purchase (`PurchaseExtras`) and what waits in
-/// Review & Push decide what's refused, and each becomes its own change.
+/// Store Connect has for the purchase (`PurchaseExtras`) and the app's
+/// other products (`OfferNeighbours`), and what waits in Review & Push,
+/// decide what's refused, and each becomes its own change.
 @MainActor
 struct InAppPurchaseOfferCodeQueue {
     let app: StoreApp
     let queue: ChangeQueue
+    var neighbours = OfferNeighbours()
     var today: Date = .now
 
     private var builder: InAppPurchaseOfferCodeChangeBuilder {
@@ -23,10 +25,11 @@ struct InAppPurchaseOfferCodeQueue {
 
     func problems(for code: NewInAppPurchaseOfferCode, purchase: PricingProduct, extras: PurchaseExtras) -> [SubscriptionOfferProblem] {
         let own = InAppPurchaseOfferCodeChangeBuilder.changeID(appID: app.id, productID: purchase.productID, name: code.trimmedName)
-        let names = queued(for: purchase).filter { $0.id != own && $0.creation != nil }
+        let names = queue.changes(for: app.id, section: .subscriptionPricing)
+            .filter { InAppPurchaseOfferCodeChangeBuilder.owns($0) && $0.id != own && $0.creation != nil }
             .compactMap { InAppPurchaseOfferCodeChangeBuilder.offerCode(in: $0)?.trimmedName }
         return code.problems(
-            purchasePrice: purchase.basePrice, existing: extras.inAppPurchaseOfferCodes,
+            purchasePrice: purchase.basePrice, existing: extras.inAppPurchaseOfferCodes, neighbours: neighbours,
             takenNames: Set(names), takenCustomCodes: queuedCustomCodes(except: own), today: today
         )
     }
@@ -51,8 +54,10 @@ struct InAppPurchaseOfferCodeQueue {
     ) -> [SubscriptionOfferProblem] {
         let typed = SubscriptionOfferRules.customCode(custom.code)
         let own = InAppPurchaseOfferCodeChangeBuilder.changeID(appID: app.id, productID: purchase.productID, offerCodeID: code.id, what: "custom.\(typed)")
-        let taken = ExistingInAppPurchaseOfferCode.customCodes(of: extras.inAppPurchaseOfferCodes).union(queuedCustomCodes(except: own))
-        return (code.isActive ? [] : [.notActive]) + custom.problems(taken: taken, today: today)
+        let others = extras.inAppPurchaseOfferCodes.filter { $0.id != code.id }
+        let taken = ExistingInAppPurchaseOfferCode.activeCustomCodes(of: others)
+            .union(neighbours.customCodes).union(queuedCustomCodes(except: own))
+        return (code.isActive ? [] : [.notActive]) + custom.problems(taken: taken, batches: code.customCodes, today: today)
     }
 
     func problems(for batch: NewOneTimeCodes, code: ExistingInAppPurchaseOfferCode) -> [SubscriptionOfferProblem] {
@@ -121,11 +126,7 @@ struct InAppPurchaseOfferCodeQueue {
         queue.change(id: id).flatMap { $0.source == source ? nil : $0 }
     }
 
-    /// The custom codes every offer code change of the app waiting in
-    /// Review & Push makes (they're unique for the app), but `id`'s.
     private func queuedCustomCodes(except id: PendingChange.ID) -> Set<String> {
-        let changes = queue.changes(for: app.id, section: .subscriptionPricing).filter { $0.id != id }
-        let codes = changes.flatMap { InAppPurchaseOfferCodeChangeBuilder.customCodes(in: $0) + OfferCodeChangeBuilder.customCodes(in: $0) }
-        return Set(codes.map { SubscriptionOfferRules.customCode($0.code) })
+        SubscriptionOfferChanges.queuedCustomCodes(in: queue, appID: app.id, except: id)
     }
 }

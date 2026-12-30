@@ -7,17 +7,13 @@ import Foundation
 
 /// What the Submit sheet checks before a version goes to App Review, read
 /// for the release tools: What's New in every language (written, accepted
-/// and not pushed, suggested or missing), the In-App Events that could go
-/// with it, the encryption answer kept in Export Compliance, the changes
-/// waiting in Review & Push, and App Compliance and the age rating as App
-/// Information works them out.
+/// and not pushed, suggested or missing), the encryption answer kept in
+/// Export Compliance, the changes waiting in Review & Push, and App
+/// Compliance and the age rating as App Information works them out. What
+/// else could go is `MCPReviewState`.
 @MainActor
 struct MCPReleaseReadiness {
     var whatsNew: [WhatsNewRow] = []
-    /// Drafts (and events ready for review or rejected) that haven't ended.
-    var offeredEvents: [InAppEvent] = []
-    /// Nil when the events couldn't be read.
-    var eventsError: String?
     var savedEncryption: EncryptionAnswer?
     var pendingChanges = 0
     /// Nil when App Information couldn't be read.
@@ -25,7 +21,7 @@ struct MCPReleaseReadiness {
     /// Nil when App Compliance couldn't be worked out.
     var compliance: SubmissionFacts.ComplianceCounts?
 
-    static func load(for status: ReleaseStatus, app: StoreApp, in context: MCPToolContext, now: Date) async -> MCPReleaseReadiness {
+    static func load(for status: ReleaseStatus, app: StoreApp, in context: MCPToolContext) async -> MCPReleaseReadiness {
         let workspace = context.workspace
         let services = workspace.services
         var readiness = MCPReleaseReadiness()
@@ -33,11 +29,6 @@ struct MCPReleaseReadiness {
         readiness.whatsNew = WhatsNewRow.rows(
             for: content, appID: app.id, queue: workspace.changes, suggestions: workspace.suggestions ?? FieldSuggestionStore()
         )
-        do {
-            readiness.offeredEvents = try await ReleaseViewModel.offeredEvents(in: services.inAppEvents.events(for: app), now: now)
-        } catch {
-            readiness.eventsError = error.localizedDescription
-        }
         readiness.savedEncryption = EncryptionAnswer(services.appInformation.notes.notes(for: app.id).exportAnswers)
         readiness.pendingChanges = workspace.changes.count(for: app.id)
         await readiness.readAppInformation(app, workspace: workspace)

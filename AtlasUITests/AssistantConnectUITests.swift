@@ -27,10 +27,18 @@ final class AssistantConnectUITests: XCTestCase {
 
     func testTheAssistantsFoundEachHaveConnect() {
         app.launch(debugScene: "set-assistants-new")
-        XCTAssertTrue(app.buttons["settings.ai.connect.claudeCode"].waitForExistence(timeout: 15))
+        let connect = app.buttons["settings.ai.connect.claudeCode"]
+        XCTAssertTrue(element("settings.pane.title").waitForExistence(timeout: 15))
+        // The pane makes its rows as it scrolls.
+        let pane = app.windows.firstMatch.scrollViews.allElementsBoundByIndex.max { $0.frame.width < $1.frame.width }
+        for _ in 0..<8 where !connect.waitForExistence(timeout: 1) {
+            pane?.scroll(byDeltaX: 0, deltaY: -120)
+        }
+        XCTAssertTrue(connect.exists)
         XCTAssertTrue(app.buttons["settings.ai.connect.claudeForMac"].exists)
         XCTAssertTrue(app.buttons["settings.ai.connect.cursor"].exists)
-        XCTAssertTrue(element("settings.ai.howItWorks").exists)
+        // In a settings section, the section's identifier wins.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "How it works")).firstMatch.exists)
         // Local server and Pair Assistant… wait under Advanced.
         XCTAssertFalse(element("settings.ai.server").exists)
         XCTAssertFalse(app.buttons["settings.ai.pair"].exists)

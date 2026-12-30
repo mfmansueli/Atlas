@@ -44,6 +44,9 @@ enum AnalyticsStatistics {
     /// the table instead: `rowRates`.
     static func rate(count: Int?, total: Int?, average: Double? = nil) -> AnalyticsRate {
         guard let count, let total else { return .missing }
+        // Nothing to divide by: page views from a website have no
+        // impressions, and "12 of 0" says nothing.
+        if total == 0, count > 0 { return .missing }
         if total > 0, count > total { return .moreThanTotal(count: count, total: total) }
         guard total >= minimumTotal, count >= minimumCount else { return .tooFew(count: count, total: total) }
         var measured = measuredRate(count: count, total: total)

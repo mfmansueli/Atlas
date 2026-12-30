@@ -5,14 +5,15 @@
 
 import SwiftUI
 
-/// The Details card's dates for a draft: "Shows from", "Starts" and
+/// The Details card's dates: "Shows from", "Starts" and
 /// "Ends", with date and time in the person's time zone (named under
 /// them). Each edit waits in Review & Push as one change, with Undo per
 /// date; an assistant's dates wait for Accept, and when the person queued
 /// dates of their own, beside them with Accept and Dismiss. What breaks Apple's rules
 /// shows under them, with the "Shows from" that fixes it. When Atlas
 /// can't send dates (it doesn't know the event's territories), they're
-/// shown as text with why.
+/// shown as text with why; so is a date Apple no longer lets change on an
+/// approved event.
 struct InAppEventDatesSection: View {
     @Bindable var viewModel: InAppEventsViewModel
     let event: InAppEvent
@@ -23,6 +24,7 @@ struct InAppEventDatesSection: View {
         let editProblem = viewModel.datesEditProblem(of: event)
         let dates = viewModel.dates(of: event)
         let format = InAppEventDateText.current
+        let editing = viewModel.editing(of: event)
         VStack(alignment: .leading, spacing: Spacing.small) {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Spacing.medium, verticalSpacing: Spacing.small) {
                 ForEach(InAppEventDateField.allCases) { field in
@@ -31,7 +33,7 @@ struct InAppEventDatesSection: View {
                             .foregroundStyle(Palette.label2)
                             .frame(width: 150, alignment: .leading)
                         HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                            if let dates, editProblem == nil {
+                            if let dates, editProblem == nil, editing.dates.contains(field) {
                                 DatePicker(
                                     field.title,
                                     selection: Binding { dates[field] } set: { viewModel.setDate(field, to: $0, of: event) },
@@ -62,8 +64,8 @@ struct InAppEventDatesSection: View {
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .accessibilityIdentifier("events.details.dates.zone")
-                if let editProblem {
-                    Text(editProblem)
+                if let note = editProblem ?? editing.note {
+                    Text(note)
                         .font(.subheadline)
                         .foregroundStyle(Palette.label2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -142,6 +144,6 @@ struct InAppEventDatesSection: View {
     private func takeFocus() {
         guard let field = viewModel.focusedDateField else { return }
         viewModel.focusedDateField = nil
-        if viewModel.datesEditProblem(of: event) == nil { focus = field }
+        if viewModel.datesEditProblem(of: event) == nil, viewModel.editing(of: event).dates.contains(field) { focus = field }
     }
 }

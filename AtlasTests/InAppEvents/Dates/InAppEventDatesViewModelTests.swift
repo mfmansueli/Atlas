@@ -71,7 +71,7 @@ struct InAppEventDatesViewModelTests {
         // Never "Ready" while it's open.
         #expect(model.footerText == "To submit: show its card from a time still ahead. No new version needed.")
         #expect(model.footerButton?.isEnabled == false)
-        #expect(!model.canSubmitOnItsOwn(event))
+        #expect(!model.canSubmit(event))
         #expect(model.tileNote(of: event).text.contains("Its dates need a fix"))
     }
 
@@ -130,7 +130,9 @@ struct InAppEventDatesViewModelTests {
         let publish = try row("publish", in: model, of: event)
         #expect(!publish.isProblem)
         #expect(publish.value.hasSuffix(". New dates wait in Review & Push."))
-        #expect(model.footerText == "To submit: push its changes. No new version needed.")
+        // Submit sends them first.
+        #expect(model.footerText == "Ready. Submitting sends its changes first.")
+        #expect(model.canSubmit(event))
         #expect(!model.tileNote(of: event).text.contains("Its dates need a fix"))
 
         // Undo on "Shows from": App Store Connect's dates again.
@@ -204,7 +206,7 @@ struct InAppEventDatesViewModelTests {
         #expect(warnings[0].text.hasPrefix("The card is set to show in 12 hours. App Review usually takes up to 2 days"))
         #expect(warnings[0].suggestedDates == [.publishStart: Data.day(2)])
         #expect(model.reviewItems(of: event).isEmpty)
-        #expect(model.canSubmitOnItsOwn(event))
+        #expect(model.canSubmit(event))
         #expect(model.footerText == "Ready. Submit it without a new version.")
         // Moving it as the warning says clears it.
         model.applySuggestedDates(warnings[0].suggestedDates, of: event)

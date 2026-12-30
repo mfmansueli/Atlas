@@ -59,6 +59,7 @@ final class AutoReplyUITests: XCTestCase {
         let send = element("reviews.suggestion.send.r-br1")
         XCTAssertEqual(send.label.isEmpty ? text(of: send) : send.label, "Send Now")
         let dontSend = element("reviews.suggestion.dontSend.r-br1")
+        dontSend.bringIntoView(in: app)
         dontSend.click()
         XCTAssertTrue(waitUntil { self.text(of: line).hasPrefix("Won’t go out by itself") }, text(of: line))
     }

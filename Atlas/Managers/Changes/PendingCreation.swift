@@ -24,4 +24,8 @@ struct PendingCreation: Hashable, Codable, Sendable {
     var source: ChangeSource
     /// The fields this change creates it with, in the editor's order.
     var fields: [PendingChangePart]
+    /// A next version nobody asked for by name: it's created only for what's
+    /// written for it, and stays so when a discarded one is put back. Nil for
+    /// everything else.
+    var isAutomatic: Bool?
 }

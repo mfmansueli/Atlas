@@ -12,7 +12,7 @@ struct EmptyLocaleView: View {
     let locale: StoreLocale
 
     var body: some View {
-        let primary = viewModel.listing?.primaryLocale ?? .englishUS
+        let primary = viewModel.nextListing?.primaryLocale ?? .englishUS
         VStack(spacing: Spacing.small) {
             Image(systemName: "globe")
                 .font(.largeTitle.bold())

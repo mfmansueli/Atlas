@@ -21,10 +21,13 @@ import SwiftUI
 /// - `pr-prod-narrow`: Lumen Plus Annual narrower than 780 pt.
 /// - `pr-prod-none`: Lumen Plus Monthly on Suggested after its suggestion
 ///   was dismissed: the filter's empty text.
+/// - `pr-prod-later`: a scheduled price in Japan, a year paid monthly in
+///   Brazil and group prices in Germany (`DebugLaterPrices`); with
+///   `-pop`, Japan's popover open.
 enum PricesByCountryDebugScenes {
     static let ids = [
         "pr-prod-edit", "pr-prod-set", "pr-prod-sel", "pr-prod-find", "pr-prod-find-none", "pr-prod-life", "pr-prod-rp", "pr-prod-narrow",
-        "pr-prod-none",
+        "pr-prod-none", "pr-prod-later", "pr-prod-later-pop",
     ]
 
     private static let annual = DebugPricingCatalog.lumenAnnualID
@@ -64,9 +67,24 @@ enum PricesByCountryDebugScenes {
             AnyView(PricesByCountryDebugHost(productID: monthly, filter: .suggested) { model in
                 model.dismissPriceSuggestion(productID: monthly)
             })
+        case "pr-prod-later":
+            laterPrices()
+        case "pr-prod-later-pop":
+            laterPrices { model in
+                guard let row = model.countryRow(productID: annual, territoryID: "JPN") else { return }
+                model.pricesByCountry.popover = .opening(row)
+            }
         default:
             nil
         }
+    }
+
+    /// Lumen Plus Annual with what App Store Connect can hold beside today's prices.
+    @MainActor
+    private static func laterPrices(present: @escaping @MainActor (PricingViewModel) -> Void = { _ in }) -> AnyView {
+        AnyView(PricesByCountryDebugHost(
+            productID: annual, focusedTerritory: "JPN", services: DebugPricingServices(hasLaterPrices: true), present: present
+        ))
     }
 
     @MainActor

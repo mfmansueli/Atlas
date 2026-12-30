@@ -16,6 +16,7 @@ extension AnalyticsKPI {
         var salesGap: FunnelGap?
         var subscriptions: SubscriptionsReport?
         var subscriptionsAvailability: AnalyticsTabAvailability = .available
+        var purchases: PurchasesReport?
         var stability: StabilityReport?
         var stabilityAvailability: AnalyticsTabAvailability = .available
         /// Whether the strip has Stability, for the Crashes link.
@@ -23,13 +24,15 @@ extension AnalyticsKPI {
     }
 
     /// Rating, Proceeds, Active subscribers and Crashes; an app without a
-    /// subscription has no proceeds or subscribers here.
+    /// subscription has no proceeds or subscribers here, and one that sold
+    /// something for a one-time price has Purchases.
     static func make(_ inputs: Inputs) -> [AnalyticsKPI] {
         var numbers = [rating(inputs.rating, isLoading: inputs.isRatingLoading)]
         if inputs.sellsSubscriptions {
             numbers.append(proceeds(inputs.funnel, gap: inputs.salesGap, availability: inputs.subscriptionsAvailability))
             numbers.append(subscribers(inputs.subscriptions, gap: inputs.salesGap, availability: inputs.subscriptionsAvailability))
         }
+        if let purchases = inputs.purchases { numbers.append(self.purchases(purchases)) }
         numbers.append(crashes(inputs.stability, availability: inputs.stabilityAvailability, hasTab: inputs.hasStabilityTab))
         return numbers
     }
@@ -108,6 +111,28 @@ extension AnalyticsKPI {
         let spoken = change.map { String(localized: "Active subscribers \(value), \($0) against before", comment: "kind:accessibility-label") }
             ?? String(localized: "Active subscribers \(value)", comment: "kind:accessibility-label")
         return AnalyticsKPI(kind: .subscribers, title: title, value: value, detail: detail, link: link, accessibilityText: opening(spoken, link))
+    }
+
+    // MARK: - Purchases
+
+    /// Money from the app's price and one-time purchases, refunds taken off.
+    static func purchases(_ report: PurchasesReport) -> AnalyticsKPI {
+        let title = if !report.isPaidApp {
+            String(localized: "One-time purchases", comment: "kind:label · Analytics Overview number")
+        } else if report.hasInAppPurchases {
+            String(localized: "App and one-time purchases", comment: "kind:label · Analytics Overview number")
+        } else {
+            String(localized: "App purchases", comment: "kind:label · Analytics Overview number")
+        }
+        let amount = AnalyticsText.dollars(report.proceeds)
+        let sold = report.purchases == 1
+            ? String(localized: "1 purchase", comment: "kind:label · Analytics Overview: one-time purchases")
+            : String(localized: "\(AnalyticsText.count(report.purchases)) purchases", comment: "kind:label · Analytics Overview: one-time purchases")
+        let commission = String(localized: "after Apple’s commission", comment: "kind:label · Analytics Overview: proceeds")
+        return AnalyticsKPI(
+            kind: .purchases, title: title, value: amount, detail: [sold, commission].joined(separator: " · "),
+            accessibilityText: "\(title) \(amount), \(sold)"
+        )
     }
 
     // MARK: - Crashes

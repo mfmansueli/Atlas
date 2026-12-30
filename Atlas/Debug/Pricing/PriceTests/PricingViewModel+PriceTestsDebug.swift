@@ -22,6 +22,9 @@ extension PricingViewModel {
         if let test = debugTest(for: launch.state, productID: productID) {
             book.tests = [test]
             if test.state == .queued { queue.upsert(PriceTestChanges.start(test, appID: app.id, source: .you, at: DebugPriceTests.today)) }
+            if launch.state == .returning(isDiscarded: false) {
+                queue.upsert(PriceTestChanges.comeBack(test, appID: app.id, at: DebugPriceTests.today))
+            }
         }
         if launch.state == .suggested { book.suggestions = [DebugPriceTests.suggestion(productID: productID)] }
         priceTests.store.load(book, for: app.id)
@@ -36,7 +39,7 @@ extension PricingViewModel {
             return nil
         case .queued:
             return debugPlan(productID: productID, step: .percent(-20))?.test(id: "pt-debug", createdAt: DebugPriceTests.today, suggestedBy: nil)
-        case .running, .conflict, .stopping:
+        case .starting, .running, .returning, .conflict, .stopping:
             // Today's prices are the test's: the old ones were about 20% higher.
             guard let raise = debugPlan(productID: productID, step: .percent(20)) else { return nil }
             var test = raise.test(id: "pt-debug", createdAt: DebugPriceTests.runningStart, suggestedBy: nil)
@@ -49,7 +52,12 @@ extension PricingViewModel {
                 )
             }
             test.state = .running
-            test.startedOn = DebugPriceTests.runningStart
+            test.startedOn = state == .starting ? DebugPriceTests.tomorrow : DebugPriceTests.runningStart
+            test.wayBack = switch state {
+            case .starting: .waiting
+            case .returning: .offered(day: DebugPriceTests.runningStart)
+            default: test.endsOn.map { .scheduled(day: $0) }
+            }
             return test
         case let .ready(verdict, _):
             return finishedTest(productID: productID, verdict: verdict, state: .running)
@@ -66,6 +74,7 @@ extension PricingViewModel {
         else { return nil }
         test.state = state
         test.startedOn = DebugPriceTests.finishedStart
+        test.wayBack = test.endsOn.map { .scheduled(day: $0) }
         test.windows = DebugPriceTests.windows(verdict)
         return test
     }
@@ -90,7 +99,7 @@ extension PricingViewModel {
             if let test { priceTests.expandedTestIDs = [test.id] }
         case .keeping:
             priceTests.keepingTestID = test?.id
-        case .none, .queued, .running, .ready, .kept, .suggested:
+        case .none, .queued, .starting, .running, .returning, .ready, .kept, .suggested:
             break
         }
     }

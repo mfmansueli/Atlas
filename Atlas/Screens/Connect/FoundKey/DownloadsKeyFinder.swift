@@ -7,8 +7,8 @@ import Darwin
 import Foundation
 
 /// Looks for the App Store Connect key the person just downloaded (board
-/// 102): only `AuthKey_*.p8` files, only in `~/Downloads`, newest first,
-/// and only one that reads as a P-256 private key. Nothing else in the
+/// 102): only `AuthKey_*.p8` and `ApiKey_*.p8` files, only in
+/// `~/Downloads`, newest first, and only one that reads as a P-256 private key. Nothing else in the
 /// folder is opened, and nothing is kept: the key goes to the Keychain
 /// only when Connect saves it.
 ///
@@ -25,6 +25,15 @@ struct DownloadsKeyFinder: Sendable {
     /// The person's own Downloads, not the sandbox container's.
     static var live: DownloadsKeyFinder {
         DownloadsKeyFinder(directory: userDownloads)
+    }
+
+    /// Where a real launch looks; nil in DEBUG scenes and the unit tests'
+    /// host, which never read the person's Downloads.
+    static var forThisLaunch: DownloadsKeyFinder? {
+        #if DEBUG
+        if DebugScene.requestedID != nil || UnitTestHost.isRunning { return nil }
+        #endif
+        return .live
     }
 
     /// `~/Downloads` of the person's real home: in the sandbox
@@ -59,7 +68,7 @@ struct DownloadsKeyFinder: Sendable {
     /// `AuthKey_….p8`, as App Store Connect names the downloads (a
     /// browser's “ (1)” suffix included).
     static func isKeyFileName(_ name: String) -> Bool {
-        name.hasPrefix("AuthKey_") && (name as NSString).pathExtension.lowercased() == "p8"
+        KeyFileName.prefixes.contains(where: name.hasPrefix) && (name as NSString).pathExtension.lowercased() == "p8"
     }
 
     /// When the file arrived in the folder, else when it was made.

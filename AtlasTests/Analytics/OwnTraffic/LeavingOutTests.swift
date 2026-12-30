@@ -67,6 +67,15 @@ struct LeavingOutTests {
         #expect(table.leftOut.map(\.id) == ["IT"])
     }
 
+    @Test func aLeftOutRowNeverHasTheIdentityOfTheRowThatCounts() throws {
+        let period = AnalyticsPeriod(first: Data.through.adding(-27), last: Data.through)
+        let all = BreakdownTable.make(dataset, dimension: .territory, period: period, context: AnalyticsContext())
+        let without = BreakdownTable.make(dataset.leavingOut(["IT"]), dimension: .territory, period: period, context: AnalyticsContext())
+        let row = try #require(without.leftOut.first)
+        #expect(all.rows.contains { $0.id == row.id })
+        #expect(!all.rows.contains { $0.id == row.leftOutID })
+    }
+
     @Test func mcpToolsSayWhatIsLeftOut() {
         let without = dataset.leavingOut(["IT"])
         #expect(AnalyticsMCPJSON.leftOut(without) == [["territory": "IT", "name": "Italy"]])

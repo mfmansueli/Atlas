@@ -56,12 +56,15 @@ struct StoreListingAssistantTests {
         )
     }
 
-    @Test func readOnlyVersionsRefuseVersionFields() {
+    @Test func theLiveVersionTakesOnlyPromotionalText() {
         var listing = Fixtures.listing(version: Fixtures.liveVersion)
         let description = listing.propose("Neu", for: .description, in: .german, by: client)
-        #expect(description == .refused(.notEditable(version: "1.9")))
+        #expect(description == .refused(.notEditable(Fixtures.liveVersion)))
         let name = listing.propose("Lumen", for: .name, in: .german, by: client)
-        #expect(name == .queued)
+        #expect(name == .refused(.notEditable(Fixtures.liveVersion)))
+        #expect(ListingProposalRefusal.notEditable(Fixtures.liveVersion).reason == "1.9 is on the App Store, where only its Promotional Text changes.")
+        let promotional = listing.propose("Wochenrückblicke sind da.", for: .promotionalText, in: .german, by: client)
+        #expect(promotional == .queued)
     }
 
     @Test func invalidValuesAreRefused() {

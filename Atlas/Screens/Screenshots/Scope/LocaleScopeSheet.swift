@@ -17,7 +17,7 @@ struct LocaleScopeSheet: View {
             VStack(alignment: .leading, spacing: Spacing.xSmall) {
                 Text("Which locales get their own screenshots?")
                     .font(.title3.weight(.semibold))
-                Text("The rest show \(primaryName) screenshots. Leaving a locale out never deletes its live screenshots.")
+                Text("The rest show \(primaryName) screenshots. Leaving a locale out never deletes its current screenshots.", comment: "kind:sheet-body · Localized Locales")
                     .font(.callout)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)

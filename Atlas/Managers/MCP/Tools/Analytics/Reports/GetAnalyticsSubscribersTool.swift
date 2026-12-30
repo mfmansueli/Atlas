@@ -17,7 +17,8 @@ struct GetAnalyticsSubscribersTool: MCPTool {
         subscriber downloaded the app from); each offer by name with how many paid the regular price afterwards against \
         the average of every offer (`firstRenewal` when too young to tell); subscribers Apple couldn't charge, recovered \
         and lost to billing; Billing Grace Period on or off; plan changes and cancellation reasons; and, from the newest \
-        state day, how many are in a grace period or billing retry. With `by`, `rows` replaces the page, campaign and \
+        state day, how many are in a grace period or billing retry, and `renewalOff`: how many of the active subscribers \
+        turned renewal off (counts, never a rate; they keep access until their period ends). With `by`, `rows` replaces the page, campaign and \
         source lists with one split: by product page, campaign, source, territory, device or offer. Complements \
         get_analytics_subscriptions (Sales and Trends). Read-only: Billing Grace Period is turned on only by the \
         person, in Atlas.
@@ -46,6 +47,7 @@ struct GetAnalyticsSubscribersTool: MCPTool {
         let all = reports.subscribers(in: period) { _ in true }
         let average = all.trialToPaidFraction
         func split(_ dimension: ReportDimension) -> JSONValue {
+            let reports = reports.split(by: dimension)
             let events = reports.records(.subscriptionEvents).within(period)
             return .array(AnalyticsMCPBreakdown.names(events, dimension).map { name in
                 let counts = reports.subscribers(in: period) { AnalyticsMCPBreakdown.key($0, dimension) == name }
@@ -73,9 +75,13 @@ struct GetAnalyticsSubscribersTool: MCPTool {
                 "inGracePeriodNow": AnalyticsMCPJSON.count(report.inGracePeriod), "inBillingRetryNow": AnalyticsMCPJSON.count(report.inBillingRetry),
                 "billingGracePeriod": grace.map { ["on": .bool($0.isOn), "days": $0.duration.map { .int($0.days) } ?? .null] } ?? .null,
             ],
+            "renewalOff": report.renewalOff.map {
+                ["count": .int($0.count), "activeSubscribers": .int($0.active), "on": .string($0.day.iso)]
+            } ?? .null,
             "planChanges": .array(report.planChanges.map { ["change": .string($0.name), "count": .int($0.count)] }),
             "cancellationReasons": .array(report.cancelReasons.filter { $0.count > 0 }.map { ["reason": .string($0.name), "count": .int($0.count)] }),
         ]
+        result["notes"] = .array([.string(AnalyticsMCPContext.detailedNote)])
         if let breakdown {
             result["by"] = .string(breakdown.name)
             result["rows"] = split(breakdown.dimension)

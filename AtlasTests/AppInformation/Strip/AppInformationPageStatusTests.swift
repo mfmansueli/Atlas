@@ -35,6 +35,15 @@ struct AppInformationPageStatusTests {
         #expect(status.isReady)
     }
 
+    /// Apple decides the tags, so their card counts them in grey.
+    @Test func appTagsSayHowManyShow() {
+        #expect(AppInformationPageStatus(.tags(shown: 4, total: 5)).text == "4 shown")
+        #expect(AppInformationPageStatus(.tags(shown: 0, total: 5)).text == "None shown")
+        #expect(AppInformationPageStatus(.tags(shown: 0, total: 0)).text == "None yet")
+        #expect(AppInformationPageStatus(.tags(shown: 5, total: 5)).tone == .neutral)
+        #expect(!AppInformationPageStatus(.tags(shown: 5, total: 5)).isReady)
+    }
+
     @Test func whileLoadingTheCardHasASkeletonAndNoText() {
         let status = AppInformationPageStatus(isLoaded: false, suggested: 4, needsYou: 1)
         #expect(status.state == .loading)

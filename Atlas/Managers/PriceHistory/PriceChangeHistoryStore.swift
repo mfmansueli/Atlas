@@ -54,8 +54,14 @@ final class PriceChangeHistoryStore {
     /// A finished push's subscription price changes.
     func record(push: PushRecord) {
         let records = PriceChangeHistory.records(in: push, territories: territories)
-        guard !records.isEmpty else { return }
-        update(push.appID) { $0.add(pushed: records) }
+        let rescheduled = PriceChangeHistory.rescheduled(in: push)
+        guard !rescheduled.isEmpty else { return }
+        update(push.appID) { history in
+            for (productID, territoryIDs) in rescheduled {
+                history.dropUnstarted(territoryIDs, productID: productID, at: push.date)
+            }
+            history.add(pushed: records)
+        }
     }
 
     #if DEBUG

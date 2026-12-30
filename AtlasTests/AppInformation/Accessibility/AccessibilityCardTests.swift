@@ -6,7 +6,7 @@
 import Testing
 @testable import Atlas
 
-/// A family card's state badge, blue pills, Live now → after publishing,
+/// A family card's state badge, blue pills, On the App Store now → after publishing,
 /// note and Delete Draft.
 @Suite("AccessibilityCard")
 struct AccessibilityCardTests {
@@ -45,12 +45,10 @@ struct AccessibilityCardTests {
     @Test func theNoteExplainsTheState() {
         #expect(Support.card(draft: six).note == "Draft in App Store Connect, not on the product page.")
         let vision = Support.card(.vision, draft: six, isLive: false).note
-        #expect(vision == """
-        No live Apple Vision Pro version yet: stays a draft until 1.4 is released.
-        """)
+        #expect(vision == "Not on the App Store for Apple Vision Pro yet: stays a draft until 1.4 is released.")
         var queued = Support.card(published: six)
         queued.queued = AccessibilityAnswer(features: [.voiceOver])
-        #expect(queued.note == "Live on the product page. Your changes go live when you push.")
+        #expect(queued.note == "On the product page now. Your changes go live when you push.")
         #expect(Support.card(published: six).note == nil)
     }
 

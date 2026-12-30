@@ -22,6 +22,8 @@ struct AppStorePreviewModel: Equatable, Sendable {
     var promotionalText = AppStorePreviewText()
     var description = AppStorePreviewText()
     var whatsNew = AppStorePreviewText()
+    /// Said instead of What's New, for a version that has none.
+    var whatsNewNote: String?
     var versionString = ""
     var ratings = StoreRatings.unchecked
     var ageRating: String?

@@ -20,10 +20,14 @@ struct DebugStorePageServices: StorePageServices {
     var delay: Duration?
     /// How long the In-App Purchase texts take, for the loading scenes.
     var inAppTextsDelay: Duration?
-    /// False for the "No version to edit" scene: only 1.3 is live.
+    /// Lumen's subscriptions are in two groups.
+    var hasTwoSubscriptionGroups = false
+    /// False when only 1.3 is there, on the App Store: the next version
+    /// isn't in App Store Connect.
     var hasEditableVersion = true
-    /// The release scene's version: 1.4 is locked while it's with App
-    /// Review there, and editable again once it's taken back.
+    /// Where the scene's versions are, shared with its release card and App
+    /// Information (`WorkspaceServices.followingOneVersion()`): 1.4 can't
+    /// change while Apple has it, and can again once it's taken back.
     var releaseState: DebugReleaseState?
     var translator: any ListingTranslator = DebugListingTranslator()
     var machineTranslations: any MachineTranslationStore = InMemoryMachineTranslationStore(
@@ -37,15 +41,25 @@ struct DebugStorePageServices: StorePageServices {
     /// The version's build has an Apple Watch app, as App Store Connect
     /// would say once one is attached.
     var buildHasWatchApp = false
-    /// What's New texts laid over Lumen's editable version, by locale: the
+    /// What's New texts laid over Lumen's 1.4, by locale: the
     /// release scenes have it written in every language but one.
     var whatsNew: [StoreLocale: String] = [:]
+    /// What Apple's public search answers in Check Words; asks nobody.
+    var storeSearch = KeywordsDebugData.lookup()
+    /// English (U.S.) texts in place of the sample's, as if pushed.
+    var englishTexts: [ListingField: String] = [:]
+    /// Languages Lumen has no page in, of the sample's.
+    var missingLocales: [StoreLocale] = []
+
+    private var phase: DebugReleasePhase {
+        releaseState?.phase ?? (hasEditableVersion ? .prepare : .notStarted)
+    }
 
     func hasWatchApp(for _: StoreApp, versionID _: String) async throws -> Bool { buildHasWatchApp }
 
     func summary(for app: StoreApp) async throws -> StorePageSummary {
         if let error { throw error }
-        return DebugSummaries.storePage(for: app.id)
+        return DebugSummaries.storePage(for: app.id, phase: phase)
     }
 
     func content(for app: StoreApp, versionID: String?) async throws -> StorePageContent {
@@ -54,14 +68,16 @@ struct DebugStorePageServices: StorePageServices {
         guard app.id == DebugFixtures.AppID.lumen else {
             return DebugStorePageContent.released(appName: app.name, versionString: DebugSummaries.storePage(for: app.id).versionString ?? "1.0")
         }
-        let state = releaseState.map { ListingVersionState(apiValue: $0.phase.state) }
-        var content = DebugStorePageContent.lumen(
-            versionID: versionID, hasEditableVersion: hasEditableVersion, locked: state?.isWithAppReview == true ? state : nil
-        )
-        if content.version.isEditable {
+        var content = DebugStorePageContent.lumen(versionID: versionID, phase: phase)
+        if content.version.id == DebugStorePageContent.editableVersionID {
             for (locale, text) in whatsNew {
                 content.texts[locale, default: [:]][.whatsNew] = text.isEmpty ? nil : text
             }
+            content.texts[.englishUS, default: [:]].merge(englishTexts) { $1 }
+        }
+        for locale in missingLocales {
+            content.locales.removeAll { $0 == locale }
+            content.texts[locale] = nil
         }
         return content
     }
@@ -69,7 +85,8 @@ struct DebugStorePageServices: StorePageServices {
     func inAppTexts(for app: StoreApp) async throws -> InAppTextsContent {
         if let inAppTextsDelay { try await Task.sleep(for: inAppTextsDelay) }
         if let error { throw error }
-        return app.id == DebugFixtures.AppID.lumen ? DebugStorePageContent.inAppTexts : .empty
+        guard app.id == DebugFixtures.AppID.lumen else { return .empty }
+        return hasTwoSubscriptionGroups ? DebugStorePageContent.inAppTextsInTwoGroups : DebugStorePageContent.inAppTexts
     }
 
     /// Lumen's reviews for Generate Suggestions…: a handful of kinds,

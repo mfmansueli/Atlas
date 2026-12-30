@@ -32,7 +32,10 @@ struct VersionStatusFooter: View {
                         Text(summary.text)
                             .font(.subheadline)
                             .foregroundStyle(Palette.label2)
-                            .lineLimit(1)
+                            // "Approved · ready to release" beside Release…
+                            // needs both lines in the narrowest sidebar.
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,6 +92,7 @@ struct VersionStatusFooter: View {
         ) {}
         VersionStatusFooter(summary: VersionStatusSummary(versionString: "1.4", phase: .phased(day: 3, isPaused: false))) {}
         VersionStatusFooter(summary: VersionStatusSummary(versionString: "1.4", phase: .rejected)) {}
+        VersionStatusFooter(summary: VersionStatusSummary(versionString: "1.4", phase: .pendingDeveloperRelease)) {}
     }
     .frame(width: 240)
     .padding()

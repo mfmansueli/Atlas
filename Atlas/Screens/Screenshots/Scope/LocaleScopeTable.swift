@@ -38,7 +38,7 @@ struct LocaleScopeTable: View {
                     .foregroundStyle(row.hasOwnInterface ? Palette.label : Palette.label3)
             }
             .width(min: 100, ideal: 120)
-            TableColumn(String(localized: "Live now")) { row in
+            TableColumn(String(localized: "Current", comment: "kind:column · Localized Locales, what App Store Connect has now")) { row in
                 liveCell(row, primaryName: primaryName)
             }
             .width(min: 120, ideal: 150)

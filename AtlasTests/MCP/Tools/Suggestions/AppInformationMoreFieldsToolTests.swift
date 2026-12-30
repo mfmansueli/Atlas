@@ -21,12 +21,17 @@ struct AppInformationMoreFieldsToolTests {
     private let store = FieldSuggestionStore()
     private let lumen = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
 
-    private func context(editsDrafts: Bool = false) -> MCPToolContext {
+    /// Lumen's 1.4 being prepared, or with `hasNext` off only the live 1.3;
+    /// `hasTVOS` gives it a tvOS version.
+    private func context(editsDrafts: Bool = false, hasNext: Bool = true, hasTVOS: Bool = false) -> MCPToolContext {
+        var information = DebugAppInformationServices()
+        information.hasTVOS = hasTVOS
+        information.releaseState = DebugReleaseState(hasNext ? .prepare : .notStarted)
         var workspace = MCPTestFixtures.workspace(
             apps: [lumen],
             changes: changes,
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: information
         )
         workspace.suggestions = store
         var context = MCPToolContext(workspace: workspace, clientName: "Claude Code")
@@ -38,7 +43,8 @@ struct AppInformationMoreFieldsToolTests {
         var arguments: [String: JSONValue] = ["appId": .string(lumen.id), "items": .array(items)]
         if apply { arguments["apply"] = true }
         if let version { arguments["version"] = .string(version) }
-        let outcome = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: context(editsDrafts: apply))
+        let context = context(editsDrafts: apply, hasNext: version == nil)
+        let outcome = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: context)
         return outcome.result["results"]?.arrayValue ?? []
     }
 
@@ -86,6 +92,27 @@ struct AppInformationMoreFieldsToolTests {
         let bodies = change.requests.compactMap { $0.body.flatMap { String(data: $0, encoding: .utf8) } }
         #expect(bodies.contains { $0.contains("demoAccountRequired") })
         #expect(!bodies.contains { $0.contains("demoAccountPassword") })
+    }
+
+    /// App Review details can change at any time: with nothing started after
+    /// the 1.3 people see, they go to it and start no version. Once 1.4 is
+    /// started here, they go to 1.4.
+    @Test func reviewDetailsGoToTheLiveVersionUntilTheNextOneIsStarted() async throws {
+        let arguments: [String: JSONValue] = [
+            "appId": .string(lumen.id), "apply": true, "items": [["page": "review", "field": "notes", "value": "Open Settings to see the export."]],
+        ]
+        let live = context(editsDrafts: true, hasNext: false)
+        _ = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: live)
+        let change = try #require(changes.changes.first)
+        #expect(changes.changes.count == 1)
+        #expect(change.dependsOn == nil)
+        #expect(change.section == .appInformation)
+        #expect(changes.drafts.isEmpty)
+
+        changes.discard(id: change.id)
+        changes.startDraft(StoreVersionDraft(appID: lumen.id, version: NewAppVersion(versionString: "1.4", platform: "IOS")))
+        _ = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: live)
+        #expect(changes.changes.contains { $0.dependsOn != nil })
     }
 
     @Test func getAppInformationListsSignInWithoutAPassword() async throws {
@@ -184,13 +211,70 @@ struct AppInformationMoreFieldsToolTests {
         #expect(german["fields"]?["privacyChoicesUrl"]?["value"]?.stringValue != nil)
     }
 
+    // MARK: - Apple TV Privacy Policy
+
+    private func suggestTVPolicy(_ value: String, locale: String? = "fr-FR", hasTVOS: Bool = true, apply: Bool = false) async throws -> JSONValue {
+        var item: [String: JSONValue] = ["page": "appPrivacy", "field": "privacyPolicyText", "value": .string(value), "reason": "From the site’s policy."]
+        if let locale { item["locale"] = .string(locale) }
+        let arguments: [String: JSONValue] = ["appId": .string(lumen.id), "apply": .bool(apply), "items": [.object(item)]]
+        let outcome = try await SuggestFieldsTool().call(MCPToolArguments(arguments), in: context(editsDrafts: apply, hasTVOS: hasTVOS))
+        return try #require(outcome.result["results"]?.arrayValue?.first)
+    }
+
+    @Test func theAppleTVTextIsSuggestedPerLanguage() async throws {
+        let result = try await suggestTVPolicy("Lumen garde tout sur votre appareil.")
+        #expect(result["status"] == "queued")
+        #expect(suggestion(AppInformationSuggestionSlot.appleTVPolicy(.french).target)?.value == "Lumen garde tout sur votre appareil.")
+        #expect(try await suggestTVPolicy("Texte", locale: nil)["code"] == "unknown_locale")
+    }
+
+    @Test func theAppleTVTextIsRefusedWithoutTVOS() async throws {
+        let result = try await suggestTVPolicy("Lumen garde tout sur votre appareil.", hasTVOS: false)
+        #expect(result["status"] == "refused")
+        #expect(result["reason"]?.stringValue?.contains("Only tvOS apps have privacyPolicyText.") == true)
+    }
+
+    @Test func applyingTheAppleTVTextQueuesItsLocalization() async throws {
+        let result = try await suggestTVPolicy("Lumen garde tout sur votre appareil.", apply: true)
+        #expect(result["status"] == "applied")
+        let change = try #require(changes.change(id: result["changeId"]?.stringValue ?? ""))
+        #expect(change.id == builder.tvPolicyChangeID(.french))
+        #expect(change.requests.first?.path == "/v1/appInfoLocalizations/\(DebugStorePageContent.appInfoID)-fr-FR")
+    }
+
+    @Test func getAppInformationHasTheAppleTVTextOnlyWithTVOS() async throws {
+        func german(hasTVOS: Bool) async throws -> JSONValue? {
+            let outcome = try await GetAppInformationTool().call(MCPToolArguments(["appId": .string(lumen.id)]), in: context(hasTVOS: hasTVOS))
+            let page = outcome.result["pages"]?.arrayValue?.first { $0["page"] == "appPrivacy" }
+            return page?["locales"]?.arrayValue?.first { $0["locale"] == "de-DE" }?["fields"]?["privacyPolicyText"]
+        }
+        #expect(try await german(hasTVOS: true)?["value"]?.stringValue?.hasPrefix("Lumen Journal speichert") == true)
+        #expect(try await german(hasTVOS: false) == nil)
+    }
+
+    // MARK: - The contact
+
+    @Test func aPhoneWithoutItsCountryCodeIsRefusedWithTheFix() async throws {
+        let items = try await suggest([
+            ["page": "review", "field": "contactPhone", "value": "011 555 0142"], ["page": "review", "field": "contactPhone", "value": "+39 011 555 0142"],
+        ])
+        #expect(items[0]["status"] == "refused")
+        #expect(items[0]["reason"]?.stringValue?.contains("country code") == true)
+        #expect(items[1]["status"] != "refused")
+    }
+
+    @Test func notesOverApplesBytesAreRefused() async throws {
+        let items = try await suggest([["page": "review", "field": "notes", "value": .string(String(repeating: "é", count: 2001))]])
+        #expect(items.first?["status"] == "refused")
+    }
+
     // MARK: - A queued version
 
     @Test func aQueuedVersionsPrivacyChoicesURLWaitsWithIt() async throws {
         queueVersion("1.5")
         let items = try await suggest(
             [["page": "appPrivacy", "locale": "de-DE", "field": "privacyChoicesUrl", "value": "https://lumen.example/de/choices"]],
-            version: "1.5"
+            apply: true, version: "1.5"
         )
         let result = try #require(items.first)
         #expect(result["status"] == "applied")
@@ -198,7 +282,7 @@ struct AppInformationMoreFieldsToolTests {
         let change = try #require(changes.change(id: result["changeId"]?.stringValue ?? ""))
         #expect(change.dependsOn == "appStoreVersion.\(lumen.id).IOS")
         #expect(change.requests.first?.path == "/v1/appInfoLocalizations/{queuedVersion:IOS:1.5:appInfoLocalization:de-DE}")
-        #expect(change.conflictCheck == nil)
+        #expect(change.conflictCheck?.path.contains("{queuedVersion:IOS:1.5:appInfoLocalization:de-DE}") != false)
     }
 
     @Test func aQueuedVersionsSignInWaitsWithItAndTheAccessibilityURLStaysTheApps() async throws {
@@ -206,11 +290,13 @@ struct AppInformationMoreFieldsToolTests {
         let items = try await suggest([
             ["page": "review", "field": "demoAccountRequired", "value": "yes"],
             ["page": "accessibility", "field": "accessibilityUrl", "value": "https://lumen.example/a11y"],
-        ], version: "1.5")
-        #expect(items.map { $0["status"] } == ["applied", "queued"])
+        ], apply: true, version: "1.5")
+        #expect(items.map { $0["status"] } == ["applied", "applied"])
         let review = try #require(changes.change(id: items[0]["changeId"]?.stringValue ?? ""))
         #expect(review.dependsOn == "appStoreVersion.\(lumen.id).IOS")
-        #expect(suggestion(.appInformation(.accessibilityURL)) != nil)
+        let url = try #require(changes.change(id: items[1]["changeId"]?.stringValue ?? ""))
+        #expect(url.dependsOn == nil)
+        #expect(url.requests.first?.path == "/v1/apps/\(lumen.id)")
     }
 
     private static func fields(on page: String, in result: JSONValue) -> JSONValue? {

@@ -29,13 +29,35 @@ struct PriceSchedule: Hashable, Sendable {
         startDay.flatMap { try? PriceIndexEdition.parseDay($0) }
     }
 
-    /// The review group's line: "Prices change on Nov 2, 2026 · existing
-    /// subscribers keep their price".
-    var note: String {
-        let start = startDate.map { String(localized: "Prices change on \(PricingText.date($0))") }
+    /// "Prices change on Nov 2, 2026 · existing subscribers keep their price".
+    var note: String { note(for: []) }
+
+    /// The review group's line for these changes. Keeping a price is only
+    /// for increases: everyone subscribed gets a lower price, whatever the
+    /// schedule says.
+    func note(for changes: [PendingChange]) -> String {
+        guard preservesCurrentPrice else { return startNote }
+        let moves = changes.compactMap(\.deltaPercent)
+        let goesUp = moves.contains { $0 > 0 }
+        let goesDown = moves.contains { $0 < 0 }
+        let who = switch (goesUp, goesDown) {
+        case (_, false): String(localized: "existing subscribers keep their price")
+        case (true, true): String(localized: "existing subscribers keep their price where it goes up", comment: "kind:hint")
+        case (false, true): String(localized: "existing subscribers pay the lower price too", comment: "kind:hint")
+        }
+        return startNote + " · " + who
+    }
+
+    private var startNote: String {
+        startDate.map { String(localized: "Prices change on \(PricingText.date($0))") }
             ?? String(localized: "Prices change as soon as Apple allows, usually the next day", comment: "kind:hint")
-        guard preservesCurrentPrice else { return start }
-        return start + " · " + String(localized: "existing subscribers keep their price")
+    }
+
+    /// The line over a price group in Review & Push, from every change in
+    /// it; nil when none sets a price.
+    static func groupNote(for changes: [PendingChange]) -> String? {
+        let priced = changes.filter(\.isPriceChange)
+        return priced.lazy.compactMap(PriceSchedule.init(change:)).first?.note(for: priced)
     }
 
     /// "2026-11-02" for a day picked in `calendar` (the Mac's own, since

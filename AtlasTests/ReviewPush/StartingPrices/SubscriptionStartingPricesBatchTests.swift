@@ -74,6 +74,7 @@ struct SubscriptionStartingPricesBatchTests {
         #expect(inline.compactMap { $0["id"] as? String } == ["${price1}", "${price2}"])
         #expect(inline.allSatisfy { $0["type"] as? String == "subscriptionPrices" })
         #expect(inline.allSatisfy { ($0["attributes"] as? [String: Any])?["preserveCurrentPrice"] as? Bool == false })
+        #expect(inline.allSatisfy { ($0["attributes"] as? [String: Any])?["planType"] as? String == "UPFRONT" })
         #expect(inline.compactMap { related($0, "territory") } == ["USA", "BRA"])
         #expect(inline.compactMap { related($0, "subscriptionPricePoint") } == ["p2", "e1"])
         #expect(inline.compactMap { related($0, "subscription") } == ["sub1", "sub1"])
@@ -110,6 +111,24 @@ struct SubscriptionStartingPricesBatchTests {
 
         #expect(transport.patches.flatMap(territories(of:)) == ["USA", "T001", "T003"])
         #expect(result.progress == [[4, 4]], "The one priced already counts")
+    }
+
+    /// A price for the year paid monthly isn't the price paid up front.
+    @Test func aMonthlyPlansPriceDoesntCount() async throws {
+        let transport = StartingPricesTransport(territories: 2, priced: ["T001"], pricedMonthly: ["USA", "T002"])
+        _ = try await send(via: transport)
+        #expect(transport.patches.flatMap(territories(of:)) == ["USA", "T002"])
+    }
+
+    /// App Store Connect that doesn't take the plan here gets the same
+    /// batch without it, and isn't asked again.
+    @Test func aRefusedPlanIsLeftOutOfTheBatches() async throws {
+        let transport = StartingPricesTransport(territories: 74, refusesPlan: true)
+        let result = try await send(via: transport)
+        #expect(result.refusal == nil)
+        #expect(transport.posts.isEmpty)
+        #expect(transport.patches.map { included($0).count } == [50, 50, 25])
+        #expect(result.progress.last == [75, 75])
     }
 
     @Test func nothingIsSentWhenEveryTerritoryHasAPrice() async throws {

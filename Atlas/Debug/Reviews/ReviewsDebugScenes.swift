@@ -18,13 +18,16 @@ import SwiftUI
 /// - `rv-none`: an assistant hasn't suggested anything yet; `rv-empty`: no
 ///   reviews; `rv-error`, `rv-loading`, `rv-refused` (Apple refuses a
 ///   reply) and `rv-download` (Japanese has to be downloaded to translate).
+/// - Apple's model (board 113): `rv-apple`, replies and groups it wrote;
+///   `rv-apple-wait`, macOS still preparing it; `rv-apple-lang`, two
+///   languages it doesn't write.
 enum ReviewsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
     typealias Data = DebugReviewsData
 
     static let ids = [
         "rv", "rv-all", "rv-orig", "rv-edit", "rv-sent", "rv-bulk", "rv-free", "rv-s", "rv-none", "rv-empty", "rv-error", "rv-loading",
-        "rv-refused", "rv-download",
+        "rv-refused", "rv-download", "rv-apple", "rv-apple-wait", "rv-apple-lang",
     ]
 
     /// The Japanese reply as the person changed it, with the monthly price.
@@ -61,6 +64,13 @@ enum ReviewsDebugScenes {
             return scene(store: emptyStore, services: DebugReviewsServices(error: .server(statusCode: 500, detail: "The reviews couldn’t be read.")))
         case "rv-loading":
             return scene(store: emptyStore, services: DebugReviewsServices(neverFinishes: true))
+        case "rv-apple":
+            return scene(store: Data.store(archive: Data.archive.written(by: AppleModelSource.client)))
+        case "rv-apple-wait", "rv-apple-lang":
+            var archive = Data.archive
+            archive.suggestions = [:]
+            archive.themes = []
+            return scene(store: Data.store(archive: archive))
         case "rv-refused":
             return scene(services: DebugReviewsServices(refusesReplies: true))
         case "rv-download":

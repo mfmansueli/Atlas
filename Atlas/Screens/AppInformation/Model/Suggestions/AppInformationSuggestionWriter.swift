@@ -23,7 +23,7 @@ enum AppInformationSuggestionWriter {
     /// release option or content rights answer by id) and the id it's
     /// queued under. The change is nil when the field is back at App Store
     /// Connect's value; the whole result is nil when the field can't take
-    /// it (the version is locked, or "On a date" without a date). A Yes to
+    /// it (Apple doesn't let it change now, or "On a date" without a date). A Yes to
     /// third-party content waits for the person's "I have the rights to use
     /// it", as on the page, unless App Store Connect or the person said so
     /// already.
@@ -35,7 +35,7 @@ enum AppInformationSuggestionWriter {
     ) -> (change: PendingChange?, id: String)? {
         typealias Key = AppInformationChangeBuilder.GeneralKey
         let (content, general, builder) = (values.content, values.general, values.builder)
-        if field.isVersionLevel, !content.isVersionEditable { return nil }
+        guard content.canEdit(field) else { return nil }
         switch field {
         case .copyright:
             return (builder.copyrightChange(from: content.general.copyright, to: value, source: source), builder.versionChangeID(.general, Key.copyright))

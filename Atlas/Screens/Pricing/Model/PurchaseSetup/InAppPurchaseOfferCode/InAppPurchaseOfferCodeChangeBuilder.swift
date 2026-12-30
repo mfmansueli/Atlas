@@ -83,12 +83,14 @@ struct InAppPurchaseOfferCodeChangeBuilder {
             title: String(localized: "Add the offer code “\(code.trimmedName)” to \(purchase.name)"),
             detail: String(localized: "Redeemed in the App Store, your app or by link, for the offer price."),
             source: source,
-            fields: SubscriptionOfferChanges.fields(fields, source: source, evidence: evidence)
+            fields: SubscriptionOfferChanges.fields(fields, cautions: code.cautions(today: date), source: source, evidence: evidence)
         )
         return change
     }
 
-    /// A custom code for an offer code App Store Connect has.
+    /// A custom code for an offer code App Store Connect has; the same code
+    /// again for one it has already gives it more redemptions or a later
+    /// last day.
     func customCodeChange(
         _ custom: NewCustomCode,
         for code: ExistingInAppPurchaseOfferCode,
@@ -99,14 +101,14 @@ struct InAppPurchaseOfferCodeChangeBuilder {
         at date: Date = .now
     ) -> PendingChange {
         let typed = SubscriptionOfferRules.customCode(custom.code)
+        let wording = CustomCodeWording(typed: typed, offerName: code.name, batches: code.customCodes)
         var change = SubscriptionOfferChanges.change(.init(
             id: Self.changeID(appID: app.id, productID: purchase.productID, offerCodeID: code.id, what: "custom.\(typed)"),
-            app: app, subscription: purchase,
-            title: String(localized: "Offer code “\(code.name)” · custom code"),
-            oldValue: String(localized: "None"), newValue: custom.summary, source: source, problems: problems,
+            app: app, subscription: purchase, title: wording.title,
+            oldValue: wording.oldValue, newValue: custom.summary, source: source, problems: problems,
             requests: [InAppPurchaseCustomCodeCreate(offerCodeID: code.id, custom: custom).request], date: date
         ))
-        if !evidence.isEmpty { change.groupNote = evidence.joined(separator: " · ") }
+        change.groupNote = SubscriptionOfferChanges.note(cautions: custom.cautions(today: date), evidence: evidence)
         return change
     }
 
@@ -127,7 +129,7 @@ struct InAppPurchaseOfferCodeChangeBuilder {
             oldValue: String(localized: "None"), newValue: batch.summary, source: source, problems: problems,
             requests: [InAppPurchaseOneTimeCodesCreate(offerCodeID: code.id, batch: batch, queuedAt: date).request], date: date
         ))
-        if !evidence.isEmpty { change.groupNote = evidence.joined(separator: " · ") }
+        change.groupNote = SubscriptionOfferChanges.note(cautions: batch.cautions(today: date), evidence: evidence)
         return change
     }
 

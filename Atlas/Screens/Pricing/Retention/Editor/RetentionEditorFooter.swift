@@ -45,10 +45,13 @@ struct RetentionEditorFooter: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("retention.notice")
             }
-            Text("After the push, App Review checks the message and offers. Test it by canceling a sandbox subscription.")
-                .font(.subheadline)
-                .foregroundStyle(Palette.label2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "After the push, submit it for review from the Overview. Test it by canceling a sandbox subscription.",
+                comment: "kind:footnote · the retention message editor"
+            )
+            .font(.subheadline)
+            .foregroundStyle(Palette.label2)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -80,6 +83,8 @@ struct RetentionEditorFooter: View {
     private func queueHelp(isQueued: Bool) -> String {
         if isQueued { return String(localized: "Takes it out of Review & Push; your edits stay here") }
         if !model.hasChangesToQueue { return String(localized: "Nothing changed since App Store Connect’s") }
-        return model.problems.first?.message ?? String(localized: "In Review & Push. Goes to App Review when you push.")
+        return model.problems.first?.message ?? String(
+            localized: "In Review & Push. After the push, submit it for review.", comment: "kind:tooltip · a retention message in the queue"
+        )
     }
 }

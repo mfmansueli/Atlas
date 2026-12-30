@@ -16,14 +16,14 @@ extension OverviewVersionBuilder {
 
     var needsGroup: OverviewRowGroup? {
         let others = Self.otherBlockers(facts.blockers).filter { $0 != .build(isOneReady: false) }
-        let rows = [ageRatingRow, complianceRow].compactMap(\.self) + others.map(Self.row)
+        let rows = [ageRatingRow, complianceRow].compactMap(\.self) + others.map(row)
         return rows.isEmpty ? nil : OverviewRowGroup(id: "needs", title: Self.needsTitle, rows: rows)
     }
 
     /// The questions Apple added in the fall of 2026.
     static let newThisFall: Set<AgeRatingQuestion> = [.socialMedia, .sharedLocation, .datingAndRelationships]
 
-    private var ageRatingRow: OverviewRowContent? {
+    var ageRatingRow: OverviewRowContent? {
         let all = facts.questions.filter(\.isAgeRating)
         guard !all.isEmpty else { return nil }
         let title = AppInformationPage.ageRating.title
@@ -37,12 +37,12 @@ extension OverviewVersionBuilder {
             id: "ageRating", tone: .warn, lead: .symbol("questionmark.circle"), title: title,
             line: answered > 0
                 ? String(localized: "\(answered) of \(all.count) questions answered", comment: "kind:description · an Overview row, Apple’s questions")
-                : Self.questionsText(all.count, isNew: isNew),
+                : facts.ageRatingDeadline?.rowLine(ofAll: all.count) ?? Self.questionsText(all.count, isNew: isNew),
             detail: OverviewRowContent.Detail(
-                why: Self.ageRatingWhy(all.count, isNew: isNew),
-                next: isNew
-                    ? String(localized: "About social feeds, location and dating. Yes or no is enough.", comment: "kind:description · an open Overview row")
-                    : String(localized: "One at a time, in plain words.", comment: "kind:description · an open Overview row, Apple’s questions"),
+                why: ageRatingWhy(all.count, isNew: isNew),
+                next: isNew ? Self.newQuestionsText(all) : String(
+                    localized: "One at a time, in plain words.", comment: "kind:description · an open Overview row, Apple’s questions"
+                ),
                 actionTitle: Self.answerTitle, action: .answerQuestions
             )
         )
@@ -140,7 +140,17 @@ extension OverviewVersionBuilder {
         }
     }
 
-    private static func ageRatingWhy(_ count: Int, isNew: Bool) -> String {
+    /// What the new questions are about, only those still asked.
+    private static func newQuestionsText(_ questions: [OverviewQuestion]) -> String {
+        questions.contains { $0.subject == .ageRating(.socialMedia) }
+            ? String(localized: "About social feeds, location and dating. Yes or no is enough.", comment: "kind:description · an open Overview row")
+            : String(localized: "About location and dating. Yes or no is enough.", comment: "kind:description · an open Overview row")
+    }
+
+    private func ageRatingWhy(_ count: Int, isNew: Bool) -> String {
+        // Every question left has Apple's date: it holds without an update
+        // too.
+        if let due = facts.ageRatingDeadline, due.count == count { return due.why }
         guard isNew else {
             return String(localized: "Apple won’t accept a version until each one has an answer.", comment: "kind:why · an open Overview row, Age Rating")
         }
@@ -155,6 +165,38 @@ extension OverviewVersionBuilder {
     }
 
     // MARK: - The other blockers
+
+    /// What's New an assistant already wrote is read in the Submit sheet;
+    /// everything else has its own place.
+    func row(_ blocker: SubmissionBlocker) -> OverviewRowContent {
+        guard case let .whatsNew(missing) = blocker, let writer = facts.whatsNewWriter else { return Self.row(blocker) }
+        return OverviewRowContent(
+            id: blocker.id, tone: .warn, lead: .symbol("text.badge.plus"),
+            title: missing.count == 1
+                ? String(localized: "What’s New in \(missing[0].name)", comment: "kind:sheet-title · Submit sheet, a language without it")
+                : String(localized: "What’s New in \(ReviewText.languages(missing.count))", comment: "kind:title · an Overview row, 3 languages"),
+            line: missing.count == 1
+                ? String(localized: "Written by \(writer). Read it before you accept", comment: "kind:description · an Overview row, a suggested What’s New")
+                : String(localized: "Written by \(writer). Read them before you accept", comment: "kind:description · an Overview row, suggested What’s New"),
+            action: .submit(.version)
+        )
+    }
+
+    func fixButton(_ blocker: SubmissionBlocker) -> OverviewVersionButton {
+        guard case .whatsNew = blocker, facts.whatsNewWriter != nil else { return Self.button(for: blocker) }
+        return OverviewVersionButton(
+            id: "fix", title: String(localized: "Read and Submit…", comment: "kind:button · version card, What’s New an assistant wrote"),
+            action: .submit(.version), isPrimary: true
+        )
+    }
+
+    /// The only thing left is already written.
+    func writtenSentence(_ blocker: SubmissionBlocker) -> String? {
+        guard case .whatsNew = blocker, let writer = facts.whatsNewWriter else { return nil }
+        return String(
+            localized: "Apple needs it in every language. \(writer) already wrote it.", comment: "kind:description · version card, only What’s New left"
+        )
+    }
 
     /// Each belongs to a section or to the Submit sheet, so the row goes
     /// there.
@@ -206,6 +248,8 @@ extension OverviewVersionBuilder {
     static func title(for blocker: SubmissionBlocker, version: String) -> String {
         switch blocker {
         case .build: String(localized: "Choose a build to submit \(version)", comment: "kind:title · version card, one thing left")
+        case let .whatsNew(missing) where missing.count == 1:
+            String(localized: "Add What’s New in \(missing[0].name) to submit \(version)", comment: "kind:title · version card, one thing left")
         case .whatsNew: String(localized: "Write What’s New to submit \(version)", comment: "kind:title · version card, one thing left")
         case .encryption: String(localized: "Answer 1 question to submit \(version)", comment: "kind:title · version card")
         case .reviewInformation:

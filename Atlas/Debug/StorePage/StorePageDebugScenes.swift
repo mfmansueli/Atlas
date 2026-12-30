@@ -21,21 +21,23 @@ import SwiftUI
 ///   Chinese (Simplified) and Dutch added; the Translate sheet, the batch
 ///   stopped at "Korean · Description", and the suggestions with the first
 ///   three accepted.
-/// - `store-iap`: the In-App Texts view.
+/// - `store-iap`: the In-App Texts view. `store-iap-groups`: with two
+///   subscription groups.
 /// - `store-import`: the translator's XLIFF in the import diff.
 /// - `store-find`: Find and Replace, "Lumen Plus" → "Lumen Premium".
 /// - `store-noversion`: only the live 1.3 exists. `store-newversion`: its
 ///   New Version sheet, starting at 1.4. `store-newversion-queued`: 1.4
 ///   waiting in Review & Push.
-/// - `store-inreview`: 1.4 is in review, so its texts are locked; Cancel
-///   Submission makes it editable again.
+/// - `store-inreview`: 1.4 is in review, so its texts can't change; Cancel
+///   Submission makes it editable again. Every stage of the two versions is
+///   in `StoreVersionDebugScenes`.
 /// - `store-emptylocale`: Korean just added, open in the editor.
 /// - `store-loading`, `store-ratelimited`: the first load never finishes;
 ///   App Store Connect's rate limit.
 enum StorePageDebugScenes {
     static let ids = [
         "store-coverage", "store-editor", "store-keywords", "store-translate", "store-translating", "store-suggestions",
-        "store-iap", "store-import", "store-find", "store-noversion", "store-newversion", "store-newversion-queued", "store-inreview",
+        "store-iap", "store-iap-groups", "store-import", "store-find", "store-noversion", "store-newversion", "store-newversion-queued", "store-inreview",
         "store-emptylocale", "store-loading", "store-ratelimited",
     ]
 
@@ -67,6 +69,8 @@ enum StorePageDebugScenes {
             scene(pending: DebugStorePageContent.pendingChanges(for: germanKeywords)) { $0.openEditor(.german, field: .keywords) }
         case "store-iap":
             scene { $0.mode = .inAppTexts }
+        case "store-iap-groups":
+            scene(DebugStorePageServices(hasTwoSubscriptionGroups: true)) { $0.mode = .inAppTexts }
         case "store-import":
             scene { $0.showImport(Data(StorePageSampleData.translatorXLIFF.utf8), fileName: StorePageSampleData.translatorFileName) }
         case "store-find":

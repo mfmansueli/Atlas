@@ -8,7 +8,7 @@ import SwiftUI
 /// An App Preview at the start of the language page's row, as the App
 /// Store shows it before it plays: its poster frame (loading until it has
 /// downloaded), a play button and its length, as tall as the screenshots
-/// beside it, with "Live" or "Not pushed" under it. Clicking it plays it.
+/// beside it, with "On the App Store" or "Not pushed" under it. Clicking it plays it.
 struct LanguagePageAppPreviewTile: View {
     let item: LanguagePageAppPreview
     let services: any ScreenshotsServices
@@ -33,11 +33,11 @@ struct LanguagePageAppPreviewTile: View {
                 .frame(height: height)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onPlay)
-            Pill(text: item.stateTitle, style: item.isPending ? .accent : .outline)
+            Pill(text: item.stateTitle, style: item.isPending ? .accent : item.isRefused ? .danger : .outline)
                 .fixedSize()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("App Preview \(item.position + 1) of \(item.count), \(item.stateTitle)", comment: "kind:a11y"))
+        .accessibilityLabel(Text("App Preview \(item.position + 1) of \(item.count), \(item.stateText)", comment: "kind:a11y"))
         .accessibilityValue(Text(verbatim: slot.lengthTitle ?? ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onPlay() }

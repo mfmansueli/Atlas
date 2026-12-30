@@ -26,7 +26,7 @@ struct ReviewPushViewModelOptionTests {
         queue.upsert(contentsOf: [
             ChangeOptionTests.change(id: "iphone", option: ChangeOptionTests.option()),
             ChangeOptionTests.change(id: "ipad", option: ChangeOptionTests.option()),
-            ChangeOptionTests.change(id: "vision", option: ChangeOptionTests.option(isOn: false, disabledReason: "No live version.")),
+            ChangeOptionTests.change(id: "vision", option: ChangeOptionTests.option(isOn: false, disabledReason: "Not on the App Store yet.")),
             PushFixtures.price("BRA"),
         ])
         let vm = makeViewModel()

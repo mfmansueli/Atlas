@@ -7,7 +7,7 @@ import Foundation
 
 /// Where a live change is in its 28 days (board 98): day N counts from the
 /// day it went live (day 1), the first reading comes after a full week and the
-/// final one on day 28. “Live Nov 17 · day 12 of 28 · final reading Dec 14”.
+/// final one on day 28. “Since Nov 17 · day 12 of 28 · final reading Dec 14”.
 struct ResultReading: Hashable, Sendable {
     /// Days each change is read.
     static let window = 28
@@ -43,7 +43,7 @@ struct ResultReading: Hashable, Sendable {
         let liveDay = Self.dayText(live)
         if isFinal {
             return String(
-                localized: "Live \(liveDay) · final reading, day \(Self.window) of \(Self.window)", comment: "kind:hint · Results row, a final reading"
+                localized: "Since \(liveDay) · final reading, day \(Self.window) of \(Self.window)", comment: "kind:hint · Results row, a final reading"
             )
         }
         if isEarly {
@@ -52,7 +52,7 @@ struct ResultReading: Hashable, Sendable {
             )
         }
         return String(
-            localized: "Live \(liveDay) · day \(day) of \(Self.window) · final reading \(Self.dayText(finalReading))",
+            localized: "Since \(liveDay) · day \(day) of \(Self.window) · final reading \(Self.dayText(finalReading))",
             comment: "kind:hint · Results row, a reading under way"
         )
     }

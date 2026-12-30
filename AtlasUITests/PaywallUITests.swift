@@ -52,7 +52,7 @@ final class PaywallUITests: XCTestCase {
 
         XCTAssertTrue(element("paywall.context.title").waitForExistence(timeout: 5))
         XCTAssertEqual(text(of: element("paywall.context.title")), "Accept All Languages is part of Pro")
-        XCTAssertTrue(text(of: element("paywall.context.detail")).hasPrefix("Accept 13 suggestions in 9 languages in one step."))
+        XCTAssertTrue(text(of: element("paywall.context.detail")).hasPrefix("Accept 13 suggestions in 9 languages at once."))
         // Yearly with its trial first, and exactly what the button does.
         XCTAssertEqual(app.buttons["paywall.buy"].label, "Start 7-Day Free Trial")
         XCTAssertTrue(text(of: element("paywall.finePrint")).hasPrefix("Free for 7 days, then $59.99 a year. Renews automatically"))
@@ -104,7 +104,7 @@ final class PaywallUITests: XCTestCase {
         launchFree(scene: "nav-accounts")
         let addKey = app.buttons["accounts.addKey"]
         XCTAssertTrue(addKey.waitForExistence(timeout: 15))
-        XCTAssertTrue(element("pro.chip").exists)
+        XCTAssertTrue(addKey.label.localizedCaseInsensitiveContains("Pro"), addKey.label)
         addKey.click()
         XCTAssertTrue(element("paywall.context.title").waitForExistence(timeout: 5))
         XCTAssertEqual(text(of: element("paywall.context.title")), "More than one account is part of Pro")

@@ -27,25 +27,35 @@ enum ChangeKind: String, Hashable, Sendable, Codable {
         }
     }
 
-    /// The step the change should move; nil for prices.
+    /// The number the change should move; nil for prices. For search text
+    /// it's how often search shows the app: the words decide who finds it,
+    /// and nobody sees the keywords. The share who open the page can fall
+    /// while more people find it, so it's a second line.
     var stage: FunnelStage? {
         switch self {
-        case .searchText, .screenshots: .pageViews
+        case .searchText: .impressions
+        case .screenshots: .pageViews
         case .pageText: .downloads
         case .inAppTexts: .trials
         case .prices: nil
         }
     }
 
-    /// Search text is measured on search's impressions only.
+    /// Search text and screenshots are measured on search only: it's where
+    /// the words match, and where people see the screenshots before they
+    /// open the page.
     var source: String? {
-        self == .searchText ? "App Store Search" : nil
+        switch self {
+        case .searchText, .screenshots: "App Store Search"
+        case .pageText, .prices, .inAppTexts: nil
+        }
     }
 
     /// The other steps, checked so a change that helped one didn't hurt them.
     var otherStages: [FunnelStage] {
         switch self {
-        case .searchText, .screenshots: [.downloads, .trials]
+        case .searchText: [.pageViews, .downloads, .trials]
+        case .screenshots: [.downloads, .trials]
         case .pageText: [.trials]
         case .inAppTexts: [.paid]
         case .prices: []

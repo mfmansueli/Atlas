@@ -133,12 +133,11 @@ struct ActivityText {
     }
 
     /// Text as App Store Connect wrote it: an error code first, or an HTTP
-    /// status, on one line.
+    /// status, with its other errors on their own lines.
     static func isApplesText(_ text: String) -> Bool {
-        guard !text.contains("\n") else { return false }
         if text.hasPrefix("HTTP ") { return true }
-        let code = text.split(separator: " ", maxSplits: 1).first.map(String.init) ?? ""
-        return code.count > 3 && code.allSatisfy { $0.isUppercase || $0 == "_" || $0 == "." }
+        let code = text.prefix { !$0.isWhitespace }
+        return code.count > 3 && code.allSatisfy { $0.isUppercase || $0.isNumber || $0 == "_" || $0 == "." }
     }
 
     // MARK: - Times

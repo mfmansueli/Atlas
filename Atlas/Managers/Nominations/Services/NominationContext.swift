@@ -45,6 +45,9 @@ struct NominationContext: Hashable, Sendable {
     /// The store page's languages, for Languages.
     var locales: [String] = []
     var version: Version?
+    /// The store page `version` comes from, so it can follow the versions
+    /// every page shows (`NominationsViewModel.followVersions()`).
+    var storePage: StorePageContent?
     var events: [Event] = []
     var links: [KnownLink] = []
 

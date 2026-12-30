@@ -32,7 +32,7 @@ struct RetentionImageUpload: Hashable, Sendable {
 
     var fileName: String { URL(fileURLWithPath: path).lastPathComponent }
 
-    /// "Retention · lake-3840x1000 · 7Q2K": Apple takes each reference
+    /// "Retention · lake-3840x2160 · 7Q2K": Apple takes each reference
     /// name once.
     func referenceName(suffix: String) -> String {
         "Retention · \(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent) · \(suffix)"

@@ -66,7 +66,7 @@ extension AppInformationChangeBuilder {
     }
 
     private func ageCheck(_ key: String, expected: String?) -> ConflictCheck {
-        Self.attributeCheck("/v1/appInfos/\(ids.appInfoID)/ageRatingDeclaration", key: key, expected: expected)
+        Self.attributeCheck("/v1/appInfos/\(ids.ageRatingAppInfoID ?? ids.appInfoID)/ageRatingDeclaration", key: key, expected: expected)
     }
 
     // MARK: - Reading

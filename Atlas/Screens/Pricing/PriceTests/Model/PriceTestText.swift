@@ -22,9 +22,29 @@ enum PriceTestText {
         guard let endsOn = test.endsOn else {
             return String(localized: "\(test.region.title) · waits in Review & Push", comment: "kind:tooltip")
         }
+        if let startsOn = test.startedOn, !test.hasStarted(on: today) {
+            return String(localized: "\(test.region.title) · starts \(shortDate(startsOn))", comment: "kind:tooltip")
+        }
         return String(
             localized: "\(test.region.title) · day \(test.day(on: today)) of \(PriceTest.days) · ends \(shortDate(endsOn))",
             comment: "kind:tooltip"
+        )
+    }
+
+    /// Prices by Country's line while a test holds prices: "Europe price
+    /// test · day 9 of 28 · ends Dec 23, then the old prices come back", or
+    /// that they still need a push.
+    static func statusLine(_ test: PriceTest, returnStatus: PriceTestReturnStatus, today: Date) -> String {
+        if let startsOn = test.startedOn, !test.hasStarted(on: today) {
+            return String(localized: "\(test.title) · starts \(shortDate(startsOn))", comment: "kind:status")
+        }
+        let day = test.day(on: today)
+        guard returnStatus == .scheduled, let returnsOn = test.returnsOn else {
+            return String(localized: "\(test.title) · day \(day) of \(PriceTest.days) · the old prices still need a push", comment: "kind:status")
+        }
+        return String(
+            localized: "\(test.title) · day \(day) of \(PriceTest.days) · ends \(shortDate(returnsOn)), then the old prices come back",
+            comment: "kind:status"
         )
     }
 

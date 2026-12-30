@@ -60,9 +60,20 @@ struct ProductPageReviewWatchTests {
     @Test func whatsSaidNeverInventsTheReviewersMessage() {
         let rejected = ProductPageReviewMove(pageID: "p1", pageName: "Sleep", state: .rejected)
         #expect(rejected.announcement(appName: "Lumen") == "App Review sent back Lumen’s page “Sleep”. Reason in App Store Connect.")
-        let approved = ProductPageReviewMove(pageID: "p1", pageName: "Sleep", state: .accepted)
+        let approved = ProductPageReviewMove(pageID: "p1", pageName: "Sleep", state: .approved)
         #expect(approved.announcement(appName: "Lumen") == "Apple approved Lumen’s page “Sleep”.")
         #expect(ProductPageReviewMove(pageID: "p1", pageName: "Sleep", state: .waitingForReview).announcement(appName: "Lumen") == nil)
+    }
+
+    /// Accepted isn't out: another item sent with it still needs a change,
+    /// so it's followed until Apple approves it.
+    @Test func anAcceptedPageIsToldAndStillFollowed() {
+        let accepted = ProductPageReviewMove(pageID: "p1", pageName: "Sleep", state: .accepted)
+        #expect(accepted.announcement(appName: "Lumen")
+            == "Apple accepted Lumen’s page “Sleep”. It isn’t out yet: something else you sent with it needs a change.")
+        let result = ProductPageReviewWatch.follow([page(.accepted)], after: ["v1": .inReview])
+        #expect(result.moves.map(\.state) == [.accepted])
+        #expect(result.followed == ["v1": .accepted])
     }
 
     @Test func aNotificationGoesOnlyWhileSettingsAllowsIt() throws {
@@ -83,13 +94,14 @@ struct ProductPageReviewWatchTests {
 
     // MARK: - In the section
 
+    /// What the Submit sheet tells after sending it
+    /// (`ReleaseViewModel.noteSent`).
     @Test func aPageSubmittedHereIsFollowedAndItsApprovalIsToldAtTheNextRead() async throws {
         let services = FakeProductPagesServices()
         services.pushPrivateDiary(.prepareForSubmission)
         let store = Sample.store()
         let model = await ProductPagesTestModel.make(services, store: store, queue: ChangeQueue())
-        let page = try ProductPagesTestModel.page(model, PageID.privateDiaryPushed)
-        await model.submit(page, makeVisible: false)
+        store.followReview(versionID: "private-v1", state: .waitingForReview, for: model.app.id)
         #expect(store.followsReview(for: model.app.id))
 
         // Apple approved it before Atlas read it again.
@@ -100,15 +112,13 @@ struct ProductPageReviewWatchTests {
         #expect(!(store.archive(for: model.app.id).reviewStates ?? [:]).keys.contains("private-v1"))
     }
 
-    @Test func cancellingTheSubmissionStopsFollowingIt() async throws {
+    @Test func cancellingTheSubmissionStopsFollowingIt() async {
         let services = FakeProductPagesServices()
         services.pushPrivateDiary(.prepareForSubmission)
         let store = Sample.store()
         let model = await ProductPagesTestModel.make(services, store: store, queue: ChangeQueue())
-        let page = try ProductPagesTestModel.page(model, PageID.privateDiaryPushed)
-        await model.submit(page, makeVisible: false)
-        let waiting = try ProductPagesTestModel.page(model, PageID.privateDiaryPushed)
-        await model.cancelSubmission(of: waiting)
+        store.followReview(versionID: "private-v1", state: .waitingForReview, for: model.app.id)
+        store.followReview(versionID: "private-v1", state: .prepareForSubmission, for: model.app.id)
         #expect(store.archive(for: model.app.id).reviewStates?["private-v1"] == nil)
     }
 }

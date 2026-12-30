@@ -16,22 +16,33 @@ struct PageReviewActionToolTests {
     private let draft = ProductPage(id: "draft", name: "Private Diary", url: nil, isVisible: false, versions: [], isDraft: true)
 
     @Test func aDraftCanBeSubmittedButNotCancelledOrVersioned() {
-        #expect(ProposePageReviewActionTool.refusal(.submit, page: draft, canCancel: true) == nil)
-        #expect(ProposePageReviewActionTool.refusal(.cancelSubmission, page: draft, canCancel: true)?.contains("isn’t Waiting for Review") == true)
-        #expect(ProposePageReviewActionTool.refusal(.newVersion, page: draft, canCancel: true)?.hasPrefix("Only an approved page") == true)
+        #expect(ProposePageReviewActionTool.refusal(.submit, page: draft) == nil)
+        #expect(ProposePageReviewActionTool.refusal(.cancelSubmission, page: draft)?.contains("isn’t with App Review") == true)
+        #expect(ProposePageReviewActionTool.refusal(.newVersion, page: draft)?.hasPrefix("Only an approved page") == true)
     }
 
     @Test func anApprovedPageStartsANewVersionBeforeItsSubmitted() throws {
         let page = try #require(DebugProductPagesData.pages.first { $0.editing?.state.isApproved == true && $0.nextVersion == nil })
-        #expect(ProposePageReviewActionTool.refusal(.newVersion, page: page, canCancel: true) == nil)
-        #expect(ProposePageReviewActionTool.refusal(.submit, page: page, canCancel: true)?.contains("Suggest newVersion first") == true)
+        #expect(ProposePageReviewActionTool.refusal(.newVersion, page: page) == nil)
+        #expect(ProposePageReviewActionTool.refusal(.submit, page: page)?.contains("Suggest newVersion first") == true)
     }
 
-    @Test func cancellingNeedsAPageWaitingForReviewAndTheAPI() {
-        guard let page = DebugProductPagesData.pages.first(where: { $0.editing?.state == .waitingForReview }) else { return }
-        #expect(ProposePageReviewActionTool.refusal(.cancelSubmission, page: page, canCancel: true) == nil)
-        #expect(ProposePageReviewActionTool.refusal(.cancelSubmission, page: page, canCancel: false)?.contains("API") == true)
-        #expect(ProposePageReviewActionTool.refusal(.submit, page: page, canCancel: true)?.contains("with App Review already") == true)
+    /// Accepted isn't approved: something else of its submission isn't yet.
+    @Test func anAcceptedPageIsntCalledApproved() throws {
+        let page = ProductPage(
+            id: "sleep", name: "Sleep", url: nil, isVisible: false, versions: [ProductPageVersion(id: "sleep-v1", number: 1, state: .accepted)]
+        )
+        let refusal = try #require(ProposePageReviewActionTool.refusal(.submit, page: page))
+        #expect(refusal.hasPrefix("Apple accepted “Sleep”. It isn’t out yet"))
+        #expect(!refusal.contains("approved"))
+        #expect(!refusal.contains("newVersion"))
+    }
+
+    /// The review the page is in is found when the person confirms.
+    @Test func cancellingNeedsAPageWithAppReview() {
+        let page = DebugProductPagesData.pushedPrivateDiary(.waitingForReview)
+        #expect(ProposePageReviewActionTool.refusal(.cancelSubmission, page: page) == nil)
+        #expect(ProposePageReviewActionTool.refusal(.submit, page: page)?.contains("with App Review already") == true)
     }
 }
 #endif

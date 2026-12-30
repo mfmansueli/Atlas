@@ -36,7 +36,7 @@ enum ScreenshotCellState: Hashable, Sendable {
     /// The badge text.
     var title: String {
         switch self {
-        case .live: String(localized: "Live")
+        case .live: ScreenshotsPlace.onAppStore.title
         case .notPushed: String(localized: "Not pushed")
         case let .failed(reason): reason
         case .noCaption: String(localized: "No caption")

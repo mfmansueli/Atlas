@@ -27,7 +27,7 @@ extension ProposeAgeRatingTool {
         let values = builder.ageRating(content.ageRating, with: context.workspace.changes.changes(for: app.id, section: .appInformation))
         let text = (object["rating"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let reason = (object["reason"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let allowed = AgeRating.overrides(above: values.preview.calculated)
+        let allowed = values.overrideChoices
         let rating: AgeRating?
         if text.lowercased() == "off" || text.lowercased() == "none" {
             rating = nil

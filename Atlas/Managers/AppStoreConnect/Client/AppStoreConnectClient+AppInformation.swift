@@ -41,6 +41,29 @@ extension AppStoreConnectClient {
         try await optional("/v1/appInfos/\(appInfoID)/ageRatingDeclaration")
     }
 
+    /// Apple's own age rating in each country, by territory ID
+    /// (`GET /v1/appInfos/{id}/territoryAgeRatings`). It replaces the app
+    /// info's deprecated `appStoreAgeRating`.
+    func territoryAgeRatings(appInfoID: String) async throws -> [String: String] {
+        let query = [
+            URLQueryItem(name: "fields[territoryAgeRatings]", value: "appStoreAgeRating,territory"),
+            URLQueryItem(name: "fields[territories]", value: "currency"),
+            URLQueryItem(name: "include", value: "territory"),
+            URLQueryItem(name: "limit", value: "200"),
+        ]
+        var next: URL? = url("/v1/appInfos/\(appInfoID)/territoryAgeRatings", query: query)
+        var ratings: [String: String] = [:]
+        while let pageURL = next {
+            let page: AppStoreConnectLinkedPage<TerritoryAgeRatingAttributes> = try await get(pageURL)
+            for resource in page.data {
+                guard let territoryID = resource.relationshipID("territory") else { continue }
+                ratings[territoryID] = resource.attributes.appStoreAgeRating
+            }
+            next = page.links?.next
+        }
+        return ratings
+    }
+
     /// The version's review details; nil when it has none yet
     /// (`GET /v1/appStoreVersions/{id}/appStoreReviewDetail`).
     func appStoreReviewDetail(versionID: String) async throws -> AppInformationResourceDocument<AppStoreReviewDetailAttributes>.Resource? {

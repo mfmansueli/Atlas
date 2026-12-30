@@ -22,9 +22,12 @@ struct ScreenshotPushPlan: Hashable, Sendable {
     /// Renders discarded in review ("keep what's live"), until they
     /// change again.
     var kept: [ScreenshotPlanItem]
-    /// Why nothing can be pushed, e.g. no version being prepared; nil
-    /// when it can.
+    /// Why nothing can be pushed, e.g. Apple has the version; nil when it
+    /// can.
     var blockedReason: String?
+    /// The version the push creates for the images, before them; nil when
+    /// App Store Connect has the one they go in.
+    var nextVersion: NewAppVersion?
 
     static func empty(appID: StoreApp.ID, appName: String, version: ScreenshotsVersion, primaryLocaleName: String = "") -> ScreenshotPushPlan {
         ScreenshotPushPlan(
@@ -51,9 +54,12 @@ struct ScreenshotPushPlan: Hashable, Sendable {
         groups.first { group in group.items.contains { $0.id == item.id } }
     }
 
+    /// The number of the version the images go in.
+    var targetVersionString: String { nextVersion?.versionString ?? version.versionString }
+
     /// "Lumen Journal · Screenshots · Version 1.4", the review section's
     /// heading.
     var heading: String {
-        String(localized: "\(appName) · Screenshots · Version \(version.versionString)")
+        String(localized: "\(appName) · Screenshots · Version \(targetVersionString)")
     }
 }

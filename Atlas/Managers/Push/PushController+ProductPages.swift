@@ -42,13 +42,13 @@ extension PushController {
         let localizationID = try await productPages.localization(for: screenshots, made: made, transport: transport) { [weak self] in
             self?.noteRequest($0)
         }
-        let id = try await screenshots.send(
+        let result = try await screenshots.send(
             into: localizationID, via: transport, note: { noteRequest($0) },
             progress: { note in update(index) { $0.progressNote = note } },
             processing: { wakeLoop?.yield(.waitingOnApple(index)) },
             pollInterval: { PushSchedule.pollInterval(waitingOnApple: waitingOnApple.count) }
         )
-        update(index) { $0.createdID = id }
+        noteSent(result, isVideo: screenshots.media == .appPreviews, at: index)
     }
 
     private static func notePage(_ id: String, in item: inout PushItem) {

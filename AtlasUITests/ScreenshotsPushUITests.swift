@@ -42,6 +42,16 @@ final class ScreenshotsPushUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Push 40 Images"].exists)
     }
 
+    /// iPhone Duo's old set moves to the App Asset Library: the review says
+    /// what happens to the screenshots that stay.
+    func testAnOldIPhoneDuoSetSaysItMoves() {
+        launch(scene: "shots-review-duo")
+        let line = element("review.shots.library.de-DE")
+        XCTAssertTrue(line.waitForExistence(timeout: 20))
+        XCTAssertTrue(text(of: line).contains("the 3 you keep move with them"), text(of: line))
+        XCTAssertTrue(app.buttons["Push 2 Images"].exists)
+    }
+
     func testUncheckingAnImageOffersPushSelected() {
         launch(scene: "shots-review")
         let check = app.checkBoxes["review.shots.check.nl-NL.iPhone.2"]
@@ -84,12 +94,12 @@ final class ScreenshotsPushUITests: XCTestCase {
     func testFailedImagesCanBeRetried() {
         launch(scene: "shots-push-partial")
         XCTAssertTrue(app.staticTexts["38 pushed · 2 failed"].waitForExistence(timeout: 120))
-        XCTAssertTrue(app.staticTexts["2 failed. Their live screenshots weren’t touched."].exists)
+        XCTAssertTrue(app.staticTexts["2 failed. Their current screenshots weren’t touched."].exists)
         let row = element("push.shots.row.zh-Hans.iPhone.1")
         let text = "\(row.label) \(row.value as? String ?? "")"
-        XCTAssertTrue(text.contains("Upload timed out on part 2 of 3"), text)
+        XCTAssertTrue(text.contains("Part 2 of 3 timed out"), text)
         XCTAssertTrue(element("push.failures").exists, "Each reason shows once at the top")
-        let reason = NSPredicate(format: "label CONTAINS ' failed · Upload timed out' OR value CONTAINS ' failed · Upload timed out'")
+        let reason = NSPredicate(format: "label CONTAINS ' failed · Part 2 of 3 timed out' OR value CONTAINS ' failed · Part 2 of 3 timed out'")
         XCTAssertTrue(app.descendants(matching: .any).matching(reason).firstMatch.exists, "With the rows it stopped")
 
         app.buttons["push.retryFailed"].click()

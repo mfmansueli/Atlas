@@ -48,6 +48,7 @@ struct ProductPagesDebugLaunch {
         if let state = pushedPrivateDiary, var snapshot = model.snapshot {
             model.queue.discard(id: model.builder.newPageChangeID(draftID: PageID.privateDiary))
             model.store.removeDrafts([PageID.privateDiary], for: model.app.id)
+            snapshot.pages.removeAll { $0.id == PageID.privateDiaryPushed }
             snapshot.pages.append(DebugProductPagesData.pushedPrivateDiary(state))
             model.replaceSnapshot(snapshot)
         }
@@ -64,7 +65,7 @@ struct ProductPagesDebugLaunch {
         model.newPageTemplate = newPage
         model.isNewPagePresented = opensNewPage
         model.confirmation = confirmation
-        model.isSubmitPresented = opensSubmit
+        if opensSubmit, let page = model.selectedPage { _ = model.pushAndSubmit(page) }
         if !chosenSizes.isEmpty, let pageID, let page = model.page(pageID) {
             let files = chosenSizes.enumerated().map { index, size in
                 let data = Self.blankPNG(size) ?? Foundation.Data()

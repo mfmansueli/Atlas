@@ -151,7 +151,9 @@ struct EventDetailsToolsTests {
             "appId": "Lumen Journal", "eventId": "update", "priority": "HIGH", "reason": "Because.",
         ], events: Data.events)
         #expect(outcome.result["status"] == "refused")
-        #expect(outcome.result["reasons"]?.arrayValue?.first?.stringValue?.contains("only a draft") == true)
+        let reason = try #require(outcome.result["reasons"]?.arrayValue?.first?.stringValue)
+        #expect(reason.hasPrefix("priority: “1.3 Weekly Review” is PUBLISHED"))
+        #expect(reason.contains("only eventEnd"))
     }
 
     @Test func aCheckIsKeptForItsDeepLinkAndShown() async throws {

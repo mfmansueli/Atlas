@@ -21,6 +21,13 @@ extension AppInformationViewModel {
         return preview.effective != content.ageRating.preview.effective
     }
 
+    /// Nothing waits for the age rating: Apple's values are the ones that
+    /// count.
+    var isRatingSaved: Bool {
+        guard let content, let ageRating else { return false }
+        return ageRating.hasSavedAnswers && ageRating.override == content.ageRating.override
+    }
+
     /// Questions an assistant answered, with who and whether you confirmed.
     /// An accepted suggestion isn't one: it shows who suggested it instead.
     var assistantAnswers: [AgeRatingQuestion: (client: String, confirmed: Bool)] {
@@ -44,9 +51,16 @@ extension AppInformationViewModel {
     }
 
     /// You picked an answer: it replaces an assistant's.
+    /// A question nobody answered reads as No, so No has to be picked too:
+    /// Apple counts only what was sent.
     func setAnswer(_ answer: AgeRatingAnswer, for question: AgeRatingQuestion) {
-        guard let content, ageRating?.answers[question] != answer else { return }
+        guard let content, ageRating?.answers[question] != answer || !hasAnswer(question) else { return }
         apply(builder.ageAnswerChange(question, from: content.ageRating, to: answer), id: builder.changeID(.ageRating, question.rawValue))
+    }
+
+    /// Whether App Store Connect or Review & Push has an answer.
+    func hasAnswer(_ question: AgeRatingQuestion) -> Bool {
+        !suggestionValue(.ageRating(question)).isEmpty
     }
 
     /// The Confirmed checkbox next to an assistant's answer.
@@ -90,8 +104,8 @@ extension AppInformationViewModel {
 
     /// Turns the override on at the next rating up, or off.
     func setOverrideOn(_ isOn: Bool) {
-        guard let preview = ratingPreview else { return }
-        setOverride(isOn ? AgeRating.overrides(above: preview.calculated).first ?? .eighteenPlus : nil)
+        guard let ageRating else { return }
+        setOverride(isOn ? AgeRating.overrides(above: ageRating.preview.calculated).first ?? ageRating.overrideChoices.last ?? .eighteenPlus : nil)
     }
 
     func setOverride(_ rating: AgeRating?) {

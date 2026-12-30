@@ -28,6 +28,8 @@ struct AppInformationReviewEstimateTests {
 
     @Test func voiceOverHearsTheWholeWords() {
         #expect(AppInformationReviewEstimate.accessibilityText(for: 19) == "19 suggestions, about 10 minutes to review")
+        #expect(AppInformationReviewEstimate.accessibilityText(for: 2) == "2 suggestions, about a minute to review")
+        #expect(AppInformationReviewEstimate.accessibilityText(for: 1) == "1 suggestion, about a minute to review")
         #expect(AppInformationReviewEstimate.accessibilityText(for: 0) == "No suggestions waiting")
     }
 }

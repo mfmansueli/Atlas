@@ -103,9 +103,7 @@ struct PushControllerDuplicateLocaleTests {
         )
         let push = await push(transport)
 
-        #expect(push.items.last?.status == .failed(
-            "ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE — Entity with locale: fr-FR already exists. Try updating."
-        ))
+        #expect(push.items.last?.status == .failed(PushController.refusalText(Self.duplicate)))
         #expect(queue.changes.count == 1)
     }
 
@@ -115,6 +113,6 @@ struct PushControllerDuplicateLocaleTests {
         let push = await push(transport)
 
         #expect(transport.fetched.isEmpty)
-        #expect(push.items.last?.status == .failed("ENTITY_ERROR.ATTRIBUTE.INVALID — Too long."))
+        #expect(push.items.last?.status == .failed(PushController.refusalText(invalid)))
     }
 }

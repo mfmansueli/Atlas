@@ -53,6 +53,12 @@ struct CountryPriceRow: Identifiable, Hashable, Sendable {
     var evidence: PriceEvidenceSummary?
     /// In a running price test, or its comparison (board 76).
     var priceTest: CountryPriceTestNote?
+    /// The price App Store Connect has for a later day; today's stays until then.
+    var scheduled: ScheduledPrice?
+    /// Today's monthly payment of a year paid monthly, where it's sold.
+    var monthlyPlan: PricePoint?
+    /// Steps for groups here: a new price takes them along or can't be set.
+    var groupPrices: CountryGroupPrices?
 
     var id: Territory.ID { territory.id }
 
@@ -65,7 +71,7 @@ struct CountryPriceRow: Identifiable, Hashable, Sendable {
 
     var source: CountryPriceSource {
         if isBase { return .basePrice }
-        if let queued {
+        if let queued, !queued.cancelsScheduled {
             if queued.isAutomatic { return .automatic }
             guard queued.source == .suggestion else { return .setByYou }
             if let suggested, PricingRow.differs(suggested.customerPrice, queued.price) { return .adjustedSuggestion }
@@ -96,8 +102,19 @@ struct CountryPriceRow: Identifiable, Hashable, Sendable {
     /// "was R$ 249,90", while a change waits.
     var wasText: String? {
         if let change = testChange { return String(localized: "was \(currency.format(change.old))", comment: "kind:label") }
-        guard isPending else { return nil }
+        guard let queued else { return nil }
+        if queued.cancelsScheduled, let scheduledText { return String(localized: "was \(scheduledText)", comment: "kind:label") }
         return String(localized: "was \(currency.format(current.customerPrice))", comment: "kind:label")
+    }
+
+    /// "¥800 from Jan 5".
+    var scheduledText: String? { scheduled?.text(in: currency) }
+
+    /// The scheduled price can be taken away from the row: not while a
+    /// change waits, not a price test's own (ending the test does), and not
+    /// with group prices, which change in Ways to Pay.
+    var canCancelScheduled: Bool {
+        scheduled != nil && !isPending && groupPrices == nil && priceTest?.role != .test
     }
 
     /// The suggestion's move from today's price.
@@ -105,14 +122,26 @@ struct CountryPriceRow: Identifiable, Hashable, Sendable {
         suggestion.map { PriceChange(old: current.customerPrice, new: $0.customerPrice) }
     }
 
-    /// The queued move from today's price.
+    /// The queued move from today's price; none when today's stays.
     var pendingChange: PriceChange? {
-        queued.map { PriceChange(old: current.customerPrice, new: $0.price) }
+        guard let queued, !queued.cancelsScheduled else { return nil }
+        return PriceChange(old: current.customerPrice, new: queued.price)
     }
 
-    /// What the Change column shows: the open suggestion, else what waits.
+    /// The move App Store Connect has for a later day, unless what waits
+    /// takes its place.
+    var scheduledChange: PriceChange? {
+        guard !isPending else { return nil }
+        return scheduled.map { PriceChange(old: current.customerPrice, new: $0.customerPrice) }
+    }
+
+    /// Changed Only keeps it: a suggestion, what waits or what's scheduled.
+    var isChanging: Bool { shownChange != nil || isPending || scheduled != nil }
+
+    /// What the Change column shows: the open suggestion, else what waits,
+    /// else what's scheduled.
     var shownChange: PriceChange? {
-        let change = suggestionChange ?? pendingChange ?? testChange
+        let change = suggestionChange ?? pendingChange ?? testChange ?? scheduledChange
         return change?.direction == PriceChange.Direction.none ? nil : change
     }
 
@@ -169,7 +198,7 @@ struct CountryPriceRow: Identifiable, Hashable, Sendable {
     /// The biggest drop first when ascending: the suggestion's ratio, else
     /// the queued one's; rows with neither go last.
     var changeSortKey: Double {
-        let move = suggestionChange ?? pendingChange
+        let move = suggestionChange ?? pendingChange ?? scheduledChange
         guard let move, move.old != 0 else { return Self.noChangeSortKey }
         return (move.new / move.old).doubleValue
     }

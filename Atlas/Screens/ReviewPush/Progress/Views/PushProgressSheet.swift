@@ -61,14 +61,17 @@ struct PushProgressSheet: View {
 
     /// "Retry sends only the failed ones.", once a version's texts went:
     /// "Goes live after 1.4’s review.", or once the screenshots all went:
-    /// "Live on the App Store once version 1.4 is released."
+    /// "On the App Store once 1.4 is out."
     private func doneNote(_ summary: PushProgressSummary) -> String {
         if summary.failedCount > 0 { return String(localized: "Retry sends only the failed ones.") }
         if let note = viewModel.versionDoneNote { return note }
         guard let run = screenshots.run, run.doneCount > 0 else { return "" }
-        let versions = Set(run.plans.map(\.version.versionString))
+        let versions = Set(run.plans.map(\.targetVersionString))
         guard versions.count == 1, let version = versions.first else { return "" }
-        return String(localized: "Live on the App Store once version \(version) is released.")
+        return String(
+            localized: "On the App Store once \(version) is out.",
+            comment: "kind:status · Review & Push, after a push of a version's screenshots"
+        )
     }
 
     private var cancelHelp: String? {
@@ -86,7 +89,7 @@ struct PushProgressSheet: View {
     /// Sends what failed again, in each push that had a failure.
     private func retryFailed() {
         if push.failedCount > 0 { push.retryFailed() }
-        if let run = screenshots.run, run.failedCount > 0 { screenshots.retryFailed() }
+        if let run = screenshots.run, run.failedCount > 0 || run.waitsForVersion { screenshots.retryFailed() }
         if let run = extras.run, run.failedCount > 0 { run.retryFailed() }
     }
 }

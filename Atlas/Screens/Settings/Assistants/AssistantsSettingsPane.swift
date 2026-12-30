@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// Settings → AI Assistants (board 48): where suggestions come from (an
-/// assistant over MCP, an API key, or Atlas's built-in checks). With an
+/// assistant over MCP, an API key, or Apple's model on this Mac, board
+/// 113) and what Apple's model also does beside the first two. With an
 /// assistant: the assistants found on this Mac, each connected with one
 /// click and Connect's guided sheet (November 22), Advanced (connections
 /// on or off, the line for any other assistant, Pair Assistant…), Claude
@@ -17,35 +18,29 @@ struct AssistantsSettingsPane: View {
     @Environment(MCPServerController.self) private var server
     @Environment(ClaudeCodeLauncher.self) private var launcher
     @Environment(TranslationPreferences.self) private var translation
-    @Environment(\.aiProviderKeyChecker) private var aiProviderKeyChecker
     @State private var connector = AssistantConnector.shared
     @State private var isPairing = false
     @State private var isShowingActivity: Bool
     @State private var showsAdvanced: Bool
     /// DEBUG scenes open on the pairing sheet.
     private let opensPairing: Bool
+    private let apple: AppleModelCenter
 
-    init(opensPairing: Bool = false, scrollsToLog: Bool = false) {
+    init(opensPairing: Bool = false, scrollsToLog: Bool = false, apple: AppleModelCenter = .shared) {
         self.opensPairing = opensPairing
+        self.apple = apple
         _isShowingActivity = State(initialValue: scrollsToLog)
         _showsAdvanced = State(initialValue: Self.startsWithAdvanced)
     }
 
     var body: some View {
-        @Bindable var translation = translation
         @Bindable var connector = connector
         ScrollViewReader { proxy in
             Form {
                 SettingsPaneHeader(pane: .assistants)
-                Section("Where suggestions come from") {
-                    SuggestionSourceRow(
-                        provider: .assistant, selection: $translation.provider,
-                        badge: server.assistantStatus.isConnected ? String(localized: "Connected") : nil
-                    )
-                    SuggestionSourceRow(provider: .aiProvider, selection: $translation.provider) {
-                        AIProviderKeyControls(keyStatus: AIProviderKeyStatusModel(checker: aiProviderKeyChecker))
-                    }
-                    SuggestionSourceRow(provider: .appleTranslation, selection: $translation.provider)
+                SuggestionWriterSection(apple: apple)
+                if translation.provider != .appleTranslation {
+                    AlsoAppleModelSection(apple: apple)
                 }
                 switch translation.provider {
                 case .assistant:

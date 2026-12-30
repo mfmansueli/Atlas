@@ -7,24 +7,24 @@
 import SwiftUI
 
 /// The Submit sheet's In-App Event states (`-AtlasDebugScene <id>`), with
-/// Lumen Journal 1.4 and its Mood Calendar event ticked, What's New and
+/// Lumen Journal 1.4 and its Mood Calendar event, What's New and
 /// encryption answered:
 ///
-/// - `rel-sheet-ev-missing`: the event has no deep link: blocked, with
-///   Fix…, and the footer says to fix or untick it.
+/// - `rel-sheet-ev-missing`: the event has no deep link: it needs
+///   something first, with Fix….
 /// - `rel-sheet-ev-unclaimed`: its lumen:// link isn't in Lumen's
-///   project: blocked, with Make It Work….
+///   project: it needs something first.
 /// - `rel-sheet-ev-unchecked`: the project declares lumen://, nobody
-///   checked the event: a calm note with Check in the Code.
+///   checked the event: ready.
 /// - `rel-sheet-ev-older`: Claude Code found it opens in build 212, and
-///   211 is chosen: a warning with Use Build 212.
-/// - `rel-sheet-ev-fails`: Claude Code found it doesn't open yet: a
-///   warning, Submit still on.
+///   211 is chosen: ready, with a caution.
+/// - `rel-sheet-ev-fails`: Claude Code found it doesn't open yet: ready,
+///   with a caution.
 /// - `rel-sheet-ev-dates`: its card was set to show from Nov 16 at 00:00
-///   GMT, which has passed (the clock is at 12:00): blocked, with Fix… on
-///   its dates.
-/// - `rel-sheet-ev-soon`: it starts in 20 hours: a warning about App
-///   Review's time, Submit still on.
+///   GMT, which has passed (the clock is at 12:00): it needs something
+///   first, with Fix… on its dates.
+/// - `rel-sheet-ev-soon`: it starts in 20 hours: ready, with a caution
+///   about App Review's time.
 enum ReleaseEventsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
     typealias Links = InAppEventsDeepLinkDebugScenes
@@ -73,7 +73,7 @@ enum ReleaseEventsDebugScenes {
         var storePage = DebugStorePageServices()
         storePage.whatsNew = DebugReleaseData.whatsNew.merging([DebugReleaseData.missingLocale: DebugReleaseData.suggestedWhatsNew]) { _, new in new }
         services.storePage = storePage
-        ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opensSubmit: true, encryption: .exempt, buildID: buildID)
+        ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opens: .version, encryption: .exempt, buildID: buildID)
         return AnyView(DebugMainScene(
             services: services, selectedAppID: AppIDs.lumen, section: .overview, pendingChanges: [], suggestions: FieldSuggestionStore(),
             events: store, release: DebugReleaseData.store(.prepare)

@@ -21,7 +21,7 @@ struct CatalogOverviewSection: View {
         ) {
             VStack(alignment: .leading, spacing: Spacing.xLarge) {
                 OverviewVersionCard(
-                    content: Self.version, version: OverviewDebugData.version, isNarrow: false, isBusy: false, error: nil, openRow: $openRisk,
+                    content: Self.version, isNarrow: false, isBusy: false, error: nil, openRow: $openRisk,
                     onButton: { _ in }, onRow: { _ in }, onPutOff: { _ in }, notice: { EmptyView() }
                 )
                 HStack(alignment: .top, spacing: Spacing.medium) {

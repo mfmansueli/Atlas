@@ -235,7 +235,7 @@ enum MCPPrompt: String, CaseIterable, Identifiable, Sendable {
             Write the What’s New text of \(appPhrase)'s next version from git history, with Atlas. Find the \
             last release tag and read git log since then. Summarize the changes people will notice in a few short, \
             friendly lines, leaving out internal work, prices and anything not shipped yet (App Review Guidelines \
-            2.3.7 and 2.3.12: describe the new features and changes). Call get_listing to see the editable version and the primary \
+            2.3.7 and 2.3.12: describe the new features and changes). Call get_listing to see the next version and the primary \
             locale, then propose_listing_text with field whatsNew in the primary locale. Mention which commits you \
             left out and why.
             """
@@ -288,6 +288,7 @@ enum MCPPrompt: String, CaseIterable, Identifiable, Sendable {
         limit and send them with propose_in_app_texts (they're queued for review, not part of the plan); \
         \(StoreTextRules.inAppSummary) \
         \(pricingStep) \
+        \(appTagsStep) \
         \(complianceStep) \
         \(privacyStep) \
         Nothing changes until the person accepts each suggestion in Atlas.

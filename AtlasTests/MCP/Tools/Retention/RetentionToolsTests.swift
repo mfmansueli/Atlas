@@ -184,13 +184,13 @@ struct RetentionToolsTests {
     }
 
     @Test func anImageInBase64IsKeptForThePush() async throws {
-        let png = try RetentionTestFixtures.pngData(width: 3840, height: 1000)
+        let png = try RetentionTestFixtures.pngData(width: 3840, height: 2160)
         let outcome = try await message(["messageId": "Before you go", "imageBase64": .string(png.base64EncodedString()), "imageName": "Moon test"])
         #expect(outcome.result["status"] == "queued")
         let kept = try #require(store.message(appID: lumen, id: RetentionSampleData.messageID))
         defer { try? FileManager.default.removeItem(at: images) }
         #expect(kept.kind == .image)
-        #expect(kept.image?.pixelHeight == 1000)
+        #expect(kept.image?.pixelHeight == 2160)
         #expect(kept.image?.localPath?.hasPrefix(images.path) == true)
         let change = try #require(changes.changes.first)
         let placement = try #require(change.requests.first { $0.path == RetentionRequests.placementsPath })
@@ -198,7 +198,7 @@ struct RetentionToolsTests {
     }
 
     @Test func aTransparentImageIsRefused() async throws {
-        let png = try RetentionTestFixtures.pngData(width: 3840, height: 1000, alpha: true)
+        let png = try RetentionTestFixtures.pngData(width: 3840, height: 2160, alpha: true)
         let outcome = try await message(["messageId": "Before you go", "imageBase64": .string(png.base64EncodedString())])
         #expect(reasons(outcome) == [RetentionImageProblem.transparency.message])
     }

@@ -8,7 +8,8 @@ import Testing
 @testable import Atlas
 
 /// Board 55: what Hide, Delete, Discard and moving a keyword say first, and
-/// what agreeing does.
+/// what agreeing does. (Cancel Submission… asks the Submit sheet's question:
+/// `CancelSubmissionQuestionTests`.)
 @MainActor
 @Suite("Custom Product Pages confirmations")
 struct ProductPagesConfirmationTests {

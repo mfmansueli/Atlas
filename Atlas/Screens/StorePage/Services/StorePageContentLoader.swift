@@ -6,21 +6,47 @@
 import Foundation
 
 /// Reads one app's store page from App Store Connect: its versions, the
-/// app info being prepared (else the live one), and both kinds of
-/// localization for the chosen version.
+/// app info that goes with the chosen one (being prepared, or the App
+/// Store's) with its state, and both kinds of localization.
 struct StorePageContentLoader: Sendable {
     let client: AppStoreConnectClient
 
     func content(for app: StoreApp, versionID: String?) async throws -> StorePageContent {
-        let versionResources = try await client.appStoreVersions(appID: app.id)
-        let platforms = versionResources.map(\.attributes.platform)
-        let all = versionResources.compactMap { Self.version($0, isFirstVersion: StorePageVersion.isOnlyVersion(of: $0.attributes.platform, among: platforms)) }
-        let versions = StorePageVersion.pickerVersions(from: all)
+        let versions = try await versions(of: app)
         guard let version = versions.first(where: { $0.id == versionID }) ?? StorePageVersion.preferred(in: versions) else {
-            throw AppStoreConnectError.notFound(detail: Self.noVersionDetail(versionResources))
+            throw AppStoreConnectError.notFound(detail: nil)
         }
+        return try await content(for: app, version: version, versions: versions, appInfos: client.appInfos(appID: app.id))
+    }
+
+    /// The live version and the next one on `platform`, reading the lists
+    /// they share once.
+    func pages(for app: StoreApp, platform: String?) async throws -> StorePages {
+        let versions = try await versions(of: app)
+        let platform = platform ?? StorePageVersion.preferred(in: versions)?.platform ?? StorePageVersion.iOSPlatform
+        let pair = StorePages.pair(on: platform, in: versions)
         let appInfos = try await client.appInfos(appID: app.id)
-        guard let appInfo = Self.preferredAppInfo(in: appInfos) else {
+        var pages = StorePages(versions: versions, platform: platform)
+        if let live = pair.live { pages.live = try await content(for: app, version: live, versions: versions, appInfos: appInfos) }
+        if let next = pair.next { pages.next = try await content(for: app, version: next, versions: versions, appInfos: appInfos) }
+        return pages
+    }
+
+    /// The versions Atlas shows; throws why when there's none.
+    private func versions(of app: StoreApp) async throws -> [StorePageVersion] {
+        let resources = try await client.appStoreVersions(appID: app.id)
+        let platforms = resources.map(\.attributes.platform)
+        let versions = StorePageVersion.pickerVersions(from: resources.compactMap {
+            Self.version($0, isFirstVersion: StorePageVersion.isOnlyVersion(of: $0.attributes.platform, among: platforms))
+        })
+        guard !versions.isEmpty else { throw AppStoreConnectError.notFound(detail: Self.noVersionDetail(resources)) }
+        return versions
+    }
+
+    private func content(
+        for app: StoreApp, version: StorePageVersion, versions: [StorePageVersion], appInfos: [AppStoreConnectResource<AppInfoAttributes>]
+    ) async throws -> StorePageContent {
+        guard let appInfo = Self.appInfo(for: version, in: appInfos) else {
             throw AppStoreConnectError.notFound(detail: String(localized: "This app has no app information yet."))
         }
         let infoLocalizations = try await client.appInfoLocalizations(appInfoID: appInfo.id)
@@ -49,13 +75,15 @@ struct StorePageContentLoader: Sendable {
             version: version,
             locales: locales,
             texts: texts,
-            ids: ids
+            ids: ids,
+            appInfoState: appInfo.attributes.infoState
         )
     }
 
-    /// Known states only: replaced or removed versions aren't edited here.
+    /// Replaced or removed versions aren't shown; one in a state Atlas
+    /// doesn't know is, to read.
     static func version(_ resource: AppStoreConnectResource<AppStoreVersionAttributes>, isFirstVersion: Bool) -> StorePageVersion? {
-        guard let state = resource.attributes.state.flatMap(ListingVersionState.init(rawValue:)) else { return nil }
+        guard let state = ListingVersionState(listed: resource.attributes.state) else { return nil }
         return StorePageVersion(
             id: resource.id,
             listingVersion: ListingVersion(resource.attributes.versionString, state: state, isFirstVersion: isFirstVersion),
@@ -75,11 +103,19 @@ struct StorePageContentLoader: Sendable {
         return String(localized: "None of its App Store versions is in a state Atlas reads: \(listed).")
     }
 
+    /// The app info whose name and subtitle go with `version`: the App
+    /// Store's for the live one, the one being prepared for the next.
+    static func appInfo(
+        for version: StorePageVersion, in appInfos: [AppStoreConnectResource<AppInfoAttributes>]
+    ) -> AppStoreConnectResource<AppInfoAttributes>? {
+        guard version.state.isLive else { return preferredAppInfo(in: appInfos) }
+        return appInfos.first { $0.attributes.infoState == .readyForDistribution } ?? preferredAppInfo(in: appInfos)
+    }
+
     /// The app info being prepared with the next version, else the live one.
     static func preferredAppInfo(in appInfos: [AppStoreConnectResource<AppInfoAttributes>]) -> AppStoreConnectResource<AppInfoAttributes>? {
-        let finished: Set = ["READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_INFO", "ACCEPTED"]
-        return appInfos.first { !finished.contains($0.attributes.currentState ?? "") }
-            ?? appInfos.first { $0.attributes.currentState == "READY_FOR_DISTRIBUTION" }
+        appInfos.first { !$0.attributes.infoState.isFinished }
+            ?? appInfos.first { $0.attributes.infoState == .readyForDistribution }
             ?? appInfos.first
     }
 }

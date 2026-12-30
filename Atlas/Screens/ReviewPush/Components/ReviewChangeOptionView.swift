@@ -67,7 +67,7 @@ struct ReviewChangeOptionView: View {
                 isOn: false,
                 onNote: "",
                 offNote: "",
-                disabledReason: "Apple Vision Pro has no live version yet, so this is saved as a draft. Publish it after 1.4 is released.",
+                disabledReason: "The app isn’t on the App Store for Apple Vision Pro yet, so this is saved as a draft. Publish it after 1.4 is released.",
                 requests: [],
                 progressTitle: "Publishing…",
                 doneTitle: "Published",

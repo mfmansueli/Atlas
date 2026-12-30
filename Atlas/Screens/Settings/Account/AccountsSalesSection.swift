@@ -7,17 +7,23 @@ import SwiftUI
 
 /// Settings → Accounts → "Sales and analytics": the vendor number
 /// Analytics reads sales, trials and proceeds with, for the key in use,
-/// off with the reason when its role can't read them; and the way to the
-/// apps Atlas asks Apple to make reports for.
+/// off with the reason when its role can't read them, or Add a Team Key…
+/// when it's the person's own key; and the way to the apps Atlas asks Apple
+/// to make reports for.
 struct AccountsSalesSection: View {
     let session: AppSession
+    let onAddTeamKey: () -> Void
     @Environment(AnalyticsStore.self) private var analytics: AnalyticsStore?
     @State private var draft = ""
 
     var body: some View {
         Section {
-            if let analytics, let keyID = session.currentKeyID {
-                vendorRow(analytics, keyID: keyID)
+            if let analytics, let credentials = session.credentials {
+                if credentials.kind.canReadSales {
+                    vendorRow(analytics, keyID: credentials.keyID)
+                } else {
+                    teamKeyRow(credentials)
+                }
             }
             LabeledContent {
                 Button("Open in Analytics") { AtlasLifecycle.shared.open(.currentSection(.analytics)) }
@@ -35,6 +41,20 @@ struct AccountsSalesSection: View {
             .font(.subheadline)
             .foregroundStyle(Palette.label2)
             .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// An own key: Apple keeps sales for team keys, so there's nothing to
+    /// type a vendor number for.
+    private func teamKeyRow(_ credentials: AppStoreConnectCredentials) -> some View {
+        LabeledContent {
+            Button(NeedsTeamKeyCopy.addTeamKey, action: onAddTeamKey)
+                .accessibilityIdentifier("settings.addTeamKey")
+        } label: {
+            SettingsRowLabel(
+                title: "Vendor number · \(session.account(for: credentials).name)",
+                caption: String(localized: "Needs a team key.", comment: "kind:description · Settings → Accounts, the vendor number with your own key")
+            )
         }
     }
 

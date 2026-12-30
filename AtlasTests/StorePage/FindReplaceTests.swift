@@ -62,7 +62,10 @@ struct FindReplaceTests {
         var query = FindReplaceQuery(find: "Lumen", replacement: "Lumina")
         #expect(listing.matches(for: query).isEmpty)
         query.fields = [.name, .description]
-        #expect(listing.matches(for: query).map(\.key.field) == [.name, .name])
+        #expect(listing.matches(for: query).isEmpty)
+        // Promotional Text changes at any time, also in the live version.
+        let promotional = FindReplaceQuery(find: "Reflections", replacement: "Reviews")
+        #expect(listing.matches(for: promotional).map(\.key.id) == ["en-US.promotionalText"])
     }
 
     @Test func matchDetails() throws {

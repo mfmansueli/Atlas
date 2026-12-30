@@ -18,8 +18,9 @@ import Foundation
 ///    …/relationships/retentionMessage` (it replaces any other message),
 ///    after the content so a refused version leaves it on its old message.
 /// 4. The subscriptions' existing offers shown or hidden.
-/// 5. App Review: a review submission without an app version, the version
-///    as its item, then submitted.
+///
+/// Its version goes to App Review from the Submit sheet, with everything
+/// else that's ready.
 ///
 /// A new offer is created with its prices (the U.S. price, equalized
 /// everywhere else) and shown with the subscription's message.
@@ -97,7 +98,7 @@ struct RetentionChangeBuilder {
             return nil
         case .image:
             guard let image = message.image else { return .noImage }
-            return image.problems.first.map { .imageDoesNotFit($0.message) }
+            return message.hasRemoteImage ? nil : image.problems.first.map { .imageDoesNotFit($0.message) }
         case .offer:
             return message.subscriptionIDs.allSatisfy { content.offers(for: $0).isEmpty } ? .noOffers : nil
         }
@@ -184,9 +185,12 @@ struct RetentionChangeBuilder {
         if message.isNew {
             requests.append(RetentionRequests.createMessage(appID: app.id, referenceName: RetentionText.trimmed(message.referenceName)))
         }
-        var versionID: String?
         if contentChanged(message) {
-            versionID = needsNewVersion(message) ? appendNewVersion(of: message, messageID: messageID, to: &requests) : appendEdits(of: message, to: &requests)
+            if needsNewVersion(message) {
+                appendNewVersion(of: message, messageID: messageID, to: &requests)
+            } else {
+                appendEdits(of: message, to: &requests)
+            }
         }
         // After the content: if that fails, a subscription keeps its message.
         let assigned = Set(message.remote?.subscriptionIDs ?? [])
@@ -194,20 +198,11 @@ struct RetentionChangeBuilder {
             requests.append(RetentionRequests.assign(subscriptionID: subscriptionID, messageID: messageID))
         }
         appendOffers(of: message, to: &requests)
-        if let versionID {
-            let submission = PushRequest.createdIDPlaceholder(type: "reviewSubmissions")
-            requests += [
-                RetentionRequests.createReviewSubmission(appID: app.id),
-                RetentionRequests.addReviewItem(submissionID: submission, versionID: versionID),
-                RetentionRequests.submit(submissionID: submission),
-            ]
-        }
         return requests
     }
 
-    /// The placement, the version and every language; returns the
-    /// version's ID placeholder.
-    private func appendNewVersion(of message: RetentionMessage, messageID: String, to requests: inout [PushRequest]) -> String {
+    /// The placement, the version and every language.
+    private func appendNewVersion(of message: RetentionMessage, messageID: String, to requests: inout [PushRequest]) {
         var placementID: String?
         if message.kind == .image, let image = message.image {
             let imageID = image.assetID ?? image.localPath.map { RetentionPushSteps.uploadPlaceholder(path: $0, appID: app.id) } ?? ""
@@ -219,12 +214,11 @@ struct RetentionChangeBuilder {
         for locale in languages(of: message) where message.text(for: locale.code).isComplete {
             requests.append(RetentionRequests.createLocalization(versionID: versionID, locale: locale.code, text: message.text(for: locale.code)))
         }
-        return versionID
     }
 
-    /// Each language's words into the version that takes edits; returns its ID.
-    private func appendEdits(of message: RetentionMessage, to requests: inout [PushRequest]) -> String? {
-        guard let remote = message.remote, let versionID = remote.versionID else { return nil }
+    /// Each language's words into the version that takes edits.
+    private func appendEdits(of message: RetentionMessage, to requests: inout [PushRequest]) {
+        guard let remote = message.remote, let versionID = remote.versionID else { return }
         var locales = languages(of: message).map(\.code)
         locales += remote.localizations.keys.sorted().filter { !locales.contains($0) }
         for locale in locales {
@@ -242,7 +236,6 @@ struct RetentionChangeBuilder {
                 requests.append(RetentionRequests.deleteLocalization(id: existing.id))
             }
         }
-        return versionID
     }
 
     /// Shows the subscriptions' existing offers with a "With offer"
@@ -262,12 +255,12 @@ struct RetentionChangeBuilder {
 
     // MARK: - Review & Push
 
-    /// "Message and image · 18 languages · goes to App Review".
+    /// "Message and image · 18 languages · needs App Review".
     func summary(of message: RetentionMessage) -> String {
         let count = languages(of: message).count { message.text(for: $0.code).isComplete }
         let languages = count == 1 ? String(localized: "1 language") : String(localized: "\(count) languages")
         var parts = [message.kind.summary, languages]
-        if contentChanged(message) { parts.append(String(localized: "goes to App Review")) }
+        if contentChanged(message) { parts.append(String(localized: "needs App Review", comment: "kind:label · a retention message in Review & Push")) }
         return parts.joined(separator: " · ")
     }
 

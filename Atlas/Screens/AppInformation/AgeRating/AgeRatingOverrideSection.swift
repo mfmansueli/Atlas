@@ -9,7 +9,7 @@ import SwiftUI
 /// kept on this Mac; App Store Connect only stores the rating.
 struct AgeRatingOverrideSection: View {
     @Bindable var viewModel: AppInformationViewModel
-    let preview: AgeRatingPreview
+    let choices: [AgeRating]
     let override: AgeRating?
 
     var body: some View {
@@ -18,7 +18,7 @@ struct AgeRatingOverrideSection: View {
                 HStack(spacing: Spacing.small) {
                     if let override {
                         Picker(String(localized: "Rating"), selection: Binding(get: { override }, set: { viewModel.setOverride($0) })) {
-                            ForEach(AgeRating.overrides(above: preview.calculated)) { rating in
+                            ForEach(choices) { rating in
                                 Text(rating.title).tag(rating)
                             }
                         }
@@ -32,7 +32,7 @@ struct AgeRatingOverrideSection: View {
                     )
                     .toggleStyle(.checkbox)
                     .labelsHidden()
-                    .disabled(override == nil && AgeRating.overrides(above: preview.calculated).isEmpty)
+                    .disabled(override == nil && choices.isEmpty)
                     .accessibilityIdentifier("appInformation.age.override")
                 }
             }

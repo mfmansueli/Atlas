@@ -18,12 +18,14 @@ extension BackgroundWork {
     }
 
     var nextUp: [MenuBarNextUpApp] {
-        let gatherer = NextUpGatherer(changes: changes, suggestions: suggestions, analytics: analytics, reviews: reviews, isFree: isFree())
+        let gatherer = NextUpGatherer(
+            changes: changes, suggestions: suggestions, analytics: analytics, reviews: reviews, isFree: isFree(), offSale: offSale
+        )
         return nextUpApps.map { app in
             let blocked = releases.snapshot(for: app.id)?.phase == .prepare
                 ? watch.blockedVersion(for: app.id).map { NextUpGatherer.Blocked(versionString: $0.versionString, blockers: $0.blockers) }
                 : nil
-            let snapshot = gatherer.snapshot(for: app, primaryLocale: nil, blocked: blocked, now: now())
+            let snapshot = gatherer.snapshot(for: app, primaryLocale: nil, blocked: blocked, deadline: ageRatingDeadline(app.id), now: now())
             return MenuBarNextUpApp(appID: app.id, appName: app.name, snapshot: snapshot)
         }
     }

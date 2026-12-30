@@ -45,11 +45,25 @@ final class MenuBarUITests: XCTestCase {
         XCTAssertFalse(element("menuBar.need.blocked-6450100001").exists)
 
         let last = app.buttons["menuBar.nextUp.empty"]
-        XCTAssertFalse(last.exists && last.isHittable)
-        element("menuBar.list").scroll(byDeltaX: 0, deltaY: -600)
+        // By its place: a row scrolled out of the list still answers a hit.
+        let list = element("menuBar.list")
+        XCTAssertFalse(last.exists && last.frame.maxY <= list.frame.maxY)
+        list.scroll(byDeltaX: 0, deltaY: -600)
         XCTAssertTrue(last.waitForExistence(timeout: 5))
-        XCTAssertTrue(last.isHittable)
+        XCTAssertLessThanOrEqual(last.frame.maxY, list.frame.maxY + 1)
         XCTAssertTrue(quit.isHittable)
+    }
+
+    /// Make the Picture… (board 110): one being drawn, one to choose from,
+    /// one that never came; the lines open Pricing → Promoted.
+    func testAPurchasesPicturesShowAndOpenPromoted() {
+        app.launch(debugScene: "mb-pictures")
+        XCTAssertTrue(element("menuBar.job.promotedPicture").waitForExistence(timeout: 10))
+        let ready = app.buttons["menuBar.need.purchase-picture-6450000001-subscriptions/6450100001"]
+        XCTAssertTrue(ready.exists)
+        XCTAssertTrue(app.buttons["menuBar.need.purchase-picture-6450000001-inAppPurchases/6450100003"].exists)
+        ready.click()
+        XCTAssertEqual(lastAction(), "Open Promoted of 6450000001")
     }
 
     func testANeedOpensAtlasAtItsPlace() {

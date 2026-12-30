@@ -16,6 +16,7 @@ extension StorePageSampleData {
 
     /// The In-App Texts view: German’s annual description is over the limit (56/55).
     static let inAppTexts = InAppTextMatrix(
+        groups: [.only("lumen-plus-group", name: "Lumen Plus")],
         products: products,
         primaryLocale: .englishUS,
         locales: presentLocales,

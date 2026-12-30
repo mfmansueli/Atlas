@@ -21,8 +21,14 @@ struct OverviewVersionFacts: Hashable, Sendable {
     var version: String
     /// The version people get now; nil before the first release.
     var liveVersion: String?
+    /// The version after this one, once this one is out: "1.5".
+    var nextVersion: String?
     var phase: ReleasePhase
     var now: Date = .now
+    /// The version is only in Atlas: App Store Connect gets it with a push.
+    var isOnlyHere = false
+    /// Changes waiting in Review & Push.
+    var waitingChanges = 0
 
     // MARK: Before submitting
 
@@ -30,6 +36,9 @@ struct OverviewVersionFacts: Hashable, Sendable {
     /// The questions answered here, one at a time.
     var questions: [OverviewQuestion] = []
     var answers: OverviewQuestionDraftStore.Answers = [:]
+    /// The age rating answers Apple wants from every app by a day, also
+    /// with nothing being prepared.
+    var ageRatingDeadline: AgeRatingDeadline?
     /// What the last check found that Apple may reject the version for.
     var risks: [ReviewRisk] = []
     var risksCheckedAt: Date?
@@ -40,10 +49,16 @@ struct OverviewVersionFacts: Hashable, Sendable {
     var primaryLocale: String?
     var primaryNamesVersion = false
     var arrivedBuild: ArrivedBuild?
+    /// Who already wrote What’s New for every language without it.
+    var whatsNewWriter: String?
+    /// What else is ready, and what Apple has; nil until it’s read.
+    var submit: SubmitFacts?
 
     // MARK: After submitting
 
     var sentAt: Date?
+    /// What the version went with.
+    var submission: VersionSubmission?
     var canCancel = true
     var isCanceling = false
     /// The day Apple releases an approved version by itself.

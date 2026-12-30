@@ -35,6 +35,27 @@ struct ProductPageAppPreviewsTests {
         #expect(ProductPageVideoCheck.problems(four, device: .iPad) == ["4 App Previews chosen. A set takes up to 3."])
     }
 
+    /// Apple takes the upload of a video without sound and fails it while
+    /// processing; HEVC and 60 frames per second end the same way.
+    @Test func aVideosCodecFrameRateAndSoundAreChecked() {
+        func video(_ name: String, _ codec: AppPreviewFacts.Codec?, _ rate: Double?, _ channels: Int?) -> ProductPageChosenVideo {
+            ProductPageChosenVideo(
+                fileName: name, data: Data([1]), pixelSize: PixelSize(width: 886, height: 1920), seconds: 24,
+                framesPerSecond: rate, codec: codec, audioChannels: channels
+            )
+        }
+        let good = [video("a.mov", .h264, 29.97, 2), video("b.mov", .proRes422HQ, 30, 2), video("c.mov", nil, nil, nil)]
+        #expect(ProductPageVideoCheck.problems(good, device: .iPhone).isEmpty)
+        #expect(ProductPageVideoCheck.problems([video("hevc.mov", .other, 60, 0)], device: .iPhone) == [
+            "“hevc.mov” isn’t H.264 or ProRes 422 HQ. Export it as one of them.",
+            "“hevc.mov” plays at 60 frames per second. Export it at 30 or fewer.",
+            "“hevc.mov” has no sound track. Export it with stereo sound, even a silent one.",
+        ])
+        #expect(ProductPageVideoCheck.problems([video("mono.mov", .h264, 30, 1)], device: .iPhone) == [
+            "“mono.mov” isn’t in stereo. Export it with stereo sound.",
+        ])
+    }
+
     @Test func chosenVideosWaitInReviewAndPushAsOneChange() async throws {
         let queue = ChangeQueue()
         let model = await ProductPagesTestModel.make(queue: queue)

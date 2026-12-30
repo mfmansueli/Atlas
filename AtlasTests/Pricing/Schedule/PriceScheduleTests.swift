@@ -27,6 +27,16 @@ struct PriceScheduleTests {
         #expect(everyone.note == "Prices change on Nov 2, 2026")
     }
 
+    /// Apple only keeps a price for the people subscribed when it goes up.
+    @Test func whoKeepsTheirPriceDependsOnTheWay() async throws {
+        let matrix = try await PricingModelFixtures.matrix(strategy: PricingModelFixtures.premiumStrategy, follows: true)
+        let raised = try #require(matrix.queue.changes.first { ($0.deltaPercent ?? 0) > 0 })
+        let lowered = try #require(matrix.queue.changes.first { ($0.deltaPercent ?? 0) < 0 })
+        #expect(scheduled.note(for: [raised]) == "Prices change on Nov 2, 2026 · existing subscribers keep their price")
+        #expect(scheduled.note(for: [lowered]) == "Prices change on Nov 2, 2026 · existing subscribers pay the lower price too")
+        #expect(PriceSchedule.groupNote(for: [raised, lowered]) == "\(PriceSchedule.immediate.note) where it goes up")
+    }
+
     @Test func daysRoundTripThroughThePickersCalendar() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "America/Sao_Paulo"))
@@ -42,7 +52,7 @@ struct PriceScheduleTests {
         let rewritten = scheduled.applied(to: brazil)
 
         #expect(PriceSchedule(change: rewritten) == scheduled)
-        #expect(rewritten.groupNote == scheduled.note)
+        #expect(rewritten.groupNote == scheduled.note(for: [brazil]))
         #expect(rewritten.restoreRequests == brazil.restoreRequests)
         let request = try decode(rewritten.requests.first)
         let original = try decode(brazil.requests.first)

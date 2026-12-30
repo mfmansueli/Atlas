@@ -44,10 +44,7 @@ struct AgeRatingAnswerTests {
     @Test func ratingsReadTheNewAndTheOlderScale() {
         #expect(AgeRating(apiValue: "NINE_PLUS") == .ninePlus)
         #expect(AgeRating(apiValue: "TWELVE_PLUS") == nil)
-        #expect(AgeRating.title(forAPIValue: "SIXTEEN_PLUS") == "16+")
-        #expect(AgeRating.title(forAPIValue: "TWELVE_PLUS") == "12+")
-        #expect(AgeRating.title(forAPIValue: "SEVENTEEN_PLUS") == "17+")
-        #expect(AgeRating.title(forAPIValue: nil) == nil)
+        #expect(AgeRatingTerritoryValues.title("TWELVE_PLUS") == "12+")
     }
 
     @Test func anUnansweredQuestionIsNullInTheDeclaration() {

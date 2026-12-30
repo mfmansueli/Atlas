@@ -27,6 +27,9 @@ struct DebugPricingServices: PricingServices {
     /// Sheets arrive on simulated ladders, as App Store Connect's do until
     /// Apple's price points are read (`pr-prod-checking`).
     var simulatesGrid = false
+    /// Lumen Plus Annual with a scheduled price, a monthly plan and volume
+    /// prices (`DebugLaterPrices`, `pr-prod-later`).
+    var hasLaterPrices = false
     /// How long Apple's price points take to arrive.
     var laddersDelay: Duration?
     /// Thrown by price point reads alone (`pr-prod-grid-error`).
@@ -47,6 +50,9 @@ struct DebugPricingServices: PricingServices {
     var offerInputDelay: Duration?
     /// Thrown by that read alone (`pr-trials-fail`).
     var offerInputError: AppStoreConnectError?
+    /// Added to the first subscription group (`pm-*`: one Apple hasn't
+    /// approved, and enough to fill the promoted purchases).
+    var extraProducts: [PricingProduct] = []
     let calls = DebugPricingCallLog()
 
     func summary(for app: StoreApp) async throws -> PricingSummary {
@@ -56,7 +62,9 @@ struct DebugPricingServices: PricingServices {
 
     func catalog(for app: StoreApp) async throws -> PricingCatalog {
         if let error { throw error }
-        return DebugPricingCatalog.catalog(for: app.id)
+        var catalog = DebugPricingCatalog.catalog(for: app.id)
+        if !extraProducts.isEmpty, !catalog.groups.isEmpty { catalog.groups[0].products += extraProducts }
+        return catalog
     }
 
     func priceSheet(for product: PricingProduct, commission: Commission) async throws -> ProductPriceSheet {
@@ -67,7 +75,7 @@ struct DebugPricingServices: PricingServices {
         var sheet = DebugPriceSheets.sheet(for: product, commission: commission, canReadSales: canReadSales)
         if simulatesGrid { sheet.exactLadderIDs = [] }
         if let sales, isLumenAnnual(product) { sheet.sales = sales }
-        return sheet
+        return hasLaterPrices && isLumenAnnual(product) ? DebugLaterPrices.adding(to: sheet) : sheet
     }
 
     func ladders(for product: PricingProduct, territoryIDs: [String], commission: Commission) async throws -> [String: PricePointLadder] {

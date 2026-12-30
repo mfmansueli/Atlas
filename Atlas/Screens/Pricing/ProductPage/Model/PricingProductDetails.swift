@@ -6,7 +6,8 @@
 import Foundation
 
 /// The Details tab's rows (board 73): type, product ID, subscription group,
-/// base price, where it's available, Family Sharing, Apple's commission
+/// base price, where it's available, the plan paid monthly when there's
+/// one (Ways to Pay sets it), Family Sharing, Apple's commission
 /// (the rate Proceeds use, from Settings), the exchange rates In US$ and
 /// Proceeds use (board 76: here and in the footer, never in the banner)
 /// and the tax category. A row whose
@@ -59,6 +60,11 @@ struct PricingProductDetails: Equatable, Sendable {
             if let count = facts.availableTerritoryCount {
                 rows.append(Row(kind: .availability, title: availabilityTitle, value: availabilityText(count, of: territoryTotal)))
             }
+            if let count = facts.monthlyPlanTerritoryCount {
+                rows.append(Row(
+                    kind: .monthlyPlan, title: String(localized: "Monthly for 12 months", comment: "kind:label"), value: monthlyPlanText(count)
+                ))
+            }
             if let isOn = facts.isFamilySharable {
                 let value = isOn ? String(localized: "On", comment: "kind:label") : String(localized: "Off", comment: "kind:label")
                 rows.append(Row(kind: .familySharing, title: familySharingTitle, value: value))
@@ -88,6 +94,13 @@ struct PricingProductDetails: Equatable, Sendable {
     static func availabilityText(_ count: Int, of total: Int) -> String {
         guard count > 0 else { return String(localized: "Not available in any country or region yet", comment: "kind:label") }
         return String(localized: "\(count) of \(max(count, total)) countries and regions", comment: "kind:label")
+    }
+
+    /// "In 40 countries and regions".
+    static func monthlyPlanText(_ count: Int) -> String {
+        count > 0
+            ? String(localized: "In \(count) countries and regions", comment: "kind:label")
+            : String(localized: "Not offered", comment: "kind:label")
     }
 
     private static var basePriceTitle: String { String(localized: "Base price", comment: "kind:label") }

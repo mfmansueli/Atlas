@@ -34,10 +34,13 @@ struct AccessibilityURLCard: View {
                     .foregroundStyle(Palette.err)
                     .accessibilityIdentifier("appInformation.accessibility.urlProblem")
             }
-            Text("Shows immediately on the product page, except on Apple TV, once a version is live.")
-                .font(.footnote)
-                .foregroundStyle(Palette.label2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Shows immediately on the product page, except on Apple TV, once a version is on the App Store.",
+                comment: "kind:description · Accessibility URL"
+            )
+            .font(.footnote)
+            .foregroundStyle(Palette.label2)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("appInformation.accessibility.urlCard")
     }

@@ -28,17 +28,21 @@ enum CredentialsValidator {
         (try? P256.Signing.PrivateKey(pemRepresentation: pem.trimmed)) == nil ? .unreadablePrivateKey : nil
     }
 
-    /// The trimmed credentials, or nil while any field has an issue.
-    static func credentials(issuerID: String, keyID: String, privateKeyPEM: String?) -> AppStoreConnectCredentials? {
+    /// The trimmed credentials, or nil while any field has an issue. An
+    /// individual key has no issuer, so what's typed there is left out.
+    static func credentials(
+        kind: AppStoreConnectKeyKind = .team, issuerID: String, keyID: String, privateKeyPEM: String?
+    ) -> AppStoreConnectCredentials? {
         guard let privateKeyPEM,
-              issuerIDIssue(issuerID) == nil,
+              kind == .individual || issuerIDIssue(issuerID) == nil,
               keyIDIssue(keyID) == nil,
               privateKeyIssue(privateKeyPEM) == nil
         else { return nil }
         return AppStoreConnectCredentials(
-            issuerID: issuerID.trimmed.lowercased(),
+            issuerID: kind == .team ? issuerID.trimmed.lowercased() : "",
             keyID: keyID.trimmed.uppercased(),
-            privateKeyPEM: privateKeyPEM.trimmed
+            privateKeyPEM: privateKeyPEM.trimmed,
+            kind: kind
         )
     }
 }

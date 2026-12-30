@@ -107,7 +107,7 @@ struct ChangeResultView: View {
                     .atlasTextStyle(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(Palette.label2)
-                Text("An early read. The result is final on \(AnalyticsText.day(ends)), after 28 days; early numbers often move.", comment: "kind:hint · After Changes")
+                Text(early(result, ends: ends))
                     .atlasTextStyle(.callout)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -120,14 +120,9 @@ struct ChangeResultView: View {
             )
         case .final:
             if result.isTooFew {
-                AnalyticsNotice(
-                    tone: .info,
-                    text: String(
-                        localized: "Too few to tell from chance: \(counts(result.main.before)) before, \(counts(result.main.after)) after.",
-                        comment: "kind:banner · After Changes"
-                    ),
-                    identifier: "analytics.changes.tooFew"
-                )
+                AnalyticsNotice(tone: .info, text: tooFew(result), identifier: "analytics.changes.tooFew")
+            } else if result.main.comparison.outcome == .same, let limit = ResultWords.limit(result.main, stage: change.stage) {
+                AnalyticsNotice(tone: .info, text: limit, identifier: "analytics.changes.limit")
             }
         }
         if let old = change.oldValue, let new = change.newValue {
@@ -169,17 +164,57 @@ struct ChangeResultView: View {
         .accessibilityIdentifier("analytics.changes.verdict")
         Card(padding: Spacing.medium) {
             title(String(localized: "Counts behind it", comment: "kind:section-title · After Changes"))
-            Text("Before: \(counts(result.main.before))", comment: "kind:label · After Changes").atlasTextStyle(.callout).monospacedDigit()
-            Text("After: \(counts(result.main.after))", comment: "kind:label · After Changes").atlasTextStyle(.callout).monospacedDigit()
+            Text("Before: \(counts(result.main, isBefore: true))", comment: "kind:label · After Changes").atlasTextStyle(.callout).monospacedDigit()
+            Text("After: \(counts(result.main, isBefore: false))", comment: "kind:label · After Changes").atlasTextStyle(.callout).monospacedDigit()
+            if let elsewhere = result.main.reach?.elsewhere {
+                hint(String(
+                    localized: "Where \(ResultWords.plainName(change.kind)) didn’t change: \(elsewhere.text)",
+                    comment: "kind:hint · Results row, the places without the change"
+                ))
+            }
+            if result.main.reach != nil {
+                hint(String(
+                    localized: "If you run Search Ads, Apple counts them here too.", comment: "kind:hint · After Changes, how often search showed the app"
+                ))
+            }
         }
         Card(padding: Spacing.medium) {
             title(String(localized: "Difference", comment: "kind:section-title · After Changes"))
-            Text(result.main.comparison.pointsText.isEmpty ? "—" : result.main.comparison.pointsText).atlasTextStyle(.callout).monospacedDigit()
-            Text("90% confidence. “About the same” means the difference could be chance.", comment: "kind:hint · After Changes")
-                .atlasTextStyle(.subheadline)
-                .foregroundStyle(Palette.label2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(result.main.differenceText.isEmpty ? "—" : result.main.differenceText).atlasTextStyle(.callout).monospacedDigit()
+            hint(String(localized: "90% confidence. “About the same” means the difference could be chance.", comment: "kind:hint · After Changes"))
+            if result.main.reach?.isAgainstElsewhere == true {
+                hint(String(
+                    localized: "Measured against the countries that kept the old text.",
+                    comment: "kind:hint · After Changes, a search text’s difference"
+                ))
+            }
         }
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(text)
+            .atlasTextStyle(.subheadline)
+            .foregroundStyle(Palette.label2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// While the 28 days run: what can be seen at this traffic when the
+    /// days so far can't tell, else that early numbers move.
+    private func early(_ result: ChangeResult, ends: Date) -> String {
+        if result.isTooEarly, let limit = ResultWords.limit(result.main, stage: change.stage) {
+            return String(localized: "Too early to judge. \(limit)", comment: "kind:hint · After Changes, the smallest change that could be seen")
+        }
+        return String(
+            localized: "An early read. The result is final on \(AnalyticsText.day(ends)), after 28 days; early numbers often move.",
+            comment: "kind:hint · After Changes"
+        )
+    }
+
+    private func tooFew(_ result: ChangeResult) -> String {
+        ResultWords.limit(result.main, stage: change.stage) ?? String(
+            localized: "Too few to tell from chance: \(counts(result.main, isBefore: true)) before, \(counts(result.main, isBefore: false)) after.",
+            comment: "kind:banner · After Changes"
+        )
     }
 
     private func others(_ result: ChangeResult) -> some View {
@@ -192,11 +227,21 @@ struct ChangeResultView: View {
             )
             ForEach(result.others, id: \.title) { side in
                 Divider()
-                row(side.title, "\(side.before.text) → \(side.after.text)", side.comparison.outcome.verdict, isHeader: false)
+                row(side.title, side.beforeAfterText, side.comparison.outcome.verdict, isHeader: false)
             }
         }
         .background(Palette.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.separator, lineWidth: 0.5) }
+    }
+
+    /// "1,640 in 28 days" for how often search showed the app, else the
+    /// rate's two counts.
+    private func counts(_ side: ChangeResult.Side, isBefore: Bool) -> String {
+        guard let reach = side.reach else { return counts(isBefore ? side.before : side.after) }
+        let shown = isBefore ? reach.before : reach.after
+        return shown.days == 1
+            ? String(localized: "\(AnalyticsText.count(shown.count)) in 1 day", comment: "kind:label · After Changes, times shown in search")
+            : String(localized: "\(AnalyticsText.count(shown.count)) in \(shown.days) days", comment: "kind:label · After Changes, times shown in search")
     }
 
     private func counts(_ rate: AnalyticsRate) -> String {

@@ -30,13 +30,14 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
     let libraryFiles = DebugAssetLibraryFiles()
 
     init(
+        live: LiveScreenshots = ScreenshotsDebugDocuments.live,
         script: DebugScreenshotUploadScript = DebugScreenshotUploadScript(),
         images: DebugScreenshotImages,
         autoPush: Bool = false,
         restoreOnOpen: ScreenshotRestorePresentation? = nil,
         extrasScript: DebugExtrasScript = DebugExtrasScript()
     ) {
-        transport = DebugScreenshotUploadTransport(live: ScreenshotsDebugDocuments.live, script: script)
+        transport = DebugScreenshotUploadTransport(live: live, script: script)
         self.images = images
         backups = DebugKeptScreenshots(images: images, prefills: true)
         self.autoPush = autoPush
@@ -58,6 +59,17 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
         }
         transport.register(localizations: context.localizations)
         return context
+    }
+
+    /// A version a scene's push makes has the sample's languages.
+    func localizations(ofVersion _: String) async throws -> [StoreLocale: String] {
+        var localizations: [StoreLocale: String] = [:]
+        for code in ScreenshotsSampleData.scope {
+            guard let locale = StoreLocaleCatalog.locale(code: code) else { continue }
+            localizations[locale] = "debug-loc-\(code)"
+        }
+        transport.register(localizations: localizations)
+        return localizations
     }
 
     /// The uploaded file, or the sample screenshot drawn small.

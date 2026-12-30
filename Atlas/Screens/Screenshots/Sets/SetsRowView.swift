@@ -29,6 +29,7 @@ struct SetsRowView: View {
             ForEach(row.cells) { cell in
                 ThumbnailCell(
                     cell: cell,
+                    stateTitle: viewModel.stateTitle(of: cell),
                     image: viewModel.thumbnail(for: cell),
                     isRendering: viewModel.isRendering(cell),
                     width: columns.thumbnailWidth,

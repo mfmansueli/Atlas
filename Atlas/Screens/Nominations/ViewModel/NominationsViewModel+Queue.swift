@@ -17,7 +17,8 @@ extension NominationsViewModel {
     /// Why it can't be added or submitted, each saying how to fix it; empty
     /// when it can.
     func problems(_ nomination: Nomination) -> [String] {
-        var problems = nomination.content.problems(now: now())
+        let sent = nomination.state == .submitted ? remote(nomination.id)?.content : nil
+        var problems = nomination.content.problems(now: now(), submitted: sent)
         if keyCannotWrite { problems.insert(String(localized: "This key can’t create nominations.", comment: "kind:error"), at: 0) }
         return problems
     }
@@ -28,9 +29,9 @@ extension NominationsViewModel {
     }
 
     /// Whether Add to Review & Push has something to add: a draft on this
-    /// Mac not queued yet, or a draft in App Store Connect with edits.
+    /// Mac not queued yet, or a nomination in App Store Connect with edits.
     func canAddToReviewPush(_ nomination: Nomination) -> Bool {
-        guard nomination.state == .draft else { return false }
+        guard nomination.isEditable else { return false }
         let queued = queued(nomination.id)
         if nomination.isInAppStoreConnect { return isEdited(nomination) && queued[.update] == nil }
         return queued[.create] == nil
@@ -43,7 +44,7 @@ extension NominationsViewModel {
     /// ready.
     @discardableResult
     func addToReviewPush(_ id: String, source: ChangeSource = .you, layers: SuggestionLayers? = nil) -> Bool {
-        guard let nomination = nomination(id), nomination.state == .draft, problems(nomination).isEmpty else { return false }
+        guard let nomination = nomination(id), nomination.isEditable, problems(nomination).isEmpty else { return false }
         let before = queue.changes(for: app.id, section: .nominations)
         guard let change = try? saveChange(nomination, source: source) else { return false }
         queue.upsert(change)
@@ -79,13 +80,15 @@ extension NominationsViewModel {
         }
     }
 
-    /// Archive…'s confirmation: the Archive row.
+    /// Archive…'s confirmation: the Archive row, instead of an update nobody
+    /// will read.
     func confirmArchive(_ id: String) {
         sheet = nil
         guard let nomination = nomination(id), nomination.state == .submitted, !keyCannotWrite,
               let change = try? builder.archive(nomination, now: now())
         else { return }
         let before = queue.changes(for: app.id, section: .nominations)
+        if let update = queued(id)[.update] { queue.discard(id: update.id) }
         queue.upsert(change)
         removeRequests(id, action: .archive)
         show(String(localized: "Archive is in Review & Push. Nothing is sent until you push.", comment: "kind:toast")) { [weak self] in
@@ -152,7 +155,7 @@ extension NominationsViewModel {
         let queued = queued(nomination.id)
         guard let row = queued[.create] ?? queued[.update] else { return }
         guard problems(nomination).isEmpty, let change = try? saveChange(nomination, source: row.source) else {
-            queue.discard(ids: queued.values.map(\.id))
+            queue.discard(ids: queued.filter { $0.key != .archive }.values.map(\.id))
             return
         }
         if nomination.isInAppStoreConnect, !isEdited(nomination) {

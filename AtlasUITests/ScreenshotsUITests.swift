@@ -75,6 +75,7 @@ final class ScreenshotsUITests: XCTestCase {
         launch(scene: "sets")
         let cell = element("screenshots.cell.fr-FR.0")
         XCTAssertTrue(cell.waitForExistence(timeout: 15))
+        cell.bringIntoView(in: app)
         cell.click()
         XCTAssertTrue(element("screenshots.viewer").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Slot 1 · Today"].exists)
@@ -93,7 +94,7 @@ final class ScreenshotsUITests: XCTestCase {
         XCTAssertTrue(text(of: estimate).hasPrefix("13 locales"), text(of: estimate))
         app.buttons["screenshots.scope.save"].click()
         XCTAssertTrue(element("screenshots.scope").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(waitForLabel(app.buttons["screenshots.scopeButton"], "13 of 39 locales localized"))
+        XCTAssertTrue(waitForLabel(app.buttons["screenshots.scopeButton"], "13 of 50 locales localized"))
     }
 
     func testCancellingTheScopeChangesNothing() {
@@ -101,10 +102,10 @@ final class ScreenshotsUITests: XCTestCase {
         XCTAssertTrue(element("screenshots.scope").waitForExistence(timeout: 15))
         app.buttons["screenshots.scope.all"].click()
         let estimate = element("screenshots.scope.estimate")
-        XCTAssertTrue(text(of: estimate).hasPrefix("39 locales"), text(of: estimate))
+        XCTAssertTrue(text(of: estimate).hasPrefix("50 locales"), text(of: estimate))
         app.buttons["screenshots.scope.cancel"].click()
         XCTAssertTrue(element("screenshots.scope").waitForNonExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["screenshots.scopeButton"].label, "12 of 39 locales localized")
+        XCTAssertEqual(app.buttons["screenshots.scopeButton"].label, "12 of 50 locales localized")
     }
 
     func testNoCapturesExplainsWhatACaptureIs() {
@@ -142,10 +143,12 @@ final class ScreenshotsUITests: XCTestCase {
         XCTAssertTrue(cell.label.contains("No capture"), cell.label)
     }
 
-    func testALiveVersionShowsTheNoVersionBanner() {
+    /// Nothing after the live 1.3: the page writes 1.4, and says so in its
+    /// sentence instead of a banner.
+    func testALiveVersionIsntTheEndOfThePage() {
         launch(scene: "sets-noversion")
-        XCTAssertTrue(element("screenshots.banner.noVersion").waitForExistence(timeout: 15))
-        XCTAssertTrue(element("screenshots.sets").exists)
+        XCTAssertTrue(element("screenshots.sets").waitForExistence(timeout: 15))
+        XCTAssertFalse(element("versionBar").exists)
     }
 
     /// Scrolls to the end of `scrollView` until `target` exists; rows can

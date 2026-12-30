@@ -17,6 +17,8 @@ struct TeamAccount: Identifiable, Hashable, Sendable {
     var role: String
     /// Whether `name` is the team's real name, not the default.
     var isNamed = true
+    /// A team's key, or the person's own.
+    var keyKind: AppStoreConnectKeyKind = .team
 
     var keyID: String { id }
 

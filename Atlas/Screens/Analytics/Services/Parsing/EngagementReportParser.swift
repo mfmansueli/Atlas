@@ -89,6 +89,48 @@ enum EngagementReportParser {
         return EngagementFact.merged(facts)
     }
 
+    // MARK: - In-App Events
+
+    /// Apple's page type for an in-app event's page.
+    private static let eventPageType = "in-app event"
+
+    /// The rows about in-app event pages, which the funnel leaves out: page
+    /// views, taps on Open, Get and Remind Me, and downloads from the page.
+    static func inAppEvents(_ table: DelimitedTable, kind: EngagementReportKind, appID: String?) -> [InAppEventFact] {
+        var facts: [InAppEventFact] = []
+        for row in table.rows where table.value("Page Type", in: row).lowercased() == eventPageType {
+            guard let base = base(table, row, appID: appID) else { continue }
+            var fact = InAppEventFact(day: base.day, title: named(table.value("Page Title", in: row)) ?? "")
+            let count = table.int("Counts", in: row)
+            switch kind {
+            case .engagement:
+                switch table.value("Event", in: row).lowercased() {
+                case "page view": fact.pageViews = count
+                case "tap": countTap(table.value("Engagement Type", in: row), count, on: &fact)
+                default: continue
+                }
+            case .downloads:
+                switch table.value("Download Type", in: row).lowercased() {
+                case "first-time download": fact.downloads = count
+                case "redownload": fact.redownloads = count
+                default: continue
+                }
+            }
+            facts.append(fact)
+        }
+        return InAppEventFact.merged(facts)
+    }
+
+    private static func countTap(_ engagementType: String, _ count: Int, on fact: inout InAppEventFact) {
+        switch engagementType.lowercased() {
+        case "open": fact.opens = count
+        case "iae reminder": fact.reminders = count
+        case "iae reminder deactivated": fact.remindersOff = count
+        case let type where type.hasPrefix("get"): fact.getTaps = count
+        default: break
+        }
+    }
+
     /// The row's day and dimensions; nil for another app's row or a row
     /// without a date.
     private static func base(_ table: DelimitedTable, _ row: [String], appID: String?) -> EngagementFact? {

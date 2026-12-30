@@ -15,8 +15,9 @@ import Testing
 struct PriceRecommenderTruthTests {
     private static let asOf = PricingSampleData.date("2026-11-22")
 
-    private func recommender() -> PriceRecommender {
-        let snapshot = PricingFixtures.snapshot([.worldBank: ["USA": 1, "ECU": PricingFixtures.money("0.2")]])
+    private func recommender(isApproximate: Bool = true) -> PriceRecommender {
+        var snapshot = PricingFixtures.snapshot([.worldBank: ["USA": 1, "ECU": PricingFixtures.money("0.2")]])
+        snapshot.isApproximate = isApproximate
         return PriceRecommender(calculator: PriceCalculator(snapshot: snapshot), asOf: Self.asOf)
     }
 
@@ -57,7 +58,7 @@ struct PriceRecommenderTruthTests {
     }
 
     @Test func textsSayTheDaysTheReportsCover() throws {
-        let recommendation = try recommender().recommend(ecuador(current: "7.99"), evidence: evidence(days: 22, recentDays: 22))
+        let recommendation = try recommender(isApproximate: false).recommend(ecuador(current: "7.99"), evidence: evidence(days: 22, recentDays: 22))
         #expect(recommendation.basis.contains { $0.hasPrefix("Your sales, last 22 days: 400 page views · 60 downloads · 14 starts") })
         #expect(recommendation.howSureReason.contains("in 22 days"))
         #expect(recommendation.evidence?.tip.contains("22 days: 120 page views") == true)

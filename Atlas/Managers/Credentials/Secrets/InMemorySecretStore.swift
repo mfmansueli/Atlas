@@ -16,4 +16,5 @@ final class InMemorySecretStore: SecretStore {
 
     func secret(named name: String) throws -> String? { secrets[name] }
     func setSecret(_ secret: String?, named name: String) throws { secrets[name] = secret }
+    func removeAll() throws { secrets = [:] }
 }

@@ -49,14 +49,15 @@ final class ProductPagePushState {
     func send(
         _ write: ProductPageLocaleWrite, transport: any PushTransport, pause: Duration, note: (AppStoreConnectRateLimit?) -> Void
     ) async throws -> (versionID: String, localizationID: String?) {
-        let sent: (versionID: String, localizationID: String?, rateLimit: AppStoreConnectRateLimit?)
+        let sent: ProductPageWriteResult
         do {
             sent = try await write.send(via: transport, knownVersionID: versions[write.pageID])
         } catch where PushController.mayHaveGoneThrough(error) {
             try await Task.sleep(for: pause)
             sent = try await write.send(via: transport, knownVersionID: versions[write.pageID])
         }
-        versions[write.pageID] = sent.versionID
+        // Screenshots and links still go into a version that takes edits.
+        if !sent.isOnApproved { versions[write.pageID] = sent.versionID }
         note(sent.rateLimit)
         return (sent.versionID, sent.localizationID)
     }

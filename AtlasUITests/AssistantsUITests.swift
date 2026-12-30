@@ -28,7 +28,7 @@ final class AssistantsUITests: XCTestCase {
         launch(scene: "set-ai-off")
         let turnOn = app.buttons["settings.ai.turnOn"]
         XCTAssertTrue(turnOn.waitForExistence(timeout: 10))
-        XCTAssertTrue(element("settings.ai.connectionsOff").exists)
+        XCTAssertTrue(app.staticTexts["Connections are turned off"].exists)
         XCTAssertTrue(element("settings.ai.can").exists)
         XCTAssertTrue(element("settings.ai.cannot").exists)
 
@@ -58,7 +58,7 @@ final class AssistantsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["settings.ai.pairCopy"].label, "Copied")
 
         app.radioButtons["Cursor"].firstMatch.click()
-        XCTAssertTrue(waitForText(of: snippet) { $0.contains("\"url\": \"http://127.0.0.1:47321/mcp\"") })
+        XCTAssertTrue(waitForText(of: snippet) { $0.contains("\"atlas\"") && $0.contains("\"url\"") })
         // Another client needs another command, so the wait starts over.
         XCTAssertFalse(element("settings.ai.pairWaiting").exists)
         XCTAssertEqual(app.buttons["settings.ai.pairCopy"].label, "Copy")

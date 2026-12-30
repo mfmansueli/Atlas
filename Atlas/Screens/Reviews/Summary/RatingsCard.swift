@@ -47,6 +47,7 @@ struct RatingsCard: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.label2)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .help(summary.missingNames ?? "")
                 .accessibilityIdentifier("reviews.ratings.count")
             if let comparison = summary.comparison {
                 Divider()

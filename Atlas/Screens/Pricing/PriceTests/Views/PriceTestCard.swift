@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// A price test in Results (board 76): queued (`pt-rp`), "Day 9 of 28"
+/// A price test in Results (board 76): queued (`pt-rp`), pushed and not
+/// started, "Day 9 of 28"
 /// with its menu (`pt-run`), waiting for the result, the verdict with how
 /// sure and Details (`pt-ready`, `pt-ready-det`, `pt-worse`, `pt-few`),
 /// or kept (`pt-kept`). No motion while it runs.
@@ -14,8 +15,12 @@ struct PriceTestCard: View {
     let phase: PriceTestPhase
     let isEndQueued: Bool
     let isDetailsOpen: Bool
+    /// Where the old prices are.
+    var returnStatus: PriceTestReturnStatus = .scheduled
     var onRemove: () -> Void = {}
     var onReview: () -> Void = {}
+    /// Puts the old prices back in Review & Push.
+    var onAddReturn: () -> Void = {}
     var onShowCountries: () -> Void = {}
     var onEndEarly: () -> Void = {}
     var onToggleDetails: () -> Void = {}
@@ -40,7 +45,14 @@ struct PriceTestCard: View {
                 .lineLimit(1)
             statusPill
             Spacer(minLength: Spacing.small)
-            if case .running = phase { menu }
+            if canEnd { menu }
+        }
+    }
+
+    private var canEnd: Bool {
+        switch phase {
+        case .starting, .running: true
+        default: false
         }
     }
 
@@ -49,6 +61,9 @@ struct PriceTestCard: View {
         switch phase {
         case .queued:
             Pill(text: String(localized: "Not pushed", comment: "kind:pill"), style: .accent).fixedSize()
+        case let .starting(day):
+            Pill(text: String(localized: "Starts \(PriceTestText.shortDate(day))", comment: "kind:pill")).fixedSize()
+                .accessibilityIdentifier("priceTest.card.starts")
         case let .running(day):
             Pill(text: PriceTestText.day(day)).fixedSize()
                 .accessibilityIdentifier("priceTest.card.day")
@@ -92,7 +107,7 @@ struct PriceTestCard: View {
     private var content: some View {
         switch phase {
         case .queued:
-            line(String(localized: "Waits in Review & Push. It starts when you push and ends 28 days later.", comment: "kind:status"))
+            line(String(localized: "The test price waits in Review & Push. Apple starts it the day after you push.", comment: "kind:status"))
             facts
             buttons {
                 Button(String(localized: "Remove", comment: "kind:button"), action: onRemove)
@@ -102,8 +117,9 @@ struct PriceTestCard: View {
                     .primaryButton()
                     .accessibilityIdentifier("priceTest.card.review")
             }
-        case .running:
+        case .starting, .running:
             line(runningLine)
+            returnNotice()
             facts
             buttons {
                 Button(String(localized: "Show Countries", comment: "kind:button"), action: onShowCountries)
@@ -112,9 +128,10 @@ struct PriceTestCard: View {
             }
         case .waitingForResult:
             line(String(
-                localized: "The old prices are back. The result arrives when Apple’s reports cover the 28 days, in 1–2 days.",
+                localized: "The 28 days are over. The result arrives when Apple’s reports cover them, in 1–2 days.",
                 comment: "kind:status"
             ))
+            returnNotice()
             facts
         case let .ready(result):
             ready(result)
@@ -134,11 +151,35 @@ struct PriceTestCard: View {
         if isEndQueued {
             return String(localized: "Ending the test waits in Review & Push. The old prices come back when you push.", comment: "kind:status")
         }
+        if case let .starting(day) = phase {
+            return String(
+                localized: "Apple starts the test price on \(PriceTestText.shortDate(day)). Then the old prices wait in Review & Push for a second push.",
+                comment: "kind:status"
+            )
+        }
         let ends = test.endsOn.map(PriceTestText.shortDate) ?? ""
-        return String(
-            localized: "No result before the end: early numbers swing. Ends \(ends), then the old prices come back.",
-            comment: "kind:status"
-        )
+        switch returnStatus {
+        case .scheduled:
+            return String(
+                localized: "No result before the end: early numbers swing. Ends \(ends), then the old prices come back.",
+                comment: "kind:status"
+            )
+        case .soon:
+            return String(
+                localized: "No result before \(ends): early numbers swing. Once the price starts, the old ones go to Review & Push.",
+                comment: "kind:status"
+            )
+        case .inReview, .missing:
+            return String(localized: "No result before \(ends): early numbers swing.", comment: "kind:status")
+        }
+    }
+
+    /// The old prices need a push, unless the test's ending already waits.
+    @ViewBuilder
+    private func returnNotice(isSecondary: Bool = false) -> some View {
+        if returnStatus.needsPerson, !isEndQueued {
+            PriceTestReturnNotice(test: test, status: returnStatus, isSecondary: isSecondary, onReview: onReview, onAdd: onAddReturn)
+        }
     }
 
     /// Test price and Compared with.
@@ -167,6 +208,7 @@ struct PriceTestCard: View {
     @ViewBuilder
     private func ready(_ result: PriceTestResult) -> some View {
         line(verdictLine(result))
+        returnNotice(isSecondary: result.verdict == .better)
         VStack(alignment: .leading, spacing: Spacing.xxSmall) {
             let windows = result.windows
             PriceTestFactRow(

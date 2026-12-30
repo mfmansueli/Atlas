@@ -14,7 +14,7 @@ extension InAppTextChangeBuilder {
             guard let document = StorePageWriteDocument.decode(change.requests.first?.body),
                   let (owner, locale) = target(of: change, document: document)
             else { continue }
-            for column in matrix.columns where column.productID == owner.productID {
+            for column in matrix.columns where column.ownerKey == owner.key {
                 let attribute = column.field.isDescription ? "description" : "name"
                 guard document.data.attributes.keys.contains(attribute) else { continue }
                 let text = document.attribute(attribute) ?? ""

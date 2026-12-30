@@ -76,7 +76,7 @@ struct SmallCountsTests {
     @Test func fisherMatchesTheExactProbability() {
         #expect(abs(AnalyticsStatistics.fisherTwoSided(count: 12, total: 400, previousCount: 0, previousTotal: 400) - 0.000_449) < 0.000_01)
         #expect(abs(AnalyticsStatistics.fisherTwoSided(count: 0, total: 24, previousCount: 6, previousTotal: 30) - 0.046) < 0.001)
-        #expect(AnalyticsStatistics.fisherTwoSided(count: 2, total: 400, previousCount: 1, previousTotal: 400) == 1)
+        #expect(abs(AnalyticsStatistics.fisherTwoSided(count: 2, total: 400, previousCount: 1, previousTotal: 400) - 1) < 0.000_001)
     }
 
     // MARK: - The normal scale

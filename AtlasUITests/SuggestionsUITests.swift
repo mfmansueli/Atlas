@@ -140,7 +140,7 @@ final class SuggestionsUITests: XCTestCase {
         XCTAssertTrue(acceptHere.waitForExistence(timeout: 10))
         XCTAssertEqual(acceptHere.label, "Accept 4 in English")
         acceptHere.click()
-        XCTAssertTrue(text(of: element("toast.text")).hasPrefix("Accepted 4 in English."))
+        XCTAssertTrue(text(of: element("toast.text")).hasPrefix("Accepted 4 in English"))
         let one = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Accept 1 in English"), object: acceptHere)
         XCTAssertEqual(XCTWaiter.wait(for: [one], timeout: 5), .completed)
 
@@ -178,7 +178,7 @@ final class SuggestionsUITests: XCTestCase {
     }
 
     func testAppReviewTakesThePreviousVersionsPhone() {
-        app.launch(debugScene: "in-review")
+        app.launch(debugScene: "in-appreview")
         let phone = element("appInformation.suggestions.contactPhone")
         XCTAssertTrue(phone.waitForExistence(timeout: 10))
         XCTAssertTrue(text(of: phone.descendants(matching: .any)["suggestion.reason"]).contains("1.3"))
@@ -188,15 +188,15 @@ final class SuggestionsUITests: XCTestCase {
     }
 
     /// Accept settles (effect 5): the card closes once its check has drawn,
-    /// the value is in, and the section's count goes down (no tick: only a
+    /// the value is in, and the language's count goes down (no tick: only a
     /// count going up moves).
-    func testAcceptingClosesTheCardAndTheSectionsCountGoesDown() {
+    func testAcceptingClosesTheCardAndTheCountGoesDown() {
         app.launch(debugScene: "sp-cc")
         let subtitle = element("storePage.field.subtitle")
         XCTAssertTrue(subtitle.waitForExistence(timeout: 10))
-        let section = element("sidebar.section.storePage")
-        XCTAssertTrue(section.waitForExistence(timeout: 5))
-        let before = section.label
+        let acceptHere = app.buttons["languageBar.acceptHere"]
+        XCTAssertTrue(acceptHere.waitForExistence(timeout: 5))
+        XCTAssertEqual(acceptHere.label, "Accept 4 in English")
         let card = subtitle.descendants(matching: .any)["suggestion.card"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         let accept = card.buttons["suggestion.accept"]
@@ -204,8 +204,7 @@ final class SuggestionsUITests: XCTestCase {
 
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
         XCTAssertTrue(subtitle.descendants(matching: .any)["suggestion.provenanceText"].exists)
-        XCTAssertTrue(waitUntil { section.label != before }, section.label)
-        XCTAssertLessThan(suggestionCount(in: section.label), suggestionCount(in: before))
+        XCTAssertTrue(waitUntil { acceptHere.label == "Accept 3 in English" }, acceptHere.label)
     }
 
     // MARK: - Helpers
@@ -221,12 +220,6 @@ final class SuggestionsUITests: XCTestCase {
             RunLoop.current.run(until: .now.addingTimeInterval(0.2))
         }
         return condition()
-    }
-
-    /// 5 in "Store Page, 5 suggestions to review"; 0 for "Store Page".
-    private func suggestionCount(in label: String) -> Int {
-        let digits = label.split(separator: ",").dropFirst().first?.split(separator: " ").first
-        return digits.flatMap { Int($0) } ?? 0
     }
 
     private func text(of element: XCUIElement) -> String {

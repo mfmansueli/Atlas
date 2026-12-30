@@ -57,7 +57,7 @@ final class AutopilotRunChoiceUITests: XCTestCase {
         XCTAssertTrue(text(of: title).hasPrefix("Reuses "), text(of: title))
         XCTAssertTrue(text(of: title).contains(" more in Simulator"), text(of: title))
         let detail = text(of: element("autopilot.guided.plan.row.capture.detail"))
-        XCTAssertTrue(detail.hasPrefix("The captures and picks of the last run"), detail)
+        XCTAssertTrue(detail.hasPrefix("Last run’s captures and picks"), detail)
         attachScreenshot("Plan · Reuse captures")
 
         click(reuse)

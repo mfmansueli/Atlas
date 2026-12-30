@@ -34,7 +34,7 @@ struct CompliancePassRow: View {
         .padding(Spacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.raised, in: shape)
-        .overlay { shape.strokeBorder(Palette.separator, lineWidth: 0.5) }
+        .cardOutline(cornerRadius: Radius.card - 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("appInformation.compliance.\(rule.rawValue)")
     }

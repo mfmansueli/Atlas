@@ -36,6 +36,13 @@ struct InAppEventsDatesDebugScenesTests {
         #expect(event.dates?.warnings(now: Self.now) == [.eventStartsSoon])
     }
 
+    @Test func theScenesAfterAppReviewOpen() {
+        for id in ["ev-dates-approved", "ev-dates-live", "ev-dates-started"] {
+            #expect(Scenes.ids.contains(id))
+            #expect(Scenes.view(for: id) != nil)
+        }
+    }
+
     @Test func theScenesAreNamedOnce() {
         let all = Scenes.ids + ReleaseEventsDebugScenes.ids + InAppEventsDeepLinkDebugScenes.ids
         #expect(Set(all).count == all.count)

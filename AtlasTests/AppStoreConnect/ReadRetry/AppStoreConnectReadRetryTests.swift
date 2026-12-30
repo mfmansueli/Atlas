@@ -8,7 +8,7 @@ import Synchronization
 import Testing
 @testable import Atlas
 
-/// Pricing's reads asked again after Apple's server failed. On Atlas's own
+/// Reads asked again after Apple's server failed. On Atlas's own
 /// app (2026-11-22), the first read after pushing two new subscriptions
 /// waited 12 s for 500 `UNEXPECTED_ERROR`; the same read a moment later
 /// answered in 0.3 s.
@@ -144,7 +144,7 @@ struct AppStoreConnectReadRetryTests {
     @Test func aRefusedPricingReadIsntAskedAgain() async {
         let missing = CannedHTTPResponse(statusCode: 404, body: #"{"errors":[{"status":"404","code":"NOT_FOUND","title":"x","detail":"Gone."}]}"#)
         let transport = FakeHTTPTransport([], routes: [("/prices", missing)])
-        await #expect(throws: AppStoreConnectError.notFound(detail: "Gone.")) {
+        await #expect(throws: AppStoreConnectError.notFound(code: "NOT_FOUND", detail: "Gone.")) {
             try await client(transport).subscriptionPrices(subscriptionID: "6838000001")
         }
         #expect(transport.requests.count == 1)

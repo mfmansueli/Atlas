@@ -15,7 +15,7 @@ extension AppInformationViewModel {
     /// language for its User Privacy Choices URL (once the URLs loaded).
     func suggestionScopes(on page: AppInformationPage) -> [SuggestionScope] {
         switch page {
-        case .general, .ageRating, .appReview: [.appInformation(page)]
+        case .general, .appTags, .ageRating, .appReview: [.appInformation(page)]
         case .accessibility: accessibilitySuggestionFamilies.map(SuggestionScope.accessibility) + [.appInformation(.accessibility)]
         case .appPrivacy: (slotValues?.privacyLocales ?? []).map(SuggestionScope.appPrivacy)
         // Compliance answers are the person's: never suggested, never in
@@ -26,7 +26,7 @@ extension AppInformationViewModel {
 
     /// The pages whose slots take suggestions, each with a suggestion bar:
     /// App Privacy's are its URLs, shown in their rows.
-    static let slotPages: [AppInformationPage] = [.general, .ageRating, .accessibility, .appPrivacy, .appReview]
+    static let slotPages: [AppInformationPage] = [.general, .appTags, .ageRating, .accessibility, .appPrivacy, .appReview]
 
     /// What takes suggestions in `scope`, in the page's order.
     func suggestionSlots(in scope: SuggestionScope) -> [AppInformationSuggestionSlot] {
@@ -35,6 +35,7 @@ extension AppInformationViewModel {
             return []
         case let .appInformation(name):
             guard let page = AppInformationPage(rawValue: name) else { return [] }
+            if page == .appTags { return (tags.value?.tags ?? []).map { .appTag($0.name) } }
             if page == .ageRating { return AgeRatingQuestion.allCases.map(AppInformationSuggestionSlot.ageRating) }
             return AppInformationSuggestionField.fields(on: page).map(AppInformationSuggestionSlot.field)
         case let .accessibility(code):
@@ -42,7 +43,8 @@ extension AppInformationViewModel {
             return family.features.map { .accessibility(family, $0) }
         case let .appPrivacy(code):
             guard let locale = StoreLocaleCatalog.locale(code: code) else { return [] }
-            return [.privacyChoicesURL(locale)]
+            // The policy's text only where the page shows it.
+            return slotValues?.privacyURLs?.hasTVOS == true ? [.privacyChoicesURL(locale), .appleTVPolicy(locale)] : [.privacyChoicesURL(locale)]
         }
     }
 
@@ -68,7 +70,9 @@ extension AppInformationViewModel {
     /// until App Information has loaded.
     var slotValues: AppInformationSlotValues? {
         content.map {
-            AppInformationSlotValues(content: $0, accessibility: accessibility.value, builder: builder, changes: changes, privacyURLs: privacy.urls.value)
+            AppInformationSlotValues(
+                content: $0, accessibility: accessibility.value, builder: builder, changes: changes, privacyURLs: privacy.shownURLs, tags: tags.value
+            )
         }
     }
 
@@ -111,6 +115,6 @@ extension AppInformationViewModel {
         guard let content else { return (nil, nil) }
         let builder = builder
         let changes = changes
-        return (builder.general(content.general, with: changes), builder.review(content.review, with: changes) { nil })
+        return (builder.general(content.general, with: changes), builder.review(content.review, with: changes) { _ in nil })
     }
 }

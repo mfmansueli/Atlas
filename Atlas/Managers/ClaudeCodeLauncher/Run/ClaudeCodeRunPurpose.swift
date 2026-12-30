@@ -60,6 +60,9 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
     /// a new branch of its project (`ChangeAppLink`), never main, never
     /// pushed.
     case changeApp(linkID: String)
+    /// Make the Picture… (board 110): pictures for a promoted purchase to
+    /// choose from.
+    case promotedPicture(productID: String)
 
     /// Make Screenshots for This Page's sessions: the plan's, the looks'
     /// and the captures'.
@@ -95,6 +98,7 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
         case .watch: String(localized: "Look for Improvements", comment: "kind:label")
         case .growPlan: String(localized: "Grow plan", comment: "kind:label · a Claude Code run's name")
         case .changeApp: String(localized: "Change the app", comment: "kind:label · a Claude Code run's name")
+        case .promotedPicture: String(localized: "Promoted purchase picture", comment: "kind:label · a Claude Code run's name")
         }
     }
 
@@ -108,7 +112,7 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
         case .encryptionKey: String(localized: "Export compliance key")
         case .pageScreenshots, .pageLooks, .pageCaptures: String(localized: "Custom Product Page screenshots")
         case .test, .suggestEverything, .autopilot, .translation, .captions, .privacyScan, .eventArtworkConcepts, .autoReply, .hello,
-             .reviewScreenshots, .chat, .watch, .growPlan, .changeApp: title
+             .reviewScreenshots, .chat, .watch, .growPlan, .changeApp, .promotedPicture: title
         }
     }
 
@@ -123,6 +127,7 @@ enum ClaudeCodeRunPurpose: Hashable, Sendable {
         case .deepLinkWork: .deepLinkWork
         case .encryptionKey: .encryptionKey
         case .changeApp: .changeApp
+        case .promotedPicture: .promotedPicture
         case .pageCaptures: .pageCaptures
         case let .reviewScreenshots(addsStoreKit): addsStoreKit ? .reviewShotsStoreKit : .reviewShots
         case .ask, .suggestEverything, .translation, .captions, .privacyScan, .pageScreenshots, .pageLooks, .autoReply, .watch, .growPlan: .readProject

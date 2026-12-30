@@ -39,25 +39,31 @@ extension ScreenshotStudioModel {
     }
 
     /// "17 screens per language · devices left out keep what’s live", or
-    /// "Off · the live screenshots stay as they are".
+    /// "Off · the current screenshots stay as they are".
     func screenshotsRowDetail(_ plan: AutopilotPlan) -> String {
-        guard plan.makesScreenshots else { return String(localized: "Off · the live screenshots stay as they are") }
+        guard plan.makesScreenshots else { return String(
+            localized: "Off · the current screenshots stay as they are",
+            comment: "kind:description · Autopilot's plan, a part that’s off"
+        ) }
         let count = plan.screensPerLanguage
         let screens = count == 1 ? String(localized: "1 screen per language") : String(localized: "\(count) screens per language")
         let leftOut = planDevices(plan).contains { !plan.displayTypes.contains($0) }
-        return leftOut ? screens + " · " + String(localized: "devices left out keep what’s live") : screens
+        return leftOut ? screens + " · " + String(
+            localized: "devices left out keep theirs",
+            comment: "kind:description · Autopilot's plan, screenshots"
+        ) : screens
     }
 
     func appPreviewRowDetail(_ plan: AutopilotPlan) -> String {
         plan.alsoMakes.makesAppPreview
             ? String(localized: "15–30 s from Simulator recordings, styled in the chosen direction")
-            : String(localized: "Off · any live App Preview stays")
+            : String(localized: "Off · any current App Preview stays", comment: "kind:description · Autopilot's plan, a part that’s off")
     }
 
     func artworkRowDetail(_ plan: AutopilotPlan) -> String {
         plan.alsoMakes.makesArtwork
             ? String(localized: "App Store page artwork · iOS 27 and iPadOS 27")
-            : String(localized: "Off · any live artwork stays")
+            : String(localized: "Off · any current artwork stays", comment: "kind:description · Autopilot's plan, a part that’s off")
     }
 
     /// "15 languages", "English (U.S.)".

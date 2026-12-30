@@ -38,7 +38,7 @@ enum ChangeAppStarter {
     private static func launch(
         _ link: ChangeAppLink, prompt: String, store: ChangeAppStore, launcher: ClaudeCodeLauncher, copy: @escaping @MainActor (String) -> Void
     ) {
-        guard launcher.canStart else {
+        guard launcher.mayStart else {
             copy(prompt)
             store.couldNotStart(link.id, reason: copiedReason)
             return

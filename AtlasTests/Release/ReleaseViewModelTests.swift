@@ -9,44 +9,27 @@ import Testing
 @testable import Atlas
 
 /// Submit for Review and release, over the sample account's Lumen Journal
-/// 1.4: what the card and the sheet say is missing, the one plan a
-/// submission sends, and each button after submitting.
+/// 1.4: what the card and the sheet say is missing, and each button after
+/// submitting. (What Submit sends: `ReleaseViewModelSubmitTests`.)
 @MainActor
 @Suite("ReleaseViewModel")
 struct ReleaseViewModelTests {
     typealias Data = DebugReleaseData
 
-    private let release = FakeReleaseServices()
-    private let queue = ChangeQueue()
-    private let store = DebugReleaseData.store(.prepare)
-    private let app = DebugFixtures.apps.first { $0.id == DebugFixtures.AppID.lumen } ?? DebugFixtures.apps[0]
+    private let fixtures = ReleaseModelFixtures()
+    private var release: FakeReleaseServices { fixtures.release }
+    private var app: StoreApp { fixtures.app }
+    private var queue: ChangeQueue { fixtures.queue }
+    private var store: ReleaseStore { fixtures.store }
 
-    /// Lumen 1.4 in `phase`; What's New is missing in Italian unless
-    /// `isWhatsNewComplete`.
     private func makeModel(
         _ phase: DebugReleasePhase = .prepare, isWhatsNewComplete: Bool = false, encryption: EncryptionAnswer? = nil,
         suggestions: FieldSuggestionStore = FieldSuggestionStore(), inAppEvents: [InAppEvent]? = nil
     ) async -> (model: ReleaseViewModel, services: WorkspaceServices) {
-        var services = ReleaseDebugScenes.services(phase, encryption: encryption)
-        services.inAppEvents = DebugInAppEventsServices(events: inAppEvents)
-        if isWhatsNewComplete {
-            var storePage = DebugStorePageServices()
-            storePage.whatsNew = Data.whatsNew.merging([Data.missingLocale: Data.suggestedWhatsNew]) { _, new in new }
-            services.storePage = storePage
-        }
-        release.status = Data.status(phase)
-        services.release = release
-        let push = PushController(queue: queue, history: PushHistory(), transport: FakePushTransport())
-        let model = ReleaseViewModel(app: app, services: services, store: store, queue: queue, suggestions: suggestions, push: push)
-        model.now = { Data.today }
-        model.eventsStore = events
-        model.linkClaims = claims
-        await model.load()
-        return (model, services)
+        await fixtures.model(
+            phase, isWhatsNewComplete: isWhatsNewComplete, encryption: encryption, suggestions: suggestions, inAppEvents: inAppEvents
+        )
     }
-
-    private let events = InAppEventsStore()
-    private let claims = ProjectLinkClaimsCenter()
 
     /// The Overview's version card over the model, with nothing kept from
     /// other runs.
@@ -78,33 +61,29 @@ struct ReleaseViewModelTests {
         #expect(model.submissionBlockers.allSatisfy { !$0.stopsSubmit })
         let card = try #require(card(model))
         #expect(card.title == "1.4 is ready to submit")
-        #expect(card.buttons.map(\.action) == [.submit])
+        #expect(card.buttons.map(\.action) == [.submit(.version)])
     }
 
-    @Test func theSheetSaysExactlyWhatToDoBeforeSubmitting() async {
-        let (model, _) = await makeModel()
-        #expect(model.submitTitle == "Submit Lumen Journal 1.4 for App Review")
-        #expect(model.whatsNewTitle == "What’s New · 9 of 10 languages")
-        #expect(model.whatsNewRows.first { $0.isMissing }?.locale == .italian)
-        #expect(model.needsEncryptionAnswer)
-        #expect(model.blockers == ["add What’s New in Italian", "answer the encryption question"])
-        #expect(model.footerText == "To submit, add What’s New in Italian and answer the encryption question.")
+    /// What's New and encryption are asked before the list; the version
+    /// can't go until both are answered.
+    @Test func theQuestionsComeBeforeTheList() async {
+        let (model, _) = await makeModel(inAppEvents: [])
+        #expect(model.submitQuestions == [.whatsNew(.italian), .encryption])
+        #expect(model.versionProblem?.text == "What’s New is missing in Italian.")
         #expect(!model.canSubmit)
+        #expect(!model.submitFacts.isVersionGoing)
         #expect(await !model.submit())
         #expect(release.plans.isEmpty)
         // The newest build that's ready is chosen: 213 is still processing.
         #expect(model.selectedBuild?.number == "212")
     }
 
-    @Test func anAcceptedWhatsNewCountsOnceItGoesWithTheSubmission() async {
+    @Test func anAcceptedWhatsNewCountsBecauseItsSentFirst() async {
         queue.upsert(ReleaseDebugScenes.acceptedWhatsNew)
         let (model, _) = await makeModel(encryption: .exempt)
         #expect(model.whatsNewRows.first { $0.locale == .italian }?.state == .notPushed)
-        #expect(model.blockers.isEmpty)
-        #expect(model.submitButtonTitle == "Push and Submit for Review")
-        model.options.pushesChanges = false
-        #expect(model.blockers == ["push the changes (What’s New is among them)"])
-        #expect(model.submitButtonTitle == "Submit for Review")
+        #expect(model.versionProblem == nil)
+        #expect(model.submitFacts.sentFirst?.sections == ["Store Page"])
     }
 
     @Test func aReleaseDateHasToBeAhead() async {
@@ -112,7 +91,8 @@ struct ReleaseViewModelTests {
         #expect(model.canSubmit)
         model.options.timing = .scheduled
         model.options.releaseDate = Data.today.addingTimeInterval(-3600)
-        #expect(model.blockers == ["pick a release date that’s still ahead"])
+        #expect(model.versionProblem?.text == "Its release date has passed.")
+        #expect(model.versionProblem?.destination == .submitSheet)
         model.options.releaseDate = Data.today.addingTimeInterval(3 * 86400)
         #expect(model.canSubmit)
     }
@@ -122,134 +102,9 @@ struct ReleaseViewModelTests {
         var status = Data.status(.prepare)
         status.builds = status.builds.filter { $0.processing == .processing }
         model.load(status: status, content: model.content, events: [])
-        #expect(model.blockers == ["upload a build from Xcode"])
+        #expect(model.versionProblem?.text == "It needs a build from Xcode.")
         #expect(card(model)?.title == "Upload a build to start 1.4")
         #expect(card(model)?.buttons.map(\.action) == [.openXcode])
-    }
-
-    // MARK: - Submitting
-
-    @Test func submittingSendsOnePlanAndKeepsTheEncryptionAnswer() async throws {
-        let (model, services) = await makeModel(isWhatsNewComplete: true)
-        model.options.encryption = .exempt
-        var messages: [String] = []
-        model.onMessage = { messages.append($0) }
-        #expect(model.footerText == "App Review usually takes about a day. You can cancel until review starts.")
-        #expect(await model.submit())
-
-        let plan = try #require(release.plans.first)
-        #expect(plan.appID == app.id)
-        #expect(plan.versionID == Data.versionID)
-        #expect(plan.buildID == "build-212")
-        #expect(plan.attachedBuildID == "build-212")
-        // The build has no answer yet: this one is written on it.
-        #expect(plan.usesNonExemptEncryption == false)
-        #expect(plan.timing == .manual)
-        #expect(plan.isPhased)
-        #expect(plan.eventIDs == [DebugInAppEventsData.moodID])
-        #expect(messages == ["Lumen Journal 1.4 submitted. App Review usually takes a day."])
-        #expect(services.appInformation.notes.notes(for: app.id).exportAnswers == EncryptionAnswer.exempt.answers)
-        #expect(store.eventIDs(for: app.id) == [DebugInAppEventsData.moodID])
-        #expect(model.submitError == nil)
-    }
-
-    @Test func anEventThatIsntTickedStaysBehind() async throws {
-        let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
-        model.setEvent(DebugInAppEventsData.moodID, goesWithVersion: false)
-        #expect(store.eventIDs(for: app.id).isEmpty)
-        #expect(model.eventsGoingWithVersion.isEmpty)
-        model.options.isPhased = false
-        model.options.timing = .afterApproval
-        #expect(await model.submit())
-        let plan = try #require(release.plans.first)
-        #expect(plan.eventIDs.isEmpty)
-        #expect(!plan.isPhased)
-        #expect(plan.timing == .afterApproval)
-        // The answer comes from Export Compliance; the build doesn't carry it yet, so it's written on it.
-        #expect(plan.usesNonExemptEncryption == false)
-    }
-
-    /// Alba 1.2.0: a ticked event without a deep link made App Store
-    /// Connect refuse the submission. Now Submit waits until it's fixed or
-    /// unticked, and every draft that could go is offered.
-    @Test func aTickedEventAppReviewWouldRefuseBlocksSubmit() async {
-        var mood = DebugInAppEventsData.mood
-        mood.deepLink = nil
-        let (model, _) = await makeModel(
-            isWhatsNewComplete: true, encryption: .exempt, inAppEvents: [DebugInAppEventsData.winter, mood, DebugInAppEventsData.gratitude]
-        )
-        // The Winter draft isn't ready, but it's offered: ticking it says what it needs.
-        #expect(model.offeredEvents.map(\.id) == [DebugInAppEventsData.winterID, DebugInAppEventsData.moodID])
-        #expect(model.tickedEvents.map(\.id) == [DebugInAppEventsData.moodID])
-        #expect(model.preflight(of: mood).missing.map(\.id) == ["deepLink"])
-        #expect(model.blockers == ["fix or untick “Mood Calendar”"])
-        #expect(model.footerText == "To submit, fix or untick “Mood Calendar”.")
-        #expect(!model.canSubmit)
-
-        model.setEvent(DebugInAppEventsData.winterID, goesWithVersion: true)
-        #expect(model.blockers == ["fix or untick 2 In-App Events"])
-        model.setEvent(DebugInAppEventsData.winterID, goesWithVersion: false)
-        model.setEvent(DebugInAppEventsData.moodID, goesWithVersion: false)
-        #expect(model.blockers.isEmpty)
-        #expect(await model.submit())
-        #expect(release.plans.first?.eventIDs.isEmpty == true)
-    }
-
-    /// Lumen's project doesn't declare lumen://: blocked. Once it does and
-    /// the link was checked in build 212, picking 211 warns, and Use Build
-    /// 212 picks it.
-    @Test func theDeepLinkCheckWarnsAboutAnOlderBuild() async throws {
-        let (model, _) = await makeModel(isWhatsNewComplete: true, encryption: .exempt)
-        let mood = try #require(model.events.first { $0.id == DebugInAppEventsData.moodID })
-        claims.pin(.read(folder: "/Lumen", claims: ProjectLinkClaims(targets: ["Lumen"])), for: app.id)
-        #expect(model.preflight(of: mood).missing.map(\.text) == ["Lumen Journal doesn’t open lumen:// links yet"])
-        #expect(!model.canSubmit)
-
-        claims.pin(.read(folder: "/Lumen", claims: ProjectLinkClaims(schemes: ["lumen"], targets: ["Lumen"])), for: app.id)
-        #expect(model.preflight(of: mood).note?.hasPrefix("Not checked:") == true)
-        #expect(model.canSubmit)
-        events.setDeepLinkReport(InAppEventDeepLinkReport(
-            eventID: mood.id, deepLink: DebugInAppEventsData.moodDeepLink, opens: true, shows: "The Mood Calendar", beforeStart: "Starts Nov 24",
-            needsPremium: false, location: "Lumen/LumenApp.swift:48", build: "1.4 (212)", testedInSimulator: true, problems: [],
-            client: "Claude Code", date: Data.today
-        ), for: app.id)
-        model.options.buildID = "build-211"
-        let preflight = model.preflight(of: mood)
-        #expect(preflight.warnings == ["Build 211 is older than the build where Lumen Journal opens these links (212)."])
-        let newer = try #require(preflight.newerBuild)
-        model.useBuild(newer)
-        #expect(model.options.buildID == "build-212")
-        #expect(model.preflight(of: mood).warnings.isEmpty)
-        #expect(model.canSubmit)
-    }
-
-    @Test func aRefusedSubmissionSaysWhyAndChangesNothing() async {
-        let (model, services) = await makeModel(isWhatsNewComplete: true)
-        model.options.encryption = .noEncryption
-        release.refuses = true
-        #expect(await !model.submit())
-        #expect(model.submitError != nil)
-        #expect(!model.isSubmitting)
-        #expect(services.appInformation.notes.notes(for: app.id).exportAnswers == nil)
-    }
-
-    /// SimProps: the first Submit made the phased release and stopped; the
-    /// second was refused because the sheet still said there was none.
-    /// Now the sheet reads the version again and keeps the person's answers.
-    @Test func aSubmissionThatStoppedHalfwayReadsTheVersionAgain() async {
-        let (model, _) = await makeModel(isWhatsNewComplete: true)
-        model.options.encryption = .noEncryption
-        model.options.timing = .afterApproval
-        release.refuses = true
-        var halfway = Data.status(.prepare)
-        halfway.phased = PhasedRelease(id: "ph-made", state: .inactive, day: 0, startDate: nil)
-        release.status = halfway
-
-        #expect(await !model.submit())
-        #expect(model.submitError != nil)
-        #expect(model.status?.phased?.id == "ph-made")
-        #expect(model.options.timing == .afterApproval)
-        #expect(model.options.encryption == .noEncryption)
     }
 
     // MARK: - After submitting
@@ -258,8 +113,9 @@ struct ReleaseViewModelTests {
         let (model, _) = await makeModel(.waiting)
         var messages: [String] = []
         model.onMessage = { messages.append($0) }
-        #expect(card(model)?.title == "1.4 is waiting for Apple")
-        #expect(card(model)?.buttons.map(\.action) == [.release(.cancelSubmission)])
+        // With the Mood Calendar in the same review.
+        #expect(card(model)?.title == "1.4 and 1 more are waiting for Apple")
+        #expect(card(model)?.buttons.map(\.action) == [.release(.cancelSubmission), .submit(.inside(Data.submissionID))])
         model.request(.cancelSubmission)
         #expect(model.confirming == .cancelSubmission)
         #expect(release.actions.isEmpty)
@@ -267,7 +123,7 @@ struct ReleaseViewModelTests {
         await model.perform(.cancelSubmission)
         #expect(release.actions == ["cancel \(Data.submissionID)"])
         #expect(model.confirming == nil)
-        #expect(messages == ["1.4 is out of App Review. Edit it, then submit again."])
+        #expect(messages == ["Lumen Journal 1.4 is out of App Review. Edit it, then submit again."])
     }
 
     /// Apple allows it once App Review has started too.
@@ -283,15 +139,17 @@ struct ReleaseViewModelTests {
         #expect(!model.canCancelSubmission)
     }
 
-    /// The Mood Calendar event went with 1.4 and comes out with it.
+    /// Everything in the review comes back, what Apple accepted too.
     @Test func theQuestionSaysWhatElseComesOut() async {
+        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [DebugReviewSnapshots.together(state: "IN_REVIEW")])
         let (model, _) = await makeModel(.review)
         #expect(model.consequence(of: .cancelSubmission)
-            == "1.4 and the events sent with it leave App Review. Submitting again starts the review over.")
+            == "Everything in this review comes back. What Apple already accepted has to be submitted again.")
         var alone = Data.status(.review)
-        alone.submission?.eventIDs = []
+        alone.submission?.items = [ReviewSubmissionItem(id: "i", part: DebugReviewSnapshots.versionPart, state: .readyForReview, name: "1.4")]
         release.status = alone
         await model.load()
+        #expect(model.question(of: .cancelSubmission) == "Take 1.4 back from App Review?")
         #expect(model.consequence(of: .cancelSubmission) == "You can edit 1.4 again. Submitting it later starts the review over.")
     }
 
@@ -303,7 +161,7 @@ struct ReleaseViewModelTests {
         canceling.submission?.state = "CANCELING"
         release.status = canceling
         await model.perform(.cancelSubmission)
-        #expect(messages == ["Apple is taking 1.4 out of App Review. Refresh in a few minutes."])
+        #expect(messages == ["Apple is taking Lumen Journal 1.4 out of App Review. Refresh in a few minutes."])
         #expect(card(model)?.title == "Apple is taking 1.4 out of review")
         #expect(card(model)?.buttons.isEmpty == true)
         #expect(!model.canCancelSubmission)
@@ -318,7 +176,7 @@ struct ReleaseViewModelTests {
         let (model, _) = await makeModel(.pending)
         var messages: [String] = []
         model.onMessage = { messages.append($0) }
-        #expect(card(model)?.title == "Apple approved 1.4")
+        #expect(card(model)?.title == "Apple approved 1.4 and 1 more")
         #expect(model.summary?.action == .release)
         await model.perform(.releaseNow)
         #expect(release.actions == ["release \(Data.versionID)"])
@@ -345,12 +203,41 @@ struct ReleaseViewModelTests {
         #expect(release.actions == ["phased \(Data.phasedID) PAUSED", "phased \(Data.phasedID) ACTIVE", "phased \(Data.phasedID) COMPLETE"])
     }
 
-    @Test func aRejectedSubmissionIsSubmittedAgainAsItIs() async {
+    /// The version goes back in its own review, with the chosen build.
+    @Test func aRejectedVersionIsSubmittedAgain() async {
+        let submission = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", others: .rejected)
+        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [submission])
         let (model, _) = await makeModel(.rejected)
         #expect(card(model)?.title == "Apple rejected 1.4")
-        #expect(model.resubmitsDirectly)
-        await model.perform(.submitAgain)
-        #expect(release.actions == ["resubmit \(Data.submissionID)"])
+        #expect(await model.submitAgain(submission.id))
+        #expect(release.plans.first?.version?.id == Data.versionID)
+        #expect(release.plans.first?.version?.buildID == "build-212")
+    }
+
+    /// The version was accepted and only the event wasn't: nothing of the
+    /// version is written again.
+    @Test func aRejectedItemGoesBackMarkedAsFixed() async {
+        let submission = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
+        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [submission])
+        let (model, _) = await makeModel(.accepted)
+        #expect(await model.submitAgain(submission.id))
+        #expect(release.plans.isEmpty)
+        #expect(release.actions == ["resubmit \(submission.id) \(DebugReviewSnapshots.moodItemID)"])
+    }
+
+    @Test func takingAnItemOutSaysWhereItWent() async {
+        let submission = DebugReviewSnapshots.together(state: "UNRESOLVED_ISSUES", mood: .rejected, others: .accepted)
+        release.reviewSnapshot = DebugReviewSnapshots.snapshot(submissions: [submission])
+        let (model, _) = await makeModel(.accepted)
+        var messages: [String] = []
+        model.onMessage = { messages.append($0) }
+        #expect(await model.takeOut(DebugReviewSnapshots.moodItemID, from: submission.id))
+        #expect(release.actions == ["takeOut \(DebugReviewSnapshots.moodItemID)"])
+        #expect(messages.first == "Mood Calendar went back to In-App Events.")
+
+        release.refuses = true
+        #expect(await !model.takeOut(DebugReviewSnapshots.moodItemID, from: submission.id))
+        #expect(model.submitError?.summary.hasPrefix("App Store Connect didn’t take Mood Calendar out.") == true)
     }
 
     @Test func aWriteAppleRefusesSaysSoAndAnActionWithNothingToActOnDoesNothing() async {
@@ -390,8 +277,9 @@ struct ReleaseViewModelTests {
         #expect(said(.rejected) == "App Review sent Lumen 1.4 back. Its message is in App Store Connect.")
         #expect(said(.phased(day: 1, isPaused: false)) == "Lumen 1.4 is on the App Store, rolling out over 7 days.")
         #expect(said(.live) == "Lumen 1.4 is on the App Store for everyone.")
-        let submitted = ReleaseViewModel.submittedText("Lumen 1.4", pushed: 4)
-        #expect(submitted == "Lumen 1.4 submitted with 4 pushed changes. App Review usually takes a day.")
+        #expect(ReleaseViewModel.sentText(5) == "Sent 5 things to Apple.")
+        #expect(ReleaseViewModel.sentText(1) == "Sent 1 thing to Apple.")
+        #expect(ReleaseViewModel.sentText(1, version: "1.4") == "Sent 1.4 to Apple.")
     }
 
     @Test func beforeReadingTheSidebarSaysWhatWasSeenLast() async {

@@ -13,7 +13,7 @@ import Testing
 struct StudioPreviewPiecesTests {
     @Test func liveComesBeforeNew() {
         #expect(StudioSetChoice.allCases == [.live, .new])
-        #expect(StudioSetChoice.allCases.map(\.title) == ["Live", "New"])
+        #expect(StudioSetChoice.allCases.map(\.title) == ["Current", "New"])
         #expect(StudioSetChoice.new.id == "new")
     }
 

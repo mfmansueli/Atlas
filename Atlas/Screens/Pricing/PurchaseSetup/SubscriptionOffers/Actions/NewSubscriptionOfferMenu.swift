@@ -18,6 +18,8 @@ struct NewSubscriptionOfferMenu: View {
             Button("Promotional Offer…") { viewModel.open(.newPromotional(product)) }
                 .accessibilityIdentifier("pricing.offers.newPromotional")
             Button("Win-Back Offer…") { viewModel.open(.newWinBack(product)) }
+                .disabled(!viewModel.canAddWinBackOffers(to: product))
+                .help(Text("Needs a subscription App Review has approved.", comment: "kind:tooltip · New Win-Back Offer… in the menu"))
                 .accessibilityIdentifier("pricing.offers.newWinBack")
             Button("Offer Code…") { viewModel.open(.newOfferCode(product)) }
                 .accessibilityIdentifier("pricing.offers.newOfferCode")

@@ -10,9 +10,8 @@ import Testing
 /// A `report_deep_link_check` keeps the dates the event was to have; once
 /// its start or end moves (queued or in App Store Connect), the check is
 /// stale: get_in_app_events says `stale` with why, the event's page says
-/// "Checked before the dates changed: Check in the Code", and the Submit
-/// sheet notes it without blocking. Alba, Nov 19: the check said "starts
-/// 23 Nov", and the event moved to Nov 26.
+/// "Checked before the dates changed: Check in the Code". Alba, Nov 19: the
+/// check said "starts 23 Nov", and the event moved to Nov 26.
 @MainActor
 @Suite("In-App Events · deep link checks after the dates change")
 struct DeepLinkCheckStaleTests {
@@ -158,26 +157,5 @@ struct DeepLinkCheckStaleTests {
         try queue(moved(start: 10, end: 40))
         let text = try #require(model.deepLinkReportStaleText(of: Self.event, format: Self.gmt))
         #expect(text.hasPrefix("Checked when the event was to start"))
-    }
-
-    @Test func theSubmitSheetNotesItWithoutBlocking() async throws {
-        try await report()
-        let saved = try #require(store.deepLinkReport(for: Data.app.id, eventID: "winter", deepLink: "lumen://challenge/winter"))
-        let claimed = ProjectLinkClaimsState.read(folder: "/Lumen", claims: ProjectLinkClaims(schemes: ["lumen"], targets: ["Lumen"]))
-        let claim = InAppEventLinkClaim.of("lumen://challenge/winter", in: claimed)
-        let preflight = EventSubmitPreflight.check(
-            Self.event, items: [], link: (claim, saved), builds: (nil, []), pushesChanges: true, appName: "Lumen Journal",
-            dates: moved(start: 10, end: 40), format: Self.gmt
-        )
-        #expect(!preflight.blocks)
-        #expect(preflight.offersCheck)
-        #expect(preflight.note?.hasPrefix("Checked before the dates changed. Checked when the event was to start") == true)
-
-        let current = EventSubmitPreflight.check(
-            Self.event, items: [], link: (claim, saved), builds: (nil, []), pushesChanges: true, appName: "Lumen Journal",
-            dates: Self.dates, format: Self.gmt
-        )
-        #expect(current.note == nil)
-        #expect(!current.offersCheck)
     }
 }

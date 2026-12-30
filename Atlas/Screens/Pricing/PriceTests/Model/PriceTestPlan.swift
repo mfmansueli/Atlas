@@ -43,7 +43,7 @@ struct PriceTestPlan: Hashable, Sendable {
         PriceTest(
             id: id, productID: productID, productName: productName, region: region, step: step, control: control,
             keepsTestPrice: keepsTestPrice && !hasRaises, countries: countries, state: .queued, sample: sample,
-            createdAt: createdAt, suggestedBy: suggestedBy
+            createdAt: createdAt, suggestedBy: suggestedBy, wayBack: .waiting
         )
     }
 }

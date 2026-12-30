@@ -57,6 +57,8 @@ struct WhatsNewCheckTests {
         #expect(risks(["en-US": "Supports iOS 18.2 and Swift 6.0 widgets, now 2.5 times faster to open."]).isEmpty)
         #expect(WhatsNewVersionMention.otherVersion(in: "Version 1.2.2.0 is here", preparing: "1.2.2", appName: "Alba") == nil)
         #expect(WhatsNewVersionMention.same("1.2", "1.2.1"))
+        #expect(WhatsNewVersionMention.same("1.2.0", "1.2"))
+        #expect(!WhatsNewVersionMention.same("1.2.0", "1.2.2"), "Spelled out, it’s the version before")
     }
 
     @Test func genericTextIsWorthALook() throws {

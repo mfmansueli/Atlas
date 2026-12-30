@@ -35,7 +35,10 @@ struct PromotionalOfferSheet: View {
             detail: String(localized: """
             For current and past \(subscription.name) subscribers, offered by your app with StoreKit. Nothing changes until you push.
             """),
-            footnote: String(localized: "Up to 10 per subscription. Your app offers it by its identifier."),
+            footnote: String(
+                localized: "Up to 10 per subscription. It runs everywhere the subscription is sold.",
+                comment: "kind:footnote · New promotional offer"
+            ),
             identifier: Self.id,
             problems: problems(current),
             showsProblems: $showsProblems,
@@ -62,7 +65,7 @@ struct PromotionalOfferSheet: View {
                         .font(.subheadline)
                         .foregroundStyle(Palette.label2)
                 }
-                OfferTermsFields(draft: $draft, period: subscription.period ?? .oneMonth, identifier: Self.id)
+                OfferTermsFields(draft: $draft, period: subscription.period ?? .oneMonth, identifier: Self.id, choosesWhere: false)
             }
         )
     }

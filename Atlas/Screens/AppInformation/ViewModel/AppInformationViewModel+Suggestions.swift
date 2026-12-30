@@ -32,8 +32,8 @@ extension AppInformationViewModel {
         let scopes = AppInformationSuggestionField.pages.map { SuggestionScope.appInformation($0) } + [.appInformation(.ageRating)]
         suggestions.setBuiltIn(found, appID: app.id, scopes: Set(scopes))
         var pending = Set(allSuggestionSlots.filter(isPending).map(\.target))
-        // Accessibility and App Privacy's URLs load on their own: keep their
-        // lines until they have.
+        // App Tags, Accessibility and App Privacy's URLs load on their own:
+        // keep their lines until they have.
         let waiting = Set(unloadedSuggestionPages)
         if !waiting.isEmpty {
             let kept = suggestions.review.provenance.keys.filter { key in
@@ -43,36 +43,42 @@ extension AppInformationViewModel {
         }
         suggestions.pruneProvenance(appID: app.id, area: .appInformation, keeping: pending)
         noteShownSuggestions()
-        loadPrivacyURLsForSuggestions()
+        loadPrivacyURLsIfNeeded()
     }
 
     /// The pages whose values load on their own and haven't yet.
     private var unloadedSuggestionPages: [AppInformationPage] {
         var pages: [AppInformationPage] = []
+        if tags.value == nil { pages.append(.appTags) }
         if accessibility.value == nil { pages.append(.accessibility) }
         if privacy.urls.value == nil { pages.append(.appPrivacy) }
         return pages
     }
 
-    /// A User Privacy Choices URL suggestion shows once the URLs are read:
-    /// reads them when one is open and they haven't been.
-    private func loadPrivacyURLsForSuggestions() {
-        guard case .idle = privacy.urls,
-              suggestions.open(for: app.id, area: .appInformation).contains(where: { $0.target.scope.page == .appPrivacy })
+    /// Reads the privacy URLs, if they haven't been, when the page has to
+    /// show something of them without its tab open: a suggestion for one, or
+    /// for a tvOS app, how many languages have no Apple TV Privacy Policy.
+    private func loadPrivacyURLsIfNeeded() {
+        guard case .idle = privacy.urls else { return }
+        let hasTVOS = content?.versions.contains { $0.platform == "TV_OS" } == true
+        guard hasTVOS || suggestions.open(for: app.id, area: .appInformation).contains(where: { $0.target.scope.page == .appPrivacy })
         else { return }
         privacy.urls = .loading
         Task { await privacy.loadURLs() }
     }
 
-    /// Tells the store what this section shows, for its badge. Accessibility
-    /// and App Privacy's URLs load on their own: until they have, their
-    /// suggestions stay counted.
+    /// Tells the store what this section shows, for its badge. App Tags,
+    /// Accessibility and App Privacy's URLs load on their own: until they
+    /// have, their suggestions stay counted.
     private func noteShownSuggestions() {
         let shown = Self.slotPages.flatMap { visibleSuggestions(on: $0, filter: .all) }
         let waiting = unloadedSuggestionPages
-        let undecided = waiting.isEmpty
-            ? []
-            : suggestions.open(for: app.id, area: .appInformation).filter { $0.target.scope.page.map(waiting.contains) == true }
+        let values = Dictionary(allSuggestionSlots.map { ($0.target, suggestionValue($0)) }) { first, _ in first }
+        // Those that wait while Apple has the version aren't hidden either,
+        // unless the field already says the same: they come back.
+        let undecided = suggestions.open(for: app.id, area: .appInformation).filter {
+            $0.target.scope.page.map(waiting.contains) == true || (suggestions.waits?($0) == true && values[$0.target] != $0.value)
+        }
         suggestions.noteShown(shown + undecided, appID: app.id, area: .appInformation)
     }
 
@@ -91,7 +97,8 @@ extension AppInformationViewModel {
     /// one the filter shows, unless it already holds that value.
     func shownSuggestion(_ slot: AppInformationSuggestionSlot, filter: SuggestionSourceFilter? = nil) -> FieldSuggestion? {
         guard canSuggest(slot) else { return nil }
-        return suggestions.shown(for: slot.target, appID: app.id, currentValue: suggestionValue(slot), filter: filter ?? suggestionFilter)
+        let shown = suggestions.shown(for: slot.target, appID: app.id, currentValue: suggestionValue(slot), filter: filter ?? suggestionFilter)
+        return shown.flatMap { canShowSuggestion(slot, value: $0.value) ? $0 : nil }
     }
 
     func shownSuggestion(_ field: AppInformationSuggestionField, filter: SuggestionSourceFilter? = nil) -> FieldSuggestion? {
@@ -153,8 +160,9 @@ extension AppInformationViewModel {
         return suggestionRun?.comingCount(in: suggestionScopes(on: page)) ?? 0
     }
 
-    /// Whether the page shows the suggestion bar: General, Age Rating,
-    /// Accessibility, App Privacy (its URLs) and App Review, once loaded.
+    /// Whether the page shows the suggestion bar: General, App Tags, Age
+    /// Rating, Accessibility, App Privacy (its URLs) and App Review, once
+    /// loaded.
     func showsSuggestions(on page: AppInformationPage) -> Bool {
         isLoaded && Self.suggestionPages.contains(page)
     }
@@ -162,7 +170,7 @@ extension AppInformationViewModel {
     /// The pages that take suggestions, in the page strip's order. App
     /// Privacy's are its User Privacy Choices URLs only: its answers are
     /// never in a bar, Accept All or Accept All Pages.
-    static let suggestionPages: [AppInformationPage] = [.general, .ageRating, .accessibility, .appPrivacy, .appReview]
+    static let suggestionPages: [AppInformationPage] = [.general, .appTags, .ageRating, .accessibility, .appPrivacy, .appReview]
 
     /// With "Only fields with suggestions or changes" on, a field shows
     /// only while it has one or a change.
@@ -182,10 +190,13 @@ extension AppInformationViewModel {
         suggestionBar(for: .appInformation(page), assistant: assistant)
     }
 
-    /// Under a Notes suggestion: "1,204 / 4,000 characters"; nil elsewhere.
+    /// Under a Notes suggestion: "1,204 / 4,000 bytes"; nil elsewhere.
     func suggestionMeta(_ suggestion: FieldSuggestion) -> String? {
         guard let field = infoField(of: suggestion), let limit = field.limit else { return nil }
-        return String(localized: "\(suggestion.value.count.formatted()) / \(limit.formatted()) characters")
+        return String(
+            localized: "\(limit.count(suggestion.value).formatted()) / \(limit.maximum.formatted()) \(limit.unit.name)",
+            comment: "kind:caption · a suggested text’s length, its limit and what’s counted (characters or bytes)"
+        )
     }
 
     /// "Lumen 1.4" and the page, for the Ask prompt.
@@ -197,6 +208,10 @@ extension AppInformationViewModel {
 
     func acceptSuggestion(_ suggestion: FieldSuggestion) {
         guard let slot = slot(of: suggestion) else { return }
+        if case let .appTag(name) = slot {
+            accept([suggestion], toast: Self.tagText(name, shown: suggestion.value == AppInformationSuggestionSlot.shown))
+            return
+        }
         accept([suggestion], toast: String(localized: "\(slot.title) accepted. In Review & Push."))
     }
 
@@ -335,7 +350,8 @@ extension AppInformationViewModel {
         registerUndo(undo, name: accepted.count == 1 ? String(localized: "Accept Suggestion") : String(localized: "Accept Suggestions"))
     }
 
-    private func registerUndo(_ undo: AppInformationSuggestionUndo, name: String) {
+    /// One step of Edit → Undo.
+    func registerUndo(_ undo: AppInformationSuggestionUndo, name: String) {
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated { model.undoSuggestionBatch(undo) }

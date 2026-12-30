@@ -13,7 +13,7 @@ protocol AppInformationServices {
     func summary(for app: StoreApp) async throws -> AppInformationSummary
 
     /// General, Age Rating, App Review and Export Compliance for the version
-    /// with `versionID`, or the newest editable one (else the live one).
+    /// with `versionID`, or the next one (else the live one).
     func content(for app: StoreApp, versionID: String?) async throws -> AppInformationContent
 
     /// The accessibility declarations, the families they're for and the
@@ -24,8 +24,16 @@ protocol AppInformationServices {
     /// Compliance.
     func compliance(for app: StoreApp) async throws -> ComplianceContent
 
+    /// The labels Apple gave the app, with the English (U.S.) name and
+    /// subtitle of `appInfoID` for the preview when it's known.
+    func appTags(for app: StoreApp, appInfoID: String?) async throws -> AppTagsContent
+
     /// Each locale's Privacy Policy URL and User Privacy Choices URL.
     func privacyURLs(for app: StoreApp) async throws -> PrivacyURLsContent
+
+    /// The files kept for the reviewer with App Review details `detailID`.
+    /// Only the App Review page asks: assistants never read them.
+    func reviewerFiles(detailID: String) async throws -> [ReviewerFile]
 
     /// Saves Age Rating answers in App Store Connect right away: what the
     /// Overview's questions send, without Review & Push.
@@ -54,8 +62,15 @@ protocol AppInformationServices {
 }
 
 extension AppInformationServices {
+    func reviewerFiles(detailID _: String) async throws -> [ReviewerFile] { [] }
+
     /// Previews and tests keep nothing.
     func saveAgeRating(_: [AgeRatingQuestion: AgeRatingAnswer], declarationID _: String) async throws {}
+
+    /// An app without tags.
+    func appTags(for _: StoreApp, appInfoID _: String?) async throws -> AppTagsContent {
+        AppTagsContent(tags: [])
+    }
 
     /// No countries and regions: nothing to check against.
     func compliance(for _: StoreApp) async throws -> ComplianceContent {

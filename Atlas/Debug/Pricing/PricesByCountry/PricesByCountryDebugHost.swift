@@ -11,23 +11,41 @@ import SwiftUI
 /// product's prices are read.
 struct PricesByCountryDebugHost: View {
     let productID: String
-    var size = CGSize(width: 1000, height: 640)
-    var filter: PricesByCountryFilter = .all
-    var focusedTerritory: String?
-    var prepare: @MainActor (PricingViewModel) async -> Void = { _ in }
+    let size: CGSize
+    let filter: PricesByCountryFilter
+    let focusedTerritory: String?
+    let prepare: @MainActor (PricingViewModel) async -> Void
     /// Runs once the table is on screen, e.g. to open a popover from a row.
-    var present: @MainActor (PricingViewModel) -> Void = { _ in }
+    let present: @MainActor (PricingViewModel) -> Void
 
-    @State private var viewModel = PricingViewModel(
-        app: DebugFixtures.lumen,
-        services: DebugPricingServices(),
-        queue: ChangeQueue(),
-        modes: PricingModeStore(defaults: nil, modes: [DebugFixtures.AppID.lumen: .showSuggestions]),
-        commission: .smallBusiness
-    )
+    @State private var viewModel: PricingViewModel
     @State private var shownFilter: PricesByCountryFilter = .all
     @State private var shownFocus: String?
     @State private var isReady = false
+
+    init(
+        productID: String,
+        size: CGSize = CGSize(width: 1000, height: 640),
+        filter: PricesByCountryFilter = .all,
+        focusedTerritory: String? = nil,
+        services: DebugPricingServices = DebugPricingServices(),
+        prepare: @escaping @MainActor (PricingViewModel) async -> Void = { _ in },
+        present: @escaping @MainActor (PricingViewModel) -> Void = { _ in }
+    ) {
+        self.productID = productID
+        self.size = size
+        self.filter = filter
+        self.focusedTerritory = focusedTerritory
+        self.prepare = prepare
+        self.present = present
+        _viewModel = State(initialValue: PricingViewModel(
+            app: DebugFixtures.lumen,
+            services: services,
+            queue: ChangeQueue(),
+            modes: PricingModeStore(defaults: nil, modes: [DebugFixtures.AppID.lumen: .showSuggestions]),
+            commission: .smallBusiness
+        ))
+    }
 
     var body: some View {
         Group {

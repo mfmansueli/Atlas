@@ -35,7 +35,9 @@ struct GuidedMakingStepView: View {
                 // No simulator starts on this Mac: Atlas repairs
                 // what it can and tries the devices again, by itself.
                 guard let simulators, !studio.simulatorFaultKey.isEmpty else { return }
-                await studio.repairSimulators(on: simulators)
+                // On its own: trying the devices again empties this id,
+                // which would cancel what goes on after it.
+                Task { await studio.repairSimulators(on: simulators) }
             }
             .task(id: studio.watchesDuo(on: simulators)) {
                 // iPhone Duo is started and opened before the assistant

@@ -13,10 +13,17 @@ struct OverviewVersionBuilder {
     var version: String { facts.version }
 
     func content() -> OverviewVersionContent {
+        var content = facts.phase == .prepare ? prepare : withDueAnswers(submitted)
+        content.version = version
+        return content
+    }
+
+    private var submitted: OverviewVersionContent {
         switch facts.phase {
         case .prepare: prepare
         case .waitingForReview, .inReview: inReview
         case .rejected: rejected
+        case .accepted: accepted
         case .pendingDeveloperRelease, .pendingAppleRelease: approved
         case let .phased(day, isPaused): phased(day: day, isPaused: isPaused)
         case .live: live
@@ -37,6 +44,7 @@ struct OverviewVersionBuilder {
     }
 
     private var prepare: OverviewVersionContent {
+        if facts.isOnlyHere { return withDueAnswers(onlyHere) }
         if facts.blockers.contains(.build(isOneReady: false)) { return needsBuild }
         let questions = facts.openQuestions.count
         let others = Self.otherBlockers(facts.blockers)
@@ -52,10 +60,12 @@ struct OverviewVersionBuilder {
         let title = others.isEmpty && !facts.answers.isEmpty
             ? moreQuestionsTitle(questions)
             : Self.waitingTitle(version: version, questions: questions, others: others)
-        let button = questions > 0 ? answerButton(questions) : others.first.map { Self.button(for: $0) }
+        let button = questions > 0 ? answerButton(questions) : others.first.map(fixButton)
         return OverviewVersionContent(
-            steps: OverviewVersionStep.steps(.preparing), title: title, sentence: untilApproved,
-            buttons: [button].compactMap(\.self), groups: [needsGroup, risksGroup, elsewhereGroup].compactMap(\.self)
+            steps: OverviewVersionStep.steps(.preparing), title: title,
+            sentence: questions == 0 && others.count == 1 ? writtenSentence(others[0]) ?? untilApproved : untilApproved,
+            buttons: [button].compactMap(\.self),
+            groups: [needsGroup, risksGroup, secondReviewGroup, aloneGroup, elsewhereGroup].compactMap(\.self)
         )
     }
 
@@ -78,7 +88,7 @@ struct OverviewVersionBuilder {
             : String(localized: "Answer \(count) more questions to submit \(version)", comment: "kind:title · version card")
     }
 
-    private func answerButton(_ count: Int) -> OverviewVersionButton {
+    func answerButton(_ count: Int) -> OverviewVersionButton {
         let title = if !facts.answers.isEmpty {
             String(localized: "Continue…", comment: "kind:button · version card, back to Apple’s questions")
         } else if count == 1 {
@@ -94,11 +104,14 @@ struct OverviewVersionBuilder {
             steps: OverviewVersionStep.steps(.preparing),
             title: String(localized: "Save your answers to submit \(version)", comment: "kind:title · version card, every question answered"),
             sentence: untilApproved,
-            buttons: [OverviewVersionButton(
-                id: "answer", title: String(localized: "Check Answers…", comment: "kind:button · version card, every question answered"),
-                action: .answerQuestions, isPrimary: true
-            )],
-            groups: [needsGroup, risksGroup].compactMap(\.self)
+            buttons: [checkAnswersButton], groups: [needsGroup, risksGroup, secondReviewGroup, aloneGroup].compactMap(\.self)
+        )
+    }
+
+    var checkAnswersButton: OverviewVersionButton {
+        OverviewVersionButton(
+            id: "answer", title: String(localized: "Check Answers…", comment: "kind:button · version card, every question answered"),
+            action: .answerQuestions, isPrimary: true
         )
     }
 
@@ -113,7 +126,7 @@ struct OverviewVersionBuilder {
             buttons: [OverviewVersionButton(
                 id: "xcode", title: String(localized: "Open Xcode", comment: "kind:button · version card"), action: .openXcode, isPrimary: true
             )],
-            groups: [needsGroup].compactMap(\.self)
+            groups: [needsGroup, secondReviewGroup, aloneGroup].compactMap(\.self)
         )
     }
 
@@ -129,9 +142,9 @@ struct OverviewVersionBuilder {
                 comment: "kind:description · version card, risks only"
             ),
             buttons: [OverviewVersionButton(
-                id: "submit", title: String(localized: "Submit Anyway…", comment: "kind:button · version card, risks only"), action: .submit
+                id: "submit", title: String(localized: "Submit Anyway…", comment: "kind:button · version card, risks only"), action: .submit(.version)
             )],
-            groups: [risksGroup, countriesGroup, elsewhereGroup].compactMap(\.self)
+            groups: [risksGroup, secondReviewGroup, countriesGroup, elsewhereGroup].compactMap(\.self)
         )
     }
 
@@ -140,8 +153,8 @@ struct OverviewVersionBuilder {
             steps: OverviewVersionStep.steps(.ready),
             title: String(localized: "\(version) is ready to submit", comment: "kind:title · version card"),
             sentence: arrivedText ?? String(localized: "Apple reviews it first, then people get it.", comment: "kind:description · version card, ready"),
-            buttons: [OverviewVersionButton(id: "submit", title: String(localized: "Submit for Review…"), action: .submit, isPrimary: true)],
-            groups: [countriesGroup, elsewhereGroup].compactMap(\.self)
+            buttons: [OverviewVersionButton(id: "submit", title: String(localized: "Submit for Review…"), action: .submit(.version), isPrimary: true)],
+            groups: [secondReviewGroup, countriesGroup, elsewhereGroup].compactMap(\.self)
         )
     }
 

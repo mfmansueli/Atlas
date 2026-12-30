@@ -28,7 +28,8 @@ enum AgeRating: Int, CaseIterable, Identifiable, Comparable, Hashable, Codable, 
         }
     }
 
-    /// `appStoreAgeRating` and `ageRatingOverrideV2` values.
+    /// `ageRatingOverrideV2` values. What Apple shows per country takes more
+    /// of them (`AgeRatingTerritoryValues`).
     var apiValue: String {
         switch self {
         case .fourPlus: "FOUR_PLUS"
@@ -48,18 +49,6 @@ enum AgeRating: Int, CaseIterable, Identifiable, Comparable, Hashable, Codable, 
     /// The ratings an override can pick: the ones above `calculated`.
     static func overrides(above calculated: AgeRating) -> [AgeRating] {
         [.ninePlus, .thirteenPlus, .sixteenPlus, .eighteenPlus].filter { $0 > calculated }
-    }
-
-    /// What App Store Connect shows for a value, including the older scale
-    /// (`TWELVE_PLUS`, `SEVENTEEN_PLUS`) this enum doesn't model.
-    static func title(forAPIValue value: String?) -> String? {
-        guard let value else { return nil }
-        if let rating = AgeRating(apiValue: value) { return rating.title }
-        switch value {
-        case "TWELVE_PLUS": return "12+"
-        case "SEVENTEEN_PLUS": return "17+"
-        default: return value
-        }
     }
 
     static func < (lhs: AgeRating, rhs: AgeRating) -> Bool {

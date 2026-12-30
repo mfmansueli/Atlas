@@ -104,8 +104,8 @@ extension AnalyticsViewModel {
         toastUndo = nil
     }
 
-    private func showToast(_ text: String, undo: @escaping () -> Void) {
-        toast = ToastMessage(text: text, canUndo: true)
+    func showToast(_ text: String, undo: (() -> Void)? = nil) {
+        toast = ToastMessage(text: text, canUndo: undo != nil)
         toastUndo = undo
     }
 

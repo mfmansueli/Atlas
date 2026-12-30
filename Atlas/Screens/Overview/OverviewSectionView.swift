@@ -20,6 +20,8 @@ struct OverviewSectionView: View {
 
     @Environment(AppSummaryStore.self) var summaries
     @Environment(ChangeQueue.self) var changes
+    /// Every page's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) var versions: StoreVersionStore?
     @Environment(WorkspaceNavigator.self) var navigator
     @Environment(MCPServerController.self) var assistants
     @Environment(FieldSuggestionStore.self) var suggestions
@@ -41,6 +43,8 @@ struct OverviewSectionView: View {
     @State var showsEveryRow = false
     @State private var isNarrow = false
     @State var sheets = OverviewSheets()
+    /// What Suggest Everything covers, once it's read.
+    @State private var everythingScope: SuggestEverythingScope?
     @State private var position = ScrollPosition(edge: .top)
 
     var body: some View {
@@ -58,6 +62,7 @@ struct OverviewSectionView: View {
         .accessibilityIdentifier("workspace.overview")
         .modifier(OverviewSheetsPresenter(sheets: sheets, performer: performer, reading: startsReading))
         .modifier(OverviewReleaseConfirmation(release: release))
+        .modifier(OverviewSuggestEverythingStarter(app: app, scope: $everythingScope))
         .task(id: app.id) { await summaries.load(app) }
         .task(id: app.id) { await reviewsStore.refreshIfStale(app, services: reviews) }
         .task(id: RiskKey(appID: app.id, refresh: navigator.refreshCount)) { await checkReviewRisksIfOld() }
@@ -87,7 +92,7 @@ struct OverviewSectionView: View {
                 let entries = resultEntries
                 if let version { versionCard(version) }
                 if problem == nil { stabilityAlert(isNarrow: isNarrow) }
-                OverviewSuggestEverythingSlot(app: app)
+                OverviewSuggestEverythingSlot(app: app, scope: everythingScope)
                 numbers(entries)
                 later(entries, shownAbove: Set(version?.groups.flatMap(\.rows).map(\.id) ?? []))
             }
@@ -96,12 +101,12 @@ struct OverviewSectionView: View {
 
     private func versionCard(_ version: OverviewVersionContent) -> some View {
         OverviewVersionCard(
-            content: version, version: release?.versionString ?? "", isNarrow: isNarrow, isBusy: release?.busyAction != nil,
+            content: version, isNarrow: isNarrow, isBusy: release?.busyAction != nil,
             error: release?.actionError, openRow: $openRow,
             onButton: { performer.perform($0) }, onRow: { performer.perform($0) }, onPutOff: { putOff($0) },
             notice: {
                 if let release, let proposal = release.waitingProposal {
-                    ReleaseProposalBanner(viewModel: release, proposal: proposal) { navigator.isSubmitPresented = true }
+                    ReleaseProposalBanner(viewModel: release, proposal: proposal) { navigator.openSubmit($0) }
                         .padding(.top, Spacing.medium)
                 }
             }
@@ -182,7 +187,7 @@ struct OverviewSectionView: View {
             content = page
             guard kept.needsLoad(.overview, refreshCount: refreshCount) else { return }
         }
-        let loaded = await Self.readContent(for: app, services: services, into: kept, refreshCount: refreshCount)
+        let loaded = await Self.readContent(for: app, services: services, versions: versions, into: kept, refreshCount: refreshCount)
         guard !Task.isCancelled else { return }
         content = loaded ?? content
     }

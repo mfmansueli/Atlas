@@ -19,7 +19,7 @@ struct NominationsBanner: View {
             Banner(
                 kind: .warning,
                 title: String(localized: "This key can’t create nominations.", comment: "kind:banner"),
-                message: String(localized: "Use an Admin or App Manager key.", comment: "kind:banner")
+                message: String(localized: "Use an Admin, App Manager or Marketing key.", comment: "kind:banner · Nominations; the roles are Apple’s")
             ) {
                 Button("Change Key…", action: actions.changeKey)
                     .accessibilityIdentifier("nominations.banner.changeKey")
@@ -49,7 +49,13 @@ struct NominationsBanner: View {
             summary: String(localized: "Apple refused this nomination.", comment: "kind:banner"),
             details: refusal.details
         )
-        let message = refusal.mentionsLink
+        let isSubmitted = nominationID.flatMap(viewModel.nomination)?.state == .submitted
+        let message = isSubmitted
+            ? String(
+                localized: "Apple keeps the one you submitted. Fix what it names under Details, then add it to Review & Push again.",
+                comment: "kind:banner · Nominations"
+            )
+            : refusal.mentionsLink
             ? String(localized: "It stays a draft. Remove the link from the description, then add it to Review & Push again.", comment: "kind:banner")
             : String(localized: "It stays a draft. Fix what Apple names under Details, then add it to Review & Push again.", comment: "kind:banner")
         return VStack(alignment: .leading, spacing: Spacing.xSmall) {

@@ -10,13 +10,15 @@ import Foundation
 /// last.
 struct ReviewRiskNextUpSource: NextUpSource {
     var report: ReviewRiskReport
+    /// Another line already asks for the age rating answers.
+    var hidesUnansweredAgeRating = false
 
     func entries(in context: NextUpContext) -> [NextUpEntry] {
         let words = OverviewRiskText(
             version: context.version ?? report.versionString ?? "", checkedAt: report.checkedAt, primaryLocale: context.primaryLocale,
             appName: context.appName
         )
-        return report.risks.map { risk in
+        return report.risks.filter { !hidesUnansweredAgeRating || $0.id != Self.unansweredAgeRatingID }.map { risk in
             let isInTheWay = OverviewRiskText.isInTheWay(risk, primary: context.primaryLocale)
             let row = words.row(risk, canPutOff: !isInTheWay)
             return NextUpEntry(
@@ -24,6 +26,8 @@ struct ReviewRiskNextUpSource: NextUpSource {
             )
         }
     }
+
+    static let unansweredAgeRatingID = "\(ReviewRiskCheckID.ageRating.rawValue):unanswered"
 
     /// The languages a risk shows in, in its evidence's order.
     static func locales(of risk: ReviewRisk) -> [String] {

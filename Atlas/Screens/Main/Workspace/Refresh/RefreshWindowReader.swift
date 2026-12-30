@@ -25,6 +25,9 @@ enum RefreshWindowReader {
         Task {
             await release?.load()
             navigator.finishRefresh(.release, problem: release?.loadError.flatMap(RefreshProblem.make(for:)), refreshCount: count)
+            // What Apple has and what's ready: it can take a while, and the
+            // cards show without it.
+            await release?.readReview(refreshCount: count)
         }
         Task {
             let message = await RefreshSectionWatch.wait(for: navigator.section, of: appID, in: models, refreshCount: count)

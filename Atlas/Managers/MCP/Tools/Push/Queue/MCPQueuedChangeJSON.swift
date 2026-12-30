@@ -20,7 +20,8 @@ enum MCPQueuedChangeJSON {
         return "ready"
     }
 
-    static func json(_ change: PendingChange, source: ChangeSource) -> JSONValue {
+    /// `isStep`: a version created only for other changes (`ChangeCount`).
+    static func json(_ change: PendingChange, source: ChangeSource, isStep: Bool = false) -> JSONValue {
         var object: [String: JSONValue] = [
             "changeId": .string(change.id),
             "section": .string(change.section.rawValue),
@@ -32,6 +33,7 @@ enum MCPQueuedChangeJSON {
             "status": .string(status(change)),
             "createdAt": .string(change.createdAt.formatted(.iso8601)),
         ]
+        if isStep { object["isStep"] = true }
         if !change.oldValue.isEmpty { object["from"] = .string(change.oldValue) }
         if let creation = change.creation {
             object["row"] = .string(creation.title)
@@ -47,7 +49,20 @@ enum MCPQueuedChangeJSON {
             ]
         }
         if let parent = change.dependsOn { object["dependsOn"] = .string(parent) }
+        if MCPReviewContact.isIn(change) { hideContact(in: &object) }
         if let option = change.option { object["option"] = ["title": .string(option.title), "on": .bool(option.isOn)] }
-        return .object(object)
+        return .object(MCPReviewerFiles.hiding(object, of: change))
+    }
+
+    /// The App Review contact's change without the person's name, phone or
+    /// email: get_app_information returns them when asked.
+    private static func hideContact(in object: inout [String: JSONValue]) {
+        object["to"] = nil
+        object["from"] = nil
+        if case var .object(alternative)? = object["alternative"] {
+            alternative["to"] = nil
+            object["alternative"] = .object(alternative)
+        }
+        object["hidden"] = .string("Left out: App Review's contact. get_app_information with include: [\"reviewContact\"] returns it.")
     }
 }

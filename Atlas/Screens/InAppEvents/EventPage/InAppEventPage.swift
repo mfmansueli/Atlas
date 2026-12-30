@@ -74,7 +74,9 @@ struct InAppEventPage: View {
                         )
                     }
                     if event.state.isOver {
-                        InAppEventResultsCard(results: viewModel.results[event.id], analyticsURL: analyticsURL)
+                        InAppEventResultsCard(
+                            results: viewModel.results[event.id], gap: viewModel.resultGaps[event.id] ?? .noReports, analyticsURL: analyticsURL
+                        )
                     }
                     InAppEventDetailsCard(viewModel: viewModel, event: event)
                         .id(Self.detailsID)

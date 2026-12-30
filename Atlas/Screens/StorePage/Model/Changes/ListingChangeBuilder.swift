@@ -34,6 +34,9 @@ struct ListingChangeBuilder: Hashable, Sendable {
     var newPages: Set<StoreLocale> = []
     /// "macOS" when the version isn't the iOS one, for the review heading.
     var platformTitle: String?
+    /// The version is on the App Store, where only Promotional Text
+    /// changes: its changes wait under a heading of their own.
+    var isLive = false
 
     static let versionLocalizationType = "appStoreVersionLocalizations"
     static let appInfoLocalizationType = "appInfoLocalizations"
@@ -72,13 +75,29 @@ struct ListingChangeBuilder: Hashable, Sendable {
 
     /// The review sheet's heading: "Store Page · Version 1.4", or
     /// "Store Page · App information" for name, subtitle and privacy URL.
-    func group(at level: ListingFieldLevel) -> String {
-        switch level {
+    func group(at level: ListingFieldLevel, locale: StoreLocale? = nil) -> String {
+        if isLive, level == .version, let locale { return Self.liveGroup(locale) }
+        return switch level {
         case .app: String(localized: "Store Page · App Information")
         case .version:
             platformTitle.map { String(localized: "Store Page · \($0) Version \(versionString)") }
                 ?? String(localized: "Store Page · Version \(versionString)")
         }
+    }
+
+    /// "Store Page · English (U.S.) · On the App Store": the live version's
+    /// Promotional Text, which people see right after the push.
+    static func liveGroup(_ locale: StoreLocale) -> String {
+        String(localized: "Store Page · \(locale.name) · On the App Store", comment: "kind:section-title · Review & Push heading of a live version's promotional text")
+    }
+
+    /// Whether `change` is the live version's Promotional Text.
+    static func isLiveText(_ change: PendingChange) -> Bool {
+        let parts = change.id.split(separator: ".")
+        guard change.section == .storePage, change.dependsOn == nil, parts.last.map(String.init) == ListingField.promotionalText.rawValue,
+              let locale = parts.dropLast().last.flatMap({ StoreLocaleCatalog.locale(code: String($0)) })
+        else { return false }
+        return change.group == liveGroup(locale)
     }
 
     /// A new App Store language's heading, both levels together: "Store
@@ -134,8 +153,9 @@ struct ListingChangeBuilder: Hashable, Sendable {
             id: changeID(for: change.key),
             appID: appID,
             section: .storePage,
-            group: group(at: field.level),
-            title: change.title,
+            group: group(at: field.level, locale: change.locale),
+            // The live version's heading names the language already.
+            title: isLive && field.level == .version ? field.title : change.title,
             flagRegion: change.locale.regionCode,
             oldValue: change.oldValue,
             newValue: change.newValue,
@@ -175,6 +195,7 @@ struct ListingChangeBuilder: Hashable, Sendable {
         )
         let sources = Set(changes.map(\.source))
         let blocked = changes.lazy.compactMap { change in blockedReason(change).map { "\(change.field.title): \($0)" } }.first
+            ?? (level == .app ? missingNameReason(changes) : nil)
         let createsPage = isNewPage(locale)
         var change = PendingChange(
             id: newLocaleChangeID(for: locale, at: level),
@@ -239,6 +260,17 @@ struct ListingChangeBuilder: Hashable, Sendable {
         case .overLimit, .invalidURL: change.blockReason?.message
         case .conflict, nil: nil
         }
+    }
+
+    /// App Store Connect creates a language's name, subtitle and privacy
+    /// policy only with a name, so a subtitle alone waits for one.
+    private func missingNameReason(_ changes: [ListingChange]) -> String? {
+        let name = changes.first { $0.field == .name }?.newValue ?? ""
+        guard name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return String(
+            localized: "Add a name first: App Store Connect needs one to create this language.",
+            comment: "kind:error · Review & Push row of a new App Store language that has a subtitle but no name"
+        )
     }
 
     // MARK: - Requests

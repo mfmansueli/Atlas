@@ -18,14 +18,6 @@ protocol ProductPagesServices {
     func pageScreenshots(localizationID: String, locale: String) async throws -> [LiveScreenshotSet]
     /// The default page's screenshot sets in a language.
     func defaultScreenshots(localizationID: String, locale: String) async throws -> [LiveScreenshotSet]
-    /// Sends a page's version to App Review by itself, without a version
-    /// of the app.
-    func submit(versionID: String, of app: StoreApp) async throws
-    /// Whether a page waiting for review can be taken back from here.
-    var canCancelSubmission: Bool { get }
-    /// Takes a page's version back from App Review while it waits: cancels
-    /// the submission it went in, when it went alone.
-    func cancelSubmission(versionID: String, of app: StoreApp) async throws
     /// A live screenshot, downloaded at `pixelWidth`.
     func screenshotImage(_ screenshot: LiveScreenshot, pixelWidth: Int) async -> CGImage?
 }
@@ -33,12 +25,6 @@ protocol ProductPagesServices {
 extension ProductPagesServices {
     func pageScreenshots(localizationID _: String, locale _: String) async throws -> [LiveScreenshotSet] { [] }
     func defaultScreenshots(localizationID _: String, locale _: String) async throws -> [LiveScreenshotSet] { [] }
-
-    var canCancelSubmission: Bool { false }
-
-    func cancelSubmission(versionID _: String, of _: StoreApp) async throws {
-        throw AppStoreConnectError.unexpectedPayload
-    }
 
     func screenshotImage(_ screenshot: LiveScreenshot, pixelWidth: Int) async -> CGImage? {
         guard let url = screenshot.imageURL(width: pixelWidth),

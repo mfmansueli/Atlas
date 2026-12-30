@@ -7,9 +7,10 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// New Version… on the Store Page: offered only when no version is in
-/// progress, starting at the live number plus one, and queued in Review &
-/// Push as one change.
+/// New Version…: a version asked for by name, offered only when no version
+/// is in progress, starting at the live number plus one, and queued in
+/// Review & Push right away as one change that stays until it's pushed or
+/// discarded.
 @MainActor
 @Suite("Store Page new version")
 struct StorePageViewModelNewVersionTests {
@@ -63,24 +64,19 @@ struct StorePageViewModelNewVersionTests {
 
     @Test func aQueuedVersionOpensWithItsTextsWaitingWithIt() async throws {
         let model = await makeModel()
-        #expect(model.showsNoVersionPage)
+        #expect(model.tab == .live)
         model.queueNewVersion(NewAppVersion(versionString: "2.0", platform: "IOS"))
-        await model.load()
 
         let content = try #require(model.content)
-        #expect(model.queuedVersion?.versionString == "2.0")
+        #expect(model.tab == .next)
+        #expect(model.context?.nextNumber == "2.0")
         #expect(content.version.isQueued)
-        #expect(content.version.title(among: content.versions) == "Version 2.0 · In Review & Push")
-        #expect(content.version.pickerSubtitle == "Created when you push")
         #expect(content.versions.map(\.versionString) == ["2.0", "1.9"])
-        #expect(!model.showsNoVersionPage)
         #expect(model.isVersionEditable)
         // The version before's texts, to start from.
         #expect(model.value(.description, in: .englishUS) == StorePageContentFixtures.live.texts[.englishUS]?[.description])
 
-        var edited = try #require(model.listing)
-        edited.edit(.whatsNew, in: .englishUS, to: "A calmer timeline.")
-        model.commit(edited)
+        model.edit(.whatsNew, in: .englishUS, to: "A calmer timeline.")
         let text = try #require(queue.changes.first { $0.id != "appStoreVersion.app1.IOS" })
         #expect(text.dependsOn == "appStoreVersion.app1.IOS")
         #expect(text.newValue == "A calmer timeline.")
@@ -88,38 +84,30 @@ struct StorePageViewModelNewVersionTests {
 
         // Discarding the version takes its texts with it, and the page goes back.
         queue.discard(id: "appStoreVersion.app1.IOS")
+        model.queueDidChange()
         #expect(queue.changes.isEmpty)
-        await model.load()
-        #expect(model.queuedVersion == nil)
-        #expect(model.showsNoVersionPage)
+        #expect(model.context?.stage == .notStarted)
+        #expect(model.tab == .live)
         #expect(model.content?.versions.map(\.versionString) == ["1.9"])
     }
 
-    @Test func anAppWithAVersionInProgressOpensOnIt() async {
-        let model = await makeModel([StorePageContentFixtures.editable, StorePageContentFixtures.live])
-        #expect(model.queuedVersion == nil)
-        #expect(model.content?.version.id == "v2")
-    }
-
-    @Test func theLiveVersionCanStillBeRead() async throws {
+    /// It was asked for by name, so it stays when its last text goes.
+    @Test func itStaysWithNothingWrittenForIt() async {
         let model = await makeModel()
         model.queueNewVersion(NewAppVersion(versionString: "2.0", platform: "IOS"))
-        await model.load()
-        await model.selectVersion("v19")
-        #expect(model.queuedVersion == nil)
-        #expect(model.content?.version.id == "v19")
-        // The new version stays in the picker, to go back to.
-        let queued = try #require(model.content?.versions.first)
-        #expect(queued.isQueued)
-        await model.selectVersion(queued.id)
-        #expect(model.queuedVersion?.versionString == "2.0")
+        model.edit(.whatsNew, in: .englishUS, to: "A calmer timeline.")
+        #expect(queue.changes.count == 2)
+        model.undoChange(.whatsNew, in: .englishUS)
+        #expect(queue.changes.map(\.id) == ["appStoreVersion.app1.IOS"])
     }
 
-    @Test func anotherNumberReplacesTheQueuedOne() async {
+    @Test func anotherNumberReplacesTheQueuedOneAndKeepsItsTexts() async {
         let model = await makeModel()
         model.queueNewVersion(NewAppVersion(versionString: "2.0", platform: "IOS"))
+        model.edit(.whatsNew, in: .englishUS, to: "A calmer timeline.")
         model.queueNewVersion(NewAppVersion(versionString: "1.10", platform: "IOS"))
-        #expect(queue.changes.count == 1)
         #expect(model.queuedNewVersions.map(\.versionString) == ["1.10"])
+        #expect(queue.changes.count == 2)
+        #expect(model.value(.whatsNew, in: .englishUS) == "A calmer timeline.")
     }
 }

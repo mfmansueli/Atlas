@@ -26,6 +26,7 @@ struct BackgroundWorkTests {
         preferences: AppPreferences = AppPreferences(defaults: nil),
         artwork: EventArtworkStudio = EventArtworkStudio(),
         pageShots: PageShotsStudio = PageShotsStudio(),
+        pictures: PromotedPictureStudio = PromotedPictureStudio(),
         releaseProposals: ReleaseProposalStore = ReleaseProposalStore(),
         defaults: UserDefaults? = nil,
         clock: @escaping () -> Date
@@ -42,6 +43,7 @@ struct BackgroundWorkTests {
             analytics: AnalyticsStore(),
             artwork: artwork,
             pageShots: pageShots,
+            pictures: pictures,
             defaults: defaults,
             now: clock
         )
@@ -104,6 +106,36 @@ struct BackgroundWorkTests {
         #expect(need.detail == "Choose one to finish the event’s images")
         #expect(need.destination == .eventArtwork(appID: lumen.id, eventID: "winter"))
         #expect(work.snapshot.state == .needsYou)
+    }
+
+    // MARK: - A purchase's picture (board 110)
+
+    /// As event artwork: a job while it's drawn, a "Needs you" line once
+    /// the person has pictures to choose from, gone when they were seen.
+    @Test func aPurchasesPictureIsAJobThenANeed() throws {
+        let pictures = PromotedPictureStudio()
+        let key = PromotedPictureRun.Key(appID: lumen.id, owner: PromotedTestData.annual)
+        pictures.begin(PromotedPictureRun(key: key, purchaseName: "Lumen Plus Annual", productID: "lumen.annual", client: "Claude Code", startedAt: now))
+        let work = work(pictures: pictures) { [now] in now }
+        work.library = [lumen, tempo]
+        let job = try #require(work.snapshot.jobs.first)
+        #expect(job.kind == .promotedPicture)
+        #expect(job.title == "Claude · Lumen Plus Annual")
+        #expect(job.detail == "Lumen Journal · 0 of 3 pictures ready")
+        #expect(work.isBusy)
+        #expect(work.needs.isEmpty)
+        for number in 1...3 {
+            pictures.add(PromotedPictureProposal(file: PromotedTestData.file("\(number).png"), idea: "", arrivedAt: now), to: key)
+        }
+        #expect(work.snapshot.jobs.isEmpty)
+        #expect(!work.isBusy)
+        let need = try #require(work.needs.first)
+        #expect(need.title == "3 pictures are ready for “Lumen Plus Annual”")
+        #expect(need.detail == "Lumen Journal · Choose the one the App Store shows")
+        #expect(need.destination == .promoted(appID: lumen.id))
+        #expect(work.snapshot.state == .needsYou)
+        pictures.watch(lumen.id)
+        #expect(work.needs.isEmpty)
     }
 
     @Test func quietWithNothingRunningOrWaiting() {

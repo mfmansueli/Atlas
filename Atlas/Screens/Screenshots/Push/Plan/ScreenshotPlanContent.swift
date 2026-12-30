@@ -34,6 +34,16 @@ enum ScreenshotPlanContent: Hashable, Sendable {
         return nil
     }
 
+    /// The image's size; nil when there's none, or a backup didn't keep it.
+    var pixelSize: PixelSize? {
+        switch self {
+        case let .render(job): job.layout.canvas.pixelSize
+        case let .restore(image): image.pixelSize
+        case let .file(file): file.pixelSize
+        case .delete, .reorder: nil
+        }
+    }
+
     /// Nothing to upload: a delete or the new order.
     var isSetChange: Bool {
         switch self {

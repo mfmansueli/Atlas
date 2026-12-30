@@ -11,6 +11,9 @@ struct BadgedSegments<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String, count: Int)]
     @Binding var selection: Value
+    /// The control's identifier; each segment's adds its value:
+    /// "pricing.page.retention".
+    var identifier: String?
 
     var body: some View {
         HStack(spacing: 2) {
@@ -37,6 +40,7 @@ struct BadgedSegments<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(accessibilityText(option.title, count: option.count)))
                 .accessibilityAddTraits(selection == option.value ? [.isButton, .isSelected] : .isButton)
+                .accessibilityIdentifier(identifier.map { "\($0).\(option.value)" } ?? "")
             }
         }
         .padding(2)
@@ -44,6 +48,7 @@ struct BadgedSegments<Value: Hashable>: View {
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(label))
+        .accessibilityIdentifier(identifier ?? "")
     }
 
     private func accessibilityText(_ title: String, count: Int) -> String {

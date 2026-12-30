@@ -19,6 +19,8 @@ final class ReviewsViewModel {
     let services: any ReviewsServices
     /// Reply Automatically's rule and queue (board 58).
     var autoReply: AutoReplyCenter = .shared
+    /// Apple's model on this Mac, when the person chose it.
+    var appleWriter: AppleReviewWriter = .shared
     /// Reply Automatically… (board 58 · 2).
     var isAutoReplySettingsPresented = false
     /// Its History (board 58 · 5).
@@ -209,6 +211,15 @@ final class ReviewsViewModel {
     }
 
     var canLoadMore: Bool { archive.next != nil }
+
+    /// Asks again for the storefronts that didn't answer: the App Store
+    /// takes about 20 questions a minute, and there are more storefronts.
+    func readMissingRatings() async {
+        for _ in 0..<RatingsSummary.followUps where !ratingsSummary.missingCountries.isEmpty {
+            guard await StoreRatingPace.nextMinute() else { return }
+            await loadRatings()
+        }
+    }
 
     private func loadRatings() async {
         let countries = RatingsSummary.countries(for: reviews)

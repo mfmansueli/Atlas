@@ -21,9 +21,11 @@ struct GetOverviewTool: MCPTool {
         title: "Get an app's overview",
         description: """
         Reads one app at a glance, as Atlas's Overview shows it: storePage (the version being prepared and its state, \
-        how many languages, completeness 0–1, fields missing, machine-translated or over the limit), pricing \
+        NOT_IN_APP_STORE_CONNECT while it's only in Atlas, with onTheAppStore the one people have; how many \
+        languages, completeness 0–1, fields missing, machine-translated or over the limit), pricing \
         (subscriptions and in-app purchases with their base price, countries at Apple's equalized price or set by \
-        hand, countries where the price likely holds people back), appInformation (age rating, App Privacy, \
+        hand, countries where the price likely holds people back), appInformation (age rating, ageRatingDue: the \
+        questions Apple wants answered by a day from every app, with or without an update; App Privacy, \
         privacy URLs missing, App Review contact complete), waiting (changes in Review & Push per section), \
         suggestionsToReview, reviews needing a reply, and appReview (the App Review checks' last report: risks, the \
         most serious three; get_review_risks has the evidence and fixes), and forAPlan (for a grow plan: the funnel's \
@@ -40,13 +42,15 @@ struct GetOverviewTool: MCPTool {
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         let app = try await context.workspace.app(matching: arguments.string("appId"))
         let services = context.workspace.services
+        let today = now()
         async let storePage = Self.part { try await Self.json(services.storePage.summary(for: app)) }
         async let pricing = Self.part { try await Self.json(services.pricing.summary(for: app)) }
-        async let information = Self.part { try await Self.json(services.appInformation.summary(for: app)) }
-        let changes = context.workspace.changes.changes(for: app.id)
+        async let information = Self.part { try await Self.json(services.appInformation.summary(for: app), now: today) }
+        async let release = Self.releaseStatus(app, in: context)
+        let queue = context.workspace.changes
         var waiting: [String: JSONValue] = [:]
         for section in AppWorkspaceSection.allCases {
-            let count = changes.count { $0.section == section }
+            let count = queue.count(for: app.id, section: section)
             if count > 0 { waiting[section.rawValue] = .int(count) }
         }
         let archive = reviews.archive(for: app.id)
@@ -58,11 +62,15 @@ struct GetOverviewTool: MCPTool {
             "appInformation": information,
             "pricingMode": .string(context.workspace.pricingModes.mode(for: app.id).rawValue),
             "waiting": .object(waiting),
-            "waitingTotal": .int(changes.count),
+            "waitingTotal": .int(queue.count(for: app.id)),
             "suggestionsToReview": .int(context.workspace.suggestions?.toReview(for: app.id).count ?? 0),
         ]
+        let read = await release
+        if let status = try? read.get(), let draft = Self.writtenDraft(after: status, app: app, in: queue), let storePage = result["storePage"] {
+            result["storePage"] = Self.adding(draft, live: status.version.versionString, to: storePage)
+        }
         result["appReview"] = Self.appReview(ReviewRiskCenter.shared.lastReport(for: app.id))
-        result["forAPlan"] = await Self.forAPlan(app: app, in: context, analytics: analytics, now: now())
+        result["forAPlan"] = await Self.forAPlan(app: app, release: read, in: context, analytics: analytics, now: today)
         if archive.fetchedAt != nil {
             result["reviews"] = ["needReply": .int(archive.needsReplyCount), "repliesSuggested": .int(archive.openSuggestionCount)]
         }
@@ -134,7 +142,7 @@ struct GetOverviewTool: MCPTool {
         ]
     }
 
-    static func json(_ summary: AppInformationSummary) -> JSONValue {
+    static func json(_ summary: AppInformationSummary, now: Date = .now) -> JSONValue {
         var object: [String: JSONValue] = [
             "ageRating": summary.ageRating.map(JSONValue.string) ?? .null,
             "category": summary.category.map(JSONValue.string) ?? .null,
@@ -146,7 +154,10 @@ struct GetOverviewTool: MCPTool {
         ]
         if let urls = summary.privacyURLs {
             object["privacyPolicyMissing"] = .int(urls.missingPolicyCount)
+            // Only a tvOS app can miss them.
+            if urls.missingTVPolicyCount > 0 { object["appleTVPrivacyPolicyMissing"] = .int(urls.missingTVPolicyCount) }
         }
+        if let deadline = AgeRatingDeadline(unanswered: summary.unansweredAgeRating, now: now) { object["ageRatingDue"] = deadline.mcpJSON }
         return .object(object)
     }
 }

@@ -10,6 +10,8 @@ import SwiftUI
 /// instead, and Apple's answer under Show Details (AppleErrorCopy: the
 /// code only in the details).
 struct ConnectKeyRoleBanner: View {
+    /// An own key has no role to choose: an Admin gives its owner access.
+    var kind: AppStoreConnectKeyKind = .team
     @State private var showsDetails = false
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -22,7 +24,7 @@ struct ConnectKeyRoleBanner: View {
             VStack(alignment: .leading, spacing: Spacing.tiny) {
                 Text(FoundKeyCopy.roleTitle)
                     .atlasTextStyle(.headline)
-                Text(FoundKeyCopy.roleMessage)
+                Text(kind == .individual ? KeyCheckFailure.roleTooLow.message(for: kind) : FoundKeyCopy.roleMessage)
                     .atlasTextStyle(.callout)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)

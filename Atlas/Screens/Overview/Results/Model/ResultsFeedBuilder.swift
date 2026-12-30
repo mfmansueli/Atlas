@@ -26,8 +26,6 @@ enum ResultsFeedBuilder {
 
     /// A final reading stays this long after day 28.
     static let finalShownDays = 14
-    /// Below this |z|, a difference that could be chance reads Same.
-    static let leaningZ = 1.0
 
     /// Undecided Worse first, then the newest push.
     static func entries(_ input: Input) -> [ResultEntry] {
@@ -62,8 +60,8 @@ enum ResultsFeedBuilder {
         let since = ResultReading.dayText(change.date)
         if reading.isEarly {
             entry.why = change.kind == .prices && change.localeCodes.isEmpty
-                ? String(localized: "Live since \(since); Atlas needs at least 7 days of downloads.", comment: "kind:description · Results row, too early")
-                : String(localized: "Live since \(since); Atlas needs at least 7 days.", comment: "kind:description · Results row, too early")
+                ? String(localized: "On the App Store since \(since); Atlas needs at least 7 days of downloads.", comment: "kind:description · Results row, too early")
+                : String(localized: "On the App Store since \(since); Atlas needs at least 7 days.", comment: "kind:description · Results row, too early")
             return entry
         }
         if change.kind == .prices {
@@ -76,30 +74,46 @@ enum ResultsFeedBuilder {
             entry.why = String(localized: "Apple’s reports for these days haven’t arrived yet.", comment: "kind:description · Results row")
             return entry
         }
+        read(result, into: &entry, input: input, dataset: dataset)
+        return entry
+    }
+
+    /// The verdict, the row's words and the way back, from a result.
+    private static func read(_ result: ChangeResult, into entry: inout ResultEntry, input: Input, dataset: AnalyticsDataset) {
+        let change = entry.change
+        let (verdict, howSure) = verdict(for: result.main.comparison, isFinal: result.isFinal)
         entry.result = result
-        let (verdict, howSure) = verdict(for: result.main.comparison)
         entry.verdict = verdict
         entry.howSure = howSure
-        guard let stage = change.stage else { return entry }
-        if verdict == .tooFew {
-            entry.why = String(localized: "Too few people saw the page in these days to tell.", comment: "kind:description · Results row, too few")
-        } else {
-            entry.title = ResultWords.title(
-                metric: ResultWords.metric(stage, kind: change.kind), change: ResultWords.changeName(change.kind),
-                before: result.main.before.fraction, after: result.main.after.fraction, verdict: verdict
-            )
-            entry.why = ResultWords.why(
-                stage, kind: change.kind, before: result.main.before.text, after: result.main.after.text, appName: input.appName
-            )
+        let limit = ResultWords.limit(result.main, stage: change.stage)
+        switch verdict {
+        case .tooEarly:
+            entry.title = ResultWords.tooEarlyTitle(change.kind)
+            entry.why = limit ?? String(localized: "Too few people yet to tell.", comment: "kind:notification-body · Results, day 8")
+        case .tooFew:
+            entry.why = limit ?? String(localized: "Too few people saw the page in these days to tell.", comment: "kind:description · Results row, too few")
+        default:
+            entry.title = ResultWords.title(result.main, change: change, verdict: verdict)
+            entry.why = ResultWords.why(result.main, change: change, appName: input.appName)
+            if verdict == .same, result.main.smallest?.isLarge ?? true, let limit { entry.why = limit }
         }
-        if let rates = comparison(result, dataset: dataset, context: input.context) {
-            entry.comparison = String(
-                localized: "Where \(ResultWords.plainName(change.kind)) didn’t change: \(rates.before.text) → \(rates.after.text)",
-                comment: "kind:hint · Results row, the places without the change"
-            )
-        }
+        entry.comparison = comparisonText(result, dataset: dataset, context: input.context)
         entry.canRestore = verdict == .worse && !entry.isKept && input.restorable.contains(change.id)
-        return entry
+    }
+
+    /// "Where screenshots didn’t change: 4% → 4%", or times a week for the
+    /// search text.
+    private static func comparisonText(_ result: ChangeResult, dataset: AnalyticsDataset, context: AnalyticsContext) -> String? {
+        let name = ResultWords.plainName(result.change.kind)
+        let numbers: String
+        if result.main.reach != nil {
+            guard let elsewhere = result.main.reach?.elsewhere else { return nil }
+            numbers = elsewhere.text
+        } else {
+            guard let rates = comparison(result, dataset: dataset, context: context) else { return nil }
+            numbers = "\(rates.before.text) → \(rates.after.text)"
+        }
+        return String(localized: "Where \(name) didn’t change: \(numbers)", comment: "kind:hint · Results row, the places without the change")
     }
 
     /// A price with one old and new value: "US price $4.99 → $1.99".
@@ -108,17 +122,15 @@ enum ResultsFeedBuilder {
         return "\(change.title) \(old) → \(new)"
     }
 
-    /// Better or Worse when the difference is real; leaning one way with
-    /// Not very sure when it's |z| ≥ 1; else Same.
-    static func verdict(for comparison: PeriodComparison) -> (Verdict, HowSure?) {
+    /// Better or Worse only when the difference is real, on any day. One
+    /// that could be chance is Too early until the 28 days are over, then
+    /// Same (or Too few): a lean isn't a reason to go back.
+    static func verdict(for comparison: PeriodComparison, isFinal: Bool) -> (Verdict, HowSure?) {
         switch comparison.outcome {
-        case .tooFew: return (.tooFew, nil)
-        case let .higher(confidence): return (.better, confidence.howSure)
-        case let .lower(confidence): return (.worse, confidence.howSure)
-        case .same:
-            if comparison.zScore >= leaningZ { return (.better, .notVerySure) }
-            if comparison.zScore <= -leaningZ { return (.worse, .notVerySure) }
-            return (.same, .notVerySure)
+        case let .higher(confidence): (.better, confidence.howSure)
+        case let .lower(confidence): (.worse, confidence.howSure)
+        case .tooFew: (isFinal ? .tooFew : .tooEarly, nil)
+        case .same: isFinal ? (.same, .notVerySure) : (.tooEarly, nil)
         }
     }
 
@@ -130,15 +142,14 @@ enum ResultsFeedBuilder {
         return changes.filter { $0.id != change.id && $0.isLive && $0.date >= start && $0.date < end }.reduce(0) { $0 + $1.changeCount }
     }
 
-    /// The step's rate before and after where the change's languages aren't
-    /// shown; nil when its languages aren't known or every place got it.
+    /// The step's rate before and after where nobody can be shown the
+    /// change's languages; nil when they aren't known or every place got it.
     static func comparison(
         _ result: ChangeResult, dataset: AnalyticsDataset, context: AnalyticsContext
     ) -> (before: AnalyticsRate, after: AnalyticsRate)? {
         guard let stage = result.change.stage else { return nil }
-        let changed = context.territories(showing: result.change.localeCodes)
-        let others = Set(dataset.engagement.map(\.territory)).subtracting(changed)
-        guard !changed.isEmpty, !others.isEmpty else { return nil }
+        let others = context.territories(without: result.change.localeCodes).intersection(dataset.engagement.map(\.territory))
+        guard !others.isEmpty else { return nil }
         let filter = FactFilter(territories: others, source: result.change.kind.source)
         let before = dataset.totals(in: result.before, filter: filter).rate(stage)
         let after = dataset.totals(in: result.after, filter: filter).rate(stage)

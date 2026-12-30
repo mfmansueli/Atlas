@@ -12,4 +12,6 @@ protocol SecretStore {
     func secret(named name: String) throws -> String?
     /// nil removes the secret.
     func setSecret(_ secret: String?, named name: String) throws
+    /// Removes every secret, for Remove All Keys and Data….
+    func removeAll() throws
 }

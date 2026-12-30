@@ -37,6 +37,21 @@ struct AppPreviewSetPush: Hashable, Sendable {
         var proposedBy: String?
     }
 
+    /// A live App Preview as the set had it when the person started.
+    struct Original: Codable, Hashable, Sendable {
+        var id: String
+        var fileName: String
+
+        init(id: String, fileName: String) {
+            self.id = id
+            self.fileName = fileName
+        }
+
+        init(_ file: MediaSetFile) {
+            self.init(id: file.id, fileName: file.fileName)
+        }
+    }
+
     struct Content: Codable, Hashable, Sendable {
         var appID: String
         /// The `appStoreVersionLocalizations` ID.
@@ -46,6 +61,13 @@ struct AppPreviewSetPush: Hashable, Sendable {
         var slots: [Slot]
         /// Live App Previews the push deletes, after the uploads.
         var deletedIDs: [String]
+        /// What the set had when it was changed, in order; nil in changes
+        /// queued by an older Atlas.
+        var originals: [Original]?
+        /// The live IDs are the version before's: App Store Connect copies
+        /// its App Previews into the next one under other IDs, so they're
+        /// found again there (`+NextVersion`).
+        var isFromVersionBefore: Bool?
     }
 
     static let path = "/v1/appPreviewSets"
@@ -85,7 +107,8 @@ struct AppPreviewSetPush: Hashable, Sendable {
         let kind = Self.media.setKind(content.displayType)
         return "/v1/appStoreVersionLocalizations/\(content.localizationID)/appPreviewSets"
             + "?filter%5BpreviewType%5D=\(kind)&include=appPreviews"
-            + "&fields%5BappPreviewSets%5D=previewType,appPreviews&limit=50&limit%5BappPreviews%5D=\(Self.media.limit)"
+            + "&fields%5BappPreviewSets%5D=previewType,appPreviews&\(Self.media.itemFields)"
+            + "&limit=50&limit%5BappPreviews%5D=\(Self.media.limit)"
     }
 
     var createSet: PushRequest {

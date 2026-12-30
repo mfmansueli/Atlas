@@ -20,6 +20,9 @@ protocol ScreenshotPushServices {
     /// live one) and its localizations' IDs.
     func context(for app: StoreApp) async throws -> ScreenshotsContext
 
+    /// The localizations of a version a push just made.
+    func localizations(ofVersion versionID: String) async throws -> [StoreLocale: String]
+
     /// A live screenshot's file at full size, to keep before it's deleted.
     func liveImageData(_ screenshot: LiveScreenshot) async throws -> Data
 }

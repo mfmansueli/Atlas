@@ -178,6 +178,7 @@ struct ReviewCard: View {
     private var writeText: String {
         if !viewModel.isPro { return String(localized: "Pro suggests a reply in the reviewer’s language.") }
         if viewModel.isDismissed(review) { return String(localized: "Suggested reply dismissed. The review still has no reply.") }
+        if let line = viewModel.appleLine(for: review) { return line }
         return review.replyIsOptional ? String(localized: "A reply is optional.") : String(localized: "No reply suggested yet.")
     }
 

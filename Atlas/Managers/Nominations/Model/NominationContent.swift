@@ -6,8 +6,8 @@
 import Foundation
 
 /// What a nomination tells Apple's editors: everything `POST` and `PATCH
-/// /v1/nominations` send. Apple publishes no character limits, so none are
-/// checked here; a refusal shows Apple's own reason.
+/// /v1/nominations` send, checked against Apple's limits
+/// (`NominationField.limit` and `maximumCount`).
 struct NominationContent: Hashable, Codable, Sendable {
     var name = ""
     var type: NominationType?
@@ -50,6 +50,46 @@ struct NominationContent: Hashable, Codable, Sendable {
         return missing
     }
 
+    func text(_ field: NominationField) -> String {
+        switch field {
+        case .name: trimmedName
+        case .description: trimmedDescription
+        case .notes: trimmedNotes
+        default: ""
+        }
+    }
+
+    private func count(_ field: NominationField) -> Int {
+        switch field {
+        case .apps: Set(appIDs).count
+        case .events: eventIDs.count
+        case .materials: materials.count
+        default: 0
+        }
+    }
+
+    /// Why `field` is over Apple's limit; nil when it isn't.
+    func limitProblem(_ field: NominationField) -> String? {
+        if let limit = field.limit, limit.isExceeded(by: text(field)) {
+            return String(
+                localized: "\(field.title): \(limit.count(text(field)).formatted()) characters. Apple takes \(limit.maximum.formatted()) at most.",
+                comment: "kind:error · a nomination’s text, e.g. “Name: 74 characters. Apple takes 60 at most.”"
+            )
+        }
+        if let maximum = field.maximumCount, count(field) > maximum {
+            return String(
+                localized: "\(field.title): \(count(field)). Apple takes \(maximum) at most.",
+                comment: "kind:error · a nomination’s links, events or apps, e.g. “Materials: 6. Apple takes 5 at most.”"
+            )
+        }
+        return nil
+    }
+
+    /// The fields over Apple's limits, in the nomination's order.
+    var overLimit: [NominationField] {
+        NominationField.allCases.filter { limitProblem($0) != nil }
+    }
+
     /// Whole days from `now` to the start, in this Mac's calendar; nil
     /// without a start date.
     func daysUntilStart(now: Date, calendar: Calendar = .current) -> Int? {
@@ -63,14 +103,15 @@ struct NominationContent: Hashable, Codable, Sendable {
 
     /// Why it can't go to App Store Connect, each saying how to fix it;
     /// empty when it can. Used by the page's buttons and by
-    /// `propose_nomination`'s refusal.
-    func problems(now: Date, calendar: Calendar = .current) -> [String] {
+    /// `propose_nomination`'s refusal. `submitted` is what Apple already
+    /// has: a start date that has passed since is no problem there.
+    func problems(now: Date, submitted: NominationContent? = nil, calendar: Calendar = .current) -> [String] {
         var problems: [String] = []
         let missing = missing
         if !missing.isEmpty {
             problems.append(String(localized: "Add \(missing.formatted(.list(type: .and))).", comment: "kind:error"))
         }
-        if startHasPassed(now: now, calendar: calendar) {
+        if publishStart != submitted?.publishStart, startHasPassed(now: now, calendar: calendar) {
             problems.append(String(localized: "The start date has passed. Pick one that hasn’t.", comment: "kind:error"))
         }
         if let publishStart, let publishEnd, publishEnd < publishStart {
@@ -79,6 +120,7 @@ struct NominationContent: Hashable, Codable, Sendable {
         for link in materials where !NominationLink.isValid(link) {
             problems.append(String(localized: "“\(link)” isn’t a full link. Use one that starts with https://.", comment: "kind:error"))
         }
+        problems += overLimit.compactMap(limitProblem)
         return problems
     }
 

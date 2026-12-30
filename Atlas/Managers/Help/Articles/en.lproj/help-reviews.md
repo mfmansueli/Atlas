@@ -17,7 +17,7 @@ A suggested reply comes with its meaning in your language underneath, so you kno
 
 ## Reply automatically
 
-With Pro, **Reply Automatically…** (Autopilot menu) checks reviews hourly while Atlas runs, even in the menu bar. Claude Code replies in each reviewer’s language; without it, your API key in Settings → AI Assistants does, once allowed to read reviews.
+With Pro, **Reply Automatically…** (Autopilot menu) checks reviews hourly while Atlas runs, even in the menu bar. Claude Code replies in each reviewer’s language; without it, your API key in Settings → AI Assistants does, once allowed to read reviews. Apple’s model can draft them too, and those always wait for you.
 
 - **Draft a reply and tell me**: nothing is sent until you press Send.
 - **Send the ones I allow by themselves**: set the ratings, languages, delay and daily limit. Replies about bugs, billing, accounts, feature requests or personal matters wait for you, as does any review Claude isn’t sure about.

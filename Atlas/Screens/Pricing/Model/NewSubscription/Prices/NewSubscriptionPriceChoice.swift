@@ -33,7 +33,7 @@ enum NewSubscriptionPriceChoice: String, CaseIterable, Hashable, Sendable, Ident
         case .recommended:
             String(localized: "Prices for local purchasing power in every country and region.", comment: "kind:hint")
         case .reviewLater:
-            String(localized: "Apple’s prices are live meanwhile. Review… on its card applies the ones you pick.", comment: "kind:hint")
+            String(localized: "Apple’s prices apply meanwhile. Review… on its card applies the ones you pick.", comment: "kind:hint")
         case .equalized:
             String(localized: "Apple keeps them updated for taxes and exchange rates.", comment: "kind:hint")
         }

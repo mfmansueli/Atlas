@@ -54,6 +54,14 @@ struct PaywallModelTests {
         #expect(PaywallContext.eventArtwork.continueTitle == "Make the Artwork…")
     }
 
+    /// Make the Picture… in Free (board 110): the same Pro as event artwork.
+    @Test func purchasePicturesSayWhatsProAndWhatStaysFree() {
+        #expect(PaywallContext.promotedPicture.feature == .autopilot)
+        #expect(PaywallContext.promotedPicture.title == "Purchase pictures are part of Pro")
+        #expect(PaywallContext.promotedPicture.detail?.hasSuffix("Using your own files stays free.") == true)
+        #expect(PaywallContext.promotedPicture.continueTitle == "Make the Picture…")
+    }
+
     /// From the toolbar: the plans, with no card and nothing to finish.
     @Test func theToolbarsPaywallHasNoCard() async {
         let model = await make(.menu, continues: false)

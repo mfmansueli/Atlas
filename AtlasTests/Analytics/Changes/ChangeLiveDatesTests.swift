@@ -42,14 +42,28 @@ struct ChangeLiveDatesTests {
         #expect(measured.pushDate == pushed)
     }
 
+    /// The App Store version's: it was out before the push.
     @Test func promotionalTextGoesLiveWhenPushed() throws {
         var dates = ChangeLiveDates()
-        dates.versionLive["v1"] = live
-        let promo = change("storePage.app.version.v1.en-US.promotionalText", title: "English (U.S.) · Promotional text")
-        #expect(ChangeLog.versionID(of: promo) == nil)
+        dates.versionLive["v1"] = pushed.addingTimeInterval(-86400)
+        let promo = change("storePage.app.version.v1.en-US.promotionalText", title: "English (U.S.) · Promotional Text")
         let measured = try #require(ChangeLog.changes(in: record([promo]), liveDates: dates).first)
         #expect(measured.date == pushed)
         #expect(measured.pushedAt == nil)
+    }
+
+    /// One push with the App Store's Promotional Text and the next version's
+    /// texts: only those wait.
+    @Test func theNextVersionsTextsWaitApartFromTheLiveOnes() {
+        var dates = ChangeLiveDates()
+        dates.current["app"] = ChangeLiveDates.Current(versionID: "v2", versionString: "1.2.2", isLive: false)
+        let measured = ChangeLog.changes(in: record([
+            change("storePage.app.version.v1.en-US.promotionalText"), change("storePage.app.version.v2.en-US.promotionalText"),
+            change("storePage.app.version.v2.en-US.description"),
+        ]), liveDates: dates)
+        #expect(measured.map(\.waitingVersion) == [nil, "1.2.2"])
+        #expect(measured.map(\.changeCount) == [1, 2])
+        #expect(Set(measured.map(\.id)).count == 2)
     }
 
     @Test func aVersionAlreadyLiveBeforeThePushUsesThePush() {

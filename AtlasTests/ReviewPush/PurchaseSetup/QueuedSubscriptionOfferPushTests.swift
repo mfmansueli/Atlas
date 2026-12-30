@@ -34,7 +34,7 @@ struct QueuedSubscriptionOfferPushTests {
                 "/v1/subscriptionGroups": created("subscriptionGroups", "grp9"),
                 "/v1/subscriptions": created("subscriptions", "sub9"),
                 "/v1/subscriptionGroupVersions": created("subscriptionGroupVersions", "gv1"),
-                "/v1/subscriptionAvailabilities": created("subscriptionAvailabilities", "av1"),
+                "/v1/subscriptionPlanAvailabilities": created("subscriptionPlanAvailabilities", "av1"),
                 SubscriptionOfferResource.offerCode.path: created("subscriptionOfferCodes", "oc9"),
                 NewCustomCode.path: created("subscriptionOfferCodeCustomCodes", "cc9"),
             ]

@@ -6,10 +6,10 @@
 import Foundation
 
 // Price tests (board 76): Test a Price… opens one sheet from Results or
-// the strategy pop-up; Add to Review & Push queues the test price and its
-// return on day 28 as one item. While it runs, the test's countries
-// suggest nothing; once it ends, Keep Test Prices… queues them again as
-// a price change. Nothing is pushed from here.
+// the strategy pop-up; Add to Review & Push queues the test price, and the
+// old prices follow as an item of their own once it has started. While it
+// runs, the test's countries suggest nothing; once it ends, Keep Test
+// Prices… queues them again as a price change. Nothing is pushed from here.
 extension PricingViewModel {
     // MARK: - Opening
 
@@ -51,7 +51,8 @@ extension PricingViewModel {
                 current: row.current,
                 ladder: matrix.ladder(for: row),
                 suggested: matrix.showsSuggestions && row.hasRealGrid ? suggested : nil,
-                recent: recentSignal(row.id, sales: sales)
+                recent: recentSignal(row.id, sales: sales),
+                hold: priceTestHold(row, productID: productID)
             )
         }
         return PriceTestPlanner(
@@ -61,6 +62,15 @@ extension PricingViewModel {
             tests: priceTests.tests,
             today: today()
         )
+    }
+
+    /// Why a test can't move the country: Apple has room for one scheduled
+    /// price there, and a test price has a single tier.
+    private func priceTestHold(_ row: PricingRow, productID: String) -> PriceTestCandidate.Hold? {
+        if row.groupPrices != nil { return .groupPrices }
+        if row.scheduled != nil { return .scheduledPrice }
+        if WaysToPayWait.stop(in: queue, productID: productID) != nil { return .queuedPrice }
+        return queue.change(id: PriceChangeFactory.changeID(productID: productID, territoryID: row.id)) == nil ? nil : .queuedPrice
     }
 
     /// The open sheet's plan.
@@ -79,8 +89,7 @@ extension PricingViewModel {
 
     // MARK: - Queue
 
-    /// The confirmation's Add to Review & Push: the test price and the old
-    /// prices on day 28, one item.
+    /// The confirmation's Add to Review & Push: the test price, one item.
     func queuePriceTest() async {
         guard let setup = priceTests.setup, let region = setup.region else { return }
         await loadPriceTestPoints(productID: setup.productID, region: region)
@@ -138,7 +147,9 @@ extension PricingViewModel {
             // ending: the end item carries the new price instead.
             queue.discard(id: PriceChangeFactory.changeID(productID: test.productID, territoryID: territoryID))
         }
-        queue.upsert(PriceTestChanges.end(test, ending: ending, pricePointID: pointID, appID: app.id))
+        // The old prices come back with the ending, not on day 28.
+        priceTests.returnOffer.remove(test.id, appID: app.id)
+        queue.upsert(PriceTestChanges.end(test, ending: ending, pricePointID: pointID, appID: app.id, at: today()))
         priceTests.ending = nil
         productsQueueDidChange()
         toast = ToastMessage(
@@ -156,6 +167,7 @@ extension PricingViewModel {
         guard let id = priceTests.keepingTestID, let test = priceTests.test(id: id),
               let matrix = countriesMatrix(productID: test.productID) else { return }
         priceTests.keepingTestID = nil
+        guard priceTests.returnStatus(of: test) == .scheduled else { return keepLivePrices(of: test) }
         let ids = test.countries.map(\.territoryID)
         guard await matrix.ensureLadders(for: ids) else { return }
         let edits = Dictionary(uniqueKeysWithValues: test.countries.map { ($0.territoryID, CountryPriceEdit.price($0.testPrice)) })
@@ -167,6 +179,35 @@ extension PricingViewModel {
         }
         toast = ToastMessage(
             text: String(localized: "The \(test.region.title) test prices are in Review & Push.", comment: "kind:toast"),
+            actionTitle: String(localized: "Review & Push", comment: "kind:button")
+        )
+    }
+
+    /// The old prices were never pushed: the test prices are still live, so
+    /// keeping them pushes nothing.
+    private func keepLivePrices(of test: PriceTest) {
+        priceTests.returnOffer.remove(test.id, appID: app.id)
+        priceTests.markDone(test.id)
+        applyPriceTests()
+        productsQueueDidChange()
+        toast = ToastMessage(text: String(localized: "The test prices stay in \(test.region.title). Nothing to push.", comment: "kind:toast"))
+    }
+
+    // MARK: - The old prices
+
+    /// Pricing loaded: tests whose price has started get their old prices
+    /// in Review & Push (`PriceTestReturnOffer`).
+    func offerPriceTestReturns() {
+        guard !priceTests.returnOffer.run(appID: app.id, at: today()).isEmpty else { return }
+        productsQueueDidChange()
+    }
+
+    /// The card's Add to Review & Push, after the old prices left it.
+    func addPriceTestReturn(_ test: PriceTest) {
+        priceTests.returnOffer.add(test, appID: app.id, at: today())
+        productsQueueDidChange()
+        toast = ToastMessage(
+            text: String(localized: "The old prices for \(test.region.title) are in Review & Push.", comment: "kind:toast"),
             actionTitle: String(localized: "Review & Push", comment: "kind:button")
         )
     }
@@ -188,22 +229,19 @@ extension PricingViewModel {
     /// prices come back", over Prices by Country while a test runs.
     func priceTestStatusLine(productID: String) -> String? {
         let now = today()
-        guard let test = priceTests.liveTest(productID: productID, on: now), let endsOn = test.endsOn else { return nil }
-        return String(
-            localized: "\(test.title) · day \(test.day(on: now)) of \(PriceTest.days) · ends \(PriceTestText.shortDate(endsOn)), then the old prices come back",
-            comment: "kind:status"
-        )
+        guard let test = priceTests.liveTest(productID: productID, on: now) else { return nil }
+        return PriceTestText.statusLine(test, returnStatus: priceTests.returnStatus(of: test), today: now)
     }
 
-    /// Accept All's line: "Europe is in a price test until Dec 23: its 14
-    /// suggested prices are left out."
+    /// Accept All's line: "Europe is in a price test: its 14 suggested
+    /// prices are left out."
     func priceTestAcceptAllLine(productID: String) -> String? {
-        guard let test = priceTests.liveTest(productID: productID, on: today()), let endsOn = test.endsOn,
+        guard let test = priceTests.liveTest(productID: productID, on: today()),
               let matrix = countriesMatrix(productID: productID) else { return nil }
         let held = matrix.rows.count(where: \.isHeldBackByPriceTest)
         guard held > 0 else { return nil }
         return String(
-            localized: "\(test.region.title) is in a price test until \(PriceTestText.shortDate(endsOn)): its \(held) suggested prices are left out.",
+            localized: "\(test.region.title) is in a price test: its \(held) suggested prices are left out.",
             comment: "kind:sheet-body"
         )
     }

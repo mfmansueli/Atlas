@@ -88,7 +88,9 @@ final class IntroductoryOffersTransport: PushTransport {
 
     func fetch(_ path: String) async throws -> AppStoreConnectResponse {
         let body: String
-        if path == IntroductoryOfferEverywhere.availableTerritoriesPath(availabilityID: "av1") {
+        if path.contains("/planAvailabilities?") {
+            body = #"{"data":[{"id":"av1","attributes":{"planType":"UPFRONT","availableInNewTerritories":true}}]}"#
+        } else if path == SubscriptionPlanFixtures.territoriesPath("subscriptionPlanAvailabilities", id: "av1") {
             body = #"{"data":[\#(territories.map { #"{"id":"\#($0)"}"# }.joined(separator: ","))]}"#
         } else if path.contains("/introductoryOffers?") {
             let offered = state.withLock { state -> [String] in

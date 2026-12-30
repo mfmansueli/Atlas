@@ -15,6 +15,9 @@ struct RatingsSummary: Hashable, Sendable {
     var ratingCount = 0
     /// Storefronts that have a rating, of the ones read.
     var storefrontCount = 0
+    /// Storefronts that haven't answered yet (ISO alpha-2, sorted): the
+    /// average and the count leave them out.
+    var missingCountries: [String] = []
     /// Apple's count of the app's written reviews; nil when unknown.
     var writtenCount: Int?
     /// The written reviews of the last `days`.
@@ -27,6 +30,10 @@ struct RatingsSummary: Hashable, Sendable {
 
     /// How far back the bars count written reviews.
     static let days = 90
+
+    /// How many times the storefronts that didn't answer are asked again
+    /// while a page showing the ratings is open, a minute apart.
+    static let followUps = 5
 
     /// How many storefronts with reviews are asked for their rating,
     /// besides `largeStorefronts`.
@@ -69,6 +76,7 @@ struct RatingsSummary: Hashable, Sendable {
             summary.ratingCount += count
             summary.storefrontCount += 1
         }
+        summary.missingCountries = countries.filter { ratings.status(inCountry: $0) == .unknown }.sorted()
         summary.average = summary.ratingCount > 0 ? weighted / Double(summary.ratingCount) : nil
         summary.territories = TerritoryRatings.make(ratings, countries: countries)
         let start = now.addingTimeInterval(-Double(days) * 24 * 60 * 60)
@@ -126,6 +134,23 @@ struct RatingsSummary: Hashable, Sendable {
         guard ratingCount > 0 else { return String(localized: "No ratings read from the App Store yet.") + " " + bars }
         let places = storefrontCount == 1 ? String(localized: "1 country") : String(localized: "\(storefrontCount) countries")
         let ratings = ratingCount == 1 ? String(localized: "1 rating") : String(localized: "\(ReviewText.count(ratingCount)) ratings")
-        return String(localized: "\(ratings) in \(places), Apple’s average.") + " " + bars
+        let known = String(localized: "\(ratings) in \(places), Apple’s average.")
+        return [known, missingText, bars].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// "No answer from Japan yet.", "17 countries haven’t answered yet.";
+    /// nil when every storefront did.
+    var missingText: String? {
+        guard let first = missingCountries.first else { return nil }
+        return missingCountries.count == 1
+            ? String(localized: "No answer from \(StoreCountryName.phrase(first)) yet.", comment: "kind:label · the App Store didn't give a country's rating")
+            : String(localized: "\(missingCountries.count) countries haven’t answered yet.", comment: "kind:label · App Store ratings still to ask for")
+    }
+
+    /// "Not in the average yet: Brazil, Japan…", for the line's help.
+    var missingNames: String? {
+        guard !missingCountries.isEmpty else { return nil }
+        let names = missingCountries.map { StoreCountryName.phrase($0) }.sorted().formatted(.list(type: .and))
+        return String(localized: "Not in the average yet: \(names).", comment: "kind:tooltip · countries whose rating Atlas hasn't read")
     }
 }

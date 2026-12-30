@@ -92,16 +92,6 @@ struct IntroductoryOfferEverywhere: Hashable, Sendable {
 
     // MARK: - Reads
 
-    /// `GET` the subscription's availability.
-    var availabilityPath: String {
-        "/v1/subscriptions/\(subscriptionID)/subscriptionAvailability?fields%5BsubscriptionAvailabilities%5D=availableInNewTerritories"
-    }
-
-    /// `GET` an availability's territories.
-    static func availableTerritoriesPath(availabilityID: String) -> String {
-        "/v1/subscriptionAvailabilities/\(availabilityID)/availableTerritories?fields%5Bterritories%5D=currency&limit=200"
-    }
-
     /// `GET` the subscription's price points in the United States.
     var pricePointsPath: String {
         "/v1/subscriptions/\(subscriptionID)/pricePoints?filter%5Bterritory%5D=\(NewSubscription.baseTerritoryID)"
@@ -172,17 +162,7 @@ struct IntroductoryOfferEverywhere: Hashable, Sendable {
     @MainActor
     private func territoryIDs(via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void) async throws -> [String] {
         if let chosen = offer.territories.chosenIDs { return chosen }
-        let availability: AppStoreConnectResponse
-        do {
-            availability = try await transport.fetch(availabilityPath)
-        } catch AppStoreConnectError.notFound {
-            throw IntroductoryOfferPushError.notAvailable
-        }
-        note(availability.rateLimit)
-        let object = try? JSONSerialization.jsonObject(with: availability.data) as? [String: Any]
-        guard let id = (object?["data"] as? [String: Any])?["id"] as? String else { throw IntroductoryOfferPushError.notAvailable }
-        let ids = try await PushPagedRead.resources(at: Self.availableTerritoriesPath(availabilityID: id), via: transport, note: note)
-            .data.compactMap { $0["id"] as? String }
+        let ids = try await SubscriptionAvailabilityReader(subscriptionID: subscriptionID).territoryIDs(via: transport, note: note)
         guard !ids.isEmpty else { throw IntroductoryOfferPushError.notAvailable }
         return ids
     }

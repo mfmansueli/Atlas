@@ -33,7 +33,7 @@ extension ListingField {
         switch self {
         case .keywords: String(localized: "\(englishTitle) · \(limitDescription), comma-separated, no spaces", comment: "kind:hint")
         case .privacyPolicyURL, .supportURL, .marketingURL:
-            String(localized: "\(englishTitle) · a full https:// address, copied as is", comment: "kind:hint")
+            String(localized: "\(englishTitle) · a full web address, copied as is", comment: "kind:hint")
         default: "\(englishTitle) · \(limitDescription)"
         }
     }

@@ -22,5 +22,6 @@ struct PricingAPIIncluded: Decodable, Sendable {
         var proceeds: String?
         var proceedsYear2: String?
         var currency: String?
+        var minQuantity: Int?
     }
 }

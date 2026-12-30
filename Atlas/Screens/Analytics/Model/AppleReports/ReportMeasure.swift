@@ -13,6 +13,10 @@ enum ReportMeasure: String, Hashable, Sendable, Codable, CaseIterable {
     case sessions
     /// Seconds, all sessions together.
     case duration
+    /// Purchases less refunds.
+    case purchases
+    /// Proceeds in USD, in cents, less refunds.
+    case proceedsCents
 
     var columnNames: [String] {
         switch self {
@@ -21,6 +25,8 @@ enum ReportMeasure: String, Hashable, Sendable, Codable, CaseIterable {
         case .crashes: ["Crashes"]
         case .sessions: ["Sessions"]
         case .duration: ["Total Session Duration"]
+        case .purchases: ["Purchases"]
+        case .proceedsCents: ["Proceeds in USD"]
         }
     }
 }

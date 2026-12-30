@@ -14,6 +14,7 @@ extension PricingViewModel {
     func applyDebugOpening(from services: any PricingServices) {
         guard let debug = services as? DebugPricingServices else { return }
         productFacts.reader = DebugPricingProductFactsReader(fails: debug.launch?.failsProductFacts ?? false)
+        waysToPay.reader = DebugWaysToPayReader(state: debug.launch?.waysToPay?.state ?? .off)
         if let state = debug.launch?.reviewShots { applyReviewShotsDebugOpening(state) }
         if debug.launch?.hasSampleOffers == true {
             let reader = DebugSubscriptionOffersReader()
@@ -40,6 +41,18 @@ extension PricingViewModel {
         if launch.refreshes {
             Task { await reload() }
         }
+        await applyDebugSheets(launch)
+        if let state = launch.reviewShots { await applyReviewShotsDebugLaunch(state) }
+        await applyPriceTestsDebugLaunch(launch.priceTests)
+        await applyProductPageDebugLaunch(launch.productPage ?? debugPageRoute(launch))
+        await applyCountriesDebugLaunch(launch)
+        applyDebugArrival(launch)
+        page = launch.pricingPage ?? page
+        await applyWaysToPayDebugLaunch(launch.waysToPay)
+        if launch.closesProductPage { productRoute = nil }
+    }
+
+    private func applyDebugSheets(_ launch: PricingDebugLaunch) async {
         if let sheet = launch.sheet { applyDebugSheet(sheet) }
         if let sheet = launch.offerSheet, let product = catalog?.product(id: DebugPricingCatalog.lumenMonthlyID) {
             await setup.load([product])
@@ -49,12 +62,6 @@ extension PricingViewModel {
             await setup.load([purchase])
             openInAppPurchaseOffer(sheet.route(for: purchase))
         }
-        if let state = launch.reviewShots { await applyReviewShotsDebugLaunch(state) }
-        await applyPriceTestsDebugLaunch(launch.priceTests)
-        await applyProductPageDebugLaunch(launch.productPage ?? debugPageRoute(launch))
-        await applyCountriesDebugLaunch(launch)
-        applyDebugArrival(launch)
-        page = launch.pricingPage ?? page
     }
 
     /// Scenes without a page of their own open the selected product's.
@@ -93,7 +100,10 @@ extension PricingViewModel {
     /// The tab, view, offer and sheet a scene shows.
     private func applyDebugViews(_ launch: PricingDebugLaunch) async {
         if let territoryID = launch.previewTerritoryID { previewTerritoryID = territoryID }
-        isPreviewMenuPresented = launch.opensPreviewMenu
+        if launch.opensPreviewMenu {
+            await DebugWindowReady.wait()
+            isPreviewMenuPresented = true
+        }
         if let offerID = launch.offerID {
             await loadOffers()
             selectedOfferID = offerID

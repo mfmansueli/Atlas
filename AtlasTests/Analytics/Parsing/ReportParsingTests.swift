@@ -140,22 +140,6 @@ struct ReportParsingTests {
 
     // MARK: - Sales and Trends
 
-    @Test func eventNamesAreSortedByWhatTheySay() {
-        #expect(SubscriptionEventKind(event: "Start Introductory Offer") == .trialStart)
-        #expect(SubscriptionEventKind(event: "Start Introductory Price") == .trialStart)
-        #expect(SubscriptionEventKind(event: "Paid Subscription from Introductory Offer") == .paidFromTrial)
-        #expect(SubscriptionEventKind(event: "Upgrade From Introductory Offer") == .paidFromTrial)
-        #expect(SubscriptionEventKind(event: "Subscribe") == .paidStart)
-        #expect(SubscriptionEventKind(event: "Renew") == .renewal)
-        #expect(SubscriptionEventKind(event: "Renewal from Billing Retry") == .renewal)
-        #expect(SubscriptionEventKind(event: "Cancel") == .cancellation)
-        #expect(SubscriptionEventKind(event: "Canceled from Billing Retry") == .cancellation)
-        #expect(SubscriptionEventKind(event: "Refund") == .refund)
-        #expect(SubscriptionEventKind(event: "Billing Retry from Paid Subscription") == .billingRetry)
-        #expect(SubscriptionEventKind(event: "Reactivate with Upgrade") == .reactivation)
-        #expect(SubscriptionEventKind(event: "Grace Period from Paid Subscription") == .other)
-    }
-
     @Test func subscriptionEventsKeepWhatAnalyticsReads() throws {
         let day = try #require(AnalyticsDay(iso: "2026-11-09"))
         let table = DelimitedTable(text: [

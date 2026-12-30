@@ -12,6 +12,7 @@ struct KeyFileNameTests {
         ("AuthKey_2X9R4HXF34.p8", "2X9R4HXF34"),
         ("AuthKey_2X9R4HXF34 (1).p8", "2X9R4HXF34"),
         ("AuthKey_2X9R4HXF34", "2X9R4HXF34"),
+        ("ApiKey_2X9R4HXF34.p8", "2X9R4HXF34"),
     ])
     func keyIDComesFromApplesFileName(fileName: String, keyID: String) {
         #expect(KeyFileName.keyID(from: fileName) == keyID)

@@ -5,35 +5,56 @@
 
 import Foundation
 
-// Field suggestions: the built-in checks run on the listing as shown, and
-// everything open shows under its field in the editor. Accepting goes
+// Field suggestions go to the next version, started or not: the built-in
+// checks run on its listing, and everything open shows under its field in
+// the editor. Accepting the first one starts the version; accepting goes
 // through `ListingFieldDraft.acceptSuggestion`, so the change is tagged with
 // who suggested it until it's pushed or edited.
 extension StorePageViewModel {
-    /// Suggestions follow the version the overview is about: the editable
-    /// one, else the live one when there's no other.
-    var tracksSuggestions: Bool {
-        guard let content else { return false }
-        return content.editableVersion == nil || content.version.isEditable
+    /// Suggestions can be shown and accepted. While Apple has the next
+    /// version they wait: `waitingSuggestionCount` says how many.
+    var tracksSuggestions: Bool { isVersionEditable }
+
+    /// The suggestions that come back when the version can change again, as
+    /// `totalSuggestionCount` will count them: "4 suggestions wait until
+    /// then."
+    var waitingSuggestionCount: Int {
+        guard context?.suggestionsWait == true, let nextListing else { return 0 }
+        return editorLocales.reduce(0) { count, locale in
+            count + nextListing.fields.count { field in
+                suggestions.heldBack(for: .storePage(locale, field), appID: app.id, currentValue: nextListing.value(field, in: locale)) != nil
+            }
+        }
+    }
+
+    /// The first read is on its way and Atlas's own checks never ran for
+    /// this app: a count now would be another one once they have.
+    var isCheckingSuggestions: Bool {
+        pages == nil && errorMessage == nil && !suggestions.hasChecked(.storePage, for: app.id)
     }
 
     /// Reruns the built-in checks and forgets who suggested values that
-    /// aren't pending any more. Languages suggested from the project are
-    /// checked as if added, so their empty URLs get suggestions too.
+    /// went out or were put back. Languages suggested from the project are
+    /// checked as if added, so their empty URLs get suggestions too. The
+    /// checks run while Apple has the version too, for the count of what
+    /// waits; showing and accepting stay for when it can change.
     func refreshSuggestions() {
-        guard tracksSuggestions, let listing else { return }
+        guard let context, let listing = nextListing else { return }
         var checked = listing
         for locale in pendingLocales {
             checked.addLocale(locale)
         }
         let shownScopes = checked.displayLocales.map { SuggestionScope.storePage($0) }
         let scopes = Set(suggestions.all(for: app.id, area: .storePage).map(\.target.scope)).union(shownScopes)
-        let builtIn = StorePageBuiltInSuggestions.suggestions(for: checked, appID: app.id, checksKeywords: checksRepeatedWords)
+        let builtIn = StorePageBuiltInSuggestions.suggestions(for: checked, appID: app.id, checksKeywords: checksRepeatedWords, waits: context.suggestionsWait)
         suggestions.setBuiltIn(builtIn, appID: app.id, scopes: scopes)
-        let pending = listing.displayLocales.flatMap { locale in
-            listing.fields.filter { listing.draft($0, in: locale).isPending }.map { SuggestionTarget.storePage(locale, $0) }
+        guard tracksSuggestions else { return }
+        // A pushed text that isn't out yet can still be undone, so it keeps
+        // the suggestion it came from until the App Store says the same.
+        let changed = listing.displayLocales.flatMap { locale in
+            listing.fields.filter { listing.draft($0, in: locale).isPending || differsFromLive($0, in: locale) }.map { SuggestionTarget.storePage(locale, $0) }
         }
-        suggestions.pruneProvenance(appID: app.id, area: .storePage, keeping: Set(pending))
+        suggestions.pruneProvenance(appID: app.id, area: .storePage, keeping: Set(changed))
         suggestions.noteShown(editorLocales.flatMap { visibleSuggestions(in: $0, filter: .all) }, appID: app.id, area: .storePage)
     }
 
@@ -43,20 +64,22 @@ extension StorePageViewModel {
     /// unless the field already holds it. A language suggested from the
     /// project shows its suggestions before it's added.
     func shownSuggestion(_ field: ListingField, in locale: StoreLocale, filter: SuggestionSourceFilter? = nil) -> FieldSuggestion? {
-        guard tracksSuggestions, canEdit(field), listing?.contains(locale) == true || isPendingLanguage(locale) else { return nil }
-        return suggestions.shown(for: .storePage(locale, field), appID: app.id, currentValue: value(field, in: locale), filter: filter ?? suggestionFilter)
+        guard tracksSuggestions, let nextListing, nextListing.canEdit(field), nextListing.contains(locale) || isPendingLanguage(locale) else { return nil }
+        return suggestions.shown(
+            for: .storePage(locale, field), appID: app.id, currentValue: nextListing.value(field, in: locale), filter: filter ?? suggestionFilter
+        )
     }
 
-    /// "Accepted Claude Code’s suggestion." under a field, while its value
-    /// waits to be pushed.
+    /// "Accepted Claude Code’s suggestion." under a field of the next
+    /// version, until its text is out.
     func provenance(_ field: ListingField, in locale: StoreLocale) -> SuggestionProvenance? {
-        guard tracksSuggestions, draft(field, in: locale).isPending else { return nil }
+        guard tracksSuggestions, nextListing?.draft(field, in: locale).isPending == true || differsFromLive(field, in: locale) else { return nil }
         return suggestions.provenance(for: .storePage(locale, field), appID: app.id)
     }
 
     /// One per field: what Accept All takes in `locale`.
     func visibleSuggestions(in locale: StoreLocale, filter: SuggestionSourceFilter? = nil) -> [FieldSuggestion] {
-        (listing?.fields ?? []).compactMap { shownSuggestion($0, in: locale, filter: filter) }
+        (nextListing?.fields ?? []).compactMap { shownSuggestion($0, in: locale, filter: filter) }
     }
 
     /// The purple count next to a language in the picker.
@@ -69,11 +92,11 @@ extension StorePageViewModel {
         editorLocales.reduce(0) { $0 + suggestionCount(in: $1) }
     }
 
-    /// The editor's fields, or only those with a suggestion or a change
-    /// when the bar's checkbox is on.
+    /// The shown version's fields, or on Next Version only those with a
+    /// suggestion or a change when the bar's checkbox is on.
     func editorFields(in locale: StoreLocale) -> [ListingField] {
         let fields = listing?.fields ?? []
-        guard showsOnlySuggestedFields else { return fields }
+        guard showsOnlySuggestedFields, tab == .next else { return fields }
         return fields.filter { shownSuggestion($0, in: locale) != nil || draft($0, in: locale).isPending || isComing($0, in: locale) }
     }
 
@@ -98,7 +121,7 @@ extension StorePageViewModel {
     func suggestionBar(for locale: StoreLocale, assistant: String?) -> SuggestionBarModel {
         let scope = SuggestionScope.storePage(locale)
         let all = suggestions.all(for: app.id, scope: scope)
-        let provenanceCount = (listing?.fields ?? []).count { provenance($0, in: locale) != nil }
+        let provenanceCount = (nextListing?.fields ?? []).count { provenance($0, in: locale) != nil }
         var counts: [SuggestionSourceFilter: Int] = [:]
         for filter in SuggestionSourceFilter.allCases where filter != .all {
             counts[filter] = visibleSuggestions(in: locale, filter: filter).count
@@ -122,7 +145,7 @@ extension StorePageViewModel {
         let suggested = limit.count(suggestion.value)
         switch limit.unit {
         case .bytes:
-            let current = limit.count(value(field, in: locale))
+            let current = limit.count(nextValue(field, in: locale))
             let change = current >= suggested
                 ? String(localized: "frees \(current - suggested)")
                 : String(localized: "uses \(suggested - current) more")
@@ -139,8 +162,8 @@ extension StorePageViewModel {
         SuggestionPrompt.text(
             for: .storePage,
             app: app.name,
-            version: content?.version.versionString,
-            primaryLanguage: listing?.primaryLocale.name
+            version: context?.nextNumber,
+            primaryLanguage: nextListing?.primaryLocale.name
         )
     }
 
@@ -192,7 +215,7 @@ extension StorePageViewModel {
     /// The provenance line's Undo: the field goes back to what it held
     /// before, and the suggestion is open again.
     func undoSuggestion(_ field: ListingField, in locale: StoreLocale) {
-        guard var edited = listing, let provenance = suggestions.undoAcceptance(of: .storePage(locale, field), appID: app.id) else { return }
+        guard var edited = nextListing, let provenance = suggestions.undoAcceptance(of: .storePage(locale, field), appID: app.id) else { return }
         edited.update(field, in: locale) { draft in
             if provenance.previousValue == draft.remote { draft.discard() } else { draft.edit(provenance.previousValue) }
         }
@@ -202,7 +225,7 @@ extension StorePageViewModel {
     /// The toast's Undo, or Edit → Undo: the batch's fields and decisions
     /// as they were.
     func undoSuggestionBatch(_ undo: StorePageSuggestionUndo) {
-        guard var edited = listing else { return }
+        guard var edited = nextListing else { return }
         for (key, draft) in undo.drafts {
             edited.update(key.field, in: key.locale) { $0 = draft }
         }
@@ -215,6 +238,16 @@ extension StorePageViewModel {
         suggestions.restoreReview(undo.review)
         if suggestionUndo == undo { suggestionUndo = nil }
         toast = nil
+        if let startedFrom = undo.startedFrom { leaveUnstarted(on: startedFrom) }
+    }
+
+    /// The version a batch started is given up with it, unless something
+    /// else was written for it or someone asked for it since.
+    private func leaveUnstarted(on tab: StoreVersionTab) {
+        guard let platform = pages?.platform, let draft = queue.draft(for: app.id, platform: platform),
+              !draft.isRequested, queue.changes(waitingFor: draft).isEmpty else { return }
+        discardNextVersion()
+        self.tab = tab
     }
 
     /// The toast's Undo.
@@ -229,18 +262,20 @@ extension StorePageViewModel {
     /// Commits, first dropping the queued changes of `keys`, so a value
     /// that changes hands (yours ↔ an assistant's) replaces the old one
     /// instead of becoming a conflict.
-    func commit(_ edited: StoreListing, replacing keys: some Sequence<ListingFieldKey>) {
-        if let builder = changeBuilder {
+    func commit(_ edited: StoreListing, replacing keys: some Sequence<ListingFieldKey>, on tab: StoreVersionTab = .next) {
+        if let edition = tab == .live ? live : next {
+            let builder = changeBuilder(for: edition)
             queue.discard(ids: keys.flatMap { [builder.changeID(for: $0), builder.newLocaleChangeID(for: $0.locale, at: $0.field.level)] })
         }
-        commit(edited)
+        commit(edited, on: tab)
     }
 
     // MARK: - Helpers
 
-    /// Opens the editor on the first language with suggestions.
+    /// Opens the next version on the first language with suggestions.
     func openSuggestions() {
-        guard listing != nil else { return }
+        tab = .next
+        guard nextListing != nil else { return }
         let locale = editorLocales.first { suggestionCount(in: $0) > 0 } ?? editorLocale ?? defaultEditorLocale
         if let locale { openEditor(locale) }
     }
@@ -255,8 +290,10 @@ extension StorePageViewModel {
     /// Accepts a batch as one step: the toast's Undo, or Edit → Undo, puts
     /// back exactly what it changed.
     func accept(_ batch: [FieldSuggestion], isForEditing: Bool = false, toast text: String?, offersReview: Bool = true) {
-        guard var edited = listing, !batch.isEmpty else { return }
+        guard var edited = nextListing, !batch.isEmpty else { return }
         var undo = StorePageSuggestionUndo(drafts: [:], review: suggestions.review)
+        if context?.isNextStarted == false { undo.startedFrom = tab }
+        tab = .next
         undo.addedLocales = pendingLocales.filter { locale in batch.contains { storeField(of: $0)?.1 == locale } }
         var accepted: [(suggestion: FieldSuggestion, previous: String)] = []
         for suggestion in batch {
@@ -278,7 +315,7 @@ extension StorePageViewModel {
         registerUndo(undo, name: accepted.count == 1 ? String(localized: "Accept Suggestion") : String(localized: "Accept Suggestions"))
     }
 
-    private func registerUndo(_ undo: StorePageSuggestionUndo, name: String) {
+    func registerUndo(_ undo: StorePageSuggestionUndo, name: String) {
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated { model.undoSuggestionBatch(undo) }

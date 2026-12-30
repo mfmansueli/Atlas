@@ -36,7 +36,8 @@ extension ScreenshotsViewModel {
         let pinnedDate = document?.scope.pinned[code]
         return SetsRow(
             locale: locale, isPrimary: code == context.primaryLocale.code,
-            summary: ScreenshotRowSummary(cells: cells, restoredOn: pinnedDate), cells: cells,
+            summary: ScreenshotRowSummary(cells: cells, restoredOn: pinnedDate, live: unchangedTitle, leadsWithLive: showsSentShots),
+            cells: cells,
             previews: live.previews(locale: code, displayType: displayType)
         )
     }

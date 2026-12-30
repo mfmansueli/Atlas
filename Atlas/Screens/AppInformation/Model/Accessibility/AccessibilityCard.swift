@@ -46,7 +46,7 @@ struct AccessibilityCard: Identifiable, Hashable, Sendable {
         return shown.features.subtracting(published?.features ?? [])
     }
 
-    /// Live now → after publishing, for a published declaration with
+    /// On the App Store now → after publishing, for a published declaration with
     /// something newer: features added and removed.
     var changesAfterPublishing: (added: [AccessibilityFeature], removed: [AccessibilityFeature])? {
         guard let published, let shown, state == .publishedChangesWaiting else { return nil }
@@ -60,13 +60,16 @@ struct AccessibilityCard: Identifiable, Hashable, Sendable {
         if !isLive {
             let version = upcomingVersion ?? String(localized: "the next version")
             return String(localized: """
-            No live \(family.name) version yet: stays a draft until \(version) is released.
-            """)
+            Not on the App Store for \(family.name) yet: stays a draft until \(version) is released.
+            """, comment: "kind:hint · Accessibility, a device the app isn’t out for")
         }
         switch state {
         case .draft: return String(localized: "Draft in App Store Connect, not on the product page.")
         case .publishedChangesWaiting where hasPendingChange:
-            return String(localized: "Live on the product page. Your changes go live when you push.")
+            return String(
+                localized: "On the product page now. Your changes go live when you push.",
+                comment: "kind:hint · Accessibility, a published declaration with changes"
+            )
         case .publishedChangesWaiting:
             return String(localized: "A newer draft is in App Store Connect, not yet on the product page.")
         case .notDeclared, .draftCantPublish, .published: return nil

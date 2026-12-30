@@ -88,16 +88,20 @@ final class ReleaseProposalUITests: XCTestCase {
         XCTAssertEqual(text(of: element("overview.version.proposal.title")), "Submit 1.4 for App Review")
         let choices = text(of: element("overview.version.proposal.choices"))
         XCTAssertTrue(choices.contains("Build 1.4 (211)"), choices)
-        XCTAssertTrue(choices.contains("With “Mood Calendar”"), choices)
+        XCTAssertTrue(choices.contains("With Mood Calendar"), choices)
         let confirm = element("overview.version.proposal.confirm")
         XCTAssertEqual(confirm.label, "Review in Submit…")
         attach("rel-proposed-submit")
 
         confirm.click()
         XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("submit.build.211").isSelected, "The proposed build is chosen")
-        XCTAssertTrue(element("submit.timing.afterApproval").isSelected)
-        XCTAssertFalse(element("submit.submit").isEnabled, "Italian What’s New still waits for the person")
+        XCTAssertTrue(waitFor("submit.title", "What’s New in Italian"), "It still waits for the person")
+        XCTAssertFalse(element("submit.submit").exists)
+        element("submit.continue").click()
+        XCTAssertTrue(waitFor("submit.title", "Ready to submit"))
+        XCTAssertTrue(waitFor("submit.check.version.lumen-v14", "build 211"), "The proposed build is chosen")
+        XCTAssertTrue(waitFor("submit.text.release", "People get 1.4 right away"), "And how it's released")
+        XCTAssertTrue(element("submit.submit").isEnabled, "Only the person submits")
         attach("rel-proposed-submit-sheet")
     }
 
@@ -109,7 +113,7 @@ final class ReleaseProposalUITests: XCTestCase {
         attach("rel-proposed-outdated")
         element("overview.version.proposal.dismiss").click()
         XCTAssertTrue(element("overview.version.proposal").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(waitFor("overview.version.title", "1.4 is waiting for Apple"))
+        XCTAssertTrue(waitFor("overview.version.title", "1.4 and 1 more are waiting for Apple"))
     }
 
     private func element(_ identifier: String) -> XCUIElement {

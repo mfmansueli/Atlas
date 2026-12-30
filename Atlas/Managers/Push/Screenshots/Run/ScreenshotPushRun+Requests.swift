@@ -9,19 +9,26 @@ extension ScreenshotPushRun {
     /// Sends an API request within the hourly budget: it waits out a used
     /// up hour first, and a 429 pauses and tries again.
     func send(_ request: PushRequest) async throws -> AppStoreConnectResponse {
-        try await withinBudget { try await self.environment.transport.send(request) }
+        try await withinBudget({ try await self.environment.transport.send(request) }, rateLimit: \.rateLimit)
     }
 
     func fetch(_ path: String) async throws -> AppStoreConnectResponse {
-        try await withinBudget { try await self.environment.transport.fetch(path) }
+        try await withinBudget({ try await self.environment.transport.fetch(path) }, rateLimit: \.rateLimit)
     }
 
-    private func withinBudget(_ request: () async throws -> AppStoreConnectResponse) async throws -> AppStoreConnectResponse {
+    /// Makes one App Asset Library call within the same budget.
+    func call<Result>(_ operation: () async throws -> Result) async throws -> Result {
+        try await withinBudget(operation) { _ in nil }
+    }
+
+    private func withinBudget<Result>(
+        _ request: () async throws -> Result, rateLimit: (Result) -> AppStoreConnectRateLimit?
+    ) async throws -> Result {
         while true {
             try await waitForBudget()
             do {
                 let response = try await request()
-                environment.rate.note(response.rateLimit)
+                environment.rate.note(rateLimit(response))
                 return response
             } catch AppStoreConnectError.rateLimited {
                 environment.rate.note(AppStoreConnectRateLimit(limit: environment.rate.rateLimit.limit, remaining: 0))
@@ -52,6 +59,11 @@ extension ScreenshotPushRun {
             return .failed(failure.text(replaces: replaces))
         case is CancellationError:
             return .cancelled
+        case is QueuedVersionPlaceholder.NotCreated, is QueuedVersionPlaceholder.CreationFailed, is QueuedVersionPlaceholder.PageNotMade,
+             is AppStoreVersionTaken:
+            // Its version or its page isn't there: nothing went wrong with
+            // the image.
+            return .notSent(error.localizedDescription)
         case let error as AppStoreConnectError:
             if error == .unauthorized || error == .invalidPrivateKey { stopReason = String(localized: "Not sent · the API key was refused") }
             return .failed(Self.notPushed(error, replaces: replaces))
@@ -71,7 +83,15 @@ extension ScreenshotPushRun {
         return AppleErrorCopy(summary: summary, details: copy.details).text
     }
 
-    /// An error as one short sentence ending in a period.
+    /// The images went, and the set kept its old order.
+    static func notReordered(_ error: any Error) -> String {
+        AppleErrorCopy(
+            summary: String(localized: "The set’s order didn’t change. Push again to retry.", comment: "kind:error · a screenshot push"),
+            details: AppleErrorCopy.details(for: error)
+        ).text
+    }
+
+    /// An error in its own words, for Details.
     static func describe(_ error: any Error) -> String {
         let text = (error as? AppStoreConnectError)?.pushFailureText ?? error.localizedDescription
         return text.hasSuffix(".") ? text : text + "."

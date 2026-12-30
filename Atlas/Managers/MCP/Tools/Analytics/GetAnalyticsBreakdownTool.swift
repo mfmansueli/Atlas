@@ -23,7 +23,9 @@ struct GetAnalyticsBreakdownTool: MCPTool {
         inputs, not the funnel's downloads. Territory rows also say which language's page they see, \
         whether that page is machine-translated or missing, and the price against purchasing power when known. Apple doesn't \
         link Sales and Trends' starts to a source or a product page: those are null there (get_analytics_subscribers splits \
-        trials and paid by page, campaign and source). Rows are sorted by impressions; `limit` \
+        trials and paid by page, campaign and source). For productPage, referrer and campaign, when too few people came a day \
+        for Apple's daily files, the rows are one calendar month's (or week's) from Apple's own file: `periodFile` names it and `period` is \
+        its days, whatever `days` was; each number there is within about 4 of the real one. Rows are sorted by impressions; `limit` \
         (default 40) keeps the largest. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -70,6 +72,7 @@ struct GetAnalyticsBreakdownTool: MCPTool {
             "app": .string(analytics.app.name),
             "by": .string(dimension.rawValue),
             "period": AnalyticsMCPJSON.period(table.period),
+            "periodFile": table.instead.map { .string($0.name) } ?? .null,
             "stillArriving": AnalyticsMCPJSON.arriving(analytics.dataset),
             "all": .object(AnalyticsMCPJSON.totals(table.totals)),
             "rows": .array(rows),

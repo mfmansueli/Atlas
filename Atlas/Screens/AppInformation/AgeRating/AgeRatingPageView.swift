@@ -26,6 +26,8 @@ struct AgeRatingPageView: View {
                     AgeRatingPreviewCard(
                         preview: ageRating.preview,
                         currentRating: viewModel.content?.ageRating.currentRating,
+                        apple: viewModel.content?.ageRating.territories,
+                        isSaved: viewModel.isRatingSaved,
                         changesWithPush: viewModel.ratingChanges
                     )
                 }
@@ -50,6 +52,10 @@ struct AgeRatingPageView: View {
             if viewModel.content?.ids.ageRatingDeclarationID == nil {
                 InlineMessage.warning(String(localized: "App Store Connect didn’t send this app’s questionnaire. Edit it there."))
             }
+            if let deadline = viewModel.ageRatingDeadline() {
+                InlineMessage.warning(deadline.pageLine)
+                    .accessibilityIdentifier("appInformation.age.deadline")
+            }
             ForEach(AgeRatingQuestionGroup.allCases) { group in
                 let questions = group.questions.filter { viewModel.showsField(.ageRating($0)) }
                 if !questions.isEmpty {
@@ -65,7 +71,7 @@ struct AgeRatingPageView: View {
                 }
             }
             if !viewModel.showsOnlySuggestedFields {
-                AgeRatingOverrideSection(viewModel: viewModel, preview: ageRating.preview, override: ageRating.override)
+                AgeRatingOverrideSection(viewModel: viewModel, choices: ageRating.overrideChoices, override: ageRating.override)
             }
         }
     }

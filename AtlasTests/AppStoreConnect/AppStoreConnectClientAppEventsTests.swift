@@ -204,9 +204,11 @@ struct AppStoreConnectClientAppEventsTests {
     @Test func aFailedReadOfTheEventsIsAnError() async {
         let failure = CannedHTTPResponse(statusCode: 500, body: #"{"errors":[{"status":"500","code":"X","title":"Oops","detail":"Later."}]}"#)
         let transport = FakeHTTPTransport([failure])
-        let services = LiveInAppEventsServices(client: client(transport))
+        var client = client(transport)
+        client.readRetry = .never
+        let services = LiveInAppEventsServices(client: client)
         let app = StoreApp(id: "42", name: "Lumen", bundleID: "dev.lumen", sku: nil, primaryLocale: "en-US")
-        await #expect(throws: (any Error).self) {
+        await #expect(throws: AppStoreConnectError.self) {
             _ = try await services.events(for: app)
         }
     }

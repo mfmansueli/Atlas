@@ -34,7 +34,8 @@ struct ExtrasPushProgressRow: View {
         return PushProgressRowLayout(
             state: PushProgressState(status), title: Text(item.title), detail: detail, trailing: status.title,
             fraction: Self.fraction(status), thumbnailWidth: thumbnailWidth, hasChevronColumn: hasChevronColumn,
-            accessibilityText: [item.title, status.title, detail].compactMap(\.self).joined(separator: ", "),
+            accessibilityText: [item.title, status.title, detail.map { RefreshProblem.copy(fromText: $0).summary }].compactMap(\.self)
+                .joined(separator: ", "),
             identifier: "push.extras.row.\(item.id)", onOpen: onOpen
         ) {
             PushFileThumbnail(url: item.fileURL, isVideo: item.kind.media == .video, pixelSize: item.pixelSize)

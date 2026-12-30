@@ -13,6 +13,8 @@ import SwiftUI
 ///
 /// - `shots-review`: Review & Push with 40 images in 8 sets: Arabic,
 ///   Chinese (Simplified), Dutch and Spanish (Mexico) on iPhone and iPad.
+/// - `shots-review-duo`: German's iPhone Duo set, still of the old type,
+///   with one image replaced: it moves to the App Asset Library.
 /// - `shots-push`: the push running, 15 of 40 done, three images held at
 ///   uploading, committing and reserving.
 /// - `shots-push-partial`: in dark mode, 38 of 40 pushed: one upload timed
@@ -20,13 +22,15 @@ import SwiftUI
 /// - `shots-act`: Activity with the Oct 12 screenshot push.
 /// - `shots-act-restore`: Restore Previous Screenshots… on German.
 enum ScreenshotsPushDebugScenes {
-    static let ids = ["shots-review", "shots-push", "shots-push-partial", "shots-act", "shots-act-restore"]
+    static let ids = ["shots-review", "shots-review-duo", "shots-push", "shots-push-partial", "shots-act", "shots-act-restore"]
 
     @MainActor
     static func view(for id: String) -> AnyView? {
         switch id {
         case "shots-review":
             scene(sheet: .review)
+        case "shots-review-duo":
+            scene(sheet: .review, base: DebugOldDuoSet.services, live: DebugOldDuoSet.live)
         case "shots-push":
             scene(sheet: .review, script: holdingScript, autoPush: true)
         case "shots-push-partial":
@@ -60,14 +64,15 @@ enum ScreenshotsPushDebugScenes {
     @MainActor
     private static func scene(
         sheet: WorkspaceSheet,
+        base: DebugScreenshotsServices = DebugScreenshotsServices(),
+        live: LiveScreenshots = ScreenshotsDebugDocuments.live,
         script: DebugScreenshotUploadScript = DebugScreenshotUploadScript(),
         autoPush: Bool = false,
         restoreOnOpen: ScreenshotRestorePresentation? = nil,
         colorScheme: ColorScheme? = nil
     ) -> AnyView {
-        let base = DebugScreenshotsServices()
         let push = DebugScreenshotPushServices(
-            script: script, images: DebugScreenshotImages(fonts: base.fonts), autoPush: autoPush, restoreOnOpen: restoreOnOpen
+            live: live, script: script, images: DebugScreenshotImages(fonts: base.fonts), autoPush: autoPush, restoreOnOpen: restoreOnOpen
         )
         var storePage = DebugStorePageServices()
         storePage.screenshots = DebugPushingScreenshotsServices(base: base, push: push)

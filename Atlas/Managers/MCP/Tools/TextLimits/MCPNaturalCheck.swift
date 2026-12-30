@@ -27,7 +27,7 @@ enum MCPNaturalCheck {
         switch validation {
         case .valid: nil
         case .empty: String(localized: "The text is empty.", comment: "kind:error")
-        case .invalidURL: String(localized: "Not a full https:// URL.", comment: "kind:error")
+        case .invalidURL: String(localized: "Not a full web address, like https://example.com.", comment: "kind:error")
         case let .overLimit(count, limit):
             String(localized: "Over the limit: \(count) of \(limit.maximum) \(limit.unit.name). Shorten it and send it again.", comment: "kind:error")
         }

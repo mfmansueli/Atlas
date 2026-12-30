@@ -9,7 +9,7 @@ import Foundation
 /// sheet checks them: a build App Review can take, What's New in every
 /// language (a suggestion waiting counts, the person accepts it in the
 /// sheet), an encryption answer, a release date still ahead, App Review's
-/// information, and events that can go with the version. What would keep
+/// information, and what else is ready to go with the version. What would keep
 /// Submit off is collected in `refusals`, each with how to fix it.
 @MainActor
 struct MCPReleaseSubmitProposal {
@@ -19,15 +19,14 @@ struct MCPReleaseSubmitProposal {
     var notes: [String] = []
 
     static func make(
-        from arguments: MCPToolArguments, status: ReleaseStatus, readiness: MCPReleaseReadiness, now: Date
+        from arguments: MCPToolArguments, status: ReleaseStatus, readiness: MCPReleaseReadiness, review: MCPReviewState, now: Date
     ) throws -> MCPReleaseSubmitProposal {
         var proposal = MCPReleaseSubmitProposal()
         let version = status.version.versionString
         let build = try proposal.build(from: arguments, in: status)
         let timing = try proposal.timing(from: arguments, version: status.version, now: now)
         let encryption = try proposal.encryption(from: arguments, build: build, readiness: readiness)
-        let eventIDs = try proposal.events(from: arguments, readiness: readiness)
-        let productIDs = try proposal.products(from: arguments, status: status)
+        let itemIDs = try proposal.items(from: arguments, review: review)
         proposal.checkWhatsNew(readiness)
         proposal.checkAppInformation(readiness)
         if !status.isReviewInformationComplete {
@@ -37,13 +36,12 @@ struct MCPReleaseSubmitProposal {
             """))
         }
         if readiness.pendingChanges > 0 {
-            proposal.notes.append(String(localized: "\(readiness.pendingChanges) changes wait in Review & Push: the sheet pushes them with the submission unless the person unticks it."))
+            proposal.notes.append(String(localized: "\(readiness.pendingChanges) changes wait in Review & Push: Submit sends them first.", comment: "kind:other · MCP, propose_release_action’s note"))
         }
         guard proposal.refusals.isEmpty, let build else { return proposal }
         proposal.submission = try ReleaseProposalSubmission(
             buildID: build.id, buildNumber: build.number, releaseType: timing.releaseType, releaseDate: timing.date,
-            isPhased: arguments.optionalBool("phasedRelease") ?? true, encryption: encryption?.rawValue, eventIDs: eventIDs,
-            pushesChanges: arguments.optionalBool("pushesChanges"), productIDs: productIDs
+            isPhased: !status.isFirstVersion && arguments.optionalBool("phasedRelease") ?? true, encryption: encryption?.rawValue, itemIDs: itemIDs
         )
         return proposal
     }
@@ -155,55 +153,34 @@ struct MCPReleaseSubmitProposal {
         return answer
     }
 
-    // MARK: - Events
+    // MARK: - What goes with it
 
-    /// `eventIds`: each must be able to go with the version. Nil leaves
-    /// the sheet's ticks.
-    private mutating func events(from arguments: MCPToolArguments, readiness: MCPReleaseReadiness) throws -> [InAppEvent.ID]? {
-        guard let ids = try arguments.optionalStrings("eventIds") else { return nil }
-        let offered = readiness.offeredEvents
-        var kept: [InAppEvent.ID] = []
-        for id in ids where !kept.contains(id) {
-            guard offered.contains(where: { $0.id == id }) else {
-                let names = offered.map { "\(ReleaseViewModel.displayName(of: $0)) (\($0.id))" }
-                refusals.append(names.isEmpty
-                    ? String(localized: "In-App Event \(id) can’t go with the version: no draft event can now (get_in_app_events).")
-                    : String(localized: "In-App Event \(id) can’t go with the version (only drafts that haven’t ended can). These can: \(names.formatted(.list(type: .or)))."))
-                continue
-            }
-            kept.append(id)
-        }
-        if !kept.isEmpty {
-            notes.append(String(localized: """
-            The sheet checks each event's deep link, dates and art before Submit; get_in_app_events' missingForReview says \
-            what's left.
-            """))
-        }
-        return kept
-    }
-
-    // MARK: - Products
-
-    /// `productIds`: each must be Ready to Submit (get_release's
-    /// productsToSubmit). Nil leaves the sheet's ticks: all of them.
-    private mutating func products(from arguments: MCPToolArguments, status: ReleaseStatus) throws -> [SubmissionProduct.ID]? {
-        guard let ids = try arguments.optionalStrings("productIds") else { return nil }
-        let offered = status.productsToSubmit
-        var kept: [SubmissionProduct.ID] = []
+    /// `itemIds`: each must be ready (get_release's readyItems). Nil leaves
+    /// everything ready checked, as the sheet starts.
+    private mutating func items(from arguments: MCPToolArguments, review: MCPReviewState) throws -> [String]? {
+        guard let ids = try arguments.optionalStrings("itemIds") else { return nil }
+        let ready = review.ready
+        var kept: [String] = []
         for id in ids {
-            guard let product = offered.first(where: { $0.id == id || $0.productID == id }) else {
-                let names = offered.map { "\($0.name) (\($0.productID))" }
-                refusals.append(names.isEmpty
-                    ? String(localized: "\(id) can’t go with the version: no subscription or in-app purchase is Ready to Submit (get_subscriptions).")
-                    : String(localized: "\(id) isn’t Ready to Submit. These are: \(names.formatted(.list(type: .or)))."))
+            guard let item = review.item(id) else {
+                let names = ready.map { "\($0.name) (\($0.id))" }.formatted(.list(type: .or))
+                refusals.append(ready.isEmpty
+                    ? String(localized: "\(id) isn’t ready for App Review: nothing besides the version is.", comment: "kind:other · MCP, propose_release_action’s refusal")
+                    : String(localized: "\(id) isn’t ready for App Review. These are: \(names).", comment: "kind:other · MCP, propose_release_action’s refusal"))
                 continue
             }
-            if !kept.contains(product.id) { kept.append(product.id) }
+            if let problem = item.problem {
+                refusals.append(String(localized: "\(item.name) can’t go yet: \(problem.text)", comment: "kind:other · MCP, propose_release_action’s refusal"))
+                continue
+            }
+            if !kept.contains(item.id) { kept.append(item.id) }
         }
-        let left = offered.filter { $0.isFirst && !kept.contains($0.id) }
+        let left = ready.filter { $0.needsVersion && !kept.contains($0.id) }.map(\.name)
         if !left.isEmpty {
-            let names = left.map { "\($0.name) (\($0.productID))" }.formatted(.list(type: .and))
-            notes.append(String(localized: "\(names) only reach App Review with a version: left out, they wait for the next one."))
+            notes.append(String(
+                localized: "\(left.formatted(.list(type: .and))) only go to App Review with a version: left out, they wait for the next one.",
+                comment: "kind:other · MCP, propose_release_action’s note"
+            ))
         }
         return kept
     }

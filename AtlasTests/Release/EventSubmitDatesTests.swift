@@ -8,12 +8,12 @@ import Foundation
 import Testing
 @testable import Atlas
 
-/// The Submit sheet and a ticked In-App Event's dates, at the view
+/// The Submit sheet and an In-App Event's dates, at the view
 /// model's clock (Nov 16, 12:00 GMT). Alba 1.2.0: App Store Connect
 /// refused "7 Days of Gratitude" because its card was set to show from a
 /// time that had passed ("Supplied date must be in the future"). Now such
-/// an event blocks Submit with Fix…, a sheet left open catches a date that
-/// passes, App Review's time only warns, and a refusal names the date.
+/// an event stays behind with its fix, a sheet left open catches a date
+/// that passes, and App Review's time only warns.
 @MainActor
 @Suite("Release · In-App Event dates")
 struct EventSubmitDatesTests {
@@ -35,8 +35,8 @@ struct EventSubmitDatesTests {
         return mood
     }
 
-    /// Lumen 1.4 with everything else ready, the Mood Calendar ticked and
-    /// lumen:// claimed by the project.
+    /// Lumen 1.4 with everything else ready, the Mood Calendar and lumen://
+    /// claimed by the project.
     private func makeModel(mood: InAppEvent) async -> ReleaseViewModel {
         var services = ReleaseDebugScenes.services(.prepare, encryption: .exempt)
         services.inAppEvents = DebugInAppEventsServices(events: [Events.winter, mood, Events.gratitude])
@@ -51,14 +51,18 @@ struct EventSubmitDatesTests {
         model.eventsStore = events
         model.linkClaims = claims
         await model.load()
+        await model.readReview(force: true)
         claims.pin(.read(folder: "/Lumen", claims: ProjectLinkClaims(schemes: ["lumen"], targets: ["Lumen"])), for: app.id)
         return model
     }
 
-    @Test func aTickedEventWhoseCardDateHasPassedBlocksSubmit() async throws {
+    private func row(_ model: ReleaseViewModel) -> ReviewItem? {
+        model.reviewItems.first { $0.ownerID == Events.moodID }
+    }
+
+    @Test func anEventWhoseCardDateHasPassedStaysBehind() async throws {
         let mood = Self.mood(publish: -12)
         let model = await makeModel(mood: mood)
-        #expect(model.tickedEvents.map(\.id) == [Events.moodID])
         let preflight = model.preflight(of: mood, format: Self.gmt)
         #expect(preflight.blocks)
         #expect(preflight.missing.map(\.id) == ["publishStartPassed"])
@@ -69,28 +73,27 @@ struct EventSubmitDatesTests {
         """)
         // Fix… opens the event's page on "Shows from".
         #expect(item.need?.dateField == .publishStart)
-        #expect(model.blockers == ["fix or untick “Mood Calendar”"])
-        #expect(!model.canSubmit)
-        #expect(await model.submit() == false)
-        #expect(release.plans.isEmpty)
-        // Without it, the version goes.
-        model.setEvent(Events.moodID, goesWithVersion: false)
-        #expect(model.canSubmit)
+        let row = try #require(row(model))
+        #expect(row.problem?.destination == .section(.inAppEvents, .showInAppEventDates(eventID: Events.moodID, field: .publishStart)))
+        #expect(!model.submitFacts.isGoing(row))
+        // The version still goes, without it.
+        #expect(await model.submit())
+        #expect(release.plans.first?.parts.contains(ReviewItemPart(kind: .event, resourceID: Events.moodID)) == false)
     }
 
     @Test func aSheetLeftOpenCatchesADateThatPasses() async {
         let mood = Self.mood(publish: 0.5)
         let model = await makeModel(mood: mood)
         #expect(!model.preflight(of: mood).blocks)
-        // Within App Review's 2 days: a warning, Submit still on.
+        // Within App Review's 2 days: a warning, and it still goes.
         #expect(model.preflight(of: mood).reviewTime.map(\.id) == ["cardShowsSoon"])
-        #expect(model.canSubmit)
+        #expect(row(model)?.caution != nil)
+        #expect(row(model).map(model.submitFacts.isGoing) == true)
 
         model.now = { Data.today.addingTimeInterval(3600) }
         #expect(model.preflight(of: mood).missing.map(\.id) == ["publishStartPassed"])
-        #expect(!model.canSubmit)
-        #expect(await model.submit() == false)
-        #expect(release.plans.isEmpty)
+        #expect(row(model)?.problem != nil)
+        #expect(row(model).map(model.submitFacts.isGoing) == false)
     }
 
     @Test func newDatesWaitingCountOncePushedFirst() async throws {
@@ -99,56 +102,17 @@ struct EventSubmitDatesTests {
         var dates = try #require(mood.dates)
         dates.publishStart = Data.today.addingTimeInterval(48 * 3600)
         try queue.upsert(#require(InAppEventChangeBuilder(appID: app.id).datesChange(to: dates, of: mood, now: Data.today, source: .you)))
-        model.options.pushesChanges = true
         #expect(!model.preflight(of: mood).blocks)
         #expect(model.preflight(of: mood).reviewTime.isEmpty)
-        model.options.pushesChanges = false
-        #expect(model.preflight(of: mood).missing.map(\.id) == ["publishStartPassed"])
     }
 
-    @Test func anEventStartingSoonWarnsAndKeepsSubmitOn() async {
+    @Test func anEventStartingSoonWarnsAndStillGoes() async {
         let model = await makeModel(mood: InAppEventsDatesDebugScenes.soonMood)
         let preflight = model.preflight(of: InAppEventsDatesDebugScenes.soonMood)
         #expect(!preflight.blocks)
         #expect(preflight.reviewTime.map(\.id) == ["eventStartsSoon"])
         #expect(preflight.reviewTime.first?.text.hasPrefix("The event starts in 20 hours.") == true)
-        #expect(model.canSubmit)
-    }
-
-    // MARK: - When App Store Connect refuses
-
-    private static let plan = SubmissionPlan(
-        appID: "lumen", versionID: "v14", platform: "IOS", buildID: "b212", attachedBuildID: "b212", usesNonExemptEncryption: nil,
-        timing: .manual, isPhased: false, eventIDs: [Events.moodID]
-    )
-
-    @Test func aDateThatHasPassedIsNamedInTheRefusal() {
-        let mood = Self.mood(publish: -12)
-        let events = [Events.winter, mood, Events.gratitude]
-        let line = """
-        “Mood Calendar”: the card was set to show from \(Self.gmt.date(mood.schedules[0].publishStart ?? .now)), which has passed. App Store \
-        Connect only takes dates in the future. Change “Shows from” on the event’s page (Fix…), then Submit again.
-        """
-        let send = SubmissionFailure(
-            step: .send, message: "This resource cannot be reviewed. • Supplied date must be in the future (In-App Event \(Events.moodID))",
-            submissionID: "sub1", hasVersion: true, eventIDs: [Events.moodID], underlying: nil
-        )
-        let text = ReleaseViewModel.failureText(send, events: events, plan: Self.plan, versionString: "1.4", now: Data.today, format: Self.gmt)
-        #expect(text.contains(line))
-        // The reason names the event, as App Store Connect sent it.
-        #expect(text.contains("Supplied date must be in the future (“Mood Calendar”)"))
-
-        let add = SubmissionFailure(
-            step: .addEvent(Events.moodID), message: "Supplied date must be in the future", submissionID: "sub1", hasVersion: true, eventIDs: [],
-            underlying: nil
-        )
-        let lines = ReleaseViewModel.pastDateLines(add, events: events, plan: Self.plan, now: Data.today, format: Self.gmt)
-        #expect(lines == [line])
-
-        // Another reason, or no date that has passed: nothing to add.
-        let other = SubmissionFailure(step: .send, message: "Something else", submissionID: nil, hasVersion: false, eventIDs: [], underlying: nil)
-        #expect(ReleaseViewModel.pastDateLines(other, events: events, plan: Self.plan, now: Data.today).isEmpty)
-        #expect(ReleaseViewModel.pastDateLines(send, events: [Events.winter, Events.mood], plan: Self.plan, now: Data.today).isEmpty)
+        #expect(row(model).map(model.submitFacts.isGoing) == true)
     }
 }
 #endif

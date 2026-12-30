@@ -27,7 +27,8 @@ struct PricingRowBuilder {
     /// Suggests only on Apple's own points. A subscription that doesn't
     /// exist yet has none to read (`NewSubscriptionRecommendation`).
     var requiresRealGrid = true
-    /// A new base price waiting in Review & Push. Suggestions and strategy
+    /// A new base price on its way: waiting in Review & Push, or scheduled
+    /// in App Store Connect. Suggestions and strategy
     /// prices are worked out from it, so accepting them fits the price about
     /// to be pushed (Alba, 25 Nov 2026: US$ 4.99 → 6.19 waiting, while 47
     /// suggestions still stood on US$ 4.99). Apple's equalized prices scale
@@ -37,12 +38,12 @@ struct PricingRowBuilder {
 
     func rows(queued: [String: QueuedPrice] = [:]) -> [PricingRow] {
         var builder = self
-        builder.queuedBasePrice = queuedBasePrice ?? queued[sheet.baseTerritoryID]?.price
+        builder.queuedBasePrice = queuedBasePrice ?? sheet.nextBasePrice(queued: queued[sheet.baseTerritoryID])
         return builder.rows(recommendations: builder.recommendations(), queued: queued)
     }
 
-    /// The base price suggestions start from: the one waiting to be pushed,
-    /// else today's.
+    /// The base price suggestions start from: the one on its way, else
+    /// today's.
     var effectiveBasePrice: Decimal {
         guard let queuedBasePrice, queuedBasePrice > 0, sheet.basePrice > 0 else { return sheet.basePrice }
         return queuedBasePrice
@@ -79,7 +80,10 @@ struct PricingRowBuilder {
                 pageViews: sheet.sales.pageViews(in: territory.id),
                 queued: queued[territory.id],
                 isScheduled: isScheduled,
-                hasRealGrid: suggests(in: territory.id)
+                hasRealGrid: suggests(in: territory.id),
+                scheduled: sheet.scheduled[territory.id],
+                groupPrices: sheet.groupPrices[territory.id],
+                monthlyPayment: sheet.monthlyPlan[territory.id]?.customerPrice
             )
         }
     }

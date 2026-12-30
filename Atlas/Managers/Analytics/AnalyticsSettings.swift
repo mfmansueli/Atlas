@@ -17,4 +17,9 @@ struct AnalyticsSettings: Hashable, Sendable, Codable {
     /// "Is this you?" answers per app (board 96). Optional so a file saved
     /// before it reads.
     var traffic: [String: TrafficChoices]?
+    /// When Sales and Trends was last read, for `AnalyticsStore.isSalesDue`.
+    var salesLastRead: Date?
+    /// When the days the last read didn't get to are asked for again; nil
+    /// when it got to them all.
+    var salesReadAgainAt: Date?
 }

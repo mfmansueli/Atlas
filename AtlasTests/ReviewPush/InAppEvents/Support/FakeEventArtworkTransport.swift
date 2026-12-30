@@ -16,8 +16,10 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
     struct Script: Sendable {
         /// What the localization has: (id, asset type), by resource type.
         var existing: [String: [(id: String, type: String)]] = [:]
-        /// Reserving while one of the type exists is refused with 409, once.
+        /// Reserving while one of the type exists is refused with 409.
         var refusesSecondOfType = false
+        /// The connection is lost at this part of the first upload.
+        var losesPart: Int?
         /// Status checks answered before `COMPLETE`.
         var processingChecks = 0
         /// Apple's processing reports `FAILED`.
@@ -30,7 +32,8 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
         var log: [String] = []
         var bodies: [String: Data] = [:]
         var checks = 0
-        var refused = false
+        var existing: [String: [(id: String, type: String)]] = [:]
+        var hasLostPart = false
         var nextID = 1
         var uploaded: [String: Data] = [:]
     }
@@ -40,7 +43,7 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
 
     init(_ script: Script = Script()) {
         self.script = script
-        state = Mutex(State())
+        state = Mutex(State(existing: script.existing))
     }
 
     var log: [String] { state.withLock { $0.log } }
@@ -67,9 +70,8 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
             let assetType = attributes?["appEventAssetType"] as? String ?? ""
             let line = "reserve \(type) \(attributes?["fileName"] as? String ?? "") \(assetType) \(localization?["id"] as? String ?? "")"
             let refuse = state.withLock { state -> Bool in
-                let hasOne = script.existing.values.joined().contains { $0.type == assetType } && !state.log.contains { $0.hasPrefix("delete") }
-                guard script.refusesSecondOfType, hasOne, !state.refused else { return false }
-                state.refused = true
+                let hasOne = state.existing.values.joined().contains { $0.type == assetType }
+                guard script.refusesSecondOfType, hasOne else { return false }
                 state.log.append("\(line) refused")
                 return true
             }
@@ -84,6 +86,7 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
             return try response(["data": ["type": type, "id": parts.last ?? ""]])
         case .delete:
             record("delete \(type) \(parts.last ?? "")", body: nil)
+            state.withLock { state in state.existing[type]?.removeAll { $0.id == parts.last } }
             return AppStoreConnectResponse(data: Data(), rateLimit: nil)
         }
     }
@@ -92,7 +95,7 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
         let parts = path.split(separator: "?")[0].split(separator: "/").map(String.init)
         if parts.count == 4, parts[1] == "appEventLocalizations" {
             record("list \(parts[3]) \(parts[2])", body: nil)
-            let items = (script.existing[parts[3]] ?? []).map { item -> [String: Any] in
+            let items = state.withLock { $0.existing[parts[3]] ?? [] }.map { item -> [String: Any] in
                 ["type": parts[3], "id": item.id, "attributes": ["appEventAssetType": item.type]]
             }
             return try response(["data": items])
@@ -113,10 +116,16 @@ final class FakeEventArtworkTransport: PushTransport, ScreenshotUploadTransport 
     func upload(_ operation: ScreenshotUploadOperation, data: Data, progress _: @escaping @Sendable (Int64) -> Void) async throws {
         let parts = operation.url.split(separator: "/")
         let id = String(parts[parts.count - 2])
-        state.withLock { state in
+        let isLost = state.withLock { state in
             state.log.append("upload \(id) \(parts.last ?? "")")
+            if let lost = script.losesPart, !state.hasLostPart, String(lost) == parts.last.map(String.init) {
+                state.hasLostPart = true
+                return true
+            }
             state.uploaded[id, default: Data()].append(operation.slice(of: data))
+            return false
         }
+        if isLost { throw URLError(.networkConnectionLost) }
     }
 
     @discardableResult

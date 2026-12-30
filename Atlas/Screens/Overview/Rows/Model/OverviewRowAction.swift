@@ -22,6 +22,8 @@ enum OverviewRowAction: Hashable, Sendable {
     case restore(MeasuredChange.ID)
     /// Shows a branch waiting for its build.
     case showChange(ChangeAppLink.ID)
+    /// The Submit sheet, on the list or on what's inside a review.
+    case submit(SubmitIntent)
     /// Sends a rejected version to Apple again.
     case submitAgain
     /// Opens App Store Connect in the browser.

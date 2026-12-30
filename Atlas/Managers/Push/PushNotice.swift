@@ -9,8 +9,11 @@ import Foundation
 enum PushNotice: Hashable, Sendable {
     /// No connection: "Edits stay queued on this Mac".
     case offline
-    /// The hourly quota ran out; pushing can resume at `resumeAt`.
-    case rateLimited(resumeAt: Date)
+    /// The hourly quota ran out during a push. Nothing goes on by itself:
+    /// Apple's hour is rolling, so no time is promised either.
+    case rateLimited
+    /// The hourly quota ran out while a section was read.
+    case readsRateLimited
     /// Apple returned an error that stopped the push, with its text.
     case apiError(String)
     /// Some changes failed: "2 of 26 failed".
@@ -19,7 +22,7 @@ enum PushNotice: Hashable, Sendable {
     var kind: BannerKind {
         switch self {
         case .offline: .offline
-        case .rateLimited: .rateLimited
+        case .rateLimited, .readsRateLimited: .rateLimited
         case .apiError: .apiError
         case .partialFailure: .partialFailure
         }
@@ -29,7 +32,7 @@ enum PushNotice: Hashable, Sendable {
         switch self {
         case .offline:
             String(localized: "You’re offline")
-        case .rateLimited:
+        case .rateLimited, .readsRateLimited:
             String(localized: "App Store Connect's hourly limit was reached")
         case .apiError:
             String(localized: "App Store Connect returned an error. Try again.")
@@ -42,8 +45,13 @@ enum PushNotice: Hashable, Sendable {
         switch self {
         case .offline:
             String(localized: "Edits stay queued on this Mac. Push again when you're back online.")
-        case let .rateLimited(resumeAt):
-            String(localized: "Pushing resumes at \(resumeAt.formatted(date: .omitted, time: .shortened)); nothing is lost.")
+        case .rateLimited:
+            String(
+                localized: "What wasn’t sent stays in Review & Push. Push again in a few minutes.",
+                comment: "kind:banner · Apple’s hourly limit stopped a push"
+            )
+        case .readsRateLimited:
+            String(localized: "Try again in a few minutes.", comment: "kind:banner")
         case let .apiError(text):
             text
         case .partialFailure:

@@ -33,6 +33,8 @@ struct ScreenshotPlanItem: Identifiable, Hashable, Sendable {
 
     var renderKey: RenderKey? { content.renderJob?.key }
 
+    var pixelSize: PixelSize? { content.pixelSize }
+
     /// What a file, a delete or the new order is, so a discard holds only
     /// until it changes: the file's checksum, the screenshot deleted, the
     /// order. Nil for renders and restores, which are discarded by render

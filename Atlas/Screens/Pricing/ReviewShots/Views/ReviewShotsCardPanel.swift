@@ -43,8 +43,6 @@ struct ReviewShotsCardPanel: View {
                 uploaded(remote)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("pricing.card.reviewShots")
     }
 
     // MARK: - Missing

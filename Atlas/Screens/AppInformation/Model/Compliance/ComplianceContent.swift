@@ -23,6 +23,12 @@ struct ComplianceContent: Hashable, Sendable {
     /// A game registration number is missing or wasn't verified.
     static let gameNumberStatuses: Set<String> = ["MISSING_GRN", "UNVERIFIED_GRN"]
 
+    /// The statuses the trader and ICP Filing Number rows say, so
+    /// `CANNOT_SELL` beside one of them needs no reason of its own.
+    static let explainedElsewhere = gameNumberStatuses.union([
+        traderNotProvided, traderVerificationFailed, traderVerificationMissing, icpMissing, icpInvalid,
+    ])
+
     func territory(_ id: String) -> ComplianceTerritory? {
         territories?.first { $0.territoryID == id }
     }

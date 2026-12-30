@@ -14,4 +14,7 @@ struct PricingProductFacts: Hashable, Sendable {
     /// Whether it becomes available in countries Apple adds later.
     var availableInNewTerritories: Bool?
     var isFamilySharable: Bool?
+    /// Countries and regions selling the plan paid monthly over 12 months;
+    /// nil when it isn't set up. Atlas works on the one paid at once.
+    var monthlyPlanTerritoryCount: Int?
 }

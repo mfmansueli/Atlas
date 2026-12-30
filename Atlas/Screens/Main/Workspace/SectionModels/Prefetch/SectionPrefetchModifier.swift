@@ -18,6 +18,7 @@ struct SectionPrefetchModifier: ViewModifier {
     @Environment(WorkspaceSectionModels.self) private var sectionModels
     @Environment(WorkspaceNavigator.self) private var navigator
     @Environment(ChangeQueue.self) private var changes
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(AppSummaryStore.self) private var summaries
     @Environment(PushController.self) private var push
     @Environment(PushHistory.self) private var history
@@ -47,8 +48,8 @@ struct SectionPrefetchModifier: ViewModifier {
     private func prefetch() async {
         guard let app else { return }
         let warmer = WorkspaceSectionWarmer(
-            services: services, queue: changes, summaries: summaries, push: push, suggestions: suggestions, preferences: preferences,
-            modes: pricingModes, navigator: navigator, history: history, reviews: reviews, events: events, productPages: productPages,
+            services: services, queue: changes, versions: versions, summaries: summaries, push: push, suggestions: suggestions,
+            preferences: preferences, modes: pricingModes, navigator: navigator, history: history, reviews: reviews, events: events, productPages: productPages,
             analytics: analytics, artwork: artwork, sellerName: session?.currentKeyID.flatMap { session?.teamNames[$0] },
             keyID: session?.currentKeyID, isPro: !pro.isFree,
             quota: { [keyID] in keyID.flatMap { AppStoreConnectQuota.shared.rateLimit(keyID: $0) } }

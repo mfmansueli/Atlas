@@ -36,6 +36,12 @@ enum AppInformationReviewEstimate {
     /// VoiceOver's: "19 suggestions, about 10 minutes to review".
     static func accessibilityText(for count: Int) -> String {
         guard count > 0 else { return text(for: count) }
+        if count == 1 {
+            return String(localized: "1 suggestion, about a minute to review", comment: "kind:accessibility · App Information header, one suggestion")
+        }
+        if minutes(for: count) == 1 {
+            return String(localized: "\(count) suggestions, about a minute to review", comment: "kind:accessibility · App Information header, a few suggestions")
+        }
         return String(
             localized: "\(count) suggestions, about \(minutes(for: count)) minutes to review",
             comment: "kind:accessibility · App Information header, suggestions and the minutes to review them"

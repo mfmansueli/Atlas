@@ -58,11 +58,11 @@ struct ScreenshotsPushDebugScenesTests {
         await run.waitUntilFinished()
 
         #expect(run.title == "38 of 40 images pushed")
-        #expect(run.subtitle == "2 failed. Their live screenshots weren’t touched.")
+        #expect(run.subtitle == "2 failed. Their current screenshots weren’t touched.")
         let failures = run.items.compactMap(\.status.failureText)
         #expect(failures == [
-            "Part 2 of 3 timed out. Nothing was replaced; the live screenshot stays.",
-            "Apple couldn’t process the image (IMAGE_TOOL_FAILURE). The live screenshot stays.",
+            "Part 2 of 3 timed out. Nothing was replaced; the current screenshot stays.",
+            "Apple couldn’t process the image. The current screenshot stays.\nDetails: IMAGE_TOOL_FAILURE",
         ])
 
         run.retryFailed()

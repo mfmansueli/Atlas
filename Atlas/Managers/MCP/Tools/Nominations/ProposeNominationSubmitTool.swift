@@ -20,8 +20,8 @@ struct ProposeNominationSubmitTool: MCPTool {
         Atlas's Nominations (status "queued"); the person's Accept opens the same confirmation as their own Submit…, \
         and only then is the Submit row in Review & Push. You can't submit. Refused with the reasons when the draft \
         isn't ready (fix it with propose_nomination first), its start date has passed or it was already submitted; \
-        "unchanged" when its Submit row already waits. After submitting, a nomination can't be changed, only \
-        archived, and Apple doesn't say whether it's featured.
+        "unchanged" when its Submit row already waits. After submitting, a nomination's type and apps can't \
+        change (the rest can, with propose_nomination), and Apple doesn't say whether it's featured.
         """,
         inputSchema: MCPToolDefinition.schema(
             MCPNominationAction.properties("Why submit it now, e.g. “It starts in 6 weeks; editors ask for a few.”"),

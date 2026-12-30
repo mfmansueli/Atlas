@@ -52,6 +52,12 @@ struct CountryPricePopover: View {
                 Text("Now \(row.shownPriceText) · \(row.source.title)", comment: "kind:label")
                     .atlasTextStyle(.subheadline)
                     .foregroundStyle(Palette.label2)
+                ForEach([row.scheduledNote, row.monthlyPlanNote, row.groupPricesNote].compactMap(\.self), id: \.self) { note in
+                    Text(note)
+                        .atlasTextStyle(.subheadline)
+                        .foregroundStyle(Palette.label2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if row.isBase {
                 Text(baseLine)
@@ -61,6 +67,9 @@ struct CountryPricePopover: View {
                 pointList
             } else {
                 choices
+            }
+            if let stop = choice.stop(for: row) ?? viewModel.waysToPayWait(productID: productID) {
+                CountryPriceStopNote(text: stop) { viewModel.openWaysToPay(productID: productID) }
             }
             if let note = row.priceTest {
                 // Board 76: a test country's new price ends the test; the
@@ -147,7 +156,7 @@ struct CountryPricePopover: View {
                 Task { await viewModel.setCountryPrice(edit, productID: productID, territoryID: row.id, source: source) }
             }
             .primaryButton(isDefault: true)
-            .disabled(choice.edit(for: row) == nil)
+            .disabled(choice.edit(for: row) == nil || viewModel.waysToPayWait(productID: productID) != nil)
             .accessibilityIdentifier("countries.popover.set")
         }
     }

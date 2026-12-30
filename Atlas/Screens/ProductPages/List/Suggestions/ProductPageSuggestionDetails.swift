@@ -25,7 +25,7 @@ struct ProductPageSuggestionDetails: View {
                 let text = suggestion.promotionalText(primary: viewModel.primaryLocale)
                 if !text.isEmpty {
                     GridRow {
-                        label("Promotional text")
+                        label("Promotional Text")
                         Text("\(text) \(Text(writtenIn).foregroundStyle(Palette.label2))")
                             .font(.callout)
                             .textSelection(.enabled)

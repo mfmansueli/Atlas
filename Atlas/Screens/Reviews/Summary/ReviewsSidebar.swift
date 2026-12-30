@@ -22,7 +22,7 @@ struct ReviewsSidebar: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isHeader)
                     if viewModel.isPro, let source = viewModel.suggestionSource {
-                        SuggestionSourceTag(source: .assistant(client: source))
+                        SuggestionSourceTag(source: .assistant(client: source), isShort: true)
                     }
                 }
                 .padding(.top, Spacing.xxSmall)
@@ -54,13 +54,15 @@ struct ReviewsSidebar: View {
             .accessibilityIdentifier("reviews.themes.locked")
         } else if summaries.isEmpty {
             Card(padding: Spacing.medium) {
-                Text("No groups yet. Your assistant groups reviews by subject, each with a next step.")
+                Text(viewModel.appleThemesLine ?? String(localized: "No groups yet. Your assistant groups reviews by subject, each with a next step."))
                     .font(.callout)
                     .foregroundStyle(Palette.label2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                ReviewsAskButton(app: viewModel.app)
-                    .controlSize(.regular)
-                    .buttonBorderShape(.capsule)
+                if viewModel.appleThemesLine == nil {
+                    ReviewsAskButton(app: viewModel.app)
+                        .controlSize(.regular)
+                        .buttonBorderShape(.capsule)
+                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reviews.themes.empty")

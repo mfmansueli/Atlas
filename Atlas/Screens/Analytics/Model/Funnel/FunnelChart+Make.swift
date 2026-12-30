@@ -41,7 +41,7 @@ extension FunnelChart {
             var totals = byDay[event.day] ?? zero
             switch event.kind {
             case .trialStart: totals.trials = (totals.trials ?? 0) + event.quantity
-            case .paidFromTrial, .paidStart: totals.paid = (totals.paid ?? 0) + event.quantity
+            case .paidFromTrial, .paidFromOffer, .paidStart: totals.paid = (totals.paid ?? 0) + event.quantity
             default: continue
             }
             byDay[event.day] = totals

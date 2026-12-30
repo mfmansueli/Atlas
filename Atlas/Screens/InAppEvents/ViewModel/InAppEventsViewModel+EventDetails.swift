@@ -26,7 +26,7 @@ extension InAppEventsViewModel {
     /// The person changed a detail: queued like any change; back to App
     /// Store Connect's value, the change leaves the queue.
     func setDetail(_ detail: InAppEventDetail, to value: String?, of event: InAppEvent) {
-        guard event.state.isEditable else { return }
+        guard editing(of: event).details.contains(detail) else { return }
         let id = builder.detailChangeID(eventID: event.id, detail: detail)
         if let change = builder.detailChange(detail, to: value, of: event, appName: app.name, source: .you) {
             queue.upsert(change)

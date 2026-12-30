@@ -28,7 +28,7 @@ final class SidebarFooterUITests: XCTestCase {
         XCTAssertTrue(help.waitForExistence(timeout: 15))
         help.click()
         for title in ["Atlas Help", "Show the Tour", "Keyboard Shortcuts"] {
-            XCTAssertTrue(help.menuItems[title].waitForExistence(timeout: 5), "Help ▾ has \(title)")
+            XCTAssertNotNil(app.openMenuItem(title), "Help ▾ has \(title)")
         }
         app.typeKey(.escape, modifierFlags: [])
     }

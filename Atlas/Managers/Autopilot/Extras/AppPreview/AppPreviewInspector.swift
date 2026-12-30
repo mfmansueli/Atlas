@@ -44,12 +44,16 @@ enum AppPreviewInspector {
         }
     }
 
-    /// The first sound track's channels, or 0 without one.
+    /// The sound tracks' channels together (Apple also takes stereo as two
+    /// tracks of one channel each), or 0 without one.
     private static func audioChannels(of asset: AVURLAsset) async -> Int {
-        guard let audio = try? await asset.loadTracks(withMediaType: .audio).first,
-              let format = try? await audio.load(.formatDescriptions).first,
-              let description = CMAudioFormatDescriptionGetStreamBasicDescription(format)
-        else { return 0 }
-        return Int(description.pointee.mChannelsPerFrame)
+        var channels = 0
+        for audio in await (try? asset.loadTracks(withMediaType: .audio)) ?? [] {
+            guard let format = try? await audio.load(.formatDescriptions).first,
+                  let description = CMAudioFormatDescriptionGetStreamBasicDescription(format)
+            else { continue }
+            channels += Int(description.pointee.mChannelsPerFrame)
+        }
+        return channels
     }
 }

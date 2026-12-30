@@ -13,7 +13,8 @@ import SwiftUI
 /// never pushes. It opens on Activity when nothing waits. Once a push
 /// starts, the same sheet shows its progress (`PushProgressSheet`): the
 /// changes, screenshots and extras as one push, ending with Show in
-/// Activity.
+/// Activity. It's never taller than the window (`ReviewSheetSize`): only
+/// the list between the title and the buttons gets shorter, and scrolls.
 struct ReviewPushSheet: View {
     @State private var viewModel: ReviewPushViewModel
     @State private var pushToConfirm: [PendingChange]?
@@ -25,6 +26,8 @@ struct ReviewPushSheet: View {
     /// "The previous values for 23 changes are in Review & Push. Nothing
     /// was pushed."
     @State private var toast: ToastMessage?
+    @State private var windowHeight = SheetParentHeightReader.currentWindowHeight()
+    @State private var listPosition = ScrollPosition(edge: .top)
 
     @Environment(WorkspaceNavigator.self) private var navigator
     @Environment(AppPreferences.self) private var preferences
@@ -55,8 +58,8 @@ struct ReviewPushSheet: View {
                 ReviewFullSizeViewer(viewModel: viewModel, viewer: viewer)
             }
         }
-        // Screenshots need the room for old → new side by side.
-        .frame(width: showsImages ? 860 : 800, height: showsImages ? 690 : 660)
+        .frame(width: size.width, height: size.height)
+        .background { SheetParentHeightReader(height: $windowHeight) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("review.sheet")
         .confirmationDialog(
@@ -65,8 +68,7 @@ struct ReviewPushSheet: View {
             presenting: pushToConfirm
         ) { changes in
             Button("Push") {
-                if let selectedOnly = imagesToConfirm { viewModel.startImagePush(selectedOnly: selectedOnly) }
-                viewModel.startPush(changes)
+                viewModel.startPush(changes, selectedImagesOnly: imagesToConfirm)
             }
             .accessibilityIdentifier("review.confirmPush")
             Button("Cancel", role: .cancel) {}
@@ -74,7 +76,7 @@ struct ReviewPushSheet: View {
             Text(viewModel.confirmationMessage(for: changes) ?? "")
         }
         .confirmationDialog(
-            "Discard \(viewModel.visibleChanges.count) changes?",
+            "Discard \(viewModel.pushCount(of: viewModel.visibleChanges)) changes?",
             isPresented: $isConfirmingDiscard
         ) {
             Button("Discard All", role: .destructive) { viewModel.discardVisible() }
@@ -85,8 +87,9 @@ struct ReviewPushSheet: View {
         }
     }
 
-    private var showsImages: Bool {
-        viewModel.screenshots.run != nil || viewModel.extras.run != nil || viewModel.showsScreenshots
+    private var size: ReviewSheetSize {
+        let showsImages = viewModel.screenshots.run != nil || viewModel.extras.run != nil || viewModel.showsScreenshots
+        return ReviewSheetSize(showsImages: showsImages, windowHeight: windowHeight)
     }
 
     // MARK: - Tabs
@@ -112,6 +115,7 @@ struct ReviewPushSheet: View {
         }
         // Screenshot plans read on either tab, so To Push has them.
         .modifier(ScreenshotReviewLoader(viewModel: viewModel))
+        .modifier(DraftSubmissionLoader(viewModel: viewModel))
     }
 
     private var review: some View {
@@ -203,9 +207,20 @@ struct ReviewPushSheet: View {
                     .padding(.horizontal, Spacing.medium)
                     .padding(.vertical, Spacing.medium)
                 }
+                .scrollPosition($listPosition)
+                // Discard All with the list scrolled down left it below
+                // its end: the notes and their Undo were out of sight.
+                .onChange(of: isListEmptied) {
+                    if isListEmptied { listPosition.scrollTo(edge: .top) }
+                }
             }
         }
         .frame(maxHeight: .infinity)
+    }
+
+    /// Everything was discarded: only notes, with Undo, are left.
+    private var isListEmptied: Bool {
+        viewModel.visibleChanges.isEmpty && viewModel.visibleImages.isEmpty && viewModel.visibleExtras.isEmpty
     }
 
     /// The toast after Restore Previous Values, over the list's foot.
@@ -247,7 +262,7 @@ struct ReviewPushSheet: View {
         }
         .sheet(item: $restoringScreenshots) { presentation in
             if let record = history.records.first(where: { $0.id == presentation.recordID }) {
-                ScreenshotRestoreSheet(record: record, locale: presentation.locale) {
+                ScreenshotRestoreSheet(record: record, locale: presentation.locale, height: size.restoreHeight) {
                     restoringScreenshots = nil
                     showRestored(record)
                 }
@@ -302,8 +317,7 @@ struct ReviewPushSheet: View {
     /// confirmation the changes need.
     private func push(_ changes: [PendingChange], imagesSelectedOnly: Bool) {
         guard !changes.isEmpty, viewModel.confirmationMessage(for: changes) != nil else {
-            viewModel.startImagePush(selectedOnly: imagesSelectedOnly)
-            if !changes.isEmpty { viewModel.startPush(changes) }
+            viewModel.startPush(changes, selectedImagesOnly: imagesSelectedOnly)
             return
         }
         imagesToConfirm = imagesSelectedOnly
@@ -331,7 +345,7 @@ struct ReviewPushSheet: View {
     }
 
     private func editScheduleAction(for group: ReviewChangeGroup) -> (() -> Void)? {
-        guard group.section == .subscriptionPricing, let productID = group.groupID else { return nil }
+        guard group.editsSchedule, let productID = group.groupID else { return nil }
         return {
             dismiss()
             navigator.open(.subscriptionPricing, intent: .editPriceSchedule(productID: productID))
@@ -352,7 +366,7 @@ struct ReviewPushSheet: View {
     /// Submit for Review…: the Submit sheet, once this one has closed.
     private func submitForReview() {
         dismissFinishedPushes()
-        navigator.opensSubmitAfterReview = true
+        navigator.submitAfterReview = .version
         dismiss()
     }
 

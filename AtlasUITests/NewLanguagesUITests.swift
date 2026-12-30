@@ -29,8 +29,7 @@ final class NewLanguagesUITests: XCTestCase {
         let banner = element("storePage.newLanguages")
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
         XCTAssertEqual(text(of: element("storePage.newLanguages.text")), """
-        Lumen Journal’s 1.4 build supports 3 more languages than its App Store page: Polish, Turkish, Hebrew. People who use them \
-        see the English page.
+        3 languages in Lumen Journal’s 1.4 build have no store page: Polish, Turkish, Hebrew. Their speakers see the English page.
         """)
 
         app.buttons["storePage.newLanguages.addAll"].click()
@@ -49,7 +48,7 @@ final class NewLanguagesUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         XCTAssertEqual(text(of: element("storePage.newLanguage.title")), "Polish isn’t on the App Store yet")
         XCTAssertTrue(text(of: element("storePage.newLanguage.text")).hasSuffix("Claude Code drafted the page below."))
-        XCTAssertTrue(element("storePage.editorLocale.new").exists)
+        XCTAssertTrue(element("languageBar.picker").label.hasPrefix("Language: Polish."))
 
         app.buttons["storePage.newLanguage.create"].click()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
@@ -64,7 +63,7 @@ final class NewLanguagesUITests: XCTestCase {
         app.buttons["storePage.newLanguage.notNow"].click()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("storePage.newLanguages").waitForExistence(timeout: 5))
-        XCTAssertTrue(text(of: element("storePage.newLanguages.text")).contains("2 more languages than its App Store page: Turkish, Hebrew."))
+        XCTAssertTrue(text(of: element("storePage.newLanguages.text")).contains("have no store page: Turkish, Hebrew."))
     }
 
     func testAnAddedLanguageCanStillBeLeftOut() {

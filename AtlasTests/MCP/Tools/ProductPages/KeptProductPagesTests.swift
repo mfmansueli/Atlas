@@ -42,17 +42,6 @@ struct KeptProductPagesTests {
         #expect(base.reads == 1)
     }
 
-    @Test func cancellingASubmissionGoesToAppStoreConnect() async throws {
-        let base = CountingProductPagesServices(DebugProductPagesData.snapshot)
-        var services = WorkspaceServices.debug
-        services.productPages = base
-        let kept = services.keepingProductPages { _ in nil }
-
-        #expect(kept.productPages.canCancelSubmission)
-        try await kept.productPages.cancelSubmission(versionID: "v2", of: lumen)
-        #expect(base.cancelled == ["v2"])
-    }
-
     @Test func onlyAFreshReadOfTheSectionIsKept() {
         var now = Date(timeIntervalSince1970: 1_800_000_000)
         let models = WorkspaceSectionModels(maximumAge: 60, now: { now })

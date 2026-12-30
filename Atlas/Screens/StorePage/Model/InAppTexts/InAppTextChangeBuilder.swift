@@ -41,10 +41,10 @@ struct InAppTextChangeBuilder: Hashable, Sendable {
         var result: [PendingChange] = []
         for owner in owners {
             for locale in matrix.displayLocales {
-                let cells = pending.filter { $0.locale == locale && $0.column.productID == owner.productID }
+                let cells = pending.filter { $0.locale == locale && $0.column.ownerKey == owner.key }
                 guard !cells.isEmpty, let ownerID = owner.resourceID else { continue }
                 let write = write(for: owner)
-                if write != .draft, let localizationID = content.localizationID(productID: owner.productID, locale: locale) {
+                if write != .draft, let localizationID = content.localizationID(owner: owner.key, locale: locale) {
                     result += cells.map { cellChange($0, owner: owner, write: write, localizationID: localizationID) }
                 } else {
                     result.append(newLocalizationChange(cells, matrix: matrix, owner: owner, ownerID: ownerID, write: write, locale: locale))
@@ -73,11 +73,12 @@ struct InAppTextChangeBuilder: Hashable, Sendable {
 
     // MARK: - Owners
 
-    /// What a localization belongs to: the subscription group or a product.
+    /// What a localization belongs to: a subscription group or a product.
     struct Owner: Hashable, Sendable {
-        /// Nil for the group.
-        let productID: String?
+        /// `InAppTextGroup.id` or the product ID.
+        let key: String
         let resourceID: String?
+        /// Nil for a group.
         let kind: InAppTextProductKind?
 
         /// `subscriptionGroupLocalizations`, `subscriptionLocalizations` or
@@ -100,11 +101,8 @@ struct InAppTextChangeBuilder: Hashable, Sendable {
         }
 
         var idComponent: String {
-            productID == nil ? "group.\(resourceID ?? "")" : "product.\(resourceID ?? "")"
+            kind == nil ? "group.\(resourceID ?? "")" : "product.\(resourceID ?? "")"
         }
-
-        /// `InAppTextsContent.groupKey` or the product ID.
-        var key: String { productID ?? InAppTextsContent.groupKey }
 
         /// The versions its texts live in (API 4.4.1).
         var versionType: String {
@@ -125,17 +123,19 @@ struct InAppTextChangeBuilder: Hashable, Sendable {
     /// The ids a cell's value can be queued under: its own change, or its
     /// owner's new localization in that locale.
     func changeIDs(for column: InAppTextColumn, in locale: StoreLocale) -> [PendingChange.ID] {
-        guard let owner = owners.first(where: { $0.productID == column.productID }) else { return [] }
+        guard let owner = owners.first(where: { $0.key == column.ownerKey }) else { return [] }
         let attribute = column.field.isDescription ? "description" : "name"
         let base = idPrefix + "\(owner.idComponent).\(locale.code)."
         return [base + attribute, base + ListingChangeBuilder.newLocaleSuffix]
     }
 
-    /// The group first, then each product, in column order.
+    /// Each group, then its products, in column order.
     var owners: [Owner] {
-        [Owner(productID: nil, resourceID: content.groupID, kind: nil)] + content.products.map { product in
-            Owner(productID: product.id, resourceID: content.productResourceIDs[product.id], kind: product.kind)
-        }
+        InAppTextColumn.arranged(groups: content.groups, products: content.products, group: { group in
+            [Owner(key: group.id, resourceID: group.resourceID, kind: nil)]
+        }, product: { product in
+            [Owner(key: product.id, resourceID: content.productResourceIDs[product.id], kind: product.kind)]
+        })
     }
 
     // MARK: - Building
@@ -176,8 +176,8 @@ struct InAppTextChangeBuilder: Hashable, Sendable {
         write: Write,
         locale: StoreLocale
     ) -> PendingChange {
-        let nameColumn = matrix.columns.first { $0.productID == owner.productID && !$0.field.isDescription }
-        let descriptionColumn = matrix.columns.first { $0.productID == owner.productID && $0.field.isDescription }
+        let nameColumn = matrix.columns.first { $0.ownerKey == owner.key && !$0.field.isDescription }
+        let descriptionColumn = matrix.columns.first { $0.ownerKey == owner.key && $0.field.isDescription }
         let name = nameColumn.map { matrix.value($0, in: locale) } ?? ""
         var attributes: [String: String?] = ["locale": locale.code, "name": ListingChangeBuilder.apiValue(name)]
         if let descriptionColumn {

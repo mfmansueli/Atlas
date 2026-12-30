@@ -27,11 +27,19 @@ struct WorkspaceSectionStatus: Equatable {
     struct Facts: Equatable {
         /// Store Page: the languages with a suggestion.
         var languages = 0
+        /// Store Page: “Reading Lumen Journal from Apple…”, the first time,
+        /// before its suggestions can be counted; nil afterwards.
+        var reading: String?
+        /// Store Page and Screenshots: the version Apple has, “1.4”; nil
+        /// while it can change.
+        var sentWith: String?
         /// Custom Product Pages: the pages, drafts included.
         var pages: Int?
         /// In-App Events: the events, and the drafts still missing an image.
         var events: Int?
         var eventsNeedingArtwork = 0
+        /// Pricing: price tests whose old prices aren't on their way back.
+        var oldPricesMissing = 0
         /// Ratings & Reviews: the App Store's average, and the reviews
         /// that need a reply.
         var rating: Double?
@@ -62,12 +70,15 @@ struct WorkspaceSectionStatus: Equatable {
     /// caption reviewed”, “3 pages · 2 ideas”, “4.7 ★ · 4 reviews without a
     /// reply”; nil when there's nothing to say.
     var stateText: String? {
+        if let sent = facts.sentWith {
+            return String(localized: "Sent to Apple with \(sent)", comment: "kind:status · toolbar, Store Page and Screenshots while Apple has the version")
+        }
         let parts: [String] = switch section {
         case .overview: []
-        case .storePage: [storePageText]
+        case .storePage: [facts.reading ?? storePageText]
         case .screenshots: [counted(String(localized: "1 caption suggested"), String(localized: "\(waiting) captions suggested"), done: String(localized: "Every caption reviewed"))]
         case .appInformation: [counted(String(localized: "1 answer suggested", comment: "kind:done-state"), String(localized: "\(waiting) answers suggested", comment: "kind:done-state"), done: String(localized: "Every page reviewed"))]
-        case .subscriptionPricing: [counted(String(localized: "1 suggestion"), String(localized: "\(waiting) suggestions"), done: String(localized: "Every price reviewed"))]
+        case .subscriptionPricing: pricingParts
         case .productPages: productPagesParts
         case .inAppEvents: eventsParts
         case .reviews: reviewsParts
@@ -113,6 +124,21 @@ struct WorkspaceSectionStatus: Equatable {
         case 0: return suggestions
         case 1: return String(localized: "\(suggestions) in 1 language", comment: "kind:other")
         default: return String(localized: "\(suggestions) in \(facts.languages) languages", comment: "kind:other")
+        }
+    }
+
+    /// “1 price test needs its old prices · 2 suggestions”, “Every price
+    /// reviewed”.
+    private var pricingParts: [String] {
+        let suggestions = counted(String(localized: "1 suggestion"), String(localized: "\(waiting) suggestions"), done: String(localized: "Every price reviewed"))
+        switch facts.oldPricesMissing {
+        case 0: return [suggestions]
+        case 1:
+            let text = String(localized: "1 price test needs its old prices", comment: "kind:status")
+            return waiting > 0 ? [text, suggestions] : [text]
+        default:
+            let text = String(localized: "\(facts.oldPricesMissing) price tests need their old prices", comment: "kind:status")
+            return waiting > 0 ? [text, suggestions] : [text]
         }
     }
 

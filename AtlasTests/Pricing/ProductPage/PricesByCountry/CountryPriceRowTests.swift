@@ -41,6 +41,67 @@ struct CountryPriceRowTests {
         #expect(try Fixtures.row("JPN", current: "6800").shownChange == nil)
     }
 
+    @Test func aScheduledPriceIsAChangeToCome() throws {
+        var row = try Fixtures.row("JPN", current: "600")
+        row.scheduled = SubscriptionPricesFixtures.scheduled()
+        #expect(row.shownPriceText == "¥600")
+        #expect(row.scheduledText == "¥800 from Jan 5")
+        #expect(row.shownChange?.direction == .increase)
+        #expect(row.isChanging)
+        #expect(!row.isPending)
+        #expect(row.canCancelScheduled)
+        #expect(row.scheduledNote == "¥800 from Jan 5. A new price takes its place.")
+
+        row.queued = QueuedCountryPrice(price: 600, isAutomatic: false, source: .you, cancelsScheduled: true)
+        #expect(!row.canCancelScheduled)
+        #expect(row.wasText == "was ¥800 from Jan 5")
+        #expect(row.scheduledNote == "¥800 from Jan 5 goes when you push.")
+        // How it's set stays: only the later price goes.
+        #expect(row.source == .automatic)
+
+        row.queued = Fixtures.queued("700")
+        #expect(row.scheduledNote == "It takes the place of ¥800 from Jan 5.")
+        #expect(row.wasText == "was ¥600")
+    }
+
+    /// Ending the test takes its scheduled price away, not the row.
+    @Test func aPriceTestsOwnPriceIsntCancelledHere() throws {
+        var row = try Fixtures.row("JPN", current: "600")
+        row.scheduled = SubscriptionPricesFixtures.scheduled()
+        row.priceTest = CountryPriceTestNote(
+            role: .test, testID: "pt-1", regionTitle: "Asia Pacific", comparisonTitle: nil, endsOn: PriceTestFixtures.today, countryCount: 1
+        )
+        #expect(!row.canCancelScheduled)
+    }
+
+    @Test func theOtherWaysToPayAreSaid() throws {
+        var row = try Fixtures.row("BRA", current: "199.90")
+        #expect(row.monthlyPlanNote == nil)
+        #expect(row.groupPricesNote == nil)
+        row.monthlyPlan = Fixtures.point("19.90")
+        row.groupPrices = CountryGroupPrices(steps: [
+            GroupPriceStep(fromSeats: 2, price: PricingFixtures.money("179.90"), pricePointID: "p2"),
+            GroupPriceStep(fromSeats: 10, price: PricingFixtures.money("159.90"), pricePointID: "p10"),
+        ])
+        #expect(row.monthlyPlanNote == "People can also pay R$ 19,90 a month for 12 months.")
+        #expect(row.groupPricesNote == "Groups keep paying less: R$ 179,90 from 2 seats and R$ 159,90 from 10 seats.")
+        #expect(!row.canCancelScheduled)
+    }
+
+    /// Today's price can always be set; another one only where the groups
+    /// and the monthly payments still fit it.
+    @Test func aPriceThatBreaksAnotherWayToPayStops() throws {
+        var row = try Fixtures.row("BRA", current: "199.90")
+        #expect(row.stop(at: PricingFixtures.money("99.90")) == nil)
+        row.groupPrices = CountryGroupPrices(steps: [GroupPriceStep(fromSeats: 2, price: PricingFixtures.money("179.90"), pricePointID: "p2")])
+        #expect(row.stop(at: PricingFixtures.money("199.90")) == nil)
+        #expect(row.stop(at: PricingFixtures.money("189.90")) == nil)
+        #expect(row.stop(at: PricingFixtures.money("179.90")) == "Groups in Brazil pay R$ 179,90 from 2 seats. Go above it, or change both in Ways to Pay.")
+        // Their steps couldn't be read: nothing is sent that would drop them.
+        row.groupPrices = CountryGroupPrices(steps: nil)
+        #expect(row.stop(at: PricingFixtures.money("189.90")) == "Brazil has group prices, and this price would remove them. Change both in Ways to Pay.")
+    }
+
     @Test func findMatchesTheRegionToo() throws {
         let row = try Fixtures.row("BRA", current: "249.90")
         #expect(row.matches(search: "americas"))

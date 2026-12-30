@@ -62,13 +62,32 @@ struct StorePageNewLanguagesTests {
         #expect(model.newLanguageText(.turkish).hasSuffix("Connect an assistant or an AI provider to draft its text."))
     }
 
-    @Test func withoutAReportOrAnEditableVersionNothingIsSuggested() async {
+    @Test func withoutAReportOrWhileAppleHasTheVersionNothingIsSuggested() async {
         let unreported = await makeModel(FakeStorePageServices())
         #expect(unreported.pendingLocales.isEmpty)
         #expect(unreported.newLanguagesBannerText == nil)
 
-        let live = await makeModel(NewLanguagesFixtures.services(contents: [StorePageContentFixtures.liveOnly]))
-        #expect(live.pendingLocales.isEmpty)
+        let inReview = StorePageVersion(id: "v2", listingVersion: ListingVersion("2.0", state: .inReview), platform: "IOS")
+        var next = StorePageContentFixtures.content(version: inReview, ids: StorePageContentFixtures.ids)
+        next.versions = [inReview, StorePageContentFixtures.liveVersion]
+        var live = StorePageContentFixtures.live
+        live.versions = next.versions
+        let waiting = await makeModel(NewLanguagesFixtures.services(contents: [next, live]))
+        #expect(waiting.pendingLocales.isEmpty)
+    }
+
+    /// With only the live version they're for the next one, and adding one
+    /// starts it.
+    @Test func withOnlyTheLiveVersionTheyreForTheNextOne() async {
+        let model = await makeModel(NewLanguagesFixtures.services(contents: [StorePageContentFixtures.liveOnly]))
+        #expect(model.pendingLocales == [.polish, .turkish, .hebrew])
+        #expect(queue.changes.isEmpty)
+        model.createPage(.polish)
+        #expect(model.isAddedLanguage(.polish))
+        #expect(model.context?.stage == .writing)
+        #expect(queue.changes.first?.id == "appStoreVersion.app1.IOS")
+        #expect(queue.changes.count == 2)
+        #expect(queue.changes.last?.dependsOn == "appStoreVersion.app1.IOS")
     }
 
     // MARK: - Adding

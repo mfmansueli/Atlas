@@ -23,8 +23,9 @@ struct ScreenshotPushProgressRow: View {
             state: PushProgressState(item.status), title: Text(item.title), detail: item.status.failureText ?? item.note,
             trailing: item.status.stepTitle, fraction: item.status.uploadFraction, thumbnailWidth: thumbnailWidth,
             hasChevronColumn: hasChevronColumn,
-            accessibilityText: [item.title, item.status.stepTitle, item.status.failureText ?? item.note].compactMap(\.self)
-                .joined(separator: ", "),
+            accessibilityText: [
+                item.title, item.status.stepTitle, item.status.failureText.map { RefreshProblem.copy(fromText: $0).summary } ?? item.note,
+            ].compactMap(\.self).joined(separator: ", "),
             identifier: "push.shots.row.\(ScreenshotReviewItemCard.identifier(item.plan))", onOpen: onOpen
         ) {
             ScreenshotThumbnail(

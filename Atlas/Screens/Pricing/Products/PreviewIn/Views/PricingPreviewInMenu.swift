@@ -43,6 +43,7 @@ struct PricingPreviewInMenu: View {
         .frame(width: 300)
         .frame(maxHeight: 460)
         .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pricing.preview.menu")
         .defaultFocus($findsCountry, true)
         .task { findsCountry = true }

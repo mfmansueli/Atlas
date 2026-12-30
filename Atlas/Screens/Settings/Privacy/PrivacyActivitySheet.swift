@@ -6,16 +6,18 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings → Privacy & Data → Activity → Show…: every push and every
-/// call an assistant made, newest first, with Export… as JSON.
+/// Settings → Privacy & Data → Activity → Show…: every push, every
+/// campaign link and every call an assistant made, newest first, with
+/// Export… as JSON.
 struct PrivacyActivitySheet: View {
     @Environment(PushHistory.self) private var history
     @Environment(MCPServerController.self) private var server
     @Environment(\.dismiss) private var dismiss
     @State private var isExporting = false
+    var links = CampaignLinkStore.shared
 
     var body: some View {
-        let lines = ActivityLine.lines(pushes: history.records, calls: server.log)
+        let lines = ActivityLine.lines(pushes: history.records, calls: server.log, links: links.file.apps)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Activity")
@@ -40,7 +42,7 @@ struct PrivacyActivitySheet: View {
             } else {
                 List(lines) { line in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
-                        Image(systemName: line.kind == .push ? "arrow.up.circle" : "sparkles")
+                        Image(systemName: line.kind.systemImage)
                             .foregroundStyle(Palette.label2)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {

@@ -24,7 +24,7 @@ struct RootView: View {
         Group {
             #if DEBUG
             if let id = DebugScene.requestedID {
-                DebugSceneView(id: id)
+                DebugSceneView(id: id).modifier(DebugSceneSettings())
             } else {
                 content
             }
@@ -32,9 +32,9 @@ struct RootView: View {
             content
             #endif
         }
-        .sheet(isPresented: $session.isAddingKey) {
-            AddKeySheet()
-        }
+        .sheet(isPresented: $session.isAddingKey, onDismiss: { session.addingKeyKind = nil }, content: {
+            AddKeySheet(keyKind: session.addingKeyKind)
+        })
         // The menu bar's Open Atlas and Settings…, and the close button
         // that hides this window instead of closing it.
         .background(MainWindowAccessor { AtlasLifecycle.shared.windows.attach($0) })
@@ -49,14 +49,18 @@ struct RootView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let credentials = session.credentials {
+        // The first run's steps go on after its key is saved.
+        if let credentials = session.credentials, !session.isSettingUp {
             MainView(
                 credentials: credentials,
                 accounts: session.accounts,
                 isFirstSync: session.firstSyncKeyID == credentials.keyID,
                 onSelectAccount: { session.select(keyID: $0.keyID) },
                 // In Free a second key opens the paywall first.
-                onAddKey: { pro.requireNewAccount(accountCount: session.keys.count) { session.isAddingKey = true } },
+                onAddKey: {
+                    session.addingKeyKind = nil
+                    pro.requireNewAccount(accountCount: session.keys.count) { session.isAddingKey = true }
+                },
                 onFirstSyncFinished: session.finishFirstSync,
                 onCancelFirstSync: { try? session.cancelFirstSync() },
                 onTeamNameFound: { session.recordTeamName($0, for: credentials.keyID) }
@@ -64,7 +68,12 @@ struct RootView: View {
             // A different key is a different account: start over.
             .id(credentials)
         } else {
-            WelcomeFlowView(checker: keyChecker, notice: session.loadErrorMessage, keyFinder: .live) { try session.connect($0, check: $1) }
+            WelcomeFlowView(
+                checker: keyChecker, notice: session.loadErrorMessage, keyFinder: .forThisLaunch, defaults: .standard,
+                onConnect: { try session.connect($0, check: $1, continuesSetup: true) },
+                onUndoConnect: { try? session.cancelFirstSync() },
+                onFinish: session.finishSetup
+            )
         }
     }
 }

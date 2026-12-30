@@ -6,10 +6,11 @@
 import SwiftUI
 
 /// How an ended event did: event page views, opens and downloads from the
-/// event, from Apple's numbers; or where to find them when Atlas
-/// doesn't have them.
+/// event, from Apple's numbers; or why Atlas doesn't have them, and
+/// where App Store Connect shows them.
 struct InAppEventResultsCard: View {
     let results: InAppEventResults?
+    var gap: InAppEventResultsGap = .noReports
     let analyticsURL: URL
 
     var body: some View {
@@ -26,10 +27,12 @@ struct InAppEventResultsCard: View {
                 Text(results.note)
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Apple counts an event’s page views, opens and downloads in App Store Connect’s App Analytics. Atlas doesn’t read them yet.")
+                Text(gap.text)
                     .font(.callout)
                     .foregroundStyle(Palette.label2)
+                    .fixedSize(horizontal: false, vertical: true)
                 ExternalLinkButton(title: String(localized: "Open App Analytics"), url: analyticsURL, isLink: true)
             }
         }

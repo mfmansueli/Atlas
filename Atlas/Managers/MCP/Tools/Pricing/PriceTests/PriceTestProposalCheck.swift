@@ -50,7 +50,7 @@ enum PriceTestProposalCheck {
     /// The region's test already queued or running.
     static func busyRefusal(_ region: TerritoryRegion, tests: [PriceTest], today: Date) -> String? {
         guard let running = PriceTestRules.conflict(in: region, tests: tests, on: today) else { return nil }
-        let until = running.endsOn.map { String(localized: " until \(PriceTestText.shortDate($0))", comment: "kind:error") } ?? ""
+        let until = running.returnsOn.map { String(localized: " until \(PriceTestText.shortDate($0))", comment: "kind:error") } ?? ""
         return String(
             localized: "\(region.title) is already in the \(running.productName) price test\(until): one test per region at a time.",
             comment: "kind:error"

@@ -154,8 +154,7 @@ struct SubscriptionOfferChangeBuilderTests {
         var new = old
         new.priority = .high
         new.endDate = NewIntroductoryOffer.day(from: "2027-01-31")
-        let today = NewIntroductoryOffer.day(from: "2026-11-23") ?? .now
-        let change = WinBackOfferChangeBuilder(app: Self.app).settingsChange(for: existing, settings: new, subscription: Self.monthly, today: today)
+        let change = WinBackOfferChangeBuilder(app: Self.app).settingsChange(for: existing, settings: new, subscription: Self.monthly)
         let request = try #require(change.requests.first)
         #expect(request.method == .patch)
         #expect(request.path == "/v1/winBackOffers/wb1")
@@ -170,16 +169,76 @@ struct SubscriptionOfferChangeBuilderTests {
         #expect(WinBackOfferChangeBuilder.settings(in: change, over: old) == new)
 
         // The same settings are nothing to push.
-        let same = WinBackOfferChangeBuilder(app: Self.app).settingsChange(for: existing, settings: old, subscription: Self.monthly, today: today)
+        let same = WinBackOfferChangeBuilder(app: Self.app).settingsChange(for: existing, settings: old, subscription: Self.monthly)
         #expect(same.blockedReason == SubscriptionOfferProblem.nothingChanged.message)
     }
 
-    @Test func aStartedOffersStartIsntSent() {
-        let old = WinBackOfferSettings(startDate: Self.start)
-        var new = old
-        new.startDate = NewIntroductoryOffer.day(from: "2026-12-05") ?? .now
-        #expect(WinBackOfferChangeBuilder.changedKeys(from: old, to: new, startIsFixed: true).isEmpty)
-        #expect(WinBackOfferChangeBuilder.changedKeys(from: old, to: new, startIsFixed: false) == ["startDate"])
+    /// Apple's Help: once it's live, only its priority changes.
+    @Test func aLiveOfferOnlyChangesItsPriority() {
+        let live = ExistingWinBackOffer(
+            id: "wb1", referenceName: "We miss you", offerID: "we_miss_you", mode: .freeTrial, duration: .oneMonth,
+            settings: WinBackOfferSettings(startDate: Self.start, endDate: NewIntroductoryOffer.day(from: "2027-01-31"))
+        )
+        let queue = ChangeQueue()
+        let offers = SubscriptionOfferQueue(app: Self.app, queue: queue, today: NewIntroductoryOffer.day(from: "2026-12-10") ?? .now)
+        var priority = live.settings
+        priority.priority = .high
+        #expect(offers.problems(forSettings: priority, of: live).isEmpty)
+        #expect(offers.queueSettings(priority, for: live, subscription: Self.monthly, source: .you).blockedReason == nil)
+
+        var ending = priority
+        ending.endDate = NewIntroductoryOffer.day(from: "2027-02-28")
+        #expect(offers.problems(forSettings: ending, of: live) == [.onlyPriorityChanges])
+        #expect(offers.problems(forSettings: live.settings, of: live) == [.nothingChanged])
+        // The day before it starts, everything still changes.
+        let before = SubscriptionOfferQueue(app: Self.app, queue: queue, today: NewIntroductoryOffer.day(from: "2026-11-30") ?? .now)
+        #expect(before.problems(forSettings: ending, of: live).isEmpty)
+    }
+
+    @Test func aWinBackOfferNeedsAnApprovedSubscription() {
+        let offers = SubscriptionOfferQueue(app: Self.app, queue: ChangeQueue(), today: NewIntroductoryOffer.day(from: "2026-11-23") ?? .now)
+        let offer = NewWinBackOffer(
+            referenceName: "We miss you", offerID: "we_miss_you", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth),
+            settings: WinBackOfferSettings(startDate: Self.start)
+        )
+        let extras = PurchaseExtras(offersRead: true)
+        for (state, isTaken) in [("APPROVED", true), ("DEVELOPER_ACTION_NEEDED", true), ("READY_TO_SUBMIT", false), ("WAITING_FOR_REVIEW", false)] {
+            var subscription = Self.monthly
+            subscription.stateCode = state
+            #expect(offers.problems(for: offer, subscription: subscription, extras: extras).contains(.subscriptionNotApproved) == !isTaken, "\(state)")
+        }
+    }
+
+    /// An offer ID belongs to the whole subscription group, a custom code to
+    /// the whole app.
+    @Test func otherProductsIdentifiersAndCodesAreTaken() {
+        var neighbours = OfferNeighbours()
+        neighbours.groupOfferIDs = ["we_miss_you"]
+        neighbours.customCodes = ["PODCAST30"]
+        let offers = SubscriptionOfferQueue(
+            app: Self.app, queue: ChangeQueue(), neighbours: neighbours, today: NewIntroductoryOffer.day(from: "2026-11-23") ?? .now
+        )
+        let extras = PurchaseExtras(offersRead: true)
+        let winBack = NewWinBackOffer(
+            referenceName: "We miss you", offerID: "we_miss_you", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth),
+            settings: WinBackOfferSettings(startDate: Self.start)
+        )
+        #expect(offers.problems(for: winBack, subscription: Self.monthly, extras: extras)
+            == [.identifierTaken(NewWinBackOffer.identifierLabel, value: "we_miss_you")])
+        var code = NewOfferCode(name: "Podcast", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth))
+        code.customCode = NewCustomCode(code: "podcast30", numberOfCodes: 10)
+        #expect(offers.problems(for: code, subscription: Self.monthly, extras: extras) == [.customCodeTaken("PODCAST30")])
+    }
+
+    /// Apple: "you can't limit an offer to specific countries or regions".
+    @Test func aPromotionalOffersCountriesStay() {
+        let offers = SubscriptionOfferQueue(app: Self.app, queue: ChangeQueue())
+        let existing = ExistingPromotionalOffer(id: "p1", name: "Come back", identifier: "come_back", mode: .payAsYouGo, duration: .oneMonth)
+        var terms = existing.terms
+        terms.price = Decimal(string: "2.99")
+        #expect(!offers.problems(forPrices: terms, of: existing, subscription: Self.monthly).contains(.promotionalOffersRunEverywhere))
+        terms.territories = .chosen(["USA"])
+        #expect(offers.problems(forPrices: terms, of: existing, subscription: Self.monthly).contains(.promotionalOffersRunEverywhere))
     }
 
     // MARK: - Offer codes
@@ -228,6 +287,43 @@ struct SubscriptionOfferChangeBuilderTests {
         #expect(batch.requests.first?.path == "/v1/subscriptionOfferCodeOneTimeUseCodes")
         #expect(custom.id != batch.id)
         #expect(PurchaseSetupQueue.isSetup(custom))
+    }
+
+    /// The same code again adds redemptions or a later last day.
+    @Test func moreOfACustomCodeIsAnotherCreate() {
+        let has = ExistingCustomCode(id: "cc1", code: "LUMEN", numberOfCodes: 1000, expirationDate: "2027-01-31")
+        let code = ExistingOfferCode(
+            id: "oc1", name: "Podcast", eligibilities: [.new], mode: .freeTrial, duration: .oneMonth, customCodes: [has]
+        )
+        let queue = ChangeQueue()
+        let offers = SubscriptionOfferQueue(app: Self.app, queue: queue, today: NewIntroductoryOffer.day(from: "2026-12-10") ?? .now)
+        let extras = PurchaseExtras(offerCodes: [code], offersRead: true)
+        let more = NewCustomCode(code: "lumen", numberOfCodes: 5000, expirationDate: NewIntroductoryOffer.day(from: "2027-01-31"))
+        let change = offers.queue(more, for: code, subscription: Self.monthly, extras: extras, source: .you)
+        #expect(change.blockedReason == nil)
+        #expect(change.title == "Offer code “Podcast” · more of LUMEN")
+        #expect(change.oldValue == has.summary)
+        #expect(change.requests.map(\.path) == ["/v1/subscriptionOfferCodeCustomCodes"])
+
+        let same = NewCustomCode(code: "LUMEN", numberOfCodes: 1000, expirationDate: NewIntroductoryOffer.day(from: "2027-01-31"))
+        #expect(offers.problems(for: same, code: code, subscription: Self.monthly, extras: extras) == [.customCodeRepeated("LUMEN")])
+        let first = NewCustomCode(code: "NEW", numberOfCodes: 10)
+        #expect(offers.queue(first, for: code, subscription: Self.monthly, extras: extras, source: .you).title == "Offer code “Podcast” · custom code")
+    }
+
+    @Test func aChangeSaysWhatAppleMayRefuse() {
+        var code = NewOfferCode(name: "Podcast", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth))
+        code.oneTimeCodes = NewOneTimeCodes(numberOfCodes: 50, expirationDate: NewIntroductoryOffer.day(from: "2027-01-31") ?? .now)
+        let date = NewIntroductoryOffer.day(from: "2026-12-10") ?? .now
+        let change = OfferCodeChangeBuilder(app: Self.app).change(for: code, subscription: Self.monthly, at: date)
+        #expect(change.blockedReason == nil)
+        #expect(change.creation?.fields.first { $0.id == "cautions" }?.newValue
+            == "Apple’s Help says 500 to \(25000.formatted()) codes at a time. Apple may refuse this batch.")
+
+        let has = ExistingOfferCode(id: "oc1", name: "Podcast", eligibilities: [.new], mode: .freeTrial, duration: .oneMonth)
+        let custom = NewCustomCode(code: "LUMEN", numberOfCodes: 30000)
+        let more = OfferCodeChangeBuilder(app: Self.app).customCodeChange(custom, for: has, subscription: Self.monthly, evidence: ["README.md:3"], at: date)
+        #expect(more.groupNote == "Apple’s Help says up to \(25000.formatted()) redemptions at a time. Apple may refuse more. · README.md:3")
     }
 
     @Test func deactivatingTurnsActiveOffAfterCheckingItsOn() throws {

@@ -44,20 +44,19 @@ struct ListingFieldTests {
     @Test func versions() {
         let editable = ListingVersion("1.4", state: .prepareForSubmission)
         let live = ListingVersion("1.3", state: .readyForDistribution)
-        #expect(editable.title == "Version 1.4 · Prepare for Submission")
-        #expect(editable.pickerTitle == "1.4 · Prepare for Submission")
-        #expect(editable.pickerSubtitle == "Editable")
-        #expect(live.pickerSubtitle == "Live · read-only")
+        #expect(editable.state.title == "Prepare for Submission")
+        #expect(live.state.title == "On the App Store")
         #expect(editable.isEditable && !live.isEditable)
         #expect(ListingVersionState(apiValue: "METADATA_REJECTED").isEditable)
-        #expect(ListingVersionState(apiValue: "SOMETHING_NEW") == .inReview)
+        #expect(ListingVersionState(apiValue: "SOMETHING_NEW") == .unknown)
+        #expect(!ListingVersionState.unknown.isEditable)
     }
 
     @Test func aDraftReviewSubmissionIsStillEditable() {
         let added = ListingVersion("1.0", state: ListingVersionState(apiValue: "READY_FOR_REVIEW"))
         #expect(added.state == .readyForReview)
         #expect(added.isEditable)
-        #expect(added.title == "Version 1.0 · Ready for Review")
+        #expect(added.state.title == "Ready for Review")
         #expect(!ListingVersionState(apiValue: "WAITING_FOR_EXPORT_COMPLIANCE").isEditable)
         #expect(!ListingVersionState(apiValue: "PENDING_APPLE_RELEASE").isLive)
     }

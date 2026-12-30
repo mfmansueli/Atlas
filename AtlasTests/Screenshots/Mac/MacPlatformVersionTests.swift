@@ -182,15 +182,29 @@ struct MacPlatformVersionTests {
         ScreenshotPushPlanner().plan(Fixtures.input(document: Self.document, context: context))
     }
 
+    /// The iOS version is on the App Store: its images start the next one,
+    /// and Mac's go in the macOS version that's there.
     @Test func aLiveIOSVersionStillLetsMacScreenshotsGo() {
         var context = Self.context(mac: true)
         context.version = ScreenshotsTestFixtures.liveVersion
         context.macVersionIsEditable = true
         let plan = plan(context)
         #expect(plan.blockedReason == nil)
-        #expect(!plan.groups.isEmpty)
+        #expect(plan.nextVersion?.versionString == "1.4")
+        #expect(plan.groups.contains { $0.displayType == .mac })
+        #expect(plan.groups.allSatisfy { $0.waitsForVersion == ($0.displayType != .mac) })
+    }
+
+    @Test func aMacVersionStillGoesWhileAppleHasTheIOSOne() {
+        var context = Self.context(mac: true)
+        context.version = ScreenshotsVersion(id: "v14", versionString: "1.4", stateTitle: "In Review", isEditable: false)
+        context.lockedVersion = StoreVersionFixtures.version("1.4", .inReview)
+        context.macVersionIsEditable = true
+        let plan = plan(context)
+        #expect(plan.blockedReason == nil)
+        #expect(plan.groups.contains { $0.displayType == .mac })
         #expect(plan.groups.allSatisfy { $0.displayType == .mac })
-        #expect(plan.excluded.contains { $0.failedCheck?.contains("1.3") == true })
+        #expect(plan.excluded.contains { $0.failedCheck?.contains("1.4") == true })
     }
 
     @Test func aLiveMacVersionLeavesOnlyMacOut() {
@@ -200,14 +214,15 @@ struct MacPlatformVersionTests {
         #expect(plan.blockedReason == nil)
         #expect(!plan.groups.isEmpty)
         #expect(plan.groups.allSatisfy { $0.displayType != .mac })
-        #expect(plan.excluded.contains { $0.failedCheck?.contains("macOS version is live") == true })
+        #expect(plan.excluded.contains { $0.failedCheck?.contains("need a new version on that platform") == true })
     }
 
-    @Test func everyVersionLiveBlocksThePush() {
+    @Test func noVersionThatTakesImagesBlocksThePush() {
         var context = Self.context(mac: true)
-        context.version = ScreenshotsTestFixtures.liveVersion
+        context.version = ScreenshotsVersion(id: "v14", versionString: "1.4", stateTitle: "In Review", isEditable: false)
+        context.lockedVersion = StoreVersionFixtures.version("1.4", .inReview)
         context.macVersionIsEditable = false
-        #expect(plan(context).blockedReason?.contains("1.3") == true)
+        #expect(plan(context).blockedReason?.contains("1.4") == true)
     }
 
     // MARK: - The macOS version that goes with the iOS one

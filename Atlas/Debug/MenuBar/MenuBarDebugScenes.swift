@@ -20,6 +20,8 @@ import SwiftUI
 ///   screen, so the list scrolls.
 /// - `mb-panel`: the same menu in the real panel, on a screen with 620 pt
 ///   under the icon.
+/// - `mb-pictures`: a purchase's picture being drawn, one to choose from
+///   and one that never came.
 /// - `mb-autoreply`: Reply Automatically on, a review left for you.
 /// - `mb-note`: "Atlas is still running", the first time the window closes.
 /// - `mb-glyphs`: the icon in every state, and the working loop's frames.
@@ -29,7 +31,7 @@ import SwiftUI
 ///   and data stay in memory.
 enum MenuBarDebugScenes {
     static let ids = [
-        "mb-quiet", "mb-running", "mb-needs", "mb-many", "mb-panel", "mb-paused", "mb-offline", "mb-autoreply", "mb-note", "mb-glyphs",
+        "mb-quiet", "mb-running", "mb-needs", "mb-many", "mb-panel", "mb-pictures", "mb-paused", "mb-offline", "mb-autoreply", "mb-note", "mb-glyphs",
         "mb-live",
     ]
 
@@ -46,6 +48,7 @@ enum MenuBarDebugScenes {
         case "mb-live": return AnyView(DebugMainScene())
         case "mb-many": return AnyView(MenuBarDebugScene(note: false, snapshot: MenuBarManyAppsDebugData.snapshot, maxHeight: 560))
         case "mb-panel": return AnyView(MenuBarPanelDebugScene())
+        case "mb-pictures": return AnyView(MenuBarDebugScene(note: false, snapshot: MenuBarPicturesDebugData.snapshot))
         case "mb-note": return AnyView(MenuBarDebugScene(note: true, snapshot: snapshot(for: "mb-quiet")))
         default: return AnyView(MenuBarDebugScene(note: false, snapshot: snapshot(for: id)))
         }

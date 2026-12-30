@@ -89,14 +89,14 @@ final class ScreenshotStudioDevicesUITests: XCTestCase {
         launch(scene: "st-live-watch")
         let note = element("studio.store.note")
         XCTAssertTrue(note.waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: note), "Live now · 2 English captures, added by hand")
+        XCTAssertEqual(text(of: note), "In 1.4 · 2 English captures, added by hand")
         XCTAssertTrue(element("studio.device.APP_WATCH_ULTRA").exists)
     }
 
     func testAppleVisionProWithNothingLiveSaysWhatsNeeded() {
         launch(scene: "st-live-vision")
         XCTAssertTrue(element("studio.store.empty").waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("studio.store.note")), "Live now · no Apple Vision Pro screenshots")
+        XCTAssertEqual(text(of: element("studio.store.note")), "In 1.4 · no Apple Vision Pro screenshots")
     }
 
     func testTheNewSetSwitchesFromTheWatchToAppleVisionPro() {

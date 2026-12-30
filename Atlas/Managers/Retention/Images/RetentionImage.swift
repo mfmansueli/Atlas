@@ -31,7 +31,7 @@ struct RetentionImage: Identifiable, Hashable, Codable, Sendable {
 
     var id: String { assetID ?? localPath ?? name }
 
-    /// "3840 × 1000".
+    /// "3840 × 2160".
     var sizeText: String {
         "\(pixelWidth) × \(pixelHeight)"
     }
@@ -43,7 +43,7 @@ struct RetentionImage: Identifiable, Hashable, Codable, Sendable {
 
     var fits: Bool { problems.isEmpty }
 
-    /// "3840 × 1000 · from the header scenes".
+    /// "3840 × 2160 · from the header scenes".
     var detail: String {
         [sizeText, note].compactMap(\.self).joined(separator: " · ")
     }

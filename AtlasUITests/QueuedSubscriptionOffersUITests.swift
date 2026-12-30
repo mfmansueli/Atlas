@@ -37,7 +37,11 @@ final class QueuedSubscriptionOffersUITests: XCTestCase {
         app.buttons["pricing.promotionalOffer.add"].click()
         XCTAssertTrue(element("pricing.promotionalOffer").waitForNonExistence(timeout: 5))
 
-        let offer = element("pricing.newSubscriptions.\(subscriptionID).offer.promotionalOffer.6450000006.dev.northpier.quiet.premium.monthly.come_back_later")
+        // Longer than the 128 characters a query by identifier takes.
+        let offer = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@",
+            "pricing.newSubscriptions.\(subscriptionID).offer.promotionalOffer.", ".come_back_later"
+        )).firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 5))
         XCTAssertEqual(reviewCount(), before + 1)
 
@@ -53,7 +57,6 @@ final class QueuedSubscriptionOffersUITests: XCTestCase {
         createSubscription()
         let sheets = [
             ("newPromotional", "Add Promotional Offer…", "pricing.promotionalOffer"),
-            ("newWinBack", "Add Win-Back Offer…", "pricing.winBackOffer"),
             ("newOfferCode", "Add Offer Code…", "pricing.offerCode"),
         ]
         for (item, title, sheet) in sheets {
@@ -70,6 +73,8 @@ final class QueuedSubscriptionOffersUITests: XCTestCase {
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         create.click()
         XCTAssertTrue(element("pricing.newSubscription").waitForExistence(timeout: 5))
+        // Below the sheet's fold: a click there would land on its footer.
+        element("pricing.newSubscription").scroll(byDeltaX: 0, deltaY: -240)
         let description = app.textFields["pricing.newSubscription.description"]
         description.click()
         description.typeText("Every sound and timer")

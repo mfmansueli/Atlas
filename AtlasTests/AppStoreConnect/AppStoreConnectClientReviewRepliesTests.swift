@@ -136,9 +136,11 @@ struct AppStoreConnectClientReviewRepliesTests {
         {"errors":[{"status":"403","code":"FORBIDDEN_ERROR","title":"Forbidden","detail":"This key can’t reply."}]}
         """#)
         let transport = FakeHTTPTransport([forbidden])
-        await #expect(throws: AppStoreConnectError.self) {
+        let error = await #expect(throws: AppStoreConnectError.self) {
             _ = try await client(transport).createReviewResponse(reviewID: "r2", body: "Thanks!")
         }
+        let need = AppleRoleNeed(roles: [.accountHolder, .admin, .customerSupport], keyKind: .team)
+        #expect(error == .forbidden(code: "FORBIDDEN_ERROR", detail: "This key can’t reply.", needs: need))
     }
 
     @Test func aVersionsReviewsAreReadByID() async throws {

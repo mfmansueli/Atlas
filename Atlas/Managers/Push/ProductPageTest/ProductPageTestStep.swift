@@ -25,7 +25,7 @@ enum ProductPageTestStep: Hashable, Sendable {
         case .creatingTest: String(localized: "Creating the test")
         case .creatingTreatment: String(localized: "Adding the treatment")
         case .placing: String(localized: "Placing the variant in each language")
-        case .starting: String(localized: "Sending the test to App Review")
+        case .starting: String(localized: "Starting the test", comment: "kind:progress-step · a page test")
         case .removingDraft: String(localized: "Removing the unfinished draft")
         case .exporting: String(localized: "Exporting both variants")
         }

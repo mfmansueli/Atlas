@@ -16,6 +16,7 @@ import AppKit
 /// (`3> out.png`): inherited descriptors work inside the App Sandbox.
 /// `-AtlasDebugWindowSize 1200x780` sizes the window first, and also works
 /// alone, for `screencapture`. Atlas quits once the picture is written.
+/// Increase Contrast and Reduce Motion are `DebugSceneSettings`.
 @MainActor
 enum DebugSnapshot {
     static func startIfRequested(arguments: [String] = ProcessInfo.processInfo.arguments) {

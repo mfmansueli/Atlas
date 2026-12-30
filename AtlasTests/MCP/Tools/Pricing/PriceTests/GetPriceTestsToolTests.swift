@@ -31,8 +31,25 @@ struct GetPriceTestsToolTests {
         #expect(test["day"] == 9)
         #expect(test["comparison"] == "asiaPacific")
         #expect(test["endsOn"] == "2026-12-15")
+        #expect(test["oldPrices"] == "soon")
         #expect(test["result"] == nil)
         #expect(outcome.logLines.first?.outcome == .read)
+    }
+
+    /// The person has to push the old prices, or the test price stays.
+    @Test func aLostWayBackIsSaid() async throws {
+        let store = PriceTestStore()
+        store.update(Fixtures.lumen) { $0.tests = [PriceTestFixtures.test(wayBack: .offered(day: PriceTestFixtures.today))] }
+        let test = try #require(try await read(store).result["tests"]?.arrayValue?.first)
+        #expect(test["oldPrices"] == "missing")
+    }
+
+    @Test func aTestPriceThatHasntStartedIsStarting() async throws {
+        let store = PriceTestStore()
+        store.update(Fixtures.lumen) { $0.tests = [PriceTestFixtures.test(startedOn: PricingSampleData.date("2026-11-26"))] }
+        let test = try #require(try await read(store).result["tests"]?.arrayValue?.first)
+        #expect(test["phase"] == "starting")
+        #expect(test["day"] == nil)
     }
 
     @Test func aQueuedTestOutOfReviewAndPushIsLeftOut() async throws {

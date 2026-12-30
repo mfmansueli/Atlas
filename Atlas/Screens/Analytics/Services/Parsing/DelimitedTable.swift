@@ -52,6 +52,12 @@ struct DelimitedTable: Sendable {
         return Int(text) ?? Double(text).map { Int($0.rounded()) } ?? 0
     }
 
+    /// An amount with decimals as cents, so amounts add up exactly.
+    func cents(_ column: String, in row: [String]) -> Int {
+        guard let amount = Double(value(column, in: row)) else { return 0 }
+        return Int((amount * 100).rounded())
+    }
+
     /// Splits one line; a quoted field may hold the delimiter and doubled quotes.
     static func fields(of line: String, delimiter: Character) -> [String] {
         guard line.contains("\"") else { return line.split(separator: delimiter, omittingEmptySubsequences: false).map(String.init) }

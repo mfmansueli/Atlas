@@ -7,8 +7,10 @@ import SwiftUI
 
 /// The first run (board 45), in place of the old connect screen: Welcome,
 /// with the icon moving in the top half of the window; Get Started opens
-/// Connect, which keeps the header at a fifth of the window over the same
-/// three fields; Back returns to Welcome. Saving the key hands over to
+/// Connect, which keeps the header at a fifth of the window over the
+/// form; Back returns to Welcome. Once the key is saved (board 113): what
+/// an own key can't do, then who writes the suggestions, where Back
+/// forgets the key and returns to the filled form. Continue hands over to
 /// the main window's "Reading your apps…".
 struct WelcomeFlowView: View {
     let checker: any KeyChecker
@@ -19,10 +21,19 @@ struct WelcomeFlowView: View {
     /// doesn't look, and Connect shows its two cards.
     var keyFinder: DownloadsKeyFinder?
     let onConnect: (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
+    /// Back from step 2: the key just saved is forgotten again.
+    let onUndoConnect: () -> Void
+    /// Continue on step 2: the main window may open.
+    let onFinish: () -> Void
 
     @State private var stage: WelcomeStage
     /// Kept across Back and Get Started, so what was typed stays.
     @State private var connect: ConnectViewModel
+    /// Made when step 2 opens; kept, so a choice survives Back.
+    @State private var writer: WriterStepModel?
+    @Environment(TranslationPreferences.self) private var translation: TranslationPreferences?
+    @Environment(KeyAssistantController.self) private var keyAssistant: KeyAssistantController?
+    @Environment(ClaudeCodeLauncher.self) private var launcher: ClaudeCodeLauncher?
 
     init(
         checker: any KeyChecker,
@@ -31,15 +42,22 @@ struct WelcomeFlowView: View {
         viewModel: ConnectViewModel? = nil,
         forcesStill: Bool = false,
         keyFinder: DownloadsKeyFinder? = nil,
-        onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
+        defaults: UserDefaults? = nil,
+        writer: WriterStepModel? = nil,
+        onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void,
+        onUndoConnect: @escaping () -> Void = {},
+        onFinish: @escaping () -> Void = {}
     ) {
         self.checker = checker
         self.notice = notice
         self.forcesStill = forcesStill
         self.keyFinder = keyFinder
         self.onConnect = onConnect
+        self.onUndoConnect = onUndoConnect
+        self.onFinish = onFinish
         _stage = State(initialValue: stage ?? WelcomeStage.initial(hasNotice: notice != nil))
-        _connect = State(initialValue: viewModel ?? ConnectViewModel(checker: checker, onConnect: onConnect))
+        _connect = State(initialValue: viewModel ?? ConnectViewModel(checker: checker, defaults: defaults, onConnect: onConnect))
+        _writer = State(initialValue: writer)
     }
 
     var body: some View {
@@ -57,8 +75,16 @@ struct WelcomeFlowView: View {
                     WelcomeIntro(layout: layout) { go(to: .connect) }
                         .transition(.opacity)
                 case .connect:
-                    ConnectView(viewModel: connect, notice: notice, onBack: { go(to: .welcome) }, layout: layout)
+                    ConnectView(viewModel: connect, keyFinder: keyFinder, notice: notice, onBack: { go(to: .welcome) }, layout: layout)
                         .transition(.opacity)
+                case let .limits(check):
+                    KeyLimitsStep(check: check, layout: layout) { go(to: .writer) }
+                        .transition(.opacity)
+                case .writer:
+                    if let writer {
+                        WriterStep(model: writer, layout: layout, onBack: undoConnect, onContinue: onFinish)
+                            .transition(.opacity)
+                    }
                 }
             }
         }
@@ -67,21 +93,35 @@ struct WelcomeFlowView: View {
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle("Atlas")
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(stage == .welcome ? "welcome.view" : "connect.view")
-        .task(id: stage) { await lookForKey() }
+        .accessibilityIdentifier(identifier)
+        .onChange(of: connect.connected) { _, connected in
+            if let connected { go(to: .next(after: connected)) }
+        }
+        .onChange(of: stage, initial: true) { prepareWriter() }
     }
 
-    /// Each time Connect opens without a key yet: the newest
-    /// `AuthKey_*.p8` in Downloads, read off the main thread.
-    private func lookForKey() async {
-        guard stage == .connect, let keyFinder, connect.privateKey == nil else { return }
-        let lookup = await Task.detached { keyFinder.find() }.value
-        guard !Task.isCancelled else { return }
-        connect.offer(lookup)
+    private var identifier: String {
+        switch stage {
+        case .welcome: "welcome.view"
+        case .connect: "connect.view"
+        case .limits, .writer: "setup.view"
+        }
+    }
+
+    /// Step 2 opens on what's on this Mac.
+    private func prepareWriter() {
+        guard stage == .writer, writer == nil, let translation, let keyAssistant else { return }
+        let found = ConnectableAssistant.allCases.first { AssistantConnector.shared.isInstalled($0, launcher: launcher) }
+        writer = WriterStepModel(foundAssistant: found?.title, apple: .shared, translation: translation, keyAssistant: keyAssistant)
+    }
+
+    private func undoConnect() {
+        onUndoConnect()
+        go(to: .connect)
     }
 
     private func go(to stage: WelcomeStage) {
-        withAnimation(.smooth(duration: 0.35)) { self.stage = stage }
+        withAnimation(MotionTiming.base.animation) { self.stage = stage }
     }
 }
 

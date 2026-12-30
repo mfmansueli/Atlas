@@ -11,8 +11,6 @@ struct Card<Content: View>: View {
     var padding: CGFloat = Spacing.large
     @ViewBuilder var content: () -> Content
 
-    @Environment(\.colorSchemeContrast) private var contrast
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             content()
@@ -20,10 +18,7 @@ struct Card<Content: View>: View {
         .padding(padding)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(Palette.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(contrast == .increased ? Palette.separator2 : Palette.separator, lineWidth: contrast == .increased ? 1 : 0.5)
-        }
+        .cardOutline()
         // The card depth (README — Design system §6): the line and a soft
         // 3 pt shadow, the only depth the app draws itself.
         .depth(.card)
@@ -36,7 +31,7 @@ struct Card<Content: View>: View {
 #Preview {
     Card {
         Text("Store page").font(.subheadline).foregroundStyle(.secondary)
-        Text("10 of 39 locales · 88%").font(.title3.weight(.semibold))
+        Text("10 of 50 locales · 88%").font(.title3.weight(.semibold))
     }
     .frame(width: 300)
     .padding()

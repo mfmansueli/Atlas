@@ -21,8 +21,16 @@ extension PricingViewModel {
         for column in countries.shownColumns { state.setShown(column, true) }
         if countries.sortsByRise { state.sortOrder = [KeyPathComparator(\CountryPriceRow.changeSortKey, order: .reverse)] }
         if let territoryID = countries.adjustedTerritory { await acceptStepped(territoryID, productID: productID) }
-        // Popovers and sheets wait for the page to be on screen.
-        try? await Task.sleep(for: .milliseconds(800))
+        await present(countries, productID: productID)
+    }
+
+    /// Popovers and sheets, once the page is on screen.
+    private func present(_ countries: PricesByCountryDebugLaunch, productID: String) async {
+        let state = pricesByCountry
+        // The popover opens from its row, further down than the table shows.
+        if let territoryID = countries.popoverTerritory { productRoute?.focusedTerritory = territoryID }
+        await DebugWindowReady.wait()
+        if countries.popoverTerritory != nil { state.selection = [] }
         state.isFiltersPresented = countries.opensFilters
         state.isAcceptAllPresented = countries.opensAcceptAll
         if let territoryID = countries.popoverTerritory, let row = countryRow(productID: productID, territoryID: territoryID) {

@@ -84,8 +84,8 @@ struct QueuedNewSubscriptionsList: View {
 
     /// Add Introductory Offer… (a subscription without one) and Review
     /// Screenshot…, as more steps of the queued change, and a promotional
-    /// offer, win-back offer or offer code, each its own change that waits
-    /// for it.
+    /// offer or offer code, each its own change that waits for it. A
+    /// win-back offer has to wait for App Review's approval.
     private func setupMenu(_ change: PendingChange) -> some View {
         Menu {
             if NewSubscriptionChangeBuilder.owns(change) {
@@ -98,8 +98,6 @@ struct QueuedNewSubscriptionsList: View {
             if let subscription = viewModel.offerSubscription(forQueued: change) {
                 Button("Add Promotional Offer…", systemImage: "plus") { viewModel.open(.newPromotional(subscription)) }
                     .accessibilityIdentifier("pricing.newSubscriptions.\(change.id).newPromotional")
-                Button("Add Win-Back Offer…", systemImage: "plus") { viewModel.open(.newWinBack(subscription)) }
-                    .accessibilityIdentifier("pricing.newSubscriptions.\(change.id).newWinBack")
                 Button("Add Offer Code…", systemImage: "plus") { viewModel.open(.newOfferCode(subscription)) }
                     .accessibilityIdentifier("pricing.newSubscriptions.\(change.id).newOfferCode")
                 Divider()

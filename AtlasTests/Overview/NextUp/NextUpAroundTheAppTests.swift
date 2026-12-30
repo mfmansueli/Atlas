@@ -61,8 +61,9 @@ struct NextUpAroundTheAppTests {
         var dates = ChangeLiveDates()
         dates.current["app"] = ChangeLiveDates.Current(versionID: "v2", versionString: "1.2.2", isLive: false)
         let promo = PendingChange(
-            id: "storePage.app.version.v2.en-US.promotionalText", appID: "app", section: .storePage, group: "",
-            title: "English (U.S.) · Promotional text", oldValue: "a", newValue: "b", requests: []
+            // The App Store version's: people see it at once.
+            id: "storePage.app.version.v1.en-US.promotionalText", appID: "app", section: .storePage, group: "",
+            title: "English (U.S.) · Promotional Text", oldValue: "a", newValue: "b", requests: []
         )
         let pushed = [subtitle("en-US"), subtitle("de-DE"), subtitle("fr-FR"), subtitle("it"), promo, promo]
         let record = PushRecord(date: now.addingTimeInterval(-30), appID: "app", appName: "Alba", title: "", pushed: pushed)

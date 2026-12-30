@@ -7,12 +7,14 @@ import Foundation
 
 /// Checks and queues promotional offers, win-back offers and offer codes
 /// the same way from Pricing's sheets and the assistants' tools: what App
-/// Store Connect has for the subscription (`PurchaseExtras`) and what waits
-/// in Review & Push decide what's refused, and each becomes its own change.
+/// Store Connect has for the subscription (`PurchaseExtras`) and the app's
+/// other products (`OfferNeighbours`), and what waits in Review & Push,
+/// decide what's refused, and each becomes its own change.
 @MainActor
 struct SubscriptionOfferQueue {
     let app: StoreApp
     let queue: ChangeQueue
+    var neighbours = OfferNeighbours()
     var today: Date = .now
 
     // MARK: - Promotional offers
@@ -29,6 +31,7 @@ struct SubscriptionOfferQueue {
     /// New prices for an offer App Store Connect has.
     func problems(forPrices terms: OfferTerms, of existing: ExistingPromotionalOffer, subscription: PricingProduct) -> [SubscriptionOfferProblem] {
         var problems = terms.problems(period: subscription.period ?? .oneMonth, subscriptionPrice: subscription.basePrice)
+        if terms.territories != existing.terms.territories { problems.append(.promotionalOffersRunEverywhere) }
         if terms == existing.terms { problems.insert(.nothingChanged, at: 0) }
         return problems
     }
@@ -70,20 +73,20 @@ struct SubscriptionOfferQueue {
 
     func problems(for offer: NewWinBackOffer, subscription: PricingProduct, extras: PurchaseExtras) -> [SubscriptionOfferProblem] {
         let own = WinBackOfferChangeBuilder.changeID(appID: app.id, productID: subscription.productID, offerID: offer.trimmedOfferID)
-        let taken = Set(queuedCreates(for: subscription, except: own).compactMap { WinBackOfferChangeBuilder.offer(in: $0)?.trimmedOfferID })
-        return offer.problems(
+        let taken = neighbours.groupOfferIDs
+            .union(extras.promotionalOffers.map(\.identifier))
+            .union(queuedOfferIDs(in: neighbours.groupSubscriptionIDs.union([subscription.id]), except: own))
+        return (subscription.takesWinBackOffers ? [] : [.subscriptionNotApproved]) + offer.problems(
             period: subscription.period ?? .oneMonth, subscriptionPrice: subscription.basePrice,
             existing: extras.winBackOffers, takenOfferIDs: taken, today: today
         )
     }
 
     func problems(forSettings settings: WinBackOfferSettings, of existing: ExistingWinBackOffer) -> [SubscriptionOfferProblem] {
-        let started = existing.hasStarted(today: today)
-        var problems = settings.problems(today: today, startIsFixed: started)
-        if WinBackOfferChangeBuilder.changedKeys(from: existing.settings, to: settings, startIsFixed: started).isEmpty {
-            problems.insert(.nothingChanged, at: 0)
-        }
-        return problems
+        let keys = WinBackOfferChangeBuilder.changedKeys(from: existing.settings, to: settings)
+        guard !keys.isEmpty else { return [.nothingChanged] }
+        guard existing.hasStarted(today: today) else { return settings.problems(today: today) }
+        return keys == [WinBackOfferChangeBuilder.priorityKey] ? [] : [.onlyPriorityChanges]
     }
 
     @discardableResult
@@ -107,7 +110,7 @@ struct SubscriptionOfferQueue {
         let change = WinBackOfferChangeBuilder(app: app).settingsChange(
             for: existing, settings: settings, subscription: subscription,
             problems: problems(forSettings: settings, of: existing).filter { $0 != .nothingChanged },
-            source: source, evidence: evidence, today: today, at: today
+            source: source, evidence: evidence, at: today
         )
         queue.upsert(change)
         return change
@@ -128,15 +131,16 @@ struct SubscriptionOfferQueue {
         return code.problems(
             period: subscription.period ?? .oneMonth, subscriptionPrice: subscription.basePrice, existing: extras.offerCodes,
             takenNames: Set(queued.compactMap { OfferCodeChangeBuilder.offerCode(in: $0)?.trimmedName }),
-            takenCustomCodes: queuedCustomCodes(for: subscription, except: own), today: today
+            takenCustomCodes: neighbours.customCodes.union(queuedCustomCodes(except: own)), today: today
         )
     }
 
     func problems(for custom: NewCustomCode, code: ExistingOfferCode, subscription: PricingProduct, extras: PurchaseExtras) -> [SubscriptionOfferProblem] {
         let typed = SubscriptionOfferRules.customCode(custom.code)
         let own = OfferCodeChangeBuilder.changeID(appID: app.id, productID: subscription.productID, offerCodeID: code.id, what: "custom.\(typed)")
-        let taken = ExistingOfferCode.customCodes(of: extras.offerCodes).union(queuedCustomCodes(for: subscription, except: own))
-        return (code.isActive ? [] : [.notActive]) + custom.problems(taken: taken, today: today)
+        let taken = ExistingOfferCode.activeCustomCodes(of: extras.offerCodes.filter { $0.id != code.id })
+            .union(neighbours.customCodes).union(queuedCustomCodes(except: own))
+        return (code.isActive ? [] : [.notActive]) + custom.problems(taken: taken, batches: code.customCodes, today: today)
     }
 
     func problems(for batch: NewOneTimeCodes, code: ExistingOfferCode) -> [SubscriptionOfferProblem] {
@@ -217,8 +221,18 @@ struct SubscriptionOfferQueue {
         queued(for: subscription).filter { $0.id != id && $0.creation != nil }
     }
 
-    private func queuedCustomCodes(for subscription: PricingProduct, except id: PendingChange.ID) -> Set<String> {
-        let codes = queued(for: subscription).filter { $0.id != id }.flatMap(OfferCodeChangeBuilder.customCodes(in:))
-        return Set(codes.map { SubscriptionOfferRules.customCode($0.code) })
+    /// The identifiers of the win-back and promotional offers waiting for
+    /// these subscriptions.
+    private func queuedOfferIDs(in subscriptionIDs: Set<String>, except id: PendingChange.ID) -> Set<String> {
+        let changes = queue.changes(for: app.id, section: .subscriptionPricing).filter {
+            $0.id != id && $0.creation != nil && $0.groupID.map(subscriptionIDs.contains) == true
+        }
+        return Set(changes.compactMap {
+            WinBackOfferChangeBuilder.offer(in: $0)?.trimmedOfferID ?? PromotionalOfferChangeBuilder.offer(in: $0)?.trimmedIdentifier
+        })
+    }
+
+    private func queuedCustomCodes(except id: PendingChange.ID) -> Set<String> {
+        SubscriptionOfferChanges.queuedCustomCodes(in: queue, appID: app.id, except: id)
     }
 }

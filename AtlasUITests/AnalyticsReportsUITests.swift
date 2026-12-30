@@ -50,6 +50,21 @@ final class AnalyticsReportsUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    func testBillingSaysHowManyTurnedRenewalOff() {
+        app.launch(debugScene: "an-sub-billing")
+        let line = element("analytics.billing.renewalOff")
+        XCTAssertTrue(line.waitForExistence(timeout: 15))
+        let words = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "turned renewal off", "turned renewal off")
+        XCTAssertTrue(app.staticTexts.containing(words).firstMatch.exists)
+    }
+
+    func testReportsFromAppleSaysWhichDaysArePartial() {
+        app.launch(debugScene: "an-reports-old")
+        XCTAssertTrue(element("analytics.reports").waitForExistence(timeout: 15))
+        let words = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "older days partial", "older days partial")
+        XCTAssertTrue(app.staticTexts.containing(words).firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testStabilityComparesTheNewestVersion() {
         app.launch(debugScene: "an-stab")
         XCTAssertTrue(element("analytics.stability").waitForExistence(timeout: 15))
@@ -59,7 +74,7 @@ final class AnalyticsReportsUITests: XCTestCase {
     func testReportsFromAppleListsEveryReport() {
         app.launch(debugScene: "an-reports")
         XCTAssertTrue(element("analytics.reports").waitForExistence(timeout: 15))
-        for kind in ["retention", "subscriptionEvents", "crashes", "installs", "sessions", "webPreview", "widgets"] {
+        for kind in ["retention", "subscriptionEvents", "crashes", "installs", "sessions", "webPreview", "widgets", "purchases"] {
             XCTAssertTrue(element("analytics.reports.row.\(kind)").exists, "\(kind) has a row")
         }
     }

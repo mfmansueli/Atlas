@@ -16,7 +16,7 @@ struct StoreListingEditingTests {
         let listing = StorePageSampleData.fetchedListing
         #expect(listing.pendingChanges.isEmpty)
         #expect(listing.locales == StorePageSampleData.presentLocales)
-        #expect(listing.addableLocales.count == 29)
+        #expect(listing.addableLocales.count == 40)
     }
 
     @Test func displayOrderIsPrimaryThenByName() {
@@ -55,7 +55,7 @@ struct StoreListingEditingTests {
         listing.edit(.supportURL, in: .german, to: "lumen.example/de/support")
         let change = listing.change(for: Fixtures.key(.german, .supportURL))
         #expect(change?.blockReason == .invalidURL)
-        #expect(change?.blockReason?.message == "Not a valid https URL")
+        #expect(change?.blockReason?.message == "Not a full web address")
         #expect(listing.pushableChanges.isEmpty)
     }
 
@@ -107,15 +107,32 @@ struct StoreListingEditingTests {
 
     // MARK: - Versions
 
-    @Test func readOnlyVersionsOnlyEditAppInformation() {
+    @Test func theLiveVersionTakesOnlyPromotionalText() {
         var listing = Fixtures.listing(version: Fixtures.liveVersion)
-        #expect(listing.canEdit(.name))
-        #expect(listing.canEdit(.privacyPolicyURL))
-        #expect(!listing.canEdit(.description))
+        #expect(ListingField.allCases.filter(listing.canEdit) == [.promotionalText])
         listing.edit(.description, in: .german, to: "Neu")
         listing.edit(.name, in: .german, to: "Lumen")
+        listing.edit(.promotionalText, in: .german, to: "Neu: Wochenrückblicke")
         #expect(listing.value(.description, in: .german) == "Lumen hält deine Notizen privat.")
-        #expect(listing.pendingChanges.map(\.key.id) == ["de-DE.name"])
+        #expect(listing.pendingChanges.map(\.key.id) == ["de-DE.promotionalText"])
+    }
+
+    /// Name, subtitle and privacy policy URL follow the app info's state,
+    /// not the version's.
+    @Test func theAppInfosStateDecidesItsFields() {
+        let locales = [LocaleListing(locale: .englishUS, remote: Fixtures.englishTexts)]
+        let locked = StoreListing(
+            appName: "Lumen Journal", version: Fixtures.editableVersion, appInfoState: .waitingForReview, primaryLocale: .englishUS, locales: locales
+        )
+        #expect(locked.canEdit(.description))
+        #expect(!locked.canEdit(.name))
+        let inReview = ListingVersion("2.0", state: .inReview)
+        let open = StoreListing(
+            appName: "Lumen Journal", version: inReview, appInfoState: .developerRejected, primaryLocale: .englishUS, locales: locales
+        )
+        #expect(open.canEdit(.name))
+        #expect(!open.canEdit(.description))
+        #expect(!open.canEdit(.promotionalText))
     }
 
     @Test func firstVersionsHaveNoWhatsNew() {

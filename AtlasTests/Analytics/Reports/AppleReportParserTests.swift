@@ -18,6 +18,8 @@ struct AppleReportParserTests {
         ("App Sessions Standard", .sessions),
         ("App Store Web Preview Engagement", .webPreview),
         ("Home Screen Widget Installs", .widgets),
+        ("App Store Purchases Standard", .purchases),
+        ("App Store Purchases Detailed", .purchases),
     ])
     func eachReportIsKnownByItsName(_ name: String, _ kind: AppleReportKind) {
         #expect(AppleReportKind.kind(reportName: name) == kind)

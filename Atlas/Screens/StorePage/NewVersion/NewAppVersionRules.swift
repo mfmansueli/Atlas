@@ -12,20 +12,20 @@ enum NewAppVersionRules {
     /// The app's platforms, iOS first.
     static func platforms(in versions: [StorePageVersion]) -> [String] {
         var seen: Set<String> = []
-        let platforms: [String] = versions.compactMap(\.platform).filter { seen.insert($0).inserted }
+        let platforms: [String] = versions.map(\.platformOrIOS).filter { seen.insert($0).inserted }
         let iOS = StorePageVersion.iOSPlatform
         return platforms.filter { $0 == iOS } + platforms.filter { $0 != iOS }
     }
 
     /// The highest-numbered version on `platform`.
     static func latest(on platform: String, in versions: [StorePageVersion]) -> StorePageVersion? {
-        versions.filter { $0.platform == platform }.max { NewAppVersion.isHigher($1.versionString, than: $0.versionString) }
+        versions.filter { $0.platformOrIOS == platform }.max { NewAppVersion.isHigher($1.versionString, than: $0.versionString) }
     }
 
     /// A version on `platform` that isn't on the App Store yet: being
     /// prepared, in review or waiting to be released.
     static func inProgress(on platform: String, in versions: [StorePageVersion]) -> StorePageVersion? {
-        versions.first { $0.platform == platform && !$0.state.isLive }
+        versions.first { $0.platformOrIOS == platform && !$0.state.isLive }
     }
 
     /// The platform a new version is most likely for: the first without a

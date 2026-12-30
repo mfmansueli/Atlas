@@ -5,9 +5,9 @@
 
 import SwiftUI
 
-/// The event's deep link, purpose, priority and primary language, and a
-/// draft's dates (`InAppEventDatesSection`): edited here while it's a
-/// draft, each change waiting in Review & Push; an assistant's suggestion
+/// The event's deep link, purpose, priority and primary language, and its
+/// dates (`InAppEventDatesSection`): edited here while it's a draft, and
+/// what Apple lets change later (`InAppEventEditing`), each change waiting in Review & Push; an assistant's suggestion
 /// waits for Accept. Under the deep link, whether the app opens it.
 struct InAppEventDetailsCard: View {
     @Bindable var viewModel: InAppEventsViewModel
@@ -17,6 +17,7 @@ struct InAppEventDetailsCard: View {
     @FocusState private var focus: InAppEventDetail?
 
     private var isEditable: Bool { event.state.isEditable }
+    private var editing: InAppEventEditing { viewModel.editing(of: event) }
 
     var body: some View {
         Card {
@@ -30,7 +31,7 @@ struct InAppEventDetailsCard: View {
                 row(.primaryLocale) { languagePicker }
             }
             .font(.callout)
-            if isEditable {
+            if !editing.dates.isEmpty {
                 InAppEventDatesSection(viewModel: viewModel, event: event)
                     .font(.callout)
             }
@@ -164,7 +165,7 @@ struct InAppEventDetailsCard: View {
     @ViewBuilder
     private var priorityPicker: some View {
         let value = viewModel.detailValue(.priority, of: event)
-        if isEditable {
+        if editing.details.contains(.priority) {
             Picker("Priority", selection: Binding { value } set: { viewModel.setDetail(.priority, to: $0, of: event) }) {
                 ForEach(InAppEventPriority.allCases, id: \.self) { priority in
                     Text(priority.title).tag(String?.some(priority.rawValue))

@@ -8,14 +8,14 @@ import XCTest
 /// App Information's top and page strip (board 88), driven through DEBUG
 /// scenes (sample data, simulated App Store Connect; nothing leaves the
 /// Mac): opening a page from its card, Accept n on This Page, and Accept
-/// All Pages leaving every card Ready. Cards are
+/// All Pages leaving every card that asks something Ready. Cards are
 /// `appInformation.page.<page>`; their label is "General, 3 suggested".
 @MainActor
 final class AppInformationPageStripUITests: XCTestCase {
     private var app: XCUIApplication!
 
     /// The strip's order.
-    private let pages = ["general", "appCompliance", "ageRating", "accessibility", "appPrivacy", "appReview", "exportCompliance"]
+    private let pages = ["general", "appTags", "appCompliance", "ageRating", "accessibility", "appPrivacy", "appReview", "exportCompliance"]
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -75,9 +75,11 @@ final class AppInformationPageStripUITests: XCTestCase {
             XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
         }
 
-        for page in pages {
+        for page in pages where page != "appTags" {
             XCTAssertTrue(says(card(page), "Ready"), "\(page): \(card(page).label)")
         }
+        // Apple's tags ask nothing.
+        XCTAssertTrue(says(card("appTags"), "5 shown"), card("appTags").label)
         XCTAssertEqual(text(of: element("appInformation.estimate")), "No suggestions waiting")
         XCTAssertFalse(acceptAll.isEnabled)
     }
@@ -94,7 +96,10 @@ final class AppInformationPageStripUITests: XCTestCase {
         let target = card(page)
         XCTAssertTrue(target.waitForExistence(timeout: 5))
         let more = app.buttons["appInformation.page.more"]
-        if !target.isHittable, more.exists { more.click() }
+        for _ in 0..<3 where !target.isHittable && more.exists {
+            more.click()
+            _ = waitUntil(timeout: 1) { target.isHittable }
+        }
         XCTAssertTrue(waitUntil { target.isHittable })
         target.click()
     }

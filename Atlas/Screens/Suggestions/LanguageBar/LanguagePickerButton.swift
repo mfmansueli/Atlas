@@ -52,7 +52,8 @@ struct LanguagePickerButton: View {
         }
     }
 
-    /// Two lines: the name, and what's waiting here in purple.
+    /// Two lines: the name, and what's waiting here in purple, or what the
+    /// language's page is.
     private var fullLabel: some View {
         HStack(spacing: 9) {
             FlagTile(regionCode: model.current.regionCode)
@@ -61,10 +62,10 @@ struct LanguagePickerButton: View {
                 Text(model.current.name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                Text(model.hereText)
+                Text(model.pickerLine)
                     .font(.footnote)
-                    .fontWeight(model.hereCount > 0 ? .semibold : .regular)
-                    .foregroundStyle(model.hereCount > 0 ? Palette.ai : Palette.label2)
+                    .fontWeight(model.marksSuggestionsHere ? .semibold : .regular)
+                    .foregroundStyle(model.marksSuggestionsHere ? Palette.ai : Palette.label2)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

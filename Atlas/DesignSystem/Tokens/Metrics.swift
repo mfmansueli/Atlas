@@ -9,6 +9,9 @@ import CoreGraphics
 /// 44 pt touch targets: this is a desktop app.
 enum Metrics {
     static let sidebarWidth: CGFloat = 256
+    /// The sentence and the line under it at the top of a section
+    /// (`SectionHeader`): narrower than this, the controls go under them.
+    static let sectionHeaderTextMinWidth: CGFloat = 200
     /// A section's row in the sidebar, and in a sidebar shorter than
     /// `sidebarCompactHeight` (README-DS §11, board 71).
     static let sidebarRowHeight: CGFloat = 32

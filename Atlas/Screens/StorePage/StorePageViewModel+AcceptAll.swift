@@ -11,18 +11,23 @@ import Foundation
 extension StorePageViewModel {
     // MARK: - Reading
 
-    /// The language bar, once a language is open.
+    /// The language picker and the buttons for its suggestions, once a
+    /// language is open. Suggestions are for the next version, so a version
+    /// to read counts none.
     func languageBarModel(acceptsRightAway: Bool) -> LanguageBarModel? {
         guard let current = editorLocale else { return nil }
+        let isReading = isReading
         let entries = editorLocales.map { locale in
             LanguageBarEntry(
                 locale: locale,
-                count: visibleSuggestions(in: locale).count,
-                comingCount: comingCount(in: locale),
+                count: isReading ? 0 : visibleSuggestions(in: locale).count,
+                comingCount: isReading ? 0 : comingCount(in: locale),
                 isNewPage: isNewLanguage(locale)
             )
         }
-        return LanguageBarModel(entries: entries, current: current, acceptsRightAway: acceptsRightAway)
+        var model = LanguageBarModel(entries: entries, current: current, acceptsRightAway: acceptsRightAway, countsSuggestions: !isReading)
+        model.statusText = languageStatus(current)
+        return model
     }
 
     /// What Accept All Languages offers, the open language first in focus.
@@ -34,7 +39,7 @@ extension StorePageViewModel {
                     id: suggestion.id,
                     title: field.title,
                     source: suggestion.source,
-                    current: value(field, in: locale),
+                    current: nextValue(field, in: locale),
                     suggested: suggestion.value,
                     reason: suggestion.reason
                 )
@@ -53,22 +58,28 @@ extension StorePageViewModel {
         return AcceptAllSelection(kind: .storePage, groups: groups, focus: editorLocale?.code)
     }
 
-    /// The page in `locale`: what's in the fields, or with Suggested, the
-    /// suggestions waiting on top of it.
+    /// The shown version's page in `locale`: what's in the fields, or with
+    /// Suggested, the next version's with the suggestions on top.
     func previewModel(in locale: StoreLocale, showsSuggested: Bool) -> AppStorePreviewModel {
         func text(_ field: ListingField) -> AppStorePreviewText {
-            if showsSuggested, let suggestion = shownSuggestion(field, in: locale) {
+            if showsSuggested, tab == .next, let suggestion = shownSuggestion(field, in: locale) {
                 return AppStorePreviewText(value: suggestion.value, isSuggested: true)
             }
-            return AppStorePreviewText(value: value(field, in: locale))
+            // The one text that changes on the App Store tab is marked, so
+            // it's easy to find on the page people see now.
+            return AppStorePreviewText(value: value(field, in: locale), isChanged: tab == .live && draft(field, in: locale).isPending)
         }
+        // The App Store has no What's New for an app's first version.
+        let hasWhatsNew = content?.version.listingVersion.isFirstVersion != true
         return AppStorePreviewModel(
             locale: locale,
             name: text(.name),
             subtitle: text(.subtitle),
             promotionalText: text(.promotionalText),
             description: text(.description),
-            whatsNew: text(.whatsNew),
+            whatsNew: hasWhatsNew ? text(.whatsNew) : AppStorePreviewText(),
+            whatsNewNote: hasWhatsNew
+                ? nil : String(localized: "Not shown for a first version", comment: "kind:status · App Store preview, What’s New of an app’s first version"),
             versionString: content?.version.versionString ?? ""
         )
     }

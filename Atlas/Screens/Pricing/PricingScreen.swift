@@ -26,6 +26,9 @@ struct PricingScreen: View {
                 NoSubscriptionsView(viewModel: viewModel)
             } else if let message = viewModel.catalogState.errorMessage {
                 failure(message)
+            } else if viewModel.page == .promoted, let promoted = viewModel.promoted {
+                // What people can buy on the App Store (board 110).
+                PromotedPurchasesPage(viewModel: viewModel, model: promoted)
             } else if viewModel.page == .results {
                 // Trials and offers before and after (board 101).
                 PricingResultsPage(viewModel: viewModel)
@@ -50,6 +53,9 @@ struct PricingScreen: View {
                 .padding(.vertical, Spacing.small)
             }
         }
+        // Here, not above the page as in the others: the inspector lays
+        // out its own top edge, which would cover the page's first lines.
+        .safeAreaInset(edge: .top, spacing: 0) { OwnKeyReadOnlyBar(section: .subscriptionPricing) }
         .overlay(alignment: .bottom) {
             if let toast = viewModel.toast {
                 ActionToast(message: toast) {

@@ -61,6 +61,13 @@ final class AnalyticsBreakDownUITests: XCTestCase {
         XCTAssertTrue(element("analytics.breakdown.table").exists)
     }
 
+    func testReferrersOfAQuietAppComeFromApplesMonth() {
+        app.launch(debugScene: "an-month")
+        XCTAssertTrue(element("analytics.breakdown.month").waitForExistence(timeout: 15), "It says the numbers are October's")
+        XCTAssertTrue(element("analytics.breakdown.table").exists)
+        XCTAssertTrue(element("analytics.breakdown.row.reddit.com").exists)
+    }
+
     func testAFindingOpensTheStorePageAndBackToAnalyticsReturnsToWhatToTry() {
         app.launch(debugScene: "an-find")
         let finding = element("analytics.finding.territory.downloads.DE")

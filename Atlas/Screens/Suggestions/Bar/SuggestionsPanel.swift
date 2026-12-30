@@ -25,7 +25,15 @@ struct SuggestionsPanel: View {
     @Environment(FieldSuggestionStore.self) private var suggestions
     @Environment(WorkspaceNavigator.self) private var navigator
 
+    /// Nothing at all, not an empty stack, so the page around it leaves no
+    /// gap for it.
     var body: some View {
+        if hasContent {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             if let streamingRequest {
                 SuggestionStreamingBanner(request: streamingRequest)
@@ -35,13 +43,13 @@ struct SuggestionsPanel: View {
                     navigator.open(.overview)
                 }
             }
-            if status.isReady, codeOnlyCount > 0 {
+            if showsCodeNote {
                 KeyAssistantCodeNote(count: codeOnlyCount, appName: appName) {
                     navigator.assistantSetupMethod = .assistant
                     navigator.isAssistantSetupPresented = true
                 }
             }
-            if !status.canSuggest, !hidesCTA {
+            if showsCTA {
                 AssistantSuggestionCTA(area: area, status: status) {
                     hidesCTA = true
                 } onSetUp: {
@@ -50,6 +58,10 @@ struct SuggestionsPanel: View {
             }
         }
     }
+
+    private var hasContent: Bool { streamingRequest != nil || run != nil || showsCodeNote || showsCTA }
+    private var showsCodeNote: Bool { status.isReady && codeOnlyCount > 0 }
+    private var showsCTA: Bool { !status.canSuggest && !hidesCTA }
 
     private var status: AssistantStatus { assistants.assistantStatus }
 

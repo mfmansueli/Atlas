@@ -8,7 +8,7 @@ import SwiftUI
 /// The language strip that scrolls sideways (board 93A), App Information's
 /// `PageCardStrip`: All Languages first with the total suggested, then each
 /// language with its flag and state ("2 suggested" purple, "3 not pushed"
-/// accent, "Live", "Uses English (U.S.)"). Opening one scrolls the strip to
+/// accent, "On the App Store", "Uses English (U.S.)"). Opening one scrolls the strip to
 /// it. Cards are `screenshots.strip.all` and `screenshots.strip.<code>`;
 /// ⌘[ and ⌘] open the previous or next language with suggestions, as the
 /// language bar's arrows did.

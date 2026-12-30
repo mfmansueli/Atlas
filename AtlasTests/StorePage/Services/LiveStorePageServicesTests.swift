@@ -73,16 +73,49 @@ struct LiveStorePageServicesTests {
         // The group's only version is approved: its draft is made on push.
         #expect(content.editableVersions == ["lumen.monthly": "sv2"])
         #expect(content.legacyOwners == ["lumen.lifetime"])
-        #expect(content.groupID == "grp")
+        #expect(content.groups == [.only("grp", name: "Lumen Plus")])
         #expect(content.products.map(\.id) == ["lumen.monthly", "lumen.lifetime"])
         #expect(content.products.map(\.kind) == [.subscription, .inAppPurchase])
         #expect(content.productResourceIDs == ["lumen.monthly": "sub1", "lumen.lifetime": "iap1"])
         #expect(content.texts[.englishUS]?["group.name"] == "Lumen Plus")
         #expect(content.texts[.german]?["lumen.monthly.name"] == "Lumen Plus monatlich")
         #expect(content.texts[.german]?["lumen.monthly.description"] == nil)
-        #expect(content.localizationID(productID: "lumen.monthly", locale: .german) == "sl-de")
-        #expect(content.localizationID(productID: nil, locale: .englishUS) == "gl-en")
-        #expect(content.localizationID(productID: nil, locale: .german) == nil)
+        #expect(content.localizationID(owner: "lumen.monthly", locale: .german) == "sl-de")
+        #expect(content.localizationID(owner: InAppTextGroup.onlyKey, locale: .englishUS) == "gl-en")
+        #expect(content.localizationID(owner: InAppTextGroup.onlyKey, locale: .german) == nil)
+    }
+
+    @Test("An app with two subscription groups shows both, each with its own subscriptions")
+    func inAppTextsReadEveryGroup() async throws {
+        let transport = FakeHTTPTransport([
+            Canned.page([
+                Canned.named("subscriptionGroups", "grp", #""referenceName":"Lumen Plus""#),
+                Canned.named("subscriptionGroups", "fam", #""referenceName":"Family""#),
+            ]),
+            Canned.page([Canned.named("subscriptionGroupVersions", "gv1", #""version":1,"state":"PREPARE_FOR_SUBMISSION""#)]),
+            Canned.page([Canned.named("subscriptionGroupLocalizations", "gl-en", #""locale":"en-US","name":"Lumen Plus""#)]),
+            Canned.page([Canned.named("subscriptions", "sub1", #""name":"Monthly","productId":"lumen.monthly""#)]),
+            Canned.page([]),
+            Canned.page([Canned.named("subscriptionLocalizations", "sl-en", #""locale":"en-US","name":"Plus Monthly","description":"Unlimited photos""#)]),
+            Canned.page([Canned.named("subscriptionGroupVersions", "fv1", #""version":1,"state":"APPROVED""#)]),
+            Canned.page([Canned.named("subscriptionGroupLocalizations", "fl-en", #""locale":"en-US","name":"Lumen Family""#)]),
+            Canned.page([Canned.named("subscriptions", "sub2", #""name":"Monthly","productId":"lumen.family.monthly""#)]),
+            Canned.page([]),
+            Canned.page([Canned.named("subscriptionLocalizations", "fsl-en", #""locale":"en-US","name":"Family Monthly","description":"For six people""#)]),
+            Canned.page([]),
+        ])
+        let content = try await services(transport).inAppTexts(for: app)
+        #expect(content.groups.map(\.id) == ["group:grp", "group:fam"])
+        #expect(content.texts[.englishUS]?["group:grp.name"] == "Lumen Plus")
+        #expect(content.texts[.englishUS]?["group:fam.name"] == "Lumen Family")
+        #expect(content.localizationID(owner: "group:fam", locale: .englishUS) == "fl-en")
+        #expect(content.editableVersions == ["group:grp": "gv1"])
+        #expect(content.products.map(\.groupID) == ["group:grp", "group:fam"])
+        let matrix = content.matrix(primaryLocale: .englishUS, locales: [.englishUS])
+        #expect(matrix.columns.map(\.title) == [
+            "Lumen Plus · group name", "Lumen Plus · Monthly · name", "Lumen Plus · Monthly · description",
+            "Family · group name", "Family · Monthly · name", "Family · Monthly · description",
+        ])
     }
 
     @Test func anAppWithoutSubscriptionsOrPurchasesIsEmpty() async throws {

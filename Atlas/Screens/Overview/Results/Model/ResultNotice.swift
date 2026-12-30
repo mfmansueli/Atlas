@@ -35,6 +35,9 @@ struct ResultNotice: Hashable, Sendable {
         entries.compactMap { entry -> ResultNotice? in
             guard let reading = entry.reading, !reading.isEarly else { return nil }
             let kind: Kind = reading.isFinal ? .final : .first
+            // Day 28 is over, but Apple is still finishing its last days:
+            // the final notice waits for them.
+            if kind == .final, let result = entry.result, !result.isFinal { return nil }
             guard !sent.contains(identifier(kind, changeID: entry.id)) else { return nil }
             return make(entry, kind: kind, reading: reading, appName: appName)
         }
@@ -54,7 +57,8 @@ struct ResultNotice: Hashable, Sendable {
                 )
             )
         }
-        // Apple's reports for those days haven't arrived: nothing to say yet.
+        // Apple's reports for those days haven't arrived, or they can't
+        // tell yet: nothing to say.
         guard verdict != .tooEarly else { return nil }
         let sure = entry.howSure?.word.localizedLowercase
         let metric = entry.change.stage.map { ResultWords.metric($0, kind: entry.change.kind) } ?? entry.change.shortTitle
@@ -71,23 +75,28 @@ struct ResultNotice: Hashable, Sendable {
         case .final:
             let title = sure.map { "\(entry.change.shortTitle): \(verdict.word.localizedLowercase), \($0)" }
                 ?? "\(entry.change.shortTitle): \(verdict.word.localizedLowercase)"
-            let numbers = entry.result.map(\.beforeAfterText) ?? ""
-            let body = verdict == .worse
-                ? String(
-                    localized: "\(metric) \(numbers) after 28 days. Keep or restore in \(appName).",
-                    comment: "kind:notification-body · Results, final and worse"
-                )
-                : String(localized: "\(metric) \(numbers) after 28 days in \(appName).", comment: "kind:notification-body · Results, final")
-            return ResultNotice(kind: .final, changeID: entry.id, title: title, body: body)
+            return ResultNotice(kind: .final, changeID: entry.id, title: title, body: finalLine(entry, verdict: verdict, metric: metric, appName: appName))
         }
     }
 
-    /// "Search taps look lower, not very sure yet."
+    /// "Search impressions 410 → 620 a week after 28 days in Alba."
+    private static func finalLine(_ entry: ResultEntry, verdict: Verdict, metric: String, appName: String) -> String {
+        let numbers = entry.result.map(\.beforeAfterText) ?? ""
+        return switch verdict {
+        case .worse:
+            String(localized: "\(metric) \(numbers) after 28 days. Keep or restore in \(appName).", comment: "kind:notification-body · Results, final and worse")
+        case .tooFew:
+            String(localized: "28 days brought too few people to tell in \(appName).", comment: "kind:notification-body · Results, final and too few")
+        default: String(localized: "\(metric) \(numbers) after 28 days in \(appName).", comment: "kind:notification-body · Results, final")
+        }
+    }
+
+    /// "Page opens from search look lower (fairly sure)."
     private static func firstLine(_ verdict: Verdict, metric: String, howSure: String?) -> String {
         let sure = howSure ?? ""
         return switch verdict {
-        case .worse: String(localized: "\(metric) look lower, \(sure) yet.", comment: "kind:notification-body · Results, day 8")
-        case .better: String(localized: "\(metric) look higher, \(sure) yet.", comment: "kind:notification-body · Results, day 8")
+        case .worse: String(localized: "\(metric) look lower (\(sure)).", comment: "kind:notification-body · Results, day 8")
+        case .better: String(localized: "\(metric) look higher (\(sure)).", comment: "kind:notification-body · Results, day 8")
         case .tooFew: String(localized: "Too few people yet to tell.", comment: "kind:notification-body · Results, day 8")
         default: String(localized: "\(metric) look about the same so far.", comment: "kind:notification-body · Results, day 8")
         }

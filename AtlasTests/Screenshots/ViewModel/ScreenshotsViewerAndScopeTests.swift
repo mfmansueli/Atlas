@@ -66,7 +66,7 @@ struct ScreenshotsViewerAndScopeTests {
         let (model, _) = await ScreenshotsTestFixtures.viewModel()
         model.openScope()
         let rows = model.scopeRows
-        #expect(rows.count == 39)
+        #expect(rows.count == 50)
         let english = try #require(rows.first { $0.locale.code == "en-US" })
         #expect(english.isPrimary)
         #expect(english.isIncluded)
@@ -88,7 +88,7 @@ struct ScreenshotsViewerAndScopeTests {
         #expect(model.scopeDraft == nil)
         let saved = try #require(services.saved.last)
         #expect(saved.scope.contains("da"))
-        #expect(model.scopeTitle == "13 of 39 locales localized")
+        #expect(model.scopeTitle == "13 of 50 locales localized")
         #expect(model.matrix.localizedLocales.contains("da"))
     }
 
@@ -96,10 +96,10 @@ struct ScreenshotsViewerAndScopeTests {
         let (model, services) = await ScreenshotsTestFixtures.viewModel()
         model.openScope()
         model.selectAllLocales()
-        #expect(model.scopeEstimate.hasPrefix("39 locales"))
+        #expect(model.scopeEstimate.hasPrefix("50 locales"))
         model.scopeDraft = nil
         #expect(services.saved.isEmpty)
-        #expect(model.scopeTitle == "12 of 39 locales localized")
+        #expect(model.scopeTitle == "12 of 50 locales localized")
     }
 
     @Test func onlyThePrimaryShortcutLeavesOne() async {

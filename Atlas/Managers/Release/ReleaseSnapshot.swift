@@ -34,6 +34,7 @@ struct ReleaseSnapshot: Hashable, Codable, Sendable {
         case "waiting": .waitingForReview
         case "review": .inReview
         case "rejected": .rejected
+        case "accepted": .accepted
         case "pending": .pendingDeveloperRelease
         case "approved": .pendingAppleRelease
         case "phased": .phased(day: max(day, 1), isPaused: isPaused)

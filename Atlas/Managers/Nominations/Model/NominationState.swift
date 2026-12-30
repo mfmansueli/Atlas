@@ -31,7 +31,6 @@ enum NominationState: String, CaseIterable, Hashable, Codable, Sendable {
         }
     }
 
-    /// Submitted and archived nominations can't be edited.
     /// The symbol before `emptyText` (board 70 after the SF Symbols pass).
     var emptySystemImage: String {
         switch self {
@@ -41,5 +40,7 @@ enum NominationState: String, CaseIterable, Hashable, Codable, Sendable {
         }
     }
 
-    var isEditable: Bool { self == .draft }
+    /// All but an archived one can change; once it's submitted, its type
+    /// and apps can't (`NominationField.isLocked(in:)`).
+    var isEditable: Bool { self != .archived }
 }

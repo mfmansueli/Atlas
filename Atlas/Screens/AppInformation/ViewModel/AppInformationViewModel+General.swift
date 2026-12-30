@@ -6,7 +6,7 @@
 import Foundation
 
 // General: categories and content rights for the app, copyright and
-// release for the shown version.
+// release for the shown version, each while Apple lets it change.
 extension AppInformationViewModel {
     private typealias Key = AppInformationChangeBuilder.GeneralKey
 
@@ -16,14 +16,14 @@ extension AppInformationViewModel {
     }
 
     func setPrimaryCategory(_ id: String?) {
-        guard let content, let general, general.primaryCategory != id else { return }
+        guard let content, content.canEditCategories, let general, general.primaryCategory != id else { return }
         apply(builder.categoryChange(Key.primaryCategory, from: content.general.primaryCategory, to: id), id: builder.changeID(.general, Key.primaryCategory))
         // Subcategories belong to Games: picking another category clears them.
         if id != AppCategory.gamesID, !general.gamesSubcategories.isEmpty { setGamesSubcategories([]) }
     }
 
     func setSecondaryCategory(_ id: String?) {
-        guard let content, let general, general.secondaryCategory != id else { return }
+        guard let content, content.canEditCategories, let general, general.secondaryCategory != id else { return }
         apply(
             builder.categoryChange(Key.secondaryCategory, from: content.general.secondaryCategory, to: id),
             id: builder.changeID(.general, Key.secondaryCategory)
@@ -46,7 +46,7 @@ extension AppInformationViewModel {
     }
 
     private func setGamesSubcategories(_ ids: [String], secondary: Bool = false) {
-        guard let content else { return }
+        guard let content, content.canEditCategories else { return }
         let old = secondary ? content.general.secondaryGamesSubcategories : content.general.gamesSubcategories
         apply(
             builder.gamesSubcategoriesChange(from: old, to: ids, secondary: secondary),
@@ -56,7 +56,7 @@ extension AppInformationViewModel {
 
     /// Yes or No to third-party content. Yes waits for the rights checkbox.
     func setContentRights(_ rights: ContentRights) {
-        guard let content, let general, general.contentRights != rights else { return }
+        guard let content, content.canEditContentRights, let general, general.contentRights != rights else { return }
         let confirmed = rights == .usesThirdPartyContent && (content.general.contentRights == rights || general.rightsConfirmed)
         apply(
             builder.contentRightsChange(from: content.general.contentRights, to: rights, rightsConfirmed: confirmed),
@@ -74,7 +74,7 @@ extension AppInformationViewModel {
     }
 
     func setCopyright(_ text: String) {
-        guard let content, content.isVersionEditable, general?.copyright != text else { return }
+        guard let content, content.canEditCopyright, general?.copyright != text else { return }
         apply(builder.copyrightChange(from: content.general.copyright, to: text), id: builder.versionChangeID(.general, Key.copyright))
     }
 

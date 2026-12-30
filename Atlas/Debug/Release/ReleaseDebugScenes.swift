@@ -43,14 +43,14 @@ enum ReleaseDebugScenes {
         if let phase = phases[id] { return scene(phase, refusesWrites: id == "rel-refused") }
         switch id {
         case "rel-sheet":
-            return scene(.prepare, launch: ReleaseDebugLaunch(opensSubmit: true))
+            return scene(.prepare, launch: ReleaseDebugLaunch(opens: .version))
         case "rel-sheet-push":
-            return scene(.prepare, launch: ReleaseDebugLaunch(opensSubmit: true, timing: .afterApproval), pendingChanges: acceptedChanges)
+            return scene(.prepare, launch: ReleaseDebugLaunch(opens: .version, timing: .afterApproval), pendingChanges: acceptedChanges)
         case "rel-sheet-ok":
-            let launch = ReleaseDebugLaunch(opensSubmit: true, encryption: .exempt)
+            let launch = ReleaseDebugLaunch(opens: .version, encryption: .exempt)
             return scene(.prepare, launch: launch, pendingChanges: [acceptedWhatsNew], isWhatsNewAccepted: true)
         case "rel-sheet-blocked":
-            let launch = ReleaseDebugLaunch(opensSubmit: true, encryption: .exempt)
+            let launch = ReleaseDebugLaunch(opens: .version, encryption: .exempt)
             return scene(.prepare, launch: launch, pendingChanges: [acceptedWhatsNew], isWhatsNewAccepted: true, isAppInformationComplete: false)
         default:
             return ReleaseProposalDebugScenes.view(for: id)

@@ -32,21 +32,37 @@ struct StorePageVersion: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// The version the Store Page opens on: the newest editable one, else the
-    /// newest live one, else the newest of any state. An app with an iOS
-    /// version opens on it, even when its macOS version is newer: iPhone and
+    /// The version pages are about when nobody picked one: the newest editable
+    /// one, else the one that's with Apple, else the newest live one. An app
+    /// with an iOS version opens on it, even when its macOS version is newer: iPhone and
     /// iPad screenshots can only go in iOS localizations (App Store Connect
     /// refuses them elsewhere with "Display Type Not Allowed!").
     static func preferred(in versions: [StorePageVersion]) -> StorePageVersion? {
         let iOS = versions.filter { $0.platform == iOSPlatform }
         let candidates = iOS.isEmpty ? versions : iOS
-        return candidates.first(where: \.isEditable) ?? candidates.first(where: \.state.isLive) ?? candidates.first
+        return candidates.first(where: \.isEditable)
+            ?? candidates.first { $0.id == StorePages.pair(on: $0.platformOrIOS, in: candidates).next?.id }
+            ?? candidates.first(where: \.state.isLive) ?? candidates.first
     }
 
     static let iOSPlatform = "IOS"
 
-    /// A new version waiting in Review & Push (`QueuedAppVersion`): App
-    /// Store Connect creates it when the person pushes.
+    /// Its platform, iOS when App Store Connect gave none.
+    var platformOrIOS: String { platform ?? Self.iOSPlatform }
+
+    /// The same version in the state, and with the number, it was read with
+    /// since.
+    func changing(state: ListingVersionState, versionString: String) -> StorePageVersion {
+        StorePageVersion(
+            id: id,
+            listingVersion: ListingVersion(versionString, state: state, isFirstVersion: listingVersion.isFirstVersion),
+            platform: platform,
+            createdDate: createdDate
+        )
+    }
+
+    /// The next version while only this Mac has it (`QueuedAppVersion`):
+    /// App Store Connect creates it when the person pushes.
     var isQueued: Bool { Self.isQueued(id: id) }
 
     /// Whether `id` is a queued version's placeholder.
@@ -72,29 +88,6 @@ struct StorePageVersion: Identifiable, Hashable, Sendable {
     /// app's iOS and macOS "1.0" aren't the same page.
     var otherPlatformTitle: String? {
         platform == Self.iOSPlatform ? nil : platformTitle
-    }
-
-    /// The picker's row, with the platform when `versions` have several:
-    /// "1.0 · Prepare for Submission · macOS".
-    func pickerTitle(among versions: [StorePageVersion]) -> String {
-        guard !isQueued else { return withPlatform(String(localized: "\(versionString) · In Review & Push", comment: "kind:label · the version picker's row of a new version not pushed yet"), among: versions) }
-        return withPlatform(listingVersion.pickerTitle, among: versions)
-    }
-
-    /// The picker's second line: "Created when you push" for a queued one.
-    var pickerSubtitle: String {
-        isQueued ? String(localized: "Created when you push", comment: "kind:label · the version picker's second line") : listingVersion.pickerSubtitle
-    }
-
-    /// "Version 1.0 · Prepare for Submission · macOS", likewise.
-    func title(among versions: [StorePageVersion]) -> String {
-        guard !isQueued else { return withPlatform(String(localized: "Version \(versionString) · In Review & Push", comment: "kind:label · the version picker of a new version not pushed yet"), among: versions) }
-        return withPlatform(listingVersion.title, among: versions)
-    }
-
-    private func withPlatform(_ text: String, among versions: [StorePageVersion]) -> String {
-        guard Set(versions.map(\.platform)).count > 1, let platformTitle else { return text }
-        return "\(text) · \(platformTitle)"
     }
 
     /// Whether `platform` has only this one version among `platforms`: a

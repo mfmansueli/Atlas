@@ -29,7 +29,7 @@ struct ResultRestorePlan: Identifiable, Hashable, Sendable {
 
     /// "English (U.S.) goes back to what was live before Nov 17."
     var subtitle: String {
-        String(localized: "\(languages) goes back to what was live before \(before).", comment: "kind:description · Results, Restore")
+        String(localized: "\(languages) goes back to what was on the App Store before \(before).", comment: "kind:description · Results, Restore")
     }
 
     var languages: String {

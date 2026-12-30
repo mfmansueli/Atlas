@@ -25,15 +25,17 @@ enum ListingFieldValidator {
         return .valid
     }
 
-    /// A full `https://` address with a dotted host and no spaces, e.g.
-    /// `https://lumen.example/privacy`. Surrounding whitespace is ignored;
-    /// `lumen.example/support`, `http://…` and `https://localhost` aren't.
+    /// A full web address with a dotted host and no spaces, e.g.
+    /// `https://lumen.example/privacy`. Apple asks for "the entire URL,
+    /// including the protocol (for example, http://support.example.com)", so
+    /// `http://` counts too. Surrounding whitespace is ignored;
+    /// `lumen.example/support` and `https://localhost` aren't.
     static func isValidURL(_ value: String) -> Bool {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard value.lowercased().hasPrefix("https://"),
+        let lowercased = value.lowercased()
+        guard lowercased.hasPrefix("https://") || lowercased.hasPrefix("http://"),
               !value.contains(where: \.isWhitespace),
               let components = URLComponents(string: value),
-              components.scheme?.lowercased() == "https",
               let host = components.host
         else { return false }
         let labels = host.split(separator: ".", omittingEmptySubsequences: false)

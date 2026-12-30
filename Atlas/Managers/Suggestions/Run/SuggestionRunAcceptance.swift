@@ -59,9 +59,10 @@ enum SuggestionRunAcceptance {
         let information = batch.filter { $0.target.scope.area == .appInformation }
         let readsAccessibility = information.contains { $0.target.scope.page == .accessibility }
         let readsPrivacyURLs = information.contains { $0.target.scope.page == .appPrivacy }
+        let readsTags = information.contains { $0.target.scope.page == .appTags }
         if !information.isEmpty,
            var draft = try? await MCPAppInformationDraft.load(
-               app: appID, in: workspace, includesAccessibility: readsAccessibility, includesPrivacyURLs: readsPrivacyURLs
+               app: appID, in: workspace, includesAccessibility: readsAccessibility, includesPrivacyURLs: readsPrivacyURLs, includesTags: readsTags
            )
         {
             for suggestion in information {
@@ -70,9 +71,9 @@ enum SuggestionRunAcceptance {
                 guard let written = draft.slots.change(slot, to: suggestion.value, source: suggestion.source.changeSource) else { continue }
                 remember([written.id])
                 queue.discard(id: written.id)
-                if let change = written.change { queue.upsert(change) }
+                if let change = written.change { draft.queue(change, in: queue) }
                 // A device's next feature builds on this one.
-                draft = draft.with(changes: queue.changes(for: appID, section: .appInformation))
+                draft = draft.with(changes: draft.queuedChanges(in: queue))
                 accepted.append((suggestion, previous))
             }
         }

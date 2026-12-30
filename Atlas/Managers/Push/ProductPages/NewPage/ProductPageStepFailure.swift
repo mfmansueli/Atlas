@@ -37,8 +37,10 @@ struct ProductPageStepFailure: Equatable {
     }
 
     var text: String {
-        let apple = appleText.hasSuffix(".") ? appleText : appleText + "."
-        return String(localized: "“\(pageName)” is in App Store Connect, but \(step) didn’t go in: \(apple) Retry goes on from there.")
+        AppleErrorCopy(
+            summary: String(localized: "“\(pageName)” is in App Store Connect, but \(step) didn’t go in. Retry goes on from there.", comment: "kind:error"),
+            details: appleText
+        ).text
     }
 
     static func step(_ content: ProductPageLocaleWrite.Content) -> String {

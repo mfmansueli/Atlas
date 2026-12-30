@@ -11,6 +11,8 @@ struct ScreenshotHandFallbackBanner: View {
     let title: String
     let detail: String
     let primaryName: String
+    /// False while Apple has the version: only the sentence.
+    var canEdit = true
     let canCopy: Bool
     let onCopy: () -> Void
     let onAdd: () -> Void
@@ -23,17 +25,19 @@ struct ScreenshotHandFallbackBanner: View {
             Text("\(Text(title).fontWeight(.semibold)) \(Text(detail).foregroundStyle(Palette.label2))")
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Spacing.small) {
-                if canCopy {
-                    Button("Start from \(primaryName)", action: onCopy)
-                        .accessibilityIdentifier("screenshots.hand.startFromPrimary")
+            if canEdit {
+                HStack(spacing: Spacing.small) {
+                    if canCopy {
+                        Button("Start from \(primaryName)", action: onCopy)
+                            .accessibilityIdentifier("screenshots.hand.startFromPrimary")
+                    }
+                    Button("Add Its Own…", action: onAdd)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("screenshots.hand.addOwn")
                 }
-                Button("Add Its Own…", action: onAdd)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("screenshots.hand.addOwn")
+                .controlSize(.regular)
+                .fixedSize()
             }
-            .controlSize(.regular)
-            .fixedSize()
         }
         .padding(.horizontal, Spacing.medium)
         .padding(.vertical, Spacing.small)

@@ -159,6 +159,30 @@ struct AppInformationMoreSlotsTests {
         #expect(!after.isPending(.privacyChoicesURL(.french)))
     }
 
+    @Test func theAppleTVTextIsOnePerLanguageOfAnAppWithTVOS() throws {
+        let slot = AppInformationSuggestionSlot.appleTVPolicy(.french)
+        #expect(slot.target == SuggestionTarget(.appPrivacy(locale: "fr-FR"), field: "privacyPolicyText"))
+        #expect(AppInformationSuggestionSlot(target: slot.target) == slot)
+        #expect(slot.scope.page == .appPrivacy)
+        #expect(!values().canSuggest(slot), "Lumen has no tvOS version")
+        #expect(values().change(slot, to: "Texte", source: claude)?.change == nil)
+
+        let builder = AppInformationChangeBuilder(appID: DebugFixtures.AppID.lumen, ids: content.ids, versionString: "1.4")
+        func tvOS(_ changes: [PendingChange] = []) -> AppInformationSlotValues {
+            AppInformationSlotValues(
+                content: content, accessibility: accessibility, builder: builder, changes: changes,
+                privacyURLs: DebugAppInformationContent.withTVPolicies(privacyURLs)
+            )
+        }
+        #expect(tvOS().canSuggest(slot))
+        #expect(tvOS().value(slot) == "")
+        let change = try #require(tvOS().change(slot, to: "Lumen garde tout sur votre appareil.", source: claude)?.change)
+        #expect(change.source == claude)
+        #expect(tvOS([change]).value(slot) == "Lumen garde tout sur votre appareil.")
+        #expect(tvOS([change]).isPending(slot))
+        #expect(tvOS([change]).liveValue(slot) == "")
+    }
+
     @Test func aQueuedVersionsPrivacyURLsUseItsPlaceholders() throws {
         let change = NewAppVersionChangeBuilder(appID: DebugFixtures.AppID.lumen).change(
             for: NewAppVersion(versionString: "1.5", platform: "IOS"),

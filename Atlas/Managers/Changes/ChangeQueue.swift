@@ -10,33 +10,60 @@ import Observation
 /// sections add to it (Pricing, Store Page, App Information, assistants);
 /// the toolbar shows its count and Review & Push sends and removes them.
 /// Shared through the SwiftUI environment.
+///
+/// The next versions started on this Mac (`drafts`) are kept with it, since
+/// "Create version 1.4" is in the queue only while something waits for the
+/// version (`ChangeQueue+NextVersion.swift`).
 @MainActor
 @Observable
 final class ChangeQueue {
     private(set) var changes: [PendingChange] = []
+    /// The next versions App Store Connect doesn't have yet, one per app and
+    /// platform.
+    private(set) var drafts: [StoreVersionDraft] = []
     /// Set when the saved queue couldn't be read or written.
     private(set) var persistenceError: String?
 
+    /// A push is sending: what waits for a new version stays as it is until
+    /// it ends, since the push looks its changes up by id.
+    @ObservationIgnored var isPushing = false
+    /// Changes that got another id when their version did, old → new, for
+    /// what still knows the old one (a push that's tried again). This
+    /// launch only.
+    @ObservationIgnored private var movedIDs: [PendingChange.ID: PendingChange.ID] = [:]
     private let persistence: (any ChangeQueuePersistence)?
+    private let draftPersistence: (any StoreVersionDraftPersistence)?
 
-    init(persistence: (any ChangeQueuePersistence)? = nil, changes: [PendingChange] = []) {
+    init(
+        persistence: (any ChangeQueuePersistence)? = nil, drafts draftPersistence: (any StoreVersionDraftPersistence)? = nil,
+        changes: [PendingChange] = []
+    ) {
         self.persistence = persistence
+        self.draftPersistence = draftPersistence
         self.changes = changes
-        if let persistence, changes.isEmpty {
-            do {
-                self.changes = try persistence.load()
-            } catch {
-                persistenceError = error.localizedDescription
-            }
+        do {
+            if let persistence, changes.isEmpty { self.changes = try persistence.load().map(\.withoutOwnReview) }
+            if let draftPersistence { drafts = try draftPersistence.load() }
+        } catch {
+            persistenceError = error.localizedDescription
         }
+        drafts = StoreVersionDraftRules.adopting(self.changes, drafts: drafts)
+        self.changes = AppTagQueueRule.settled(StoreVersionDraftRules.settled(self.changes, drafts: drafts))
     }
 
     // MARK: - Reading
 
-    var totalCount: Int { changes.count }
-
     func change(id: PendingChange.ID) -> PendingChange? {
         changes.first { $0.id == id }
+    }
+
+    /// The id `id`'s change has now: another one once its version got its
+    /// number changed, or became App Store Connect's.
+    func currentID(of id: PendingChange.ID) -> PendingChange.ID {
+        var current = id
+        // Each move is recorded once, so this ends.
+        while let next = movedIDs[current], next != current { current = next }
+        return current
     }
 
     func changes(for appID: StoreApp.ID) -> [PendingChange] {
@@ -45,10 +72,6 @@ final class ChangeQueue {
 
     func changes(for appID: StoreApp.ID, section: AppWorkspaceSection) -> [PendingChange] {
         changes.filter { $0.appID == appID && $0.section == section }
-    }
-
-    func count(for appID: StoreApp.ID) -> Int {
-        changes.count { $0.appID == appID }
     }
 
     func hasChanges(for appID: StoreApp.ID) -> Bool {
@@ -68,10 +91,15 @@ final class ChangeQueue {
         guard !newChanges.isEmpty else { return }
         var orphaned: Set<PendingChange.ID> = []
         for change in newChanges {
+            if let requested = StoreVersionDraft(requestedBy: change) {
+                queueCreation(change, of: requested)
+                continue
+            }
+            startDraftIfNeeded(for: change)
             if let index = changes.firstIndex(where: { $0.id == change.id }) {
-                // Another version for the same platform: what was written
-                // for the old number goes with it. A new subscription's
-                // offers stay with it (`keepsDependentsWhenEdited`).
+                // What depends on it was made for how it was. A new
+                // subscription's offers stay with it
+                // (`keepsDependentsWhenEdited`).
                 if changes[index].requests != change.requests, !change.keepsDependentsWhenEdited {
                     orphaned.formUnion(dependents(of: [change.id]))
                 }
@@ -117,11 +145,13 @@ final class ChangeQueue {
     }
 
     /// Removes the changes, and every change that depends on them: a new
-    /// version's texts go with it.
+    /// version's texts go with it. Discarding "Create version 1.4" itself
+    /// gives the version up; discarding its last text only empties it.
     func discard(ids: some Sequence<PendingChange.ID>) {
         let ids = Set(ids)
         guard changes.contains(where: { ids.contains($0.id) }) else { return }
         let gone = ids.union(dependents(of: ids))
+        drafts.removeAll { ids.contains($0.changeID) }
         changes.removeAll { gone.contains($0.id) }
         save()
     }
@@ -129,8 +159,12 @@ final class ChangeQueue {
     /// Removes a change App Store Connect took. What depends on it stays:
     /// a new version's texts that failed go out again on the next push.
     func remove(pushed id: PendingChange.ID) {
-        guard changes.contains(where: { $0.id == id }) else { return }
+        guard let pushed = change(id: id) else { return }
+        for index in drafts.indices where drafts[index].changeID == id {
+            drafts[index].isCreated = true
+        }
         changes.removeAll { $0.id == id }
+        AppTagQueueRule.noting(pushed: pushed, in: &changes)
         save()
     }
 
@@ -155,12 +189,21 @@ final class ChangeQueue {
     }
 
     /// Every proposal from one assistant ("Reject All from Claude Code"):
-    /// its changes go, and its versions of fields the person also edited.
+    /// its changes go, and its versions of fields the person also edited. A
+    /// new version it asked for goes too, unless someone else wrote for it:
+    /// then it stays, for what they wrote.
     func rejectAll(fromAssistant client: String) {
         let source = ChangeSource.assistant(client: client)
-        let rejected = changes.filter { $0.source == source }.map(\.id)
-        let gone = Set(rejected).union(dependents(of: rejected))
-        changes.removeAll { gone.contains($0.id) }
+        let rejected = Set(changes.filter { $0.source == source }.map(\.id))
+        let kept = Set(changes.filter { $0.source != source }.compactMap(\.dependsOn)).intersection(drafts.map(\.changeID))
+        let gone = rejected.subtracting(kept)
+        let dependents = dependents(of: gone)
+        drafts = drafts.compactMap { draft in
+            guard rejected.contains(draft.changeID) else { return draft }
+            return kept.contains(draft.changeID) ? draft.withoutRequest : nil
+        }
+        // The creation of one that stays comes back as nobody's request.
+        changes.removeAll { rejected.contains($0.id) || dependents.contains($0.id) }
         for index in changes.indices where changes[index].alternative?.source == source {
             changes[index].alternative = nil
         }
@@ -273,10 +316,59 @@ final class ChangeQueue {
         save()
     }
 
+    // MARK: - Next versions
+
+    /// Changes the drafts and what's queued for them together, as one step
+    /// (`ChangeQueue+NextVersion.swift`). `moved` maps the ids that changed.
+    func updateDrafts(
+        moved: [PendingChange.ID: PendingChange.ID] = [:], _ body: (inout [StoreVersionDraft], inout [PendingChange]) -> Void
+    ) {
+        var newDrafts = drafts
+        var newChanges = changes
+        body(&newDrafts, &newChanges)
+        newChanges = StoreVersionDraftRules.settled(newChanges, drafts: newDrafts)
+        guard newDrafts != drafts || newChanges != changes else { return }
+        for (old, new) in moved where old != new {
+            movedIDs[old] = new
+            // Back at an id it had before: that one is current again.
+            movedIDs[new] = nil
+        }
+        drafts = newDrafts
+        changes = newChanges
+        save()
+    }
+
+    /// "Create version 1.4", asked for by name: it stays until it's pushed
+    /// or discarded, and another number takes along what was written for
+    /// the one before. One put back with its texts comes and goes with them
+    /// again, and never replaces one that was asked for since.
+    private func queueCreation(_ change: PendingChange, of requested: StoreVersionDraft) {
+        if !requested.isRequested, draft(for: requested.appID, platform: requested.platform) != nil { return }
+        renumberDraft(for: requested.appID, platform: requested.platform, to: requested.version.versionString)
+        if let index = drafts.firstIndex(where: { $0.isFor(requested.appID, platform: requested.platform) }) {
+            drafts[index] = requested
+        } else {
+            drafts.append(requested)
+        }
+        if let index = changes.firstIndex(where: { $0.id == change.id }) {
+            changes[index] = change
+        } else {
+            changes.append(change)
+        }
+    }
+
+    /// A change written for a version nobody started yet starts it.
+    private func startDraftIfNeeded(for change: PendingChange) {
+        guard let draft = StoreVersionDraftRules.draft(startedBy: change), self.draft(for: draft.appID, platform: draft.platform) == nil else { return }
+        drafts.append(draft)
+    }
+
     private func save() {
-        guard let persistence else { return }
+        let settled = AppTagQueueRule.settled(StoreVersionDraftRules.settled(changes, drafts: drafts))
+        if settled != changes { changes = settled }
         do {
-            try persistence.save(changes)
+            try draftPersistence?.save(drafts)
+            try persistence?.save(changes)
             persistenceError = nil
         } catch {
             persistenceError = error.localizedDescription

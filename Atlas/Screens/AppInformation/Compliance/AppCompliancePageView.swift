@@ -10,7 +10,8 @@ import SwiftUI
 /// mainland's Security Assessment and AI content declarations take the
 /// person's answer; the Vietnam game license and regulated medical devices
 /// are checked from the app's category, age rating and countries, and only
-/// ask when Apple does.
+/// ask when Apple does. The countries where Apple keeps the app off sale
+/// are here too, with its reason: the ones the person can get back first.
 ///
 /// Nothing on this page goes through the suggestion bar or Accept All:
 /// compliance answers are the person's to give. An assistant may suggest
@@ -50,13 +51,18 @@ struct AppCompliancePageView: View {
             InlineMessage.warning(String(localized: "Couldn’t recheck where \(viewModel.app.name) is sold; showing the last result. \(line)"))
                 .accessibilityIdentifier("appInformation.compliance.stale")
         }
+        ForEach(report.recoverable) { OffSaleCard(viewModel: viewModel, notice: $0) }
         ForEach(ComplianceRule.allCases) { rule in
             if report.state(of: rule) == .passes {
                 CompliancePassRow(viewModel: viewModel, report: report, rule: rule)
             } else {
                 card(for: rule, report)
             }
+            if rule == .icpFilingNumber, let number = report.chinaGameNumber {
+                OffSaleCard(viewModel: viewModel, notice: number)
+            }
         }
+        ForEach(report.restricted) { OffSaleCard(viewModel: viewModel, notice: $0) }
         Text("Checked again whenever \(viewModel.app.name)’s category, age rating or countries change.")
             .font(.subheadline)
             .foregroundStyle(Palette.label2)

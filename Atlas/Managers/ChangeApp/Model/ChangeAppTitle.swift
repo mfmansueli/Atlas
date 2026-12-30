@@ -16,13 +16,13 @@ enum ChangeAppTitle {
     static let branchWords = 3
 
     /// Apple's title case for English: every word capitalized but the
-    /// small ones after the first; words already capitalized (“iCloud”,
-    /// “OnboardingView”) stay as they are.
+    /// small ones after the first; words with a capital of their own
+    /// (“iCloud”, “OnboardingView”) stay as they are.
     static func titleCased(_ text: String) -> String {
         let words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         return words.enumerated().map { index, word in
             if index > 0, smallWords.contains(word.lowercased()) { return word.lowercased() }
-            guard let first = word.first, first.isLowercase else { return word }
+            guard let first = word.first, !word.contains(where: \.isUppercase) else { return word }
             return first.uppercased() + word.dropFirst()
         }
         .joined(separator: " ")

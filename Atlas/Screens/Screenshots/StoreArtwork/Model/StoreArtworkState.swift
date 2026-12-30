@@ -35,11 +35,11 @@ enum StoreArtworkState: Hashable, Sendable {
         }
     }
 
-    /// "Live", "New · not pushed", "Replaced · not pushed", "Will be
-    /// deleted", and for none the place's own words.
+    /// "On the App Store", "New · not pushed", "Replaced · not pushed",
+    /// "Will be deleted", and for none the place's own words.
     func title(for place: StoreArtworkPlace) -> String {
         switch self {
-        case .live: String(localized: "Live", comment: "kind:status")
+        case .live: ScreenshotsPlace.onAppStore.title
         case .new: String(localized: "New · not pushed", comment: "kind:status")
         case .replaced: String(localized: "Replaced · not pushed", comment: "kind:status")
         case .willBeDeleted: String(localized: "Will be deleted", comment: "kind:status")

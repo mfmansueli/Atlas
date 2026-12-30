@@ -7,12 +7,32 @@ import Foundation
 
 /// A change's before and after on the step it should move.
 struct ChangeResult: Hashable, Sendable {
-    /// One step's two sides.
+    /// One step's two sides: two rates, or, for how often search showed
+    /// the app, two counts (`reach`, with the rates missing).
     struct Side: Hashable, Sendable {
         var title: String
-        var before: AnalyticsRate
-        var after: AnalyticsRate
+        var before: AnalyticsRate = .missing
+        var after: AnalyticsRate = .missing
         var comparison: PeriodComparison
+        var reach: ChangeReach?
+        /// The smallest change 28 days could show; nil when none would.
+        var smallest: SmallestChange?
+        /// What it's counted over, a week: page views for downloads, times
+        /// shown for the search text. Nil when it isn't known.
+        var perWeek: Double?
+
+        /// "1.9% → 2.3%", "410 → 620 a week".
+        var beforeAfterText: String { reach?.text ?? "\(before.text) → \(after.text)" }
+
+        /// "+0.4 pt", "+51%", or "" when it can't be told.
+        var differenceText: String { reach?.changeText ?? comparison.pointsText }
+
+        /// Now ÷ before; nil without a before.
+        var ratio: Double? {
+            if let reach { return reach.comparison.ratio }
+            guard let before = before.fraction, let after = after.fraction, before > 0 else { return nil }
+            return after / before
+        }
     }
 
     enum State: Hashable, Sendable {
@@ -70,6 +90,16 @@ struct ChangeResult: Hashable, Sendable {
         }
     }
 
-    /// "1.9% → 2.3%".
-    var beforeAfterText: String { "\(main.before.text) → \(main.after.text)" }
+    /// "1.9% → 2.3%", "410 → 620 a week".
+    var beforeAfterText: String { main.beforeAfterText }
+
+    /// 28 days have passed and Apple has finished them.
+    var isFinal: Bool { state == .final }
+
+    /// Nothing can be said yet: the days aren't over, and what's there
+    /// could be chance.
+    var isTooEarly: Bool {
+        guard case .measuring = state else { return false }
+        return !main.comparison.outcome.isReal
+    }
 }

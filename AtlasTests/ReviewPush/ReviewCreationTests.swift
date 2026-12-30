@@ -44,6 +44,19 @@ struct ReviewCreationTests {
         #expect(!creation.isBlocked)
     }
 
+    /// 173 countries start as one row with their number; a page's fields are
+    /// read without opening it.
+    @Test(arguments: [(3, false), (ReviewCreation.mostOpenFields, false), (ReviewCreation.mostOpenFields + 1, true), (173, true)])
+    func manyFieldsStartClosed(count: Int, isClosed: Bool) throws {
+        var change = try #require(polishChanges.first)
+        change.creation?.fields = (0..<count).map {
+            PendingChangePart(id: "country.\($0)", title: "Country \($0)", oldValue: "—", newValue: "€3.99", source: .you)
+        }
+        let creation = try #require(ReviewCreation.group([change]).first)
+        #expect(creation.fields.count == count)
+        #expect(creation.startsClosed == isClosed)
+    }
+
     @Test func theHeadingCountsThePageAndItsFields() throws {
         queue.upsert(contentsOf: polishChanges)
         let viewModel = makeViewModel()

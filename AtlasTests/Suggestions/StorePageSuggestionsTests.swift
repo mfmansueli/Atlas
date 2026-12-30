@@ -157,6 +157,67 @@ struct StorePageSuggestionsTests {
         #expect(model.visibleSuggestions(in: .englishUS).count == 1)
     }
 
+    // MARK: - While Apple has the version
+
+    /// The bar's count and the one that comes back are the same, with the
+    /// built-in checks in both; until then nothing shows or is accepted.
+    @Test func whileAppleHasTheVersionTheBarCountsWhatComesBack() async {
+        let versions = StoreVersionStore(queue: queue)
+        store.follow(versions)
+        suggest(.whatsNew, in: .englishUS, "• Weekly reflections")
+        let services = FakeStorePageServices(contents: [Self.content(.inReview), StorePageContentFixtures.live])
+        let model = StorePageViewModel(app: app, services: services, queue: queue, versions: versions, suggestions: store)
+        await model.load()
+
+        #expect(model.totalSuggestionCount == 0)
+        #expect(model.shownSuggestion(.supportURL, in: .german) == nil)
+        #expect(store.toReview(for: app.id, area: .storePage).isEmpty)
+        let waiting = model.waitingSuggestionCount
+        // Claude Code's one and German's empty URLs.
+        #expect(waiting > 1)
+
+        services.contents["v2"] = Self.content(.developerRejected)
+        await model.load()
+        #expect(model.waitingSuggestionCount == 0)
+        #expect(model.totalSuggestionCount == waiting)
+        #expect(store.toReview(for: app.id, area: .storePage).count == waiting)
+    }
+
+    /// A text the version already has isn't waiting to be suggested.
+    @Test func whatTheSentVersionHoldsIsntCounted() async {
+        let versions = StoreVersionStore(queue: queue)
+        store.follow(versions)
+        let services = FakeStorePageServices(contents: [Self.content(.waitingForReview), StorePageContentFixtures.live])
+        let model = StorePageViewModel(app: app, services: services, queue: queue, versions: versions, suggestions: store)
+        await model.load()
+        let before = model.waitingSuggestionCount
+        suggest(.description, in: .englishUS, StorePageFixtures.englishTexts[.description] ?? "")
+        #expect(model.waitingSuggestionCount == before)
+    }
+
+    /// No count that changes once the first read's checks have run.
+    @Test func theFirstReadIsCheckingUntilItsChecksRan() async {
+        let services = FakeStorePageServices()
+        let model = StorePageViewModel(app: app, services: services, queue: queue, suggestions: store)
+        #expect(model.isCheckingSuggestions)
+        await model.load()
+        #expect(!model.isCheckingSuggestions)
+        // Read before on this Mac: what's kept is the whole count.
+        #expect(!StorePageViewModel(app: app, services: services, queue: queue, suggestions: store).isCheckingSuggestions)
+        let failing = FakeStorePageServices()
+        failing.error = URLError(.notConnectedToInternet)
+        let offline = StorePageViewModel(app: app, services: failing, queue: queue, suggestions: FieldSuggestionStore())
+        await offline.load()
+        #expect(!offline.isCheckingSuggestions)
+    }
+
+    private static func content(_ state: ListingVersionState) -> StorePageContent {
+        let version = StorePageVersion(id: "v2", listingVersion: ListingVersion("2.0", state: state), platform: "IOS")
+        var content = StorePageContentFixtures.content(version: version, ids: StorePageContentFixtures.ids)
+        content.versions = [version, StorePageContentFixtures.liveVersion]
+        return content
+    }
+
     @Test func askingOpensTheFirstLanguageWithSuggestions() async {
         let model = await loaded()
         model.dismissAllSuggestions(in: .englishUS)

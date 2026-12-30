@@ -6,10 +6,9 @@
 import XCTest
 
 /// README-DS §12, one picker, not tabs: the language picker in the Store
-/// Page's and Screenshots' language bars, its menu (Find a language focused
-/// when it opens, filtering at once and keeping the groups, cleared when it
-/// closes), the Screenshots group for languages that reuse the primary set,
-/// and the compact picker over Overview's App Store preview.
+/// Page's version bar, its menu (Find a language focused when it opens,
+/// filtering at once and keeping the groups, cleared when it closes), the
+/// compact picker over Overview's App Store preview, and Screenshots' strip.
 @MainActor
 final class LanguagePickerUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -23,11 +22,11 @@ final class LanguagePickerUITests: XCTestCase {
         app.terminate()
     }
 
-    /// The picker sits in the bar, beside Accept All Languages, and says
-    /// what's waiting here; no language tabs.
+    /// The picker sits in the version bar, with Accept All Languages, and
+    /// says what's waiting here; no language tabs.
     func testTheStorePagePickerSaysWhatsWaitingHere() {
         app.launch(debugScene: "sp-cc")
-        let bar = element("languageBar")
+        let bar = element("storePage.versionStrip")
         XCTAssertTrue(bar.waitForExistence(timeout: 10))
         let picker = bar.descendants(matching: .any)["languageBar.picker"]
         XCTAssertTrue(picker.exists, "The picker is in the bar")
@@ -84,21 +83,20 @@ final class LanguagePickerUITests: XCTestCase {
         XCTAssertTrue(waitUntil { picker.label.hasPrefix("Language: German.") }, picker.label)
     }
 
-    /// Screenshots: the same picker; languages without screenshots of
-    /// their own come last, under "Uses English (U.S.) screenshots".
-    func testTheScreenshotsMenuListsTheLanguagesThatReuseThePrimarySetLast() {
+    /// Screenshots has its languages in a strip of cards (board 94): the
+    /// open one is selected, and a click on another opens it.
+    func testScreenshotsHasAStripOfLanguagesInstead() {
         app.launch(debugScene: "shots-page")
-        let picker = element("languageBar.picker")
-        XCTAssertTrue(picker.waitForExistence(timeout: 15))
-        XCTAssertTrue(picker.label.hasPrefix("Language: German. "), picker.label)
-        picker.click()
-        XCTAssertTrue(element("languageBar.menu.find").waitForExistence(timeout: 5))
-        XCTAssertTrue(element("languageBar.menu.de-DE").isSelected)
-        let reusing = element("languageBar.menu.group.usesPrimary")
-        if reusing.exists {
-            XCTAssertEqual(text(of: reusing), "Uses English (U.S.) screenshots")
-        }
-        attach("sh-menu")
+        let german = element("screenshots.strip.de-DE")
+        XCTAssertTrue(german.waitForExistence(timeout: 15))
+        XCTAssertTrue(german.isSelected)
+        XCTAssertTrue(german.label.contains("3 suggested"), german.label)
+        XCTAssertFalse(element("languageBar.picker").exists)
+        let french = element("screenshots.strip.fr-FR")
+        french.click()
+        XCTAssertTrue(waitUntil { french.isSelected })
+        XCTAssertFalse(german.isSelected)
+        attach("sh-strip")
     }
 
     // MARK: - Helpers

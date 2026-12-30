@@ -27,13 +27,16 @@ enum ExtrasPushFailure: Error, Hashable, Sendable {
     /// `restored` says whether that came back.
     case placing(detail: String, restored: Bool)
 
-    /// The row's red line.
+    /// The row's red line, with Apple's or the system's own words after
+    /// "Details:".
     var text: String {
         switch self {
         case let .file(detail):
-            return String(localized: "Couldn’t read the file (\(detail)). Nothing was sent.")
+            return Self.text(String(localized: "Couldn’t read the file. Nothing was sent.", comment: "kind:error"), details: detail)
         case let .noLibrary(detail):
-            return String(localized: "App Store Connect has no asset library for this app (\(detail)). Nothing was sent.")
+            return Self.text(
+                String(localized: "App Store Connect has no asset library for this app. Nothing was sent.", comment: "kind:error"), details: detail
+            )
         case let .noMatchingGroup(placementType, pixelSize, isVideo, accepted):
             let place = ExtrasPushKind.name(ofPlacementType: placementType)
             let file = isVideo ? String(localized: "a \(pixelSize.title) video") : String(localized: "a \(pixelSize.title) image")
@@ -44,10 +47,13 @@ enum ExtrasPushFailure: Error, Hashable, Sendable {
             return String(localized: "\(opening) takes \(sizes), not \(file). Nothing was sent.")
         case let .part(part, count, timedOut, detail):
             if timedOut { return String(localized: "Part \(part) of \(count) timed out. Nothing was placed. Try again.") }
-            return String(localized: "Part \(part) of \(count) failed (\(detail)). Nothing was placed. Try again.")
+            return Self.text(
+                String(localized: "Part \(part) of \(count) didn’t upload. Nothing was placed. Try again.", comment: "kind:error"), details: detail
+            )
         case let .processing(state, details):
-            let reason = details ?? state
-            return String(localized: "Apple couldn’t process the file (\(reason)). Nothing was placed.")
+            return Self.text(
+                String(localized: "Apple couldn’t process the file. Nothing was placed.", comment: "kind:error"), details: details ?? state
+            )
         case .processingTimedOut:
             return String(localized: "The file is with Apple but still processing. Retry Failed places it once ready.")
         case let .previewsFull(group, limit):
@@ -55,8 +61,18 @@ enum ExtrasPushFailure: Error, Hashable, Sendable {
                 localized: "\(group) is full at \(limit) App Previews. Nothing was sent."
             )
         case let .placing(detail, restored):
-            if restored { return String(localized: "Couldn’t place it (\(detail)). The old one was restored.") }
-            return String(localized: "Couldn’t place it (\(detail)). The old one was removed and couldn’t be restored.")
+            let summary = restored
+                ? String(localized: "Apple refused it. The old one was restored.", comment: "kind:error · an App Store header, search image or preview")
+                : String(
+                    localized: "Apple refused it. The old one was removed and couldn’t be restored.",
+                    comment: "kind:error · an App Store header, search image or preview"
+                )
+            return Self.text(summary, details: detail)
         }
+    }
+
+    /// Apple's or the system's own words only ever go in Details.
+    private static func text(_ summary: String, details: String) -> String {
+        AppleErrorCopy(summary: summary, details: details).text
     }
 }

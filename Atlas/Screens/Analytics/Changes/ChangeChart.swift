@@ -15,12 +15,25 @@ struct ChangeChart: Hashable, Sendable {
     /// Where the days after the push start in `points`.
     var afterStart: Int
 
-    var title: String { String(localized: "\(stage.rateTitle), daily", comment: "kind:title · After Changes chart") }
+    /// Times shown, not a rate: what a new search text should move.
+    var isCount: Bool { stage == .impressions }
+
+    var title: String {
+        isCount
+            ? String(localized: "Times shown in search, daily", comment: "kind:title · After Changes chart")
+            : String(localized: "\(stage.rateTitle), daily", comment: "kind:title · After Changes chart")
+    }
+
     var isEmpty: Bool { points.allSatisfy { $0.value == nil } }
 
     var maximum: Double {
         let top = points.compactMap(\.value).max() ?? 0
-        return top == 0 ? 0.01 : top * 1.15
+        return top == 0 ? (isCount ? 1 : 0.01) : top * 1.15
+    }
+
+    /// A value on the axis: "1.9%" or "85".
+    func text(_ value: Double) -> String {
+        isCount ? AnalyticsText.count(Int(value.rounded())) : AnalyticsText.percent(value)
     }
 
     var minimum: Double {
@@ -32,7 +45,7 @@ struct ChangeChart: Hashable, Sendable {
         let values = points.compactMap(\.value)
         guard let low = values.min(), let high = values.max() else { return title }
         return String(
-            localized: "\(title), from \(AnalyticsText.percent(low)) to \(AnalyticsText.percent(high)); pushed on \(AnalyticsText.day(changeDay.date)).",
+            localized: "\(title), from \(text(low)) to \(text(high)); pushed on \(AnalyticsText.day(changeDay.date)).",
             comment: "kind:accessibility-label · After Changes chart"
         )
     }
@@ -42,7 +55,7 @@ struct ChangeChart: Hashable, Sendable {
     static func make(_ result: ChangeResult, dataset: AnalyticsDataset, context: AnalyticsContext) -> ChangeChart? {
         guard let stage = result.change.stage else { return nil }
         var filter = FactFilter(source: result.change.kind.source)
-        let territories = context.territories(showing: result.change.localeCodes)
+        let territories = context.territories(changedBy: result.change.localeCodes)
         if !territories.isEmpty { filter.territories = territories }
         let days = result.before.days + result.after.days
         let shown = Set(days)
@@ -60,13 +73,18 @@ struct ChangeChart: Hashable, Sendable {
                 var totals = byDay[event.day] ?? zero
                 switch event.kind {
                 case .trialStart: totals.trials = (totals.trials ?? 0) + event.quantity
-                case .paidFromTrial, .paidStart: totals.paid = (totals.paid ?? 0) + event.quantity
+                case .paidFromTrial, .paidFromOffer, .paidStart: totals.paid = (totals.paid ?? 0) + event.quantity
                 default: continue
                 }
                 byDay[event.day] = totals
             }
         }
-        let points = days.map { FunnelChartPoint(day: $0, value: byDay[$0]?.fraction(stage)) }
+        let missing = stage == .impressions ? dataset.missingEngagementDays : []
+        let points = days.map { day in
+            // A day search didn't show the app is a zero; one Apple's files miss is a gap.
+            let shown: Double? = missing.contains(day) ? nil : Double(byDay[day]?.impressions ?? 0)
+            return FunnelChartPoint(day: day, value: stage == .impressions ? shown : byDay[day]?.fraction(stage))
+        }
         let chart = ChangeChart(stage: stage, points: points, changeDay: result.change.day, afterStart: result.before.length)
         return chart.isEmpty ? nil : chart
     }

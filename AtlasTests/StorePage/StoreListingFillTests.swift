@@ -36,10 +36,10 @@ struct StoreListingFillTests {
         #expect(copiedToItself.isEmpty)
     }
 
-    @Test func readOnlyVersionsCopyOnlyAppInformation() {
+    @Test func theLiveVersionCopiesOnlyPromotionalText() {
         var listing = Fixtures.listing(version: Fixtures.liveVersion)
-        let copied = listing.copy(from: .englishUS, to: .englishCanada)
-        #expect(copied == [.name, .subtitle, .privacyPolicyURL])
+        let copied = listing.copy(from: .englishUS, to: .german)
+        #expect(copied == [.promotionalText])
     }
 
     @Test func copyingURLsFromThePrimaryLocale() {

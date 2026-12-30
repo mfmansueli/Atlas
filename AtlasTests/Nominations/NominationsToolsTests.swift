@@ -105,10 +105,39 @@ struct NominationsToolsTests {
         #expect(outcome.result["reasons"]?.arrayValue?.first == "Add a type, a name, a description, and a start date.")
     }
 
-    @Test func aSubmittedNominationCantBeChanged() async throws {
-        let arguments: [String: JSONValue] = ["appId": "Lumen Journal", "nominationId": .string(Data.winterID), "notes": "More.", "why": "Notes."]
+    @Test func aSubmittedNominationKeepsItsTypeAndApps() async throws {
+        let tool = ProposeNominationTool(store: store, now: { Data.now })
+        var arguments: [String: JSONValue] = ["appId": "Lumen Journal", "nominationId": .string(Data.winterID), "notes": "More.", "why": "Notes."]
+        let outcome = try await call(tool, arguments)
+        #expect(outcome.result["status"] == "queued")
+        #expect(outcome.result["changes"] == ["notes"])
+        #expect(outcome.result["warning"] == nil)
+        #expect(store.proposals(for: Data.lumen).first?.nominationID == Data.winterID)
+
+        arguments["type"] = "APP_LAUNCH"
+        let refused = try await call(tool, arguments)
+        #expect(refused.result["status"] == "refused")
+        #expect(refused.result["reasons"]?.arrayValue == ["Type: Apple keeps what was submitted. Leave it out."])
+    }
+
+    @Test func anArchivedNominationCantBeChanged() async throws {
+        let arguments: [String: JSONValue] = ["appId": "Lumen Journal", "nominationId": .string(Data.japanID), "notes": "More.", "why": "Notes."]
         let outcome = try await call(ProposeNominationTool(store: store, now: { Data.now }), arguments)
         #expect(outcome.result["status"] == "refused")
+    }
+
+    @Test func applesLimitsAreListedAndChecked() async throws {
+        let read = try await call(GetNominationsTool(store: store, now: { Data.now }), ["appId": "Lumen Journal"])
+        #expect(read.result["limits"]?["nameCharacters"] == 60)
+        #expect(read.result["limits"]?["otherAppIds"] == 9)
+        let winter = read.result["nominations"]?.arrayValue?.first { $0["id"] == .string(Data.winterID) }
+        #expect(winter?["locked"] == ["type", "otherAppIds"])
+
+        var arguments = newNomination
+        arguments["name"] = .string(String(repeating: "a", count: 61))
+        let outcome = try await call(ProposeNominationTool(store: store, now: { Data.now }), arguments)
+        #expect(outcome.result["status"] == "refused")
+        #expect(outcome.result["reasons"]?.arrayValue == ["Name: 61 characters. Apple takes 60 at most."])
     }
 
     @Test func changesToADraftWaitOnIt() async throws {

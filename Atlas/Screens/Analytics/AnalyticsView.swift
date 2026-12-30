@@ -26,6 +26,7 @@ struct AnalyticsView: View {
     /// Rating's blue line: Ratings & Reviews.
     var onOpenReviews: () -> Void = {}
 
+    @Environment(\.appStoreConnectKeyKind) private var keyKind
     @State private var rating: OverviewRating?
     @State private var isRatingLoading = true
 
@@ -35,7 +36,8 @@ struct AnalyticsView: View {
             if viewModel.availability.showsStrip {
                 AnalyticsTabStrip(viewModel: viewModel)
             }
-            if let notice = viewModel.notice {
+            // With an own key, Subscriptions says who has the sales.
+            if let notice = viewModel.notice, keyKind.canReadSales || !notice.isAboutSalesAccess {
                 AnalyticsNoticeBanner(
                     notice: notice, appName: viewModel.app.name, now: viewModel.store.now(), isChecking: viewModel.activity.isLoading
                 ) { action in
@@ -64,14 +66,30 @@ struct AnalyticsView: View {
             }
             rating = await loadRating()
             isRatingLoading = false
-            // "Is this you?" reads where the ratings come from.
-            if let territories = rating?.territories, !territories.counts.isEmpty { viewModel.territoryRatings = territories }
+            // The App Store answers for a few countries a minute.
+            for _ in 0..<RatingsSummary.followUps where (rating?.missingCount ?? 0) > 0 {
+                showTerritories()
+                guard await StoreRatingPace.nextMinute() else { return }
+                rating = await loadRating()
+            }
+            showTerritories()
         }
+    }
+
+    /// "Is this you?" reads where the ratings come from.
+    private func showTerritories() {
+        if let territories = rating?.territories, !territories.counts.isEmpty { viewModel.territoryRatings = territories }
+    }
+
+    private var subtitle: String {
+        viewModel.tab == .links
+            ? String(localized: "Which places bring people to \(viewModel.app.name).", comment: "kind:description · Analytics, Links")
+            : String(localized: "How \(viewModel.app.name) is doing, and where people drop off before paying.", comment: "kind:description · Analytics")
     }
 
     private var header: some View {
         SectionHeader(
-            subtitle: String(localized: "How \(viewModel.app.name) is doing, and where people drop off before paying.", comment: "kind:description · Analytics")
+            subtitle: subtitle
         ) {
             if let funnel = viewModel.funnel, viewModel.availability.showsStrip {
                 HStack(spacing: Spacing.small) {
@@ -143,6 +161,9 @@ struct AnalyticsView: View {
     private var content: some View {
         if viewModel.availability.isBlocking {
             AnalyticsSetupContent(viewModel: viewModel)
+        } else if viewModel.tab == .links {
+            // The links don't need the funnel: they show without numbers.
+            AnalyticsLinksView(viewModel: viewModel)
         } else if let funnel = viewModel.funnel {
             switch viewModel.tab {
             case .overview:
@@ -153,6 +174,8 @@ struct AnalyticsView: View {
                 }
             case .breakDown:
                 AnalyticsBreakDownView(viewModel: viewModel, onAct: onAct)
+            case .links:
+                EmptyView()
             case .whatToTry:
                 AnalyticsWhatToTryView(viewModel: viewModel, waitingCount: waitingCount) { finding, action in
                     act(finding, action)

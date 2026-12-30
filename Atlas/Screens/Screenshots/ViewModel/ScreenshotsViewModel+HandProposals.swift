@@ -9,14 +9,11 @@ import Foundation
 // on the language page beside the suggested captions: Accept puts the file
 // in its place like a replace by hand, Dismiss drops it.
 extension ScreenshotsViewModel {
-    /// The suggestions waiting for a language on a device.
+    /// The suggestions waiting for a language on a device; none while its
+    /// version can't change.
     func handProposals(locale: String, displayType: ScreenshotDisplayType) -> [ScreenshotHandProposal] {
-        (document?.handProposals ?? []).filter { $0.isWaiting && $0.locale == locale && $0.displayType == displayType }
-    }
-
-    /// Every suggested file waiting, for the section's count.
-    var waitingHandProposals: Int {
-        (document?.handProposals ?? []).count(where: \.isWaiting)
+        guard canEditShots(on: displayType) else { return [] }
+        return (document?.handProposals ?? []).filter { $0.isWaiting && $0.locale == locale && $0.displayType == displayType }
     }
 
     /// "Screenshot 3" or "A new screenshot", for the card.
@@ -44,10 +41,10 @@ extension ScreenshotsViewModel {
         let text = isReplace
             ? String(localized: "Screenshot \(proposal.position.map { $0 + 1 } ?? 0) replaced with \(proposal.client)’s file. In Review & Push.")
             : String(localized: "\(proposal.client)’s screenshot added. In Review & Push.")
-        await commit(document)
+        let started = await commit(document)
         handRevision += 1
         captionUndo = { [weak self] in
-            await self?.commit(before)
+            await self?.undo(to: before, started: started)
             self?.handRevision += 1
         }
         captionToast = ToastMessage(text: text, canUndo: true, actionTitle: String(localized: "Review & Push"))

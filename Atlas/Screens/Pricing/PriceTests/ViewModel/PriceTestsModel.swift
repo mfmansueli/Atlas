@@ -56,9 +56,9 @@ final class PriceTestsModel {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
-    /// The product's test whose prices are live today.
+    /// The product's pushed test whose old prices aren't back.
     func liveTest(productID: String, on today: Date) -> PriceTest? {
-        tests.first { $0.productID == productID && $0.isLive(on: today) }
+        tests.first { $0.productID == productID && $0.holdsPrices(on: today) }
     }
 
     /// The test still queued or running for the product, if any.
@@ -66,9 +66,24 @@ final class PriceTestsModel {
         tests.filter { $0.productID == productID && $0.isActive(on: today) }
     }
 
-    /// Verdicts that arrived and weren't read: the sidebar's +1 each.
+    /// Verdicts that arrived and weren't read: the sidebar's +1 each. A
+    /// test whose old prices are missing isn't one: it needs the person,
+    /// so Pricing counts it in amber (`SectionBadgeCounts.oldPricesMissing`).
     func readyCount(on today: Date) -> Int {
-        tests.count { if case .ready = $0.phase(on: today) { true } else { false } }
+        let missing = Set(returnOffer.missing(appID: appID).map(\.id))
+        return tests.count { test in
+            guard case .ready = test.phase(on: today) else { return false }
+            return !missing.contains(test.id)
+        }
+    }
+
+    // MARK: - Old prices
+
+    var returnOffer: PriceTestReturnOffer { PriceTestReturnOffer(queue: queue, store: store) }
+
+    /// Where the test's old prices are.
+    func returnStatus(of test: PriceTest) -> PriceTestReturnStatus {
+        PriceTestReturnStatus(of: test, in: queue)
     }
 
     /// The product pill's tooltip, while a test is queued or running.
@@ -81,19 +96,20 @@ final class PriceTestsModel {
     /// comparison region's.
     func notes(productID: String, on today: Date, catalog: TerritoryCatalog = .standard) -> [String: CountryPriceTestNote] {
         guard let test = liveTest(productID: productID, on: today), let endsOn = test.endsOn else { return [:] }
+        let startsOn = test.hasStarted(on: today) ? nil : test.startedOn
         var notes: [String: CountryPriceTestNote] = [:]
         if let control = test.control {
             for territory in catalog.territories(in: control) {
                 notes[territory.id] = CountryPriceTestNote(
                     role: .comparison, testID: test.id, regionTitle: test.region.title, comparisonTitle: control.title,
-                    endsOn: endsOn, countryCount: test.countries.count
+                    endsOn: endsOn, countryCount: test.countries.count, startsOn: startsOn, returnsOn: test.returnsOn
                 )
             }
         }
         for country in test.countries {
             notes[country.territoryID] = CountryPriceTestNote(
                 role: .test, testID: test.id, regionTitle: test.region.title, comparisonTitle: test.control?.title,
-                endsOn: endsOn, countryCount: test.countries.count, oldPrice: country.oldPrice
+                endsOn: endsOn, countryCount: test.countries.count, oldPrice: country.oldPrice, startsOn: startsOn, returnsOn: test.returnsOn
             )
         }
         return notes

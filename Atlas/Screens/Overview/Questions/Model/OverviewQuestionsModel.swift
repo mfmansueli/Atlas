@@ -140,7 +140,8 @@ final class OverviewQuestionsModel: Identifiable {
             drafts.set([:], for: appID)
             return true
         } catch {
-            self.error = AppleErrorCopy(String(localized: "Your answers weren’t saved.", comment: "kind:error"), error: error)
+            self.error = (error as? AgeRatingAnswerRefusal)?.copy
+                ?? AppleErrorCopy(String(localized: "Your answers weren’t saved.", comment: "kind:error"), error: error)
             return false
         }
     }

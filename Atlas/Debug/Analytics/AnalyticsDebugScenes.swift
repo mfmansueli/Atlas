@@ -39,6 +39,8 @@ import SwiftUI
 ///   `an-funnel-s` and `an-bd-s`.
 /// - Board 92's Break It Down from the Overview's Proceeds number:
 ///   `an-bd-proc` (the proceeds banner, Proceeds tinted).
+/// - Counting everyone (`AnalyticsCountDebugScenes`): `an-month`,
+///   `an-once`, `an-reports-old`.
 enum AnalyticsDebugScenes {
     typealias AppIDs = DebugFixtures.AppID
     typealias Data = DebugAnalyticsData
@@ -46,6 +48,7 @@ enum AnalyticsDebugScenes {
     @MainActor
     static func view(for id: String) -> AnyView? {
         setupScene(id) ?? funnelScene(id) ?? breakdownScene(id) ?? findingsScene(id) ?? otherScene(id) ?? redesignScene(id)
+            ?? AnalyticsCountDebugScenes.view(for: id)
     }
 
     /// The redesign's Analytics scenes not named above.
@@ -220,7 +223,7 @@ enum AnalyticsDebugScenes {
     }
 
     @MainActor
-    private static func scene(
+    static func scene(
         app: StoreApp.ID = AppIDs.lumen,
         store: AnalyticsStore? = nil,
         services analytics: DebugAnalyticsServices = DebugAnalyticsServices(),
@@ -230,10 +233,11 @@ enum AnalyticsDebugScenes {
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.analytics = analytics
+        services.release = DebugReleaseServices(state: DebugAnalyticsData.release)
         AnalyticsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
             services: services, selectedAppID: app, section: section, pendingChanges: pendingChanges, pushRecords: Data.pushRecords,
-            analytics: store ?? Data.store()
+            analytics: store ?? Data.store(), release: DebugReleaseData.store(.phased)
         ))
     }
 }

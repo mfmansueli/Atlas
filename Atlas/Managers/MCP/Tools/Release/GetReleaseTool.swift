@@ -20,13 +20,14 @@ struct GetReleaseTool: MCPTool {
         rolling out; else the one live): its state and phase (prepare, waiting, review, rejected, pending = approved \
         and waiting for the person, approved = Apple releases it, phased, live), releaseType (MANUAL, AFTER_APPROVAL, \
         SCHEDULED with earliestReleaseDate), phasedRelease (state ACTIVE/PAUSED/COMPLETE, day of 7, percentage of \
-        automatic updates), the review submission (state, submittedDate, items: the version and the In-App Events in \
-        it), attachedBuild, and possibleActions now. Before submitting (and after a rejection) also builds (newest \
-        first; only VALID ones that haven't expired can be chosen), defaultBuildId, whatsNew per language (missing, \
-        suggested, notPushed), encryption (the answer known for the default build, null when none), \
-        reviewInformationComplete, pendingChanges in Review & Push (they're pushed with the submission), \
-        offeredEvents that could go with it, productsToSubmit (subscriptions and in-app purchases Ready to Submit, \
-        which Submit sends with the version; firstOfItsKind ones only reach App Review with a version), \
+        automatic updates), submissions (the reviews App Review has or that are being prepared: at most one with a \
+        version and one without, each with its items and their states), readyItems (everything that could go to App \
+        Review now, with the version or without one: subscriptions, in-app purchases and their new texts, product pages, \
+        In-App Events, page tests, retention messages, artwork; whatChanges, facts, needsVersion with whyNeedsVersion, \
+        and missing when it can't go yet), attachedBuild, and possibleActions now. Before submitting (and after a \
+        rejection) also builds (newest first; only VALID ones that haven't expired can be chosen), defaultBuildId, \
+        whatsNew per language (missing, suggested, notPushed), encryption (the answer known for the default build, null \
+        when none), reviewInformationComplete, pendingChanges in Review & Push (Submit sends them first), \
         ageRatingUnanswered (question ids, as get_age_rating names them; propose answers with propose_age_rating), \
         submitBlockers (what stops Submit, the same list the person's Submit sheet shows) and submitWarnings (App \
         Compliance answers still missing, which stop sales in some countries but not Submit; see \
@@ -51,7 +52,7 @@ struct GetReleaseTool: MCPTool {
         for status in release.statuses {
             let isBeforeSubmitting = status.phase == .prepare || status.phase == .rejected
             var readiness: MCPReleaseReadiness?
-            if isBeforeSubmitting { readiness = await MCPReleaseReadiness.load(for: status, app: app, in: context, now: now()) }
+            if isBeforeSubmitting { readiness = await MCPReleaseReadiness.load(for: status, app: app, in: context) }
             var number: String?
             if !isBeforeSubmitting, status.attachedBuild == nil, status.attachedBuildID != nil {
                 let builds = try? await context.workspace.services.release.builds(
@@ -59,13 +60,8 @@ struct GetReleaseTool: MCPTool {
                 )
                 number = builds?.attachedBuildNumber
             }
-            var names: [String: String] = [:]
-            if let submission = status.submission, !submission.eventIDs.isEmpty {
-                // Events in a sent submission aren't offered anymore: all of them.
-                let events = await (try? context.workspace.services.inAppEvents.events(for: app)) ?? []
-                for event in events { names[event.id] = ReleaseViewModel.displayName(of: event) }
-            }
-            platforms.append(MCPReleaseJSON.json(status, app: app, readiness: readiness, attachedBuildNumber: number, eventNames: names))
+            let review = await MCPReviewState.load(for: status, app: app, in: context, now: now())
+            platforms.append(MCPReleaseJSON.json(status, app: app, readiness: readiness, review: review, attachedBuildNumber: number))
         }
         let proposed = proposals.proposals(for: app.id).map { MCPReleaseJSON.json($0, problem: MCPReleaseJSON.problem(of: $0, in: release)) }
         let result: JSONValue = [
@@ -74,7 +70,8 @@ struct GetReleaseTool: MCPTool {
             "proposals": .array(proposed),
             "note": """
             Submitting, releasing and every other action are the person's: propose one with propose_release_action and it \
-            waits on the Overview's version card until they confirm it.
+            waits on the Overview's version card until they confirm it. Everything goes to App Review from one Submit \
+            sheet, where the person checks what goes.
             """,
         ]
         return .read(result, target: String(localized: "\(app.name) · Release"))

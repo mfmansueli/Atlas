@@ -10,7 +10,7 @@ import Testing
 /// The event page's details and "Before App Review": editing an existing
 /// event's deep link, purpose, priority and primary language (each a
 /// change in Review & Push, undone like a text), accepting an assistant's,
-/// and what the footer and Submit Event… say when the app doesn't open
+/// and what the footer and Submit for Review… say when the app doesn't open
 /// the deep link.
 @MainActor
 @Suite("InAppEventsViewModel · details")
@@ -58,8 +58,8 @@ struct InAppEventDetailsViewModelTests {
         #expect(change.source == .you)
         #expect(model.detailValue(.deepLink, of: event) == "lumen://challenge/winter")
         #expect(model.reviewItems(of: event).map(\.state) == [.queued])
-        // It's there once pushed.
-        #expect(model.footerText == "To submit: push its changes. No new version needed.")
+        // Submit sends it first.
+        #expect(model.footerText == "Ready. Submitting sends its changes first.")
 
         // Back to App Store Connect's value: nothing waits.
         model.setDetail(.deepLink, to: "", of: event)

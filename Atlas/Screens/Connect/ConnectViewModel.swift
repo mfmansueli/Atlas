@@ -6,13 +6,27 @@
 import Foundation
 import Observation
 
-/// The connect form: Issuer ID, Key ID and the `.p8` key. Each field is
+/// The connect form: the kind of key, Issuer ID (a team key's only), Key
+/// ID and the `.p8` key. Each field is
 /// checked locally once the person leaves it (`CredentialsValidator`), then
 /// "Connect" checks the key with App Store Connect (`KeyChecker`) and only a
 /// key that works is handed to `onConnect`, which saves it.
 @MainActor
 @Observable
 final class ConnectViewModel {
+    /// "Team key | My own key" (README-DS §27.2), remembered for next time.
+    /// What was typed stays; the last verdict was about the other kind.
+    var keyKind: AppStoreConnectKeyKind {
+        didSet {
+            guard keyKind != oldValue else { return }
+            defaults?.set(keyKind.rawValue, forKey: Self.keyKindKey)
+            failure = nil
+            guard let refusedKey else { return }
+            privateKey = refusedKey
+            self.refusedKey = nil
+        }
+    }
+
     var issuerID = ""
     /// Uppercased as it's typed (`uppercaseKeyID()`).
     var keyID = ""
@@ -33,7 +47,11 @@ final class ConnectViewModel {
     /// The key App Store Connect refused for its role (403), kept to name
     /// it on the card while Connect waits for another.
     private(set) var refusedKey: ImportedPrivateKey?
+    /// The key Connect just saved, for the first run's next step.
+    private(set) var connected: ConnectedKey?
 
+    static let keyKindKey = "connectKeyKind"
+    @ObservationIgnored private let defaults: UserDefaults?
     private let checker: any KeyChecker
     /// The check Connect started, so Cancel can stop it.
     @ObservationIgnored private var connecting: Task<Void, Never>?
@@ -42,8 +60,12 @@ final class ConnectViewModel {
     init(
         checker: any KeyChecker,
         privateKey: ImportedPrivateKey? = nil,
+        keyKind: AppStoreConnectKeyKind? = nil,
+        defaults: UserDefaults? = nil,
         onConnect: @escaping (AppStoreConnectCredentials, KeyAccessCheck) throws -> Void
     ) {
+        self.defaults = defaults
+        self.keyKind = keyKind ?? defaults?.string(forKey: Self.keyKindKey).flatMap(AppStoreConnectKeyKind.init(rawValue:)) ?? .team
         self.checker = checker
         self.onConnect = onConnect
         if let privateKey { importKey(privateKey) }
@@ -81,7 +103,7 @@ final class ConnectViewModel {
     var keyFileLooksRight: Bool { privateKey != nil }
 
     var credentials: AppStoreConnectCredentials? {
-        CredentialsValidator.credentials(issuerID: issuerID, keyID: keyID, privateKeyPEM: privateKey?.pem)
+        CredentialsValidator.credentials(kind: keyKind, issuerID: issuerID, keyID: keyID, privateKeyPEM: privateKey?.pem)
     }
 
     var canConnect: Bool { credentials != nil && !isVerifying }
@@ -130,6 +152,15 @@ final class ConnectViewModel {
 
     // MARK: - The key in Downloads (board 102)
 
+    /// Each time Connect opens without a key yet: the newest key file in
+    /// Downloads, read off the main thread.
+    func lookForKey(with finder: DownloadsKeyFinder?) async {
+        guard let finder, privateKey == nil, refusedKey == nil else { return }
+        let lookup = await Task.detached { finder.find() }.value
+        guard !Task.isCancelled else { return }
+        offer(lookup)
+    }
+
     /// What the look in Downloads found; nil keeps the usual form.
     func offer(_ lookup: DownloadsKeyLookup?) {
         downloadsKey = lookup
@@ -141,13 +172,14 @@ final class ConnectViewModel {
         importKey(file.key)
     }
 
-    /// The found-file card's state; nil without a look in Downloads.
+    /// The found-file card's state; nil for a team key without a look in
+    /// Downloads. An own key needs the file alone, so it always has one.
     var foundFileState: FoundFileState? {
-        guard let downloadsKey else { return nil }
+        guard downloadsKey != nil || keyKind == .individual else { return nil }
         if isVerifying { return .checking }
         if failure == .roleTooLow, refusedKey != nil { return .failed }
         if privateKey != nil { return .used }
-        return downloadsKey.file == nil ? .missing : .found
+        return downloadsKey?.file == nil ? .missing : .found
     }
 
     /// Try Again on the refused key (board 102, `h-err`): the same file,
@@ -163,6 +195,8 @@ final class ConnectViewModel {
     /// file name already gave one that looks right.
     var showsKeyIDField: Bool {
         if privateKey != nil || refusedKey != nil { return !keyIDLooksRight }
+        // An own key without a file yet shows the steps to make one.
+        if keyKind == .individual, downloadsKey?.file == nil { return false }
         return downloadsKey?.file?.keyID == nil
     }
 
@@ -183,11 +217,13 @@ final class ConnectViewModel {
         guard let credentials, !isVerifying else { return }
         isVerifying = true
         failure = nil
+        connected = nil
         defer { isVerifying = false }
         do {
             let check = try await checker.check(credentials)
             try Task.checkCancellation()
             try onConnect(credentials, check)
+            connected = ConnectedKey(kind: credentials.kind, check: check)
         } catch {
             // Cancelled by the person: not a failure to explain.
             if Task.isCancelled || error is CancellationError { return }

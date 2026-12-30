@@ -25,11 +25,11 @@ extension FieldSuggestion {
             if field == .keywords { return .keywords }
             return field.isURL ? .url : .text
         case .appPrivacy:
-            return .url
+            return target.field == AppInformationSuggestionSlot.tvPolicyField ? .text : .url
         case .accessibility:
             return .choice
         case let .appInformation(page):
-            return page == AppInformationPage.ageRating.rawValue ? .choice : .text
+            return [AppInformationPage.ageRating.rawValue, AppInformationPage.appTags.rawValue].contains(page) ? .choice : .text
         }
     }
 

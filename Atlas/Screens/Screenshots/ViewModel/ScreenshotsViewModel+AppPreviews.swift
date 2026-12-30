@@ -25,15 +25,9 @@ extension ScreenshotsViewModel {
     /// The set as it ends after the push: the queued change's, else what's
     /// live. Nil when the language has no localization on the version.
     func appPreviewSet(locale: String, displayType: ScreenshotDisplayType, queue: ChangeQueue) -> AppPreviewSetPush.Content? {
-        if let queued = AppPreviewHandChange.queued(in: queue, appID: app.id, locale: locale, displayType: displayType),
-           let content = AppPreviewHandChange.content(of: queued)
-        {
-            return content
-        }
-        guard let localizationID = context.localizations.first(where: { $0.key.code == locale })?.value else { return nil }
-        return .start(
-            appID: app.id, localizationID: localizationID, locale: locale, displayType: displayType,
-            live: liveAppPreviews(locale: locale, displayType: displayType)
+        AppPreviewHandChange.set(
+            locale: locale, displayType: displayType, live: liveAppPreviews(locale: locale, displayType: displayType),
+            context: context, appID: app.id, queue: queue
         )
     }
 
@@ -46,7 +40,11 @@ extension ScreenshotsViewModel {
             : nil
         return LanguagePageAppPreviewRow.items(
             queued: queued, live: liveAppPreviews(locale: locale, displayType: displayType), locale: locale, displayType: displayType
-        )
+        ).map { item in
+            var item = item
+            item.place = shotsPlace
+            return item
+        }
     }
 
     /// "iPhone 6.9″ · 886 × 1920 · 15 to 30 s · 2 of 3".
@@ -59,7 +57,7 @@ extension ScreenshotsViewModel {
 
     // MARK: - Choosing
 
-    /// Reads the videos at `urls` (size, length), then adds them, or puts
+    /// Reads the videos at `urls`, then adds them, or puts
     /// the first in place of the one at `index`.
     func chooseAppPreviews(
         _ urls: [URL], replacing index: Int? = nil, locale: String, displayType: ScreenshotDisplayType, queue: ChangeQueue,
@@ -68,8 +66,7 @@ extension ScreenshotsViewModel {
         var videos: [ProductPageChosenVideo] = []
         for url in urls {
             let data = (try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data()
-            let facts = await ProductPagesViewModel.videoFacts(of: url)
-            videos.append(ProductPageChosenVideo(fileName: url.lastPathComponent, data: data, pixelSize: facts.size, seconds: facts.seconds))
+            await videos.append(ProductPageChosenVideo(fileName: url.lastPathComponent, data: data, facts: AppPreviewInspector.facts(of: url)))
         }
         addChosenAppPreviews(videos, replacing: index, locale: locale, displayType: displayType, queue: queue, folder: folder)
     }
@@ -131,15 +128,19 @@ extension ScreenshotsViewModel {
         let id = AppPreviewHandChange.id(appID: app.id, locale: content.locale, displayType: content.displayType)
         let before = queue.change(id: id)
         let live = liveAppPreviews(locale: content.locale, displayType: content.displayType)
+        var started: [String] = []
         if content.isUnchanged(from: live) {
             queue.discard(id: id)
         } else {
             let name = locale(code: content.locale)?.name ?? content.locale
-            queue.upsert(AppPreviewHandChange.change(content, localeName: name, liveCount: live?.previews?.count ?? live?.previewCount ?? 0))
+            started = [startNextVersion(for: content.displayType)].compactMap(\.self)
+            let change = AppPreviewHandChange.change(content, localeName: name, liveCount: live?.previews?.count ?? live?.previewCount ?? 0)
+            AppPreviewHandChange.queue(change, context: context, in: queue)
         }
         appPreviewProblems = []
         captionUndo = { [weak self] in
             if let before { queue.upsert(before) } else { queue.discard(id: id) }
+            self?.undoNextVersions(started: started)
             self?.pruneAppPreviewFiles(queue: queue, folder: folder)
         }
         if let text {

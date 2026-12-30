@@ -133,7 +133,7 @@ struct AnalyticsEmptyContentTests {
         one. Parcel Pal has 61 downloads so far.
         """)
         #expect(labels(content) == ["Version", "Downloads"])
-        #expect(value("Version", in: content) == "1.0 · live since \(AnalyticsText.day(today.adding(-8).date))")
+        #expect(value("Version", in: content) == "1.0 · on the App Store since \(AnalyticsText.day(today.adding(-8).date))")
         #expect(value("Downloads", in: content) == "61")
         #expect(content.note == "Crash logs with stack traces are in Xcode → Organizer.")
         #expect(content.action == nil)
@@ -142,7 +142,7 @@ struct AnalyticsEmptyContentTests {
     @Test func aNewAppWithoutAVersionSaysSinceWhen() throws {
         let soFar = CrashesSoFar(isReported: true, isNewApp: true, downloads: 1, firstDay: today.adding(-2))
         let content = try stability(soFar)
-        #expect(labels(content) == ["Live since", "Downloads"])
+        #expect(labels(content) == ["On the App Store since", "Downloads"])
         #expect(content.text.hasSuffix("Parcel Pal has 1 download so far."))
     }
 

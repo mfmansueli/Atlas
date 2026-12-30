@@ -27,6 +27,14 @@ struct LiveScreenshotPushServices: ScreenshotPushServices {
         return context
     }
 
+    func localizations(ofVersion versionID: String) async throws -> [StoreLocale: String] {
+        let resources = try await client.appStoreVersionLocalizations(versionID: versionID)
+        let localizations = resources.compactMap { resource in
+            StoreLocaleCatalog.locale(code: resource.attributes.locale).map { ($0, resource.id) }
+        }
+        return Dictionary(localizations) { first, _ in first }
+    }
+
     func liveImageData(_ screenshot: LiveScreenshot) async throws -> Data {
         if let missing = screenshot.missingImage { throw missing }
         let width = screenshot.pixelSize?.width ?? ScreenshotDisplayType.iPhone.portraitPixelSize.width

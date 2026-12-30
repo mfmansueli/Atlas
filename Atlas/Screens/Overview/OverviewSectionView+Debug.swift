@@ -37,7 +37,7 @@ extension OverviewSectionView {
             }
             if let link = links?.first { performer.perform(link) }
         case .message: sheets.pastesMessage = true
-        case .submit: navigator.isSubmitPresented = true
+        case .submit: navigator.openSubmit()
         case .growPlan:
             // Without the helper the request would go to the clipboard.
             for _ in 0..<100 where !launcher.canStart {

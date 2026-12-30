@@ -16,7 +16,7 @@ enum NominationsLoadProblem: Hashable, Sendable {
     case failed(AppleErrorCopy)
 
     init(_ error: any Error) {
-        if case .forbidden = error as? AppStoreConnectError {
+        if (error as? AppStoreConnectError)?.isRoleRefusal == true {
             self = .keyRole
         } else if let error = error as? URLError, Self.offlineCodes.contains(error.code) {
             self = .offline

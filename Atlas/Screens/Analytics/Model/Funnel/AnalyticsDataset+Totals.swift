@@ -25,12 +25,14 @@ extension AnalyticsDataset {
             totals.inputs = inputs
         }
         guard hasSales, filter.allowsSales else { return totals }
-        var trials = 0, converted = 0, lapsed = 0, direct = 0
+        var trials = 0, converted = 0, lapsed = 0, direct = 0, offerStarts = 0, fromOffers = 0
         for event in events where period.contains(event.day) && filter.matches(territory: event.territory, device: event.device) {
             switch event.kind {
             case .trialStart: trials += event.quantity
             case .paidFromTrial: converted += event.quantity
             case .paidStart: direct += event.quantity
+            case .offerStart: offerStarts += event.quantity
+            case .paidFromOffer: fromOffers += event.quantity
             // A trial canceled before any paid period ended without paying
             // (Subscriptions' `trialOutcome`).
             case .cancellation where event.paidPeriods == 0: lapsed += event.quantity
@@ -38,11 +40,12 @@ extension AnalyticsDataset {
             }
         }
         totals.trials = trials
-        totals.paid = converted + direct
+        totals.paid = converted + direct + fromOffers
         totals.paidFromTrial = converted
         totals.trialsEnded = converted + lapsed
         totals.directPurchases = direct
-        totals.starts = trials + direct
+        totals.paidFromOffers = fromOffers
+        totals.starts = trials + direct + offerStarts
         let charges = subscribers.filter { period.contains($0.day) && filter.matches(territory: $0.territory, device: $0.device) }
         totals.proceeds = charges.reduce(Decimal(0)) { $0 + $1.proceeds }
         totals.charges = charges.reduce(0) { $0 + $1.charges }

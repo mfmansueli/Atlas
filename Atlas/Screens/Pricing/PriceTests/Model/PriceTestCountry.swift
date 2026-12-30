@@ -15,6 +15,9 @@ struct PriceTestCountry: Identifiable, Hashable, Codable, Sendable {
     var testPrice: Decimal
     var oldPricePointID: String?
     var testPricePointID: String?
+    /// The price this test's last push left scheduled here: the test price
+    /// until it starts, then the old one. Ending the test takes it away.
+    var scheduled: ScheduledSubscriptionPrice?
 
     var id: String { territoryID }
 

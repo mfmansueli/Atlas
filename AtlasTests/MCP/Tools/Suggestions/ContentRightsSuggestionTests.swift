@@ -18,14 +18,18 @@ import Testing
 struct ContentRightsSuggestionTests {
     private let changes = ChangeQueue()
     private let store = FieldSuggestionStore()
+    /// Only the App Store's version is there, as while a new one is queued.
+    private let nothingPrepared = TestSwitch(false)
     private let lumen = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen", bundleID: "dev.example.info", sku: nil, primaryLocale: "en-US")
 
     private func context(editsDrafts: Bool = false) -> MCPToolContext {
+        var information = DebugAppInformationServices()
+        if nothingPrepared.isOn { information.releaseState = DebugReleaseState(.notStarted) }
         var workspace = MCPTestFixtures.workspace(
             apps: [lumen],
             changes: changes,
             storePage: FakeStorePageServices(),
-            appInformation: DebugAppInformationServices()
+            appInformation: information
         )
         workspace.suggestions = store
         var context = MCPToolContext(workspace: workspace, clientName: "Claude Code")
@@ -141,6 +145,7 @@ struct ContentRightsSuggestionTests {
     /// A queued version doesn't take it: it's the app's, so it's a
     /// suggestion on General as without `version`.
     @Test func aQueuedVersionLeavesItToTheApp() async throws {
+        nothingPrepared.isOn = true
         let builder = NewAppVersionChangeBuilder(appID: lumen.id)
         changes.upsert(builder.change(
             for: NewAppVersion(versionString: "1.5", platform: "IOS"),

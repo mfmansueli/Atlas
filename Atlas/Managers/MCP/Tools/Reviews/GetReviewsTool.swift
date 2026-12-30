@@ -102,6 +102,7 @@ struct GetReviewsTool: MCPTool {
             "average": summary.average.map { .double(($0 * 100).rounded() / 100) } ?? .null,
             "count": .int(summary.ratingCount),
             "countries": .int(summary.storefrontCount),
+            "countriesNotReadYet": .array(summary.missingCountries.map(JSONValue.string)),
             "written": summary.writtenCount.map(JSONValue.int) ?? .null,
             "starsOnly": summary.starsOnlyCount.map(JSONValue.int) ?? .null,
         ]

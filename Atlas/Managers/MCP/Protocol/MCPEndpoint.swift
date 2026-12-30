@@ -71,6 +71,15 @@ enum MCPEndpoint {
         "http://\(host):\(port)\(reviewScreenshotPath)\(token)/\(appID)"
     }
 
+    /// Where a promoted purchase's picture is uploaded (board 110): `POST
+    /// /promoted-picture/<token>/<app ID>?name=<file name>` with the JPG or
+    /// PNG as the body.
+    static let promotedPicturePath = "/promoted-picture/"
+
+    static func promotedPictureUploadURL(port: UInt16, token: String, appID: String) -> String {
+        "http://\(host):\(port)\(promotedPicturePath)\(token)/\(appID)"
+    }
+
     static func url(port: UInt16) -> String {
         "http://\(host):\(port)\(path)"
     }
@@ -103,7 +112,7 @@ enum MCPEndpoint {
     Atlas manages the App Store Connect data of the person's apps: store listings, subscription prices \
     and app information. Read with the list_ and get_ tools. \(voice) Change things with the propose_ tools: each \
     proposal is validated like a manual edit and queued in Atlas, where the person reviews and pushes \
-    it. You can't push, and nothing reaches App Store Connect until the person does. When a proposal is \
+    it. You can't push: the person does, and only their own Reply Automatically rule sends a review reply by itself. When a proposal is \
     refused, the reason says how to fix it. To find what App Review may reject (store texts, subscription terms, \
     links, age rating, China mainland's declarations, the project's sign-in and permissions), start with \
     get_review_risks: each risk names its guideline and the propose_ tool that fixes it; confirm or clear the \
@@ -122,7 +131,10 @@ enum MCPEndpoint {
     get_capture_plan and next_step then ask only for those. To change one language's set by hand, read it with \
     get_screenshot_context's locale and displayType, then propose a file with propose_screenshot_file, screenshots to \
     delete with propose_screenshot_removal or a new order with propose_screenshot_order: each waits on its language \
-    page for the person. To find what to improve, read \
+    page for the person. Before you suggest keywords, read get_keyword_facts: what was counted among the apps Apple's \
+    public search shows for each word in one country. Say what was counted (apps, ratings, words in the name), never \
+    ranking, position, difficulty, easy, hard, competition or volume, and no popularity number: Atlas adds Apple's own \
+    score to the card. To find what to improve, read \
     the get_analytics_ tools (the funnel from impression to paid subscriber, where it's weak, subscriptions), \
     propose the fix, and say why with add_finding; never quote a rate marked tooFewToTell, skip what \
     get_analytics_changes still measures, order fixes by impact (blocks App Review, then revenue, reach, polish) and \
@@ -183,6 +195,10 @@ enum MCPEndpoint {
     offer's prices, a win-back offer's eligibility, dates or priority, or to delete or deactivate one); a new \
     subscription still queued by propose_subscription takes them too, pushed after it; an in-app purchase's \
     offer codes, in get_subscriptions' inAppPurchases, with propose_in_app_purchase_offer_code. \
+    Purchases people can buy from App Store search and the app's page are promoted purchases: read \
+    get_promoted_purchases, then propose_promoted_purchase (up to 20, approved ones, each with its own 1024 × 1024 \
+    picture from render_promoted_picture), propose_promoted_picture, propose_promoted_order or \
+    propose_stop_promoting; the person accepts each in Pricing → Promoted. \
     For prices in many countries at once, propose_prices takes territories (codes, a region, a currency, \
     suggested, setByYou, automatic or all, with except) and one price, automatic: true, acceptSuggestions or \
     withdraw; get_prices and get_price_points read any country with its price in US dollars, and \
@@ -192,18 +208,23 @@ enum MCPEndpoint {
     changes and their results, get_offer_results what each trial or offer did (small counts come as a bound with \
     tooFew, never 0%). propose_price_test suggests a 28-day price test in one region as a card the person \
     starts, and get_price_tests reads running and finished ones; you never start, change or end a test. \
+    propose_ways_to_pay suggests paying a year monthly for 12 months, or lower prices for groups; read \
+    get_subscriptions with waysToPay: true first, and never promise money. \
     get_queued_changes lists what waits in \
     Review & Push, and withdraw_changes takes back your own. \
     App Compliance answers (trader status, ICP Filing Number, \
     China mainland's AI content filing and Security Assessment, medical device) are suggested with get_compliance \
     and propose_compliance_answers; the person accepts each and enters it in App Store Connect. \
-    Only stopping sales in China mainland becomes a change in Review & Push. Export compliance comes from the code's \
+    Only stopping sales in China mainland becomes a change in Review & Push. The tags Apple gives an app in the \
+    United States (App Tags) are read with get_app_tags; when the app doesn't do what one says, suggest hiding it with \
+    propose_app_tag: never the last one shown, and never for how it performs, since Apple gives no such data. Export compliance comes from the code's \
     use of encryption: get_export_compliance, then propose_export_compliance queues the build's answer and any \
     encryption declaration in Review & Push. Once that answer is settled, the export compliance key in the app \
     target (get_export_compliance's infoPlistKey.expected) answers it for every build: when you add it in the \
     project, or find it there, report it with report_encryption_key; never push or upload. Submitting a version for App Review and releasing it are the \
-    person's: read where it stands with get_release (phase, builds, What's New, phased release, submission, \
-    possibleActions) and propose submit (build, release type, phased release, encryption, events), release, \
+    person's: everything goes to App Review from one Submit sheet, with the version or without one. Read where it \
+    stands with get_release (phase, builds, What's New, phased release, submissions, readyItems, possibleActions) and \
+    propose submit (build, release type, phased release, encryption, itemIds), release, \
     pause, resume or complete the phased release, cancel the submission or resubmit with propose_release_action, \
     with a reason; it waits on the version card until the person confirms it: the tools only ever queue changes. App \
     Review's rejection message isn't in the API: ask the person for it. list_proposals lists yours too; withdraw them \
@@ -220,6 +241,8 @@ enum MCPEndpoint {
     propose_asset_library_cleanup; a ready In-App Event can be suggested for App Review on its own with \
     propose_event_submission, a product page's submit, cancel or new version with propose_page_review_action, and \
     Billing Grace Period with propose_grace_period: each waits for the person, who deletes, submits or turns it on. \
+    When the app is shared somewhere (a newsletter, a post, a podcast), read get_campaign_links and suggest a link for \
+    that place with propose_campaign_link: the person makes and copies it, and a link without a number is never 0. \
     propose_captions takes kicker and locale "all"; propose_template can go back to a version (restoreVersion) or \
     switch starters (starter). Always tell the person what you couldn't see.
     """

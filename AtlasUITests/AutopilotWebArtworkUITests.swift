@@ -56,7 +56,7 @@ final class AutopilotWebArtworkUITests: XCTestCase {
         // image is compared: the time under it moves too.
         RunLoop.current.run(until: .now.addingTimeInterval(2))
         let first = image(above: play)
-        XCTAssertTrue(waitUntil(timeout: 5) { self.image(above: play) != first }, "The page's CSS motion plays")
+        XCTAssertTrue(waitUntil(timeout: 5) { self.changed(self.image(above: play), from: first) }, "The page's CSS motion plays")
         attachScreenshot("Viewer · Claude's header loop playing")
 
         play.click()
@@ -64,13 +64,13 @@ final class AutopilotWebArtworkUITests: XCTestCase {
         RunLoop.current.run(until: .now.addingTimeInterval(0.5))
         let paused = image(above: play)
         RunLoop.current.run(until: .now.addingTimeInterval(1.5))
-        XCTAssertEqual(image(above: play), paused, "Paused, it stays put")
+        XCTAssertFalse(changed(image(above: play), from: paused), "Paused, it stays put")
 
         // Dragged elsewhere, the page shows that moment, and stays paused.
         let time = element("artwork.loop.time")
         element("artwork.loop.scrubber").coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.5)).click()
         XCTAssertTrue(waitUntil { self.text(of: time).hasPrefix("0:10") }, text(of: time))
-        XCTAssertTrue(waitUntil(timeout: 5) { self.image(above: play) != paused }, "The page seeks with the scrubber")
+        XCTAssertTrue(waitUntil(timeout: 5) { self.changed(self.image(above: play), from: paused) }, "The page seeks with the scrubber")
         XCTAssertEqual(play.label, "Play the loop")
         attachScreenshot("Viewer · Claude's header loop moved to 0:10")
     }
@@ -84,6 +84,20 @@ final class AutopilotWebArtworkUITests: XCTestCase {
         let height = max(1, (controls.frame.minY - viewer.frame.minY - 14) * scale)
         guard let cropped = image.cropping(to: CGRect(x: 0, y: 0, width: CGFloat(image.width), height: height)) else { return Data() }
         return NSBitmapImageRep(cgImage: cropped).representation(using: .png, properties: [:]) ?? Data()
+    }
+
+    /// Whether more than a few pixels changed enough to be seen: two shots
+    /// of a page at rest can differ by a shade nobody sees.
+    private func changed(_ image: Data, from other: Data) -> Bool {
+        guard let new = NSBitmapImageRep(data: image), let old = NSBitmapImageRep(data: other),
+              let newPixels = new.bitmapData, let oldPixels = old.bitmapData,
+              new.bytesPerPlane == old.bytesPerPlane else { return true }
+        var seen = 0
+        for index in 0..<new.bytesPerPlane where abs(Int(newPixels[index]) - Int(oldPixels[index])) > 6 {
+            seen += 1
+            if seen > 20 { return true }
+        }
+        return false
     }
 
     // MARK: - Helpers

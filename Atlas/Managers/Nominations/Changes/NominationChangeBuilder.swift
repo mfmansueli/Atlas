@@ -6,7 +6,7 @@
 import Foundation
 
 /// The Review & Push rows of Nominations, each its own row: create a draft
-/// in App Store Connect, update a draft, submit to Apple, archive, delete a
+/// in App Store Connect, update a draft or a submitted one, submit to Apple, archive, delete a
 /// draft. A submit is only ever made after the person confirmed the Submit
 /// sheet; an assistant's request to submit waits on the nomination instead.
 /// The changes for one nomination share its group, "Nominations · <name>".
@@ -82,23 +82,31 @@ struct NominationChangeBuilder {
     }
 
     /// "Update the draft": `PATCH` with every field, against what App Store
-    /// Connect has (`remote`).
+    /// Connect has (`remote`). On a submitted nomination, only what changed.
     func update(_ nomination: Nomination, from remote: NominationContent, source: ChangeSource = .you, now: Date = .now) throws -> PendingChange {
         let fields = nomination.content.changedFields(from: remote)
-        var change = try PendingChange(
+        let isSubmitted = nomination.state == .submitted
+        let body = try isSubmitted
+            ? NominationRequestBody.updateSubmitted(id: nomination.id, nomination.content, from: remote)
+            : NominationRequestBody.update(id: nomination.id, nomination.content)
+        var change = PendingChange(
             id: Self.changeID(.update, nominationID: nomination.id),
             appID: appID,
             section: .nominations,
             group: group(nomination),
             groupID: nomination.id,
-            title: Kind.update.title,
-            oldValue: String(localized: "Draft in App Store Connect", comment: "kind:other"),
+            title: isSubmitted ? String(localized: "Update what Apple has", comment: "kind:title · Review & Push, a submitted nomination") : Kind.update.title,
+            oldValue: isSubmitted
+                ? String(localized: "As submitted", comment: "kind:other · Review & Push, a submitted nomination")
+                : String(localized: "Draft in App Store Connect", comment: "kind:other"),
             newValue: fields.map(\.title).joined(separator: ", "),
             source: source,
-            requests: [PushRequest(method: .patch, path: "\(Self.path)/\(nomination.id)", body: NominationRequestBody.update(id: nomination.id, nomination.content))],
+            requests: [PushRequest(method: .patch, path: "\(Self.path)/\(nomination.id)", body: body)],
             createdAt: now
         )
-        change.groupNote = String(localized: "Update the draft in App Store Connect.", comment: "kind:description")
+        change.groupNote = isSubmitted
+            ? String(localized: "Update the nomination Apple’s editors have.", comment: "kind:description · Review & Push, Nominations")
+            : String(localized: "Update the draft in App Store Connect.", comment: "kind:description")
         return change
     }
 
@@ -126,7 +134,9 @@ struct NominationChangeBuilder {
             createdAt: now
         )
         change.dependsOn = dependsOn
-        change.groupNote = String(localized: "Submit to Apple. After you push, you can only archive it.", comment: "kind:description")
+        change.groupNote = String(
+            localized: "Submit to Apple. After you push, its type and apps can’t change.", comment: "kind:description · Review & Push, Nominations"
+        )
         return change
     }
 
@@ -144,7 +154,7 @@ struct NominationChangeBuilder {
             requests: [PushRequest(method: .patch, path: "\(Self.path)/\(nomination.id)", body: NominationRequestBody.archive(id: nomination.id))],
             createdAt: now
         )
-        change.groupNote = String(localized: "Archive. It stays in App Store Connect, read-only.", comment: "kind:description")
+        change.groupNote = String(localized: "Archive. It stays in App Store Connect, to read.", comment: "kind:description · Review & Push, Nominations")
         return change
     }
 

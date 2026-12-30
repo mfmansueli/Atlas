@@ -20,6 +20,9 @@ struct OverviewRating: Hashable, Sendable {
     /// How many ratings the average is from, across the storefronts read;
     /// 0 when unknown.
     var ratingCount = 0
+    /// Storefronts that haven't answered yet, so the average and the count
+    /// can still change.
+    var missingCount = 0
     /// Ratings per storefront read, for "Is this you?" (board 96).
     var territories = TerritoryRatings()
 
@@ -57,6 +60,11 @@ struct OverviewRating: Hashable, Sendable {
     /// "2 ratings", or nil when the count isn't known.
     var countText: String? {
         guard ratingCount > 0 else { return nil }
+        guard missingCount == 0 else {
+            return ratingCount == 1
+                ? String(localized: "1 rating so far", comment: "kind:label · ratings read while some countries haven't answered")
+                : String(localized: "\(ReviewText.count(ratingCount)) ratings so far", comment: "kind:label · ratings read while some countries haven't answered")
+        }
         return ratingCount == 1
             ? String(localized: "1 rating", comment: "kind:label · how many ratings the average is from")
             : String(localized: "\(ReviewText.count(ratingCount)) ratings", comment: "kind:label · how many ratings the average is from")

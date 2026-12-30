@@ -40,6 +40,9 @@ final class NarrowWindowLayoutUITests: XCTestCase {
             assertTheActionsAreAtTheTrailingEdge(name)
             attach("window \(name)")
         }
+        // At the minimum width, over the page's cards, a click is still its.
+        reviewPush.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(element("review.sheet").waitForExistence(timeout: 5), "Review & Push opens")
     }
 
     /// The pages that held the window wider at its 860 pt minimum: Reviews'
@@ -70,7 +73,7 @@ final class NarrowWindowLayoutUITests: XCTestCase {
     func testTheScreenshotsPageAndItsPreviewFitTheWindow() {
         continueAfterFailure = true
         app.launch(debugScene: "shots-page")
-        XCTAssertTrue(element("screenshots.artwork").waitForExistence(timeout: 15))
+        XCTAssertTrue(element("screenshots.page").waitForExistence(timeout: 15))
         restoresTheOpenedWidth()
         for width: CGFloat in [1400, 1166, 1060, 943, 600, 1166] {
             resizeWindow(toWidth: width)
@@ -103,7 +106,9 @@ final class NarrowWindowLayoutUITests: XCTestCase {
         let refresh = element("sidebar.refresh")
         XCTAssertTrue(refresh.exists && refresh.isHittable, "Refresh doesn't show in the sidebar at \(name)", file: file, line: line)
         let reviewPush = element("workspace.reviewPushButton")
-        XCTAssertTrue(reviewPush.exists && reviewPush.isHittable, "Review & Push doesn't show at \(name)", file: file, line: line)
+        // Not `isHittable`: with the page's cards under it, macOS answers with
+        // what's behind.
+        XCTAssertTrue(reviewPush.exists && !reviewPush.frame.isEmpty, "Review & Push doesn't show at \(name)", file: file, line: line)
         XCTAssertLessThanOrEqual(reviewPush.frame.maxX, window.maxX, "Review & Push at \(reviewPush.frame) cut on the right at \(name)", file: file, line: line)
         XCTAssertLessThanOrEqual(reviewPush.frame.maxY, window.maxY, "Review & Push at \(reviewPush.frame) cut at the bottom at \(name)", file: file, line: line)
         XCTAssertGreaterThan(reviewPush.frame.minY, window.midY, "Review & Push at \(reviewPush.frame) isn't at the bottom at \(name)", file: file, line: line)

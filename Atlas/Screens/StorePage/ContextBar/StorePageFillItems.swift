@@ -29,7 +29,7 @@ struct StorePageFillItems: View {
         Button("Send What’s New to Every Locale…") {
             viewModel.presentWhatsNewBroadcast()
         }
-        .disabled(viewModel.value(.whatsNew, in: viewModel.listing?.primaryLocale ?? .englishUS).isEmpty)
+        .disabled(viewModel.nextValue(.whatsNew, in: viewModel.nextListing?.primaryLocale ?? .englishUS).isEmpty)
         Button("Find and Replace…", systemImage: "magnifyingglass") {
             viewModel.presentFindReplace()
         }

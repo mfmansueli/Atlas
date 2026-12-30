@@ -5,8 +5,9 @@
 
 import Foundation
 
-/// The app's page on apps.apple.com: how many saw it in a browser and what
-/// they tapped, from Apple's App Store Web Preview report.
+/// The app's page on apps.apple.com: how often it was seen in a browser and
+/// what was tapped there, from Apple's App Store Web Preview report. Only
+/// `get_analytics_web_preview` says it: it leads to no decision on screen.
 struct WebPreviewReport: Hashable, Sendable {
     struct Tap: Hashable, Sendable, Identifiable {
         var name: String

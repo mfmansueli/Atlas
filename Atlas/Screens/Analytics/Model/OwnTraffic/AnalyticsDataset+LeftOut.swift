@@ -26,6 +26,7 @@ extension AnalyticsDataset {
         dataset.subscribers = subscribers.filter { !codes.contains($0.territory) }
         dataset.active = active.filter { !codes.contains($0.territory) }
         dataset.reports = reports.leavingOut(codes)
+        dataset.periods = periods.leavingOut(codes)
         return dataset
     }
 
@@ -46,12 +47,19 @@ extension ReportsArchive {
     /// that split by territory.
     func leavingOut(_ territories: Set<String>) -> ReportsArchive {
         var archive = self
+        archive.facts = Self.rows(facts, without: territories)
+        archive.detailed = detailed.map { Self.rows($0, without: territories) }
+        return archive
+    }
+
+    static func rows(_ facts: [String: [ReportFact]], without territories: Set<String>) -> [String: [ReportFact]] {
+        var kept = facts
         for (raw, rows) in facts {
             guard let kind = AppleReportKind(rawValue: raw), let index = kind.dimensions.firstIndex(of: .territory) else { continue }
-            archive.facts[raw] = rows.filter { row in
+            kept[raw] = rows.filter { row in
                 !(row.values.indices.contains(index) && territories.contains(row.values[index].uppercased()))
             }
         }
-        return archive
+        return kept
     }
 }

@@ -153,9 +153,14 @@ final class ScreenshotStudioModel {
 
     var appSupport: AppSupportCenter? { screenshots.services.appSupport }
 
-    /// "Version 1.4 · what people see before they download".
+    /// "Version 1.3 · what people see before they download", or "will see"
+    /// for a version that isn't out.
     var subtitle: String {
-        String(localized: "Version \(screenshots.context.version.versionString) · what people see before they download")
+        let number = screenshots.context.version.versionString
+        guard screenshots.shotsPlace == .onAppStore else {
+            return String(localized: "Version \(number) · what people will see before they download", comment: "kind:description · Screenshot Studio, a version that isn’t out")
+        }
+        return String(localized: "Version \(number) · what people see before they download")
     }
 
     // MARK: - Preview
@@ -179,7 +184,8 @@ final class ScreenshotStudioModel {
             appName: app.name,
             templateName: document?.template?.name,
             run: run,
-            pushedChecksums: Set(document?.pushed.map(\.checksum) ?? [])
+            pushedChecksums: Set(document?.pushed.map(\.checksum) ?? []),
+            place: screenshots.shotsPlace
         )
     }
 

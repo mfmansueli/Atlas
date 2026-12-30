@@ -39,6 +39,9 @@ final class AnalyticsStore {
     /// Sales and Trends was asked for since launch. A Mac that never read a
     /// day of sales asks again at the next launch, not the next day.
     var askedForSalesThisLaunch = false
+    /// False with the person's own key: Apple keeps sales for team keys, so
+    /// they aren't asked for.
+    var keyMayReadSales = true
     /// What went wrong reading the newer reports; the funnel still shows.
     var reportsError: String?
 
@@ -51,14 +54,19 @@ final class AnalyticsStore {
 
     private var archives: [StoreApp.ID: EngagementArchive] = [:]
     private var reportArchives: [StoreApp.ID: ReportsArchive] = [:]
+    private var periodArchives: [StoreApp.ID: PeriodArchive] = [:]
     @ObservationIgnored private let directory: URL?
     @ObservationIgnored var now: () -> Date = { .now }
+    /// The versions people have (`StoreVersionStore`), so nothing compares
+    /// the next one before it's out.
+    @ObservationIgnored var releasedVersions: (StoreApp.ID) -> ReleasedVersions = { _ in ReleasedVersions() }
 
     init(directory: URL? = nil) {
         self.directory = directory
         guard let directory else { return }
         settings = Self.read(AnalyticsSettings.self, at: directory.appending(path: "settings.json")) ?? AnalyticsSettings()
         sales = Self.read(SalesArchive.self, at: directory.appending(path: "sales.json")) ?? SalesArchive()
+        sales.rereadForNewerReader()
     }
 
     // MARK: - Reading
@@ -70,18 +78,35 @@ final class AnalyticsStore {
     func archive(for appID: StoreApp.ID) -> EngagementArchive {
         if let archive = archives[appID] { return archive }
         var archive = directory.flatMap { Self.read(EngagementArchive.self, at: $0.appending(path: "engagement-\(appID).json")) } ?? EngagementArchive()
-        // Saved by an Atlas that read less of each file (no Get taps): the
-        // next refresh reads Apple's files again.
+        // Saved by an Atlas that read less of each file (no Get taps, no
+        // event pages): the next refresh reads Apple's files again.
         _ = archive.rereadForNewerReader()
         archives[appID] = archive
         return archive
     }
 
-    /// The newer reports (retention, subscribers by page, crashes…).
+    /// The newer reports (retention, subscribers by page, crashes…), with
+    /// which versions people have.
     func reports(for appID: StoreApp.ID) -> ReportsArchive {
+        var archive = keptReports(for: appID)
+        archive.released = releasedVersions(appID)
+        return archive
+    }
+
+    private func keptReports(for appID: StoreApp.ID) -> ReportsArchive {
         if let archive = reportArchives[appID] { return archive }
-        let archive = directory.flatMap { Self.read(ReportsArchive.self, at: $0.appending(path: "reports-\(appID).json")) } ?? ReportsArchive()
+        var archive = directory.flatMap { Self.read(ReportsArchive.self, at: $0.appending(path: "reports-\(appID).json")) } ?? ReportsArchive()
+        // Saved by an Atlas that counted from the Detailed files.
+        archive.rereadForNewerReader()
         reportArchives[appID] = archive
+        return archive
+    }
+
+    /// Apple's weekly and monthly files.
+    func periods(for appID: StoreApp.ID) -> PeriodArchive {
+        if let archive = periodArchives[appID] { return archive }
+        let archive = directory.flatMap { Self.read(PeriodArchive.self, at: $0.appending(path: "periods-\(appID).json")) } ?? PeriodArchive()
+        periodArchives[appID] = archive
         return archive
     }
 
@@ -94,6 +119,8 @@ final class AnalyticsStore {
     }
 
     var salesState: SalesState {
+        // An own key: a vendor number wouldn't help.
+        guard keyMayReadSales else { return .keyCannotRead }
         if settings.vendorNumber.isEmpty { return .needsVendorNumber }
         if settings.keyCannotReadSales { return .keyCannotRead }
         return sales.days.isEmpty ? .waiting : .ready
@@ -118,6 +145,7 @@ final class AnalyticsStore {
             subscribers: sales.subscribers.filter { $0.appID == app.id },
             active: sales.active.filter { $0.appID == app.id },
             reports: reports(for: app.id),
+            periods: periods(for: app.id),
             gracePeriod: gracePeriods[app.id],
             engagementState: archive.isEmpty ? .waiting(asked: record(for: app.id).askedOn) : .ready,
             salesState: salesState,
@@ -162,6 +190,7 @@ final class AnalyticsStore {
         settings.vendorNumber = trimmed
         // Another vendor's sales aren't this one's.
         settings.keyCannotReadSales = false
+        settings.salesReadAgainAt = nil
         salesError = nil
         sales = SalesArchive()
         save()
@@ -254,11 +283,18 @@ final class AnalyticsStore {
     }
 
     func apply(_ download: ReportsDownload, to appID: StoreApp.ID) {
-        var archive = reports(for: appID)
+        var archive = keptReports(for: appID)
         archive.apply(download, now: now())
         guard archive != reportArchives[appID] else { return }
         reportArchives[appID] = archive
         if let directory { Self.write(archive, to: directory.appending(path: "reports-\(appID).json")) }
+    }
+
+    func apply(_ download: PeriodDownload, looking granularities: [ReportGranularity], to appID: StoreApp.ID) {
+        var archive = periods(for: appID)
+        archive.apply(download, looking: granularities, now: now())
+        periodArchives[appID] = archive
+        if let directory { Self.write(archive, to: directory.appending(path: "periods-\(appID).json")) }
     }
 
     func setGracePeriod(_ setting: GracePeriodSetting?, for appID: StoreApp.ID) {
@@ -266,8 +302,19 @@ final class AnalyticsStore {
     }
 
     func apply(_ download: SalesDownload) {
-        sales.apply(download)
+        sales.apply(download, today: .pacific(now()))
         saveSales()
+        settings.salesLastRead = now()
+        // A day Apple refuses is asked for again with the next day's.
+        settings.salesReadAgainAt = download.isRateLimited ? now().addingTimeInterval(Self.salesRetryDelay) : nil
+        save()
+    }
+
+    /// Nothing of the read arrived: it's due again in a while, also when
+    /// nothing was ever read.
+    func readSalesAgainLater() {
+        settings.salesReadAgainAt = now().addingTimeInterval(Self.salesRetryDelay)
+        save()
     }
 
     func setSalesProblem(keyCannotRead: Bool, error: String?) {
@@ -278,10 +325,15 @@ final class AnalyticsStore {
     }
 
     /// Forgets what was asked for `appID`; what's downloaded stays.
-    func turnOff(_ appID: StoreApp.ID) {
+    /// `stoppedReading` is the person's Stop: a request still at Apple isn't
+    /// read again until they ask.
+    func turnOff(_ appID: StoreApp.ID, stoppedReading: Bool = false) {
         update(appID) { record in
             record.askedOn = nil
             record.announcedArrival = false
+            record.madeRequestIDs = nil
+            record.wantsSnapshot = nil
+            record.stoppedReading = stoppedReading ? true : nil
         }
     }
 
@@ -290,12 +342,13 @@ final class AnalyticsStore {
     func load(
         appID: StoreApp.ID, record: AnalyticsAppRecord, archive: EngagementArchive = EngagementArchive(),
         findings: AnalyticsFindingsState = AnalyticsFindingsState(), reports: ReportsArchive = ReportsArchive(),
-        gracePeriod: GracePeriodSetting? = nil
+        gracePeriod: GracePeriodSetting? = nil, periods: PeriodArchive = PeriodArchive()
     ) {
         settings.records[appID] = record
         settings.findings[appID] = findings
         archives[appID] = archive
         reportArchives[appID] = reports
+        periodArchives[appID] = periods
         gracePeriods[appID] = gracePeriod
     }
 

@@ -5,16 +5,17 @@
 
 import Foundation
 
-/// A new App Store version waiting in Review & Push ("Create version 1.2"),
-/// as the version being prepared before App Store Connect has it: its
-/// texts start from the version before it, can change, and are queued
-/// tied to it. Their requests name it, its localizations and its App
-/// Review details with placeholders (`QueuedVersionPlaceholder`) that the
-/// push fills in once it's created; discarding it discards them.
+/// The next App Store version before App Store Connect has it: one started
+/// on this Mac (`StoreVersionDraft`), whether or not "Create version 1.2"
+/// waits in Review & Push yet. Its texts start from the version before it,
+/// can change, and are queued tied to it. Their requests name it, its
+/// localizations and its App Review details with placeholders
+/// (`QueuedVersionPlaceholder`) that the push fills in once it's created;
+/// discarding it discards them.
 struct QueuedAppVersion: Hashable, Sendable {
     var appID: StoreApp.ID
     var version: NewAppVersion
-    /// The queued change that creates it.
+    /// The change that creates it, once it's queued.
     var changeID: PendingChange.ID
     /// Its Review & Push heading and row, which its texts join.
     var group: String
@@ -23,10 +24,19 @@ struct QueuedAppVersion: Hashable, Sendable {
     var versionString: String { version.versionString }
     var platform: String { version.platform }
 
-    /// The app's new versions in `queue`.
+    /// The app's next versions App Store Connect doesn't have, one per
+    /// platform: every draft on this Mac, with or without a change queued.
     @MainActor
     static func all(for appID: StoreApp.ID, in queue: ChangeQueue) -> [QueuedAppVersion] {
-        NewAppVersionChangeBuilder(appID: appID).queued(in: queue).compactMap { QueuedAppVersion(change: $0) }
+        queue.drafts(for: appID).filter { !$0.isCreated }.map(\.queuedVersion)
+    }
+
+    init(appID: StoreApp.ID, version: NewAppVersion) {
+        self.appID = appID
+        self.version = version
+        changeID = NewAppVersionChangeBuilder(appID: appID).changeID(platform: version.platform)
+        group = NewAppVersionChangeBuilder.group
+        creationTitle = NewAppVersionChangeBuilder.title(for: version)
     }
 
     init?(change: PendingChange) {
@@ -77,6 +87,13 @@ struct QueuedAppVersion: Hashable, Sendable {
         )
     }
 
+    /// Builds and reads the Store Page changes written for it.
+    var listingBuilder: ListingChangeBuilder {
+        ListingChangeBuilder(
+            appID: appID, ids: ListingResourceIDs(versionID: versionToken, appInfoID: appInfoToken), versionString: versionString
+        )
+    }
+
     // MARK: - Tying changes
 
     /// Whether `change` writes into this version.
@@ -85,17 +102,25 @@ struct QueuedAppVersion: Hashable, Sendable {
     }
 
     /// `change` waiting with this version: one of its row's fields in
-    /// Review & Push, pushed after it and discarded with it. Nothing to
-    /// check for a conflict or restore: the version doesn't exist yet. A
+    /// Review & Push, pushed after it and discarded with it. There's nothing
+    /// to restore: the version doesn't exist yet. Its conflict check stays,
+    /// for a version App Store Connect turns out to have by the push. A
     /// change that doesn't write into it is returned as is.
-    func tie(_ change: PendingChange) -> PendingChange {
-        guard mentions(change) else { return change }
+    ///
+    /// `always` ties one that names nothing of the version but that App
+    /// Store Connect takes only with a new one: the app's content rights.
+    func tie(_ change: PendingChange, always: Bool = false) -> PendingChange {
+        guard always || mentions(change) else { return change }
         var tied = change
+        // App Previews keep their own heading and page.
+        guard change.section != .screenshots else {
+            tied.dependsOn = changeID
+            return tied
+        }
         tied.section = .storePage
         tied.group = group
         tied.groupID = nil
         tied.dependsOn = changeID
-        tied.conflictCheck = nil
         tied.restoreRequests = []
         tied.creation = PendingCreation(
             id: changeID,

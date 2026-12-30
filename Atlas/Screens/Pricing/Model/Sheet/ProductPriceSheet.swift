@@ -27,6 +27,15 @@ struct ProductPriceSheet: Sendable {
     /// An in-app purchase's hand-set prices that start later. A new price
     /// schedule replaces them, so Prices by Country says so.
     var laterManualPriceCount = 0
+    /// A subscription's price that starts later, by territory: today's
+    /// stays until its day, and Apple has room for one per territory.
+    var scheduled: [String: ScheduledPrice] = [:]
+    /// Today's monthly payment by territory, where people can also pay for
+    /// a year monthly. Ways to Pay changes it.
+    var monthlyPlan: [String: PricePoint] = [:]
+    /// Territories where several seats cost less each, with their steps: a
+    /// new price takes them along.
+    var groupPrices: [String: CountryGroupPrices] = [:]
 
     init(
         productID: String,
@@ -61,6 +70,21 @@ struct ProductPriceSheet: Sendable {
     /// Territories that still need Apple's ladder before a price there can be pushed.
     func missingLadders(in territoryIDs: some Sequence<String>) -> [String] {
         territoryIDs.filter { !exactLadderIDs.contains($0) && prices[$0] != nil }
+    }
+
+    /// Why `price` can't be set in the territory: it would break another
+    /// way to pay there. Nil when nothing stops it.
+    func stop(at price: Decimal, in territory: Territory) -> String? {
+        CountryPriceStop.text(
+            at: price, place: territory.name, currency: CurrencyFormat.forCurrency(territory.currencyCode),
+            groups: groupPrices[territory.id], monthly: monthlyPlan[territory.id]?.customerPrice
+        )
+    }
+
+    /// The base price on its way: `queued` in Review & Push, else the one
+    /// App Store Connect has scheduled. Nil when today's stays.
+    func nextBasePrice(queued: QueuedPrice?) -> Decimal? {
+        queued?.price ?? scheduled[baseTerritoryID]?.customerPrice
     }
 
     /// Adds Apple's ladders as they arrive.

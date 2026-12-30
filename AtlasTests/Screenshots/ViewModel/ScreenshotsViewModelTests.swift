@@ -14,7 +14,7 @@ import Testing
 struct ScreenshotsViewModelTests {
     @Test func theBarSaysWhatTheDesignSays() async {
         let (model, _) = await ScreenshotsTestFixtures.viewModel()
-        #expect(model.scopeTitle == "12 of 39 locales localized")
+        #expect(model.scopeTitle == "12 of 50 locales localized")
         #expect(model.statusText == "40 not pushed · 2 checks failed · both display types")
         #expect(model.overflowingCaptions == 1)
         #expect(model.showsThumbnailSizes)
@@ -22,55 +22,14 @@ struct ScreenshotsViewModelTests {
 
     @Test func theBannerNamesTheFirstFailure() async {
         let (model, _) = await ScreenshotsTestFixtures.viewModel()
-        guard case let .failedChecks(title, message, first) = model.banner else {
-            Issue.record("Expected the failed checks banner")
-            return
-        }
-        #expect(title == "2 renders fail their checks.")
-        #expect(message == "First: German, slot 3 · Overflow. They stay out of Review & Push until they pass.")
-        #expect(first.locale == "de-DE")
-    }
-
-    @Test func aLiveVersionShowsTheNoVersionBanner() async {
-        let (model, _) = await ScreenshotsTestFixtures.viewModel(version: ScreenshotsTestFixtures.liveVersion)
-        guard case let .noVersion(title, message, next) = model.banner else {
-            Issue.record("Expected the no-version banner")
-            return
-        }
-        #expect(title == "No version to push to.")
-        #expect(message == "Version 1.3 is live. Create 1.4 to change screenshots. Renders wait here.")
-        // The banner's Create Version 1.4… opens the Store Page's New Version.
-        #expect(next == "1.4")
-    }
-
-    /// Create 1.4 can't be the way out while 1.4 is with App Review.
-    @Test func aVersionWithAppReviewSaysItsLocked() async {
-        let locked = StorePageVersion(id: "v14", listingVersion: ListingVersion("1.4", state: .waitingForReview), platform: "IOS")
-        let (model, _) = await ScreenshotsTestFixtures.viewModel(version: ScreenshotsTestFixtures.liveVersion, locked: locked)
-        guard case let .versionLocked(title, message) = model.banner else {
-            Issue.record("Expected the version-locked banner")
-            return
-        }
-        #expect(title == "1.4 is Waiting for Review.")
-        #expect(message == "Its screenshots are locked. Cancel the submission on Overview to change them. Renders wait here.")
-    }
-
-    /// Text only, as on Pricing's cards: the toolbar's "N not pushed"
-    /// opens Review & Push.
-    @Test func aQueuedVersionSaysToPushItInstead() async {
-        let (model, _) = await ScreenshotsTestFixtures.viewModel(version: ScreenshotsTestFixtures.liveVersion)
-        model.queuedVersionString = "1.4"
-        guard case let .versionQueued(title, message) = model.banner else {
-            Issue.record("Expected the version-queued banner")
-            return
-        }
-        #expect(title == "Version 1.4 waits in Review & Push.")
-        #expect(message == "Push it to change screenshots for it. Renders wait here.")
+        #expect(model.banner?.title == "2 renders fail their checks.")
+        #expect(model.banner?.message == "First: German, slot 3 · Overflow. They stay out of Review & Push until they pass.")
+        #expect(model.banner?.first.locale == "de-DE")
     }
 
     @Test func theFailedDocumentCountsFourteenLocales() async {
         let (model, _) = await ScreenshotsTestFixtures.viewModel(ScreenshotsDebugDocuments.failedChecks)
-        #expect(model.scopeTitle == "14 of 39 locales localized")
+        #expect(model.scopeTitle == "14 of 50 locales localized")
         #expect(model.statusText == "117 not pushed · 23 checks failed · both display types")
     }
 
@@ -81,7 +40,7 @@ struct ScreenshotsViewModelTests {
         #expect(model.groups.last?.rows.isEmpty == true)
         #expect(model.groups.last?.title == "Use English (U.S.) screenshots")
         model.showsFallbackRows = true
-        #expect(model.groups.last?.rows.count == 27)
+        #expect(model.groups.last?.rows.count == 38)
     }
 
     @Test func slotsOneToThreeShowInSearchOnIPhone() async {
@@ -107,7 +66,7 @@ struct ScreenshotsViewModelTests {
         let (model, _) = await ScreenshotsTestFixtures.viewModel(.empty(primary: "en-US"))
         #expect(!model.hasCaptures)
         #expect(model.statusText == "No captures yet")
-        #expect(model.scopeTitle == "1 of 39 locales localized")
+        #expect(model.scopeTitle == "1 of 50 locales localized")
         #expect(model.groups.isEmpty)
     }
 
@@ -120,12 +79,6 @@ struct ScreenshotsViewModelTests {
         #expect(saved.template?.starter == .band)
         #expect(saved.history?.currentNumber == 1)
         #expect(model.hasTemplate)
-    }
-
-    @Test func nextVersionIsTheLastNumberPlusOne() {
-        #expect(ScreenshotsViewModel.nextVersionString(after: "1.3") == "1.4")
-        #expect(ScreenshotsViewModel.nextVersionString(after: "2.0.9") == "2.0.10")
-        #expect(ScreenshotsViewModel.nextVersionString(after: "3") == "4.0")
     }
 
     @Test func theDisplayMenuListsWhatTemplatesDontRender() async {

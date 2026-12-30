@@ -46,6 +46,18 @@ struct SectionBadgeCountsTests {
         #expect(counts.count(for: .subscriptionPricing) == 0)
     }
 
+    /// While the Store Page reads for the first time, no number that then
+    /// changes; the others keep theirs.
+    @Test func aSectionStillCheckingHasNoCount() {
+        let store = FieldSuggestionStore()
+        let claude = SuggestionSource.assistant(client: "Claude Code")
+        store.add(appID: "1", target: .storePage(.englishUS, .whatsNew), value: "a", reason: "", source: claude)
+        store.add(appID: "1", target: .appInformation(.copyright), value: "b", reason: "", source: claude)
+        let counts = SectionBadgeCounts(appID: "1", suggestions: store, checking: [.storePage])
+        #expect(counts.count(for: .storePage) == 0)
+        #expect(counts.count(for: .appInformation) == 1)
+    }
+
     /// App Compliance's suggested answers count toward App Information,
     /// and suggested product pages toward Product Pages.
     @Test func complianceAnswersAndProductPagesCountTowardTheirSections() {
@@ -119,6 +131,41 @@ struct SectionBadgeCountsTests {
         #expect(SectionBadgeCounts.pricingCount(appID: "1", summaries: summaries, modes: modes, changes: ChangeQueue(), retention: retention) == 0)
     }
     #endif
+
+    /// An assistant's idea for how people pay counts until it waits in
+    /// Review & Push, also when the app keeps its prices.
+    #if DEBUG
+    @Test func waysToPaySuggestionsCountTowardPricing() {
+        let summaries = AppSummaryStore(services: .debug)
+        let modes = PricingModeStore(defaults: nil, modes: ["1": .keepPrices])
+        let ways = WaysToPaySuggestionStore()
+        ways.add(DebugWaysToPay.suggestion(.monthly, productID: "year"), for: "1")
+        ways.add(DebugWaysToPay.suggestion(.groups, productID: "year"), for: "1")
+        func count(_ appID: String) -> Int {
+            SectionBadgeCounts.pricingCount(
+                appID: appID, summaries: summaries, modes: modes, changes: ChangeQueue(), retention: RetentionDraftStore(), waysToPay: ways
+            )
+        }
+        #expect(count("1") == 2)
+        #expect(count("2") == 0)
+    }
+    #endif
+
+    /// A price test without its old prices isn't AI's: it needs the person,
+    /// so it's amber and isn't in the purple count.
+    @Test func aPriceTestWithoutItsOldPricesIsAmber() {
+        let extras = SectionBadgeCounts.Extras(blockers: [.appInformation: 1], oldPricesMissing: 1)
+        let counts = SectionBadgeCounts(appID: "1", suggestions: FieldSuggestionStore(), extras: extras)
+        #expect(counts.amberCount(for: .subscriptionPricing) == 1)
+        #expect(counts.amberCount(for: .appInformation) == 1)
+        #expect(counts.amberCount(for: .storePage) == 0)
+        #expect(counts.count(for: .subscriptionPricing) == 0)
+        #expect(counts.total == 0)
+        #expect(counts.accessibilityText(for: .subscriptionPricing) == "Pricing, 1 price test needs its old prices")
+        let both = SectionBadgeCounts([.subscriptionPricing: 2], oldPricesMissing: 3)
+        #expect(both.accessibilityText(for: .subscriptionPricing) == "Pricing, 2 suggestions to review, 3 price tests need their old prices")
+        #expect(both.accessibilitySummary == both.accessibilityText(for: .subscriptionPricing))
+    }
 
     @Test func repliesAndEventLanguagesCountTowardTheirSections() {
         let extras = SectionBadgeCounts.Extras(newFindings: 2, reviewReplies: 6, eventLanguages: 9)

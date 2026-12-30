@@ -13,8 +13,16 @@ import Observation
 @Observable
 final class TranslationPreferences {
     var provider: TranslationProvider {
-        didSet { defaults?.set(provider.rawValue, forKey: Key.provider) }
+        didSet {
+            defaults?.set(provider.rawValue, forKey: Key.provider)
+            // Someone else writes the suggestions now.
+            if provider != .appleTranslation { appleModel?.isChosen = false }
+        }
     }
+
+    /// "Apple, on this Mac", which stops being the choice when an assistant
+    /// or an API key is chosen anywhere.
+    @ObservationIgnored weak var appleModel: AppleModelCenter?
 
     var vendor: AIProviderVendor {
         didSet {

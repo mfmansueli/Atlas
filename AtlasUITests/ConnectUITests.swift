@@ -116,7 +116,9 @@ final class ConnectUITests: XCTestCase {
         element("connect.showMeHow").click()
         let title = element("help.article.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.value as? String ?? title.label, "Connect to App Store Connect")
+        let words = "Connect to App Store Connect"
+        let says = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", words, words)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: says, object: title)], timeout: 5), .completed)
     }
 
     func testAFieldThatLooksRightGetsACheck() {

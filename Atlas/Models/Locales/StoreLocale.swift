@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// One of the 39 locales an App Store listing can be written in, keyed by
+/// One of the 50 locales an App Store listing can be written in, keyed by
 /// the code App Store Connect's API uses (`en-US`, `de-DE`, `ja`,
 /// `zh-Hans`). The full list is `StoreLocaleCatalog.all`; each one is also a
 /// static member (`.german`, `.englishUS`). Equality and hashing go by
@@ -19,7 +19,7 @@ struct StoreLocale: Identifiable, Hashable, Sendable {
     /// without a region in their code get their main country (`ja` → JP);
     /// see `StoreLocale+Catalog.swift` for the less obvious picks.
     let regionCode: String
-    /// Arabic and Hebrew are written right to left. URLs stay left to right.
+    /// Arabic, Hebrew and Urdu are written right to left. URLs stay left to right.
     let isRTL: Bool
     /// BCP 47 identifier for Apple's Translation framework, e.g. `de` or
     /// `pt-BR`. Region is kept only where the variant differs.

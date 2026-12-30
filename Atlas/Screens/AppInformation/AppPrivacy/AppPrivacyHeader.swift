@@ -7,8 +7,8 @@ import SwiftUI
 
 /// The top of App Privacy, under the section's top and page strip (board
 /// 88): the line that says this is a worksheet Atlas can't push, then the
-/// three tabs (the worksheet's with what waits in it), the status and
-/// Export….
+/// three tabs (the worksheet's with what waits in it, the URLs' with the
+/// Apple TV texts missing), the status and Export….
 struct AppPrivacyHeader: View {
     @Bindable var viewModel: AppPrivacyViewModel
 
@@ -34,10 +34,16 @@ struct AppPrivacyHeader: View {
         .padding(.bottom, Spacing.medium)
     }
 
-    /// Worksheet carries the count of what waits in it.
+    /// Worksheet carries the count of what waits in it, and Privacy URLs the
+    /// languages a tvOS app has no policy text in.
     private var tabs: [(value: AppPrivacyTab, title: String, count: Int)] {
         AppPrivacyTab.allCases.map { tab in
-            (tab, tab.title, tab == .worksheet ? PrivacyPageStatus.worksheetCount(viewModel.worksheet) : 0)
+            let count = switch tab {
+            case .worksheet: PrivacyPageStatus.worksheetCount(viewModel.worksheet)
+            case .urls: viewModel.missingTVPolicyCount
+            case .checklist: 0
+            }
+            return (tab, tab.title, count)
         }
     }
 

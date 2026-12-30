@@ -35,23 +35,15 @@ struct ProposeReleaseActionTool: MCPTool {
         ],
         "releaseDate": MCPToolDefinition.string("submit with SCHEDULED: not before this ISO 8601 date and time (rounded down to the hour)."),
         "phasedRelease": ["type": "boolean", "description": "submit: release over 7 days to automatic updates (default true)."],
-        "pushesChanges": [
-            "type": "boolean",
-            "description": "submit: false submits without pushing what waits in Review & Push first (default true, as the sheet starts).",
-        ],
         "encryption": [
             "type": "string", "enum": ["exempt", "noEncryption", "other"],
             "description": "submit: the build's encryption answer, when it has none.",
         ],
-        "eventIds": [
-            "type": "array", "items": ["type": "string"],
-            "description": "submit: the In-App Events that go to App Review with it (get_release's offeredEvents).",
-        ],
-        "productIds": [
+        "itemIds": [
             "type": "array", "items": ["type": "string"],
             "description": """
-            submit: the subscriptions and in-app purchases that go with it (ids or product IDs from get_release's \
-            productsToSubmit); all of them when left out.
+            submit: what goes with the version, by id from get_release's readyItems; everything ready when left out, \
+            only the version when empty.
             """,
         ],
         "reason": MCPToolDefinition.why("Why, for the person to check, e.g. what changed since the last release."),
@@ -66,12 +58,12 @@ struct ProposeReleaseActionTool: MCPTool {
         description: """
         Proposes what to do with a version on its way to the App Store, with a reason and evidence: submit (for App \
         Review, with buildId or buildNumber, releaseType MANUAL/AFTER_APPROVAL/SCHEDULED with releaseDate, \
-        phasedRelease, encryption when the build has no answer, eventIds, productIds (subscriptions and in-app purchases \
-        Ready to Submit that go with it; all when left out), and pushesChanges: false to submit without \
-        pushing what waits in Review & Push), release (an approved version waiting \
+        phasedRelease, encryption when the build has no answer, and itemIds: what else goes with it, from get_release's \
+        readyItems; everything ready when left out. What waits in Review & Push is always sent first), release (an \
+        approved version waiting \
         for the person), pause_phased_release, resume_phased_release, complete_phased_release (everyone now), \
-        cancel_submission (while it waits for review or is in review, to change the version: everything sent with it \
-        comes out, and submitting again starts the review over) or resubmit (a rejected submission back to App Review \
+        cancel_submission (while it waits for review or is in review: everything in that review comes back, and what \
+        Apple already accepted has to be submitted again) or resubmit (a rejected submission back to App Review \
         once it's fixed). Nothing is sent: it waits on the version card in Atlas (status "queued") until the person \
         confirms it; submit opens the Submit sheet with your choices for their Submit. One proposal per app and \
         platform: a new one replaces your own. "refused" says why and what's possible, e.g. a build Apple is still \
@@ -112,8 +104,9 @@ struct ProposeReleaseActionTool: MCPTool {
         var notes: [String] = []
         var submission: ReleaseProposalSubmission?
         if action == .submit {
-            let readiness = await MCPReleaseReadiness.load(for: status, app: app, in: context, now: now())
-            let checked = try MCPReleaseSubmitProposal.make(from: arguments, status: status, readiness: readiness, now: now())
+            let readiness = await MCPReleaseReadiness.load(for: status, app: app, in: context)
+            let review = await MCPReviewState.load(for: status, app: app, in: context, now: now())
+            let checked = try MCPReleaseSubmitProposal.make(from: arguments, status: status, readiness: readiness, review: review, now: now())
             guard checked.refusals.isEmpty, let made = checked.submission else {
                 return Self.refused(checked.refusals, target: target)
             }

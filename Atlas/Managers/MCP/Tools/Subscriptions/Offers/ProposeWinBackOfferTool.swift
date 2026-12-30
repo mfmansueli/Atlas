@@ -11,15 +11,15 @@ import Foundation
 /// New Win-Back Offer… in Pricing and queued for review.
 struct ProposeWinBackOfferTool: MCPTool {
     private static let settingsProperties: [String: JSONValue] = [
-        "paidMonths": ["type": "integer", "description": "Who's eligible: paid for the subscription at least this many months (1–60)."],
+        "paidMonths": ["type": "integer", "description": "Who's eligible: paid for the subscription at least this many months: 1–24, 36, 48 or 60."],
         "sinceLastSubscribed": [
             "type": "object",
             "properties": ["minimum": ["type": "integer"], "maximum": ["type": "integer"]],
-            "description": "Who's eligible: left between minimum and maximum months ago (1–60), e.g. {\"minimum\": 1, \"maximum\": 12}.",
+            "description": "Who's eligible: left between minimum and maximum months ago (1–24), e.g. {\"minimum\": 1, \"maximum\": 12}.",
         ],
-        "waitMonths": ["type": ["integer", "null"], "description": "Optional months between two win-back offers for the same person (1–60); null for none."],
-        "startDate": MCPToolDefinition.string("create: the first day, yyyy-MM-dd (required, not before today)."),
-        "endDate": MCPToolDefinition.string("Optional last day, yyyy-MM-dd; empty runs it until it's ended."),
+        "waitMonths": ["type": ["integer", "null"], "description": "Optional months between two win-back offers for the same person (2–24); null for none."],
+        "startDate": MCPToolDefinition.string("create: the first day, yyyy-MM-dd (required, tomorrow or later)."),
+        "endDate": MCPToolDefinition.string("Optional last day, yyyy-MM-dd, so it runs for 3 days or more; empty runs it until it's deleted."),
         "priority": ["type": "string", "enum": ["HIGH", "NORMAL"], "description": "Which of a person's win-back offers Apple shows first."],
         "promotionIntent": [
             "type": "string",
@@ -36,15 +36,20 @@ struct ProposeWinBackOfferTool: MCPTool {
         .merging(settingsProperties) { $1 }
         .merging([
             "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
-            "productId": MCPToolDefinition.string("The subscription's product ID (or App Store Connect id), from get_subscriptions; a queued one's too."),
+            "productId": MCPToolDefinition.string(
+                "The subscription's product ID (or App Store Connect id), from get_subscriptions. App Review has approved it."
+            ),
             "action": [
                 "type": "string",
                 "enum": ["create", "update", "delete"],
-                "description": "create (the default) a new offer; update the eligibility, dates, priority or promotion of one it has; delete one.",
+                "description": .string("""
+                create (the default) a new offer; update the eligibility, dates, priority or promotion of one that hasn't \
+                started, or the priority of a live one; delete one.
+                """),
             ],
             "referenceName": MCPToolDefinition.string("create: the reference name, ≤64 characters; only the developer sees it."),
             "offerId": MCPToolDefinition.string("""
-            create: the offer ID (letters, digits, _ and ., ≤64, unique for the subscription), which the app's code can ask \
+            create: the offer ID (letters, digits, _ and ., ≤64, unique in the subscription group), which the app's code can ask \
             StoreKit for. update and delete: the offer's offerId (or give id).
             """),
             "id": MCPToolDefinition.string("update and delete: the offer's App Store Connect id from get_subscriptions' winBackOffers."),
@@ -62,14 +67,14 @@ struct ProposeWinBackOfferTool: MCPTool {
         name: "propose_win_back_offer",
         title: "Propose Win-Back Offer",
         description: """
-        Proposes a win-back offer for a subscription App Store Connect has, or a new one still queued by \
-        propose_subscription (the push creates the subscription first; discarding it discards the offer): free time \
-        or a lower price Apple shows people who used to subscribe (in the app, in Settings and, with \
-        USE_AUTO_GENERATED_ASSETS, on the App Store), from startDate. mode, duration, numberOfPeriods and price (US \
+        Proposes a win-back offer for a subscription App Review has approved: free time or a lower price Apple shows \
+        people who used to subscribe (in the app, in Settings and, with USE_AUTO_GENERATED_ASSETS, on the App Store), \
+        from startDate. mode, duration, numberOfPeriods and price (US \
         dollars, equalized everywhere else; territoryPrices sets some apart) work as in propose_introductory_offer. \
         Eligibility: paidMonths, sinceLastSubscribed and waitMonths; targetSubscriptionPlanType (create only) limits \
-        it to one payment plan. action update changes the eligibility, dates, priority or promotion of one it has \
-        (send only what changes; terms, prices and plan can't change); action delete removes one. Anything App Store Connect would refuse \
+        it to one payment plan. action update changes the eligibility, dates, priority or promotion of one that hasn't \
+        started, and only the priority of a live one (send only what changes; terms, prices and plan can't change); \
+        action delete removes one. Anything App Store Connect would refuse \
         is refused with the reasons (status "refused"); an accepted proposal is queued for the person (status \
         "queued"), and proposing again for the same offer replaces it. Paid offers are refused for apps set to Keep \
         my prices. Nothing reaches App Store Connect until they push.
@@ -79,14 +84,16 @@ struct ProposeWinBackOfferTool: MCPTool {
     )
 
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
-        let offerContext: MCPSubscriptionOfferContext
+        var offerContext: MCPSubscriptionOfferContext
         switch try await MCPSubscriptionOfferContext.load(arguments, in: context) {
         case let .ready(loaded): offerContext = loaded
         case let .refused(outcome): return outcome
         }
         let evidence = try MCPOfferTermsArguments.evidence(from: arguments)
         switch try arguments.optionalString("action") ?? "create" {
-        case "create": return try create(arguments, in: offerContext, evidence: evidence)
+        case "create":
+            await offerContext.readGroupOffers()
+            return try create(arguments, in: offerContext, evidence: evidence)
         case "update": return try update(arguments, in: offerContext, evidence: evidence)
         case "delete": return try delete(arguments, in: offerContext, evidence: evidence)
         default: throw MCPToolError.invalidArgument(name: "action", expected: "create, update or delete")

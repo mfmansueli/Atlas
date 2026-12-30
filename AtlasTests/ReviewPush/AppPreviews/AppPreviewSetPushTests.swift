@@ -35,7 +35,7 @@ struct AppPreviewSetPushTests {
         .start(appID: "lumen", localizationID: "loc-de", locale: "de-DE", displayType: .iPhone, live: ids.isEmpty ? nil : live(ids))
     }
 
-    private static func send(_ content: AppPreviewSetPush.Content, via transport: FakePageScreenshotsTransport) async throws -> String {
+    private static func send(_ content: AppPreviewSetPush.Content, via transport: FakePageScreenshotsTransport) async throws -> MediaPushResult {
         try await AppPreviewSetPush(content).send(via: transport, readFile: { path in
             guard let data = files[path] else { throw CocoaError(.fileNoSuchFile) }
             return data
@@ -46,8 +46,8 @@ struct AppPreviewSetPushTests {
         var content = Self.content()
         content.add([Self.file("a.mov"), Self.file("b.mov")])
         let transport = FakePageScreenshotsTransport()
-        let id = try await Self.send(content, via: transport)
-        #expect(id == "set-new")
+        let result = try await Self.send(content, via: transport)
+        #expect(result == MediaPushResult(id: "set-new"))
         #expect(transport.log == [
             "preview sets loc-de IPHONE_67",
             "create appPreviewSets loc-de IPHONE_67",
@@ -74,13 +74,70 @@ struct AppPreviewSetPushTests {
         ])
     }
 
-    @Test func whenTheNewOnesWouldntFitTheDeletesGoFirst() async throws {
+    @Test func aFullSetGetsRoomForEachNewVideo() async throws {
         var content = Self.content(live: ["old-1", "old-2", "old-3"])
         content.replace(at: 2, with: Self.file("a.mov"))
         let transport = FakePageScreenshotsTransport(.init(existing: ("set-1", ["old-1", "old-2", "old-3"])))
         _ = try await Self.send(content, via: transport)
         #expect(Array(transport.log.prefix(2)) == ["preview sets loc-de IPHONE_67", "delete old-3"])
         #expect(transport.log.last == "reorder set-1 old-1 old-2 shot-1")
+    }
+
+    /// Three replaced at once: the set never loses more than one at a time.
+    @Test func replacingAFullSetGoesOneByOne() async throws {
+        var content = Self.content(live: ["old-1", "old-2", "old-3"])
+        content.replace(at: 0, with: Self.file("a.mov"))
+        content.replace(at: 1, with: Self.file("b.mov"))
+        let transport = FakePageScreenshotsTransport(.init(existing: ("set-1", ["old-1", "old-2", "old-3"]), limit: 3))
+        _ = try await Self.send(content, via: transport)
+        #expect(transport.log.filter { $0.hasPrefix("reserve") || $0.hasPrefix("delete") } == [
+            "delete old-2", "reserve a.mov set-1 video/quicktime", "delete old-1", "reserve b.mov set-1 video/quicktime",
+        ])
+        #expect(transport.log.last == "reorder set-1 shot-1 shot-2 old-3")
+    }
+
+    // MARK: - What Apple has isn't sent again
+
+    @Test func aVideoAppleIsStillProcessingCountsAsPushed() async throws {
+        var content = Self.content(live: ["old-1"])
+        content.replace(at: 0, with: Self.file("a.mov"))
+        let transport = FakePageScreenshotsTransport(.init(existing: ("set-1", ["old-1"]), processingChecks: 10000))
+        let result = try await Self.send(content, via: transport)
+        #expect(result == MediaPushResult(id: "set-1", isProcessing: true))
+        #expect(transport.log.suffix(2) == ["delete old-1", "reorder set-1 shot-1"])
+
+        // Pushed again, e.g. from a copy of the change: found by its MD5.
+        transport.reconnect()
+        _ = try await Self.send(content, via: transport)
+        #expect(!transport.log.contains { $0.hasPrefix("reserve") })
+        #expect(transport.log.last == "reorder set-1 shot-1")
+    }
+
+    @Test func afterALostConnectionTheNextPushSendsOnlyWhatIsMissing() async throws {
+        var content = Self.content(live: ["old-1", "old-2"])
+        content.replace(at: 0, with: Self.file("a.mov"))
+        content.replace(at: 1, with: Self.file("b.mov"))
+        let transport = FakePageScreenshotsTransport(.init(existing: ("set-1", ["old-1", "old-2"]), lostUploads: ["shot-2"], limit: 3))
+        await #expect(throws: URLError.self) { _ = try await Self.send(content, via: transport) }
+        #expect(transport.fileIDs == ["old-1", "shot-1"], "Room for the second one, and its reservation taken back")
+
+        transport.reconnect()
+        _ = try await Self.send(content, via: transport)
+        #expect(transport.log.filter { $0.hasPrefix("reserve") } == ["reserve b.mov set-1 video/quicktime"])
+        #expect(transport.log.last == "reorder set-1 shot-1 shot-3")
+        #expect(transport.fileIDs == ["shot-1", "shot-3"])
+    }
+
+    @Test func theProcessingAskedForIsTheVideos() {
+        let path = ProductPageMedia.appPreviews.statusPath(id: "p")
+        #expect(path == "/v1/appPreviews/p?fields%5BappPreviews%5D=assetDeliveryState,videoDeliveryState")
+        let both = Data(#"""
+        {"data":{"type":"appPreviews","id":"p","attributes":{"assetDeliveryState":{"state":"COMPLETE"},"videoDeliveryState":{"state":"PROCESSING"}}}}
+        """#.utf8)
+        #expect(ProductPageMedia.appPreviews.deliveryState(in: both)?.state == "PROCESSING")
+        let older = Data(#"{"data":{"type":"appPreviews","id":"p","attributes":{"assetDeliveryState":{"state":"FAILED"}}}}"#.utf8)
+        #expect(ProductPageMedia.appPreviews.deliveryState(in: older)?.isFailed == true)
+        #expect(AppPreviewSetPush(Self.content()).setsPath.contains("fields%5BappPreviews%5D=fileName,fileSize,sourceFileChecksum"))
     }
 
     @Test func aRefusedVideoKeepsTheLiveOnes() async throws {
@@ -90,7 +147,8 @@ struct AppPreviewSetPushTests {
         await #expect(throws: ProductPageScreenshotsPushError.refused(fileName: "a.mov", details: "The image couldn’t be read.")) {
             _ = try await Self.send(content, via: transport)
         }
-        #expect(!transport.log.contains { $0.hasPrefix("delete") || $0.hasPrefix("reorder") })
+        #expect(transport.log.last == "delete shot-1", "The refused video doesn't stay in the set")
+        #expect(transport.fileIDs == ["old-1"])
     }
 
     @Test func aMissingVideoOrNoUploaderSaySo() async throws {

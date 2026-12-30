@@ -100,8 +100,9 @@ final class NewSubscriptionUITests: XCTestCase {
         let summary = element("pricing.newSubscription.prices.summary")
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertTrue(text(of: summary).contains("lower than Apple’s automatic price"))
-        app.buttons["pricing.newSubscription.prices.showCountries"].click()
-        XCTAssertTrue(element("pricing.recommendedPrices.IND").waitForExistence(timeout: 5))
+        element("pricing.newSubscription.prices.showCountries").bringIntoView(in: app)
+        element("pricing.newSubscription.prices.showCountries").click()
+        XCTAssertTrue(element("pricing.recommendedPrices.table").waitForExistence(timeout: 5))
 
         element("pricing.newSubscription.prices.equalized").click()
         XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
@@ -117,7 +118,8 @@ final class NewSubscriptionUITests: XCTestCase {
         XCTAssertTrue(apply.isEnabled)
         let all = app.buttons["pricing.recommendedPrices.applyAll"].label
         XCTAssertTrue(apply.label.contains(all.replacingOccurrences(of: "Apply All ", with: "")))
-        app.checkBoxes["pricing.recommendedPrices.IND.check"].click()
+        // The first rows only: the list makes the rest as it scrolls.
+        app.checkBoxes["pricing.recommendedPrices.BRA"].click()
         XCTAssertFalse(apply.label == all.replacingOccurrences(of: "Apply All", with: "Apply Selected"))
         app.checkBoxes["pricing.recommendedPrices.muchLower"].click()
         XCTAssertTrue(app.buttons["pricing.recommendedPrices.keep"].exists)

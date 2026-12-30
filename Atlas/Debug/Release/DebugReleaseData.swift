@@ -34,18 +34,20 @@ enum DebugReleaseData {
     /// Lumen 1.4 in `phase`.
     static func status(_ phase: DebugReleasePhase) -> ReleaseStatus {
         var status = ReleaseStatus(
-            version: ReleaseVersion(id: versionID, versionString: versionString, platform: "IOS", state: phase.state, timing: .manual),
+            version: ReleaseVersion(
+                id: phase.version.id, versionString: phase.version.versionString, platform: "IOS", state: phase.state, timing: .manual
+            ),
             builds: builds, attachedBuildID: "build-212"
         )
         switch phase {
-        case .prepare, .live:
+        case .prepare, .prepareWithMac, .live, .processing, .notStarted, .first:
             break
         case .waiting, .review, .pending:
             status.submission = VersionSubmission(
                 id: submissionID, state: phase == .waiting ? "WAITING_FOR_REVIEW" : "IN_REVIEW", submitted: date(day: 16, hour: 10, minute: 42),
                 versionID: versionID, eventIDs: [DebugInAppEventsData.moodID]
             )
-        case .rejected:
+        case .rejected, .accepted:
             status.submission = VersionSubmission(
                 id: submissionID, state: "UNRESOLVED_ISSUES", submitted: date(day: 16, hour: 10, minute: 42), versionID: versionID,
                 eventIDs: [DebugInAppEventsData.moodID]
@@ -101,7 +103,6 @@ enum DebugReleaseData {
     static func store(_ phase: DebugReleasePhase) -> ReleaseStore {
         let store = ReleaseStore()
         store.now = { today }
-        store.setEventIDs([DebugInAppEventsData.moodID], for: AppIDs.lumen)
         guard phase != .prepare else { return store }
         store.setDate(date(day: 16, hour: 10, minute: 42), of: "waiting", versionID: versionID)
         for key in ["review", "rejected", "pending", "approved"] {

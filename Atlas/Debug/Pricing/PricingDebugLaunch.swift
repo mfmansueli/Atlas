@@ -79,5 +79,9 @@ struct PricingDebugLaunch {
     /// Opens on Retention or Results instead of the prices (board 101,
     /// `pr-trials*`).
     var pricingPage: PricingPage?
+    /// Ways to Pay's state and what's set up there (board 112, `wp-*`).
+    var waysToPay: WaysToPayDebugLaunch?
+    /// Goes back to the product cards at the end.
+    var closesProductPage = false
 }
 #endif

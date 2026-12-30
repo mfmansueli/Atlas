@@ -86,7 +86,7 @@ final class AutopilotContinuationUITests: XCTestCase {
         app.launch(debugScene: "st-loc-captions")
         let checking = element("autopilot.guided.making.checking")
         XCTAssertTrue(checking.waitForExistence(timeout: 15))
-        XCTAssertTrue(text(of: checking).contains("Captions that don’t fit are shortened by Claude Code"), text(of: checking))
+        XCTAssertTrue(text(of: checking).contains("Claude Code shortens captions that don’t fit"), text(of: checking))
         XCTAssertEqual(text(of: element("autopilot.guided.title")), "Localizing and checking")
         XCTAssertFalse(element("autopilot.stall").exists)
         XCTAssertFalse(app.buttons["autopilot.guided.continue"].exists)

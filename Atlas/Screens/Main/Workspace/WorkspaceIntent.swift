@@ -31,6 +31,9 @@ enum WorkspaceIntent: Hashable, Sendable {
     /// Store Page: New Version…, from a section with no version to change,
     /// e.g. Screenshots' banner.
     case newVersion
+    /// Store Page: Next Version, started when it isn't yet, from the
+    /// Overview's Edit for 1.5.
+    case editNextVersion
     /// Screenshots, for Review & Push's Show in Captions (the Screenshots
     /// section then opens Captions on the render).
     case showScreenshots
@@ -60,6 +63,9 @@ enum WorkspaceIntent: Hashable, Sendable {
     /// Pricing: the Retention page with a new message started, from an
     /// Analytics finding's Try an Offer Message….
     case newRetentionMessage
+    /// Pricing: the Promoted page, from the menu bar's line about a
+    /// purchase's pictures.
+    case showPromoted
     /// Reviews: Reply to All for the most mentioned group, from the
     /// Overview's Ratings & Reviews card.
     case replyToAllReviews

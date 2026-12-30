@@ -28,20 +28,14 @@ extension AppStoreConnectClient {
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
-        if method != "GET" { request.timeoutInterval = Self.writeTimeout }
-        try request.setValue("Bearer \(AppStoreConnectJWT.token(for: credentials, issuedAt: now()))", forHTTPHeaderField: "Authorization")
+        if !request.isRead { request.timeoutInterval = Self.writeTimeout }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-
-        let (data, response) = try await transport.send(request)
-        guard let http = response as? HTTPURLResponse else { throw AppStoreConnectError.invalidResponse }
-        guard (200..<300).contains(http.statusCode) else {
-            throw AppStoreConnectError(statusCode: http.statusCode, body: data)
-        }
-        let rateLimit = AppStoreConnectRateLimit(header: http.value(forHTTPHeaderField: "X-Rate-Limit"))
-        return AppStoreConnectResponse(data: data, rateLimit: rateLimit)
+        let answer = try await perform(request)
+        let rateLimit = AppStoreConnectRateLimit(header: answer.response.value(forHTTPHeaderField: "X-Rate-Limit"))
+        return AppStoreConnectResponse(data: answer.data, rateLimit: rateLimit)
     }
 }

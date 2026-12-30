@@ -68,9 +68,31 @@ final class AnalyticsOverviewUITests: XCTestCase {
         XCTAssertTrue(element("analytics.tab.breakDown").isSelected)
 
         element("analytics.tab.overview").click()
-        XCTAssertTrue(element("analytics.kpi.rating").waitForExistence(timeout: 5))
-        element("analytics.kpi.rating").click()
+        let rating = element("analytics.kpi.rating")
+        XCTAssertTrue(rating.waitForExistence(timeout: 5))
+        rating.bringIntoView(in: app)
+        rating.click()
         XCTAssertTrue(element("workspace.reviews").waitForExistence(timeout: 10), "Rating opens Ratings & Reviews")
+    }
+
+    /// Installs, widgets and the page on the web lead to no decision: only
+    /// the assistants' tools have them.
+    func testUnderTheFunnelOnlyWhetherPeopleStay() {
+        app.launch(debugScene: "an-funnel")
+        let box = element("analytics.funnel.afterDownload")
+        XCTAssertTrue(box.waitForExistence(timeout: 15))
+        XCTAssertFalse(element("analytics.funnel.web").exists)
+        XCTAssertFalse(app.staticTexts["Installs"].exists)
+        XCTAssertFalse(app.staticTexts["Added a widget"].exists)
+    }
+
+    func testOneTimePurchasesAreANumberOnlyForAnAppThatSoldOne() {
+        app.launch(debugScene: "an-once")
+        XCTAssertTrue(element("analytics.kpi.purchases").waitForExistence(timeout: 15))
+        app.terminate()
+        app.launch(debugScene: "an-funnel")
+        XCTAssertTrue(element("analytics.kpis").waitForExistence(timeout: 15))
+        XCTAssertFalse(element("analytics.kpi.purchases").exists)
     }
 
     func testTheStripSaysWhatEachViewHolds() {

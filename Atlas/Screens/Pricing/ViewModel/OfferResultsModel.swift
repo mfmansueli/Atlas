@@ -68,7 +68,7 @@ final class OfferResultsModel {
     /// Queues the old values for review. Nothing is pushed.
     func restore(_ change: OfferResultChange, at date: Date = .now) {
         for var restoring in change.pushed.compactMap({ $0.restoring(at: date) }) {
-            if change.kind == .price { restoring.groupNote = PriceSchedule.immediate.note }
+            if change.kind == .price { restoring.groupNote = PriceSchedule.groupNote(for: [restoring]) }
             queue.upsert(restoring)
         }
         restoreChangeID = nil

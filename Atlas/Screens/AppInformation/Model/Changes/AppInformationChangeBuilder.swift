@@ -24,7 +24,9 @@ struct AppInformationChangeBuilder: Hashable, Sendable {
     // MARK: - Ids and groups
 
     /// Every change id this builder makes starts with this.
-    var idPrefix: String { "appInformation.\(appID)." }
+    var idPrefix: String { Self.idPrefix(appID: appID) }
+
+    static func idPrefix(appID: StoreApp.ID) -> String { "appInformation.\(appID)." }
 
     func changeID(_ page: AppInformationPage, _ key: String) -> String {
         idPrefix + "\(page.rawValue).\(key)"
@@ -35,8 +37,10 @@ struct AppInformationChangeBuilder: Hashable, Sendable {
         changeID(page, "\(ids.versionID ?? "none").\(key)")
     }
 
+    /// Whether a queued change is App Information's, also one that waits
+    /// with a next version under its row in Review & Push.
     func owns(_ change: PendingChange) -> Bool {
-        change.section == .appInformation && change.appID == appID && change.id.hasPrefix(idPrefix)
+        change.appID == appID && change.id.hasPrefix(idPrefix)
     }
 
     /// The page a change belongs to, for the page strip's dot.

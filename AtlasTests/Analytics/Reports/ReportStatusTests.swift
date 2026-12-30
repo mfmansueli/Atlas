@@ -68,6 +68,9 @@ struct ReportStatusTests {
         #expect(status(.subscriptionStates, listed()) == .noData(.noActiveSubscriptions))
         #expect(status(.retention, listed()) == .noData(.noRetentionViews))
         #expect(status(.webPreview, listed()) == .noData(.noWebVisits))
+        #expect(status(.purchases, listed()) == .noData(.noPurchases))
+        // Nothing to do with subscriptions: a paid app has it too.
+        #expect(status(.purchases, listed(), sells: false) == .noData(.noPurchases))
     }
 
     @Test func albaIsNoLongerExpectedFourDaysLate() {

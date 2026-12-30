@@ -56,7 +56,7 @@ struct SuggestionReadToolsTests {
         #expect(pages.map { $0["page"] } == ["general", "review", "ageRating", "accessibility", "appPrivacy"])
         #expect(pages[0]["fields"]?["copyright"]?["value"] == "© 2026 Northpier Studio")
         #expect(pages[0]["fields"]?["copyright"]?["locked"] == false)
-        #expect(pages[1]["fields"]?["notes"]?["limit"] == ["max": 4000, "unit": "characters"])
+        #expect(pages[1]["fields"]?["notes"]?["limit"] == ["max": 4000, "unit": "bytes"])
         let wellness = pages[2]["questions"]?["wellness"]
         #expect(wellness?["value"] == .null)
         #expect(wellness?["answers"] == ["No", "Yes"])

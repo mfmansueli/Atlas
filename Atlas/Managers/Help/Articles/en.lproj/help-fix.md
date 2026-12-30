@@ -25,7 +25,7 @@ Your edits are kept on this Mac. Atlas tries again when the connection is back. 
 
 ## The key can’t do that
 
-The key’s role doesn’t allow this change. Pushing needs an Admin or App Manager key. Add one in Settings → Accounts.
+The key’s role doesn’t allow this. The message names the roles that can: for prices it’s Admin or App Manager, for replies Admin or Customer Support. Add a key with one of them in Settings → Accounts. With your own key, ask an Admin to change your role.
 
 ## Apple can’t find it
 
@@ -33,11 +33,11 @@ It was deleted or renamed in App Store Connect since Atlas read it. Refresh the 
 
 ## Apple refused a change
 
-Apple’s reason is under Details. Fix the field it names, then push again. The other changes aren’t affected.
+The message names the field, and Apple’s reason is under Details. Fix it, then push again. The other changes aren’t affected. If Apple has an agreement to sign, the Account Holder signs it in App Store Connect → Business.
 
 ## Apple’s hourly limit was reached
 
-App Store Connect allows a few thousand requests an hour per key. Nothing is lost: wait a few minutes and try again.
+App Store Connect allows a few thousand requests an hour per key. Nothing is lost: what wasn’t sent stays in Review & Push. Wait a few minutes and push again.
 
 ## Apple didn’t answer
 

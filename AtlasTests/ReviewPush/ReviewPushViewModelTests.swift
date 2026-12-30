@@ -169,10 +169,13 @@ struct ReviewPushViewModelTests {
         #expect(!vm.offersSubmit, "No build ready to go with it")
     }
 
-    @Test func promotionalTextAndOtherVersionsDontWaitForReview() {
+    /// Promotional Text written for the version comes out with it; the App
+    /// Store version's has that version's ID.
+    @Test func otherVersionsTextsDontWaitForItsReview() {
         let version = ReviewPushVersion(appID: "lumen", versionID: "v14", versionString: "1.4", canSubmit: true)
         #expect(version.holds(Self.versionText("description")))
-        #expect(!version.holds(Self.versionText("promotionalText")))
+        #expect(version.holds(Self.versionText("promotionalText")))
+        #expect(!version.holds(Self.versionText("promotionalText", versionID: "v13")))
         #expect(!version.holds(Self.versionText("whatsNew", versionID: "v15")))
         #expect(!version.holds(PushFixtures.listing("Subtitle")))
     }

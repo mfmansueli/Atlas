@@ -7,8 +7,10 @@ import Foundation
 
 /// Choose App Previews…' check: a set takes 1 to 3 videos, each the exact
 /// size App Store Connect takes for the device (iPhone 6.9″ 886 × 1920,
-/// iPad 13″ 1200 × 1600, upright or turned), 15 to 30 seconds long and at
-/// most 500 MB. Every problem is said at once, each with its fix. A product
+/// iPad 13″ 1200 × 1600, upright or turned), 15 to 30 seconds long, at most
+/// 500 MB, in H.264 or ProRes 422 HQ at up to 30 frames per second with
+/// stereo sound: Apple takes the upload without sound and fails it while
+/// processing. Every problem is said at once, each with its fix. A product
 /// page's and the version's App Previews by hand (Screenshots) share it.
 enum ProductPageVideoCheck {
     /// A little over or under is the container rounding, not the video.
@@ -66,6 +68,27 @@ enum ProductPageVideoCheck {
             if Int64(video.data.count) > spec.maximumBytes {
                 problems.append(String(localized: "“\(video.fileName)” is over 500 MB, the most App Store Connect takes."))
             }
+            problems += formatProblems(video, spec: spec)
+        }
+        return problems
+    }
+
+    /// Its codec, frame rate and sound, each with its fix.
+    private static func formatProblems(_ video: ProductPageChosenVideo, spec: AppPreviewSpec) -> [String] {
+        var problems: [String] = []
+        if video.codec == .other {
+            problems.append(String(localized: "“\(video.fileName)” isn’t H.264 or ProRes 422 HQ. Export it as one of them.", comment: "kind:error"))
+        }
+        if let rate = video.framesPerSecond, rate > Double(spec.framesPerSecond) + 0.5 {
+            let shown = rate.formatted(.number.precision(.fractionLength(0)))
+            problems.append(String(localized: "“\(video.fileName)” plays at \(shown) frames per second. Export it at 30 or fewer.", comment: "kind:error"))
+        }
+        switch video.audioChannels {
+        case nil, 2: break
+        case 0:
+            problems.append(String(localized: "“\(video.fileName)” has no sound track. Export it with stereo sound, even a silent one.", comment: "kind:error"))
+        default:
+            problems.append(String(localized: "“\(video.fileName)” isn’t in stereo. Export it with stereo sound.", comment: "kind:error"))
         }
         return problems
     }

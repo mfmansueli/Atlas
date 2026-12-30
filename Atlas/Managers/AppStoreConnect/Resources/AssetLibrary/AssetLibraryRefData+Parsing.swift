@@ -14,13 +14,14 @@ extension AssetLibraryRefData {
     /// `AppStoreConnectError.unexpectedPayload` only when there's no `data`.
     init(json data: Data) throws {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else { throw AppStoreConnectError.unexpectedPayload }
-        self.init(specs: payload.specs, mappings: payload.mappings, groupLimits: payload.groupLimits)
+        self.init(specs: payload.specs, mappings: payload.mappings, groupLimits: payload.groupLimits, profileGroups: payload.profileGroups)
     }
 
     private struct Payload: Decodable {
         var specs: [AssetLibrarySpec] = []
         var mappings: [AssetLibrarySpecMapping] = []
         var groupLimits: [AssetLibraryGroupLimit] = []
+        var profileGroups: [AssetLibraryProfileGroup] = []
 
         init(from decoder: any Decoder) throws {
             let fields = try Fields(decoder)
@@ -29,6 +30,7 @@ extension AssetLibraryRefData {
                 specs += attributes.imageSpecs.map { $0.spec(media: .image) } + attributes.videoSpecs.map { $0.spec(media: .video) }
                 mappings += attributes.placementTypes.flatMap(\.mappings)
                 groupLimits += attributes.features.flatMap(\.limits)
+                profileGroups += attributes.profileGroups.map(\.group)
             }
         }
     }
@@ -46,6 +48,7 @@ extension AssetLibraryRefData {
         var imageSpecs: [Spec]
         var videoSpecs: [Spec]
         var placementTypes: [PlacementType]
+        var profileGroups: [ProfileGroup]
 
         init(from decoder: any Decoder) throws {
             let fields = try Fields(decoder)
@@ -53,6 +56,18 @@ extension AssetLibraryRefData {
             imageSpecs = fields.list(Spec.self, "imageSpecs")
             videoSpecs = fields.list(Spec.self, "videoSpecs")
             placementTypes = fields.list(PlacementType.self, "placementTypes")
+            profileGroups = fields.list(ProfileGroup.self, "placementProfileGroups")
+        }
+    }
+
+    /// `placementProfileGroups[]`: the devices a placement group is for.
+    private struct ProfileGroup: Decodable {
+        var group: AssetLibraryProfileGroup
+
+        init(from decoder: any Decoder) throws {
+            let fields = try Fields(decoder)
+            guard let id = fields.string("placementProfileGroupId", "placementGroupId", "id") else { throw Fields.missing }
+            group = AssetLibraryProfileGroup(id: id, platform: fields.string("platform"), displayClass: fields.string("displayClassId", "displayClass"))
         }
     }
 

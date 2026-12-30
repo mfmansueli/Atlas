@@ -39,13 +39,23 @@ enum BreakdownDimension: String, Hashable, Sendable, CaseIterable, Identifiable,
         case .referrer:
             String(localized: "No app or website sent five or more people, Apple’s minimum.")
         case .campaign:
-            String(localized: """
-            No campaign link brought five or more people. Make links in App Store Connect → App Analytics → Campaigns.
-            """)
+            String(
+                localized: "No campaign link brought five or more people. Make links in Analytics → Links.",
+                comment: "kind:empty-state · Break It Down, by campaign"
+            )
         case .productPage:
             String(localized: "No product page had five or more people, Apple’s minimum.")
         case .territory, .language, .source, .device:
             String(localized: "Nothing to split yet: Apple hides rows with fewer than five people.")
+        }
+    }
+
+    /// Only Apple's Detailed files name these, and those leave out groups
+    /// under five people.
+    var isDetailedOnly: Bool {
+        switch self {
+        case .productPage, .referrer, .campaign: true
+        case .territory, .language, .source, .device: false
         }
     }
 

@@ -40,7 +40,7 @@ final class PaywallTrialReminderUITests: XCTestCase {
         app.launch(debugScene: "pw-price")
         let title = element("paywall.context.title")
         XCTAssertTrue(title.waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: title).hasSuffix("is part of Pro"), text(of: title))
+        XCTAssertTrue(text(of: title).hasSuffix("part of Pro"), text(of: title))
     }
 
     func testLifetimeIsPickedFromTheToolbar() {

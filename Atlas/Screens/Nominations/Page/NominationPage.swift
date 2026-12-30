@@ -5,12 +5,13 @@
 
 import SwiftUI
 
-/// A draft's page, one column up to 780 pt (board 70): Type, Name,
+/// A nomination's page, one column up to 780 pt (board 70): Type, Name,
 /// Description, Dates, Devices, Languages, Countries and regions,
 /// Pre-order, Linked In-App Events, Materials, Notes and Apps, with Atlas's
 /// and assistants' suggestions where they apply. An assistant's new
 /// nomination shows the same page, every field marked as suggested, until
-/// it's accepted.
+/// it's accepted. A submitted one changes here too, but for its type and
+/// apps, shown as they were sent.
 struct NominationPage: View {
     @Bindable var viewModel: NominationsViewModel
     let target: Target
@@ -40,7 +41,11 @@ struct NominationPage: View {
             materialsCard
             notesCard
             appsCard
-            Text(String(localized: "Nothing is sent until you push. Submitting is a separate step, and asks first.", comment: "kind:description"))
+            Text(isSubmitted
+                ? String(
+                    localized: "Nothing is sent until you push. Apple doesn’t say whether a nomination is chosen.", comment: "kind:description · Nominations"
+                )
+                : String(localized: "Nothing is sent until you push. Submitting is a separate step, and asks first.", comment: "kind:description"))
                 .font(.subheadline)
                 .foregroundStyle(Palette.label2)
                 .accessibilityIdentifier("nominations.page.footnote")
@@ -69,6 +74,8 @@ struct NominationPage: View {
     }
 
     private var isProposal: Bool { proposal != nil }
+
+    private var isSubmitted: Bool { nomination?.state == .submitted }
 
     private func change(_ change: (inout NominationContent) -> Void) {
         switch target {
@@ -153,12 +160,20 @@ struct NominationPage: View {
         let suggestion = nomination.flatMap { viewModel.builtInSuggestion(.type, for: $0) }
         return NominationFieldCard(
             title: NominationField.type.title,
-            subtitle: String(localized: "Required. Tells the editors what kind of story it is.", comment: "kind:description"),
+            subtitle: isSubmitted
+                ? String(localized: "Apple keeps the type you submitted.", comment: "kind:hint · a submitted nomination")
+                : String(localized: "Required. Tells the editors what kind of story it is.", comment: "kind:description"),
             isSuggested: isProposal,
             identifier: "nominations.field.type"
         ) {
-            NominationTypeField(selection: content.type, suggested: suggestion?.type, isCompact: isCompact) { type in
-                change { $0.type = type }
+            if isSubmitted {
+                Text(content.type?.title ?? "—")
+                    .font(.body)
+                    .accessibilityIdentifier("nominations.type.submitted")
+            } else {
+                NominationTypeField(selection: content.type, suggested: suggestion?.type, isCompact: isCompact) { type in
+                    change { $0.type = type }
+                }
             }
             if let suggestion {
                 NominationBuiltInCard(
@@ -174,6 +189,7 @@ struct NominationPage: View {
         NominationFieldCard(title: NominationField.name.title, isSuggested: isProposal, identifier: "nominations.field.name") {
             NominationTextField(
                 placeholder: String(localized: "e.g. Lumen 1.4: Weekly reflections", comment: "kind:placeholder"),
+                field: .name,
                 text: binding(\.name),
                 isRequired: true,
                 identifier: "nominations.name"
@@ -189,6 +205,7 @@ struct NominationPage: View {
         ) {
             NominationTextField(
                 placeholder: String(localized: "What’s new, who it’s for and why now", comment: "kind:placeholder"),
+                field: .description,
                 text: binding(\.description),
                 isRequired: true,
                 isMultiline: true,
@@ -290,6 +307,7 @@ struct NominationPage: View {
             isSuggested: isProposal,
             identifier: "nominations.field.events"
         ) {
+            limitProblem(.events)
             NominationEventsField(
                 linked: content.eventIDs,
                 events: viewModel.context.events,
@@ -304,10 +322,11 @@ struct NominationPage: View {
         let known = nomination.map { viewModel.knownLinks(for: $0) } ?? []
         return NominationFieldCard(
             title: NominationField.materials.title,
-            trailingNote: String(localized: "Links only", comment: "kind:description"),
+            trailingNote: String(localized: "Links only, up to 5", comment: "kind:hint · a nomination’s materials"),
             isSuggested: isProposal,
             identifier: "nominations.field.materials"
         ) {
+            limitProblem(.materials)
             NominationMaterialsField(links: content.materials, known: known) { links in change { $0.materials = links } }
         }
     }
@@ -316,6 +335,7 @@ struct NominationPage: View {
         NominationFieldCard(title: NominationField.notes.title, isSuggested: isProposal, identifier: "nominations.field.notes") {
             NominationTextField(
                 placeholder: String(localized: "Anything the editors should know", comment: "kind:placeholder"),
+                field: .notes,
                 text: binding(\.notes),
                 isMultiline: true,
                 identifier: "nominations.notes"
@@ -328,13 +348,31 @@ struct NominationPage: View {
         let count = Set(content.appIDs + [viewModel.app.id]).count
         return NominationFieldCard(
             title: NominationField.apps.title,
+            subtitle: isSubmitted ? String(localized: "Apple keeps the apps you submitted.", comment: "kind:hint · a submitted nomination") : nil,
             trailingNote: count == 1
                 ? String(localized: "\(viewModel.app.name) only", comment: "kind:description")
                 : String(localized: "\(count) apps", comment: "kind:description"),
             isSuggested: isProposal,
             identifier: "nominations.field.apps"
         ) {
-            NominationAppsField(apps: apps, selected: content.appIDs, openAppID: viewModel.app.id) { ids in change { $0.appIDs = ids } }
+            if isSubmitted {
+                Text(nomination.map(viewModel.appsText) ?? "")
+                    .font(.body)
+                    .accessibilityIdentifier("nominations.apps.submitted")
+            } else {
+                limitProblem(.apps)
+                NominationAppsField(apps: apps, selected: content.appIDs, openAppID: viewModel.app.id) { ids in change { $0.appIDs = ids } }
+            }
+        }
+    }
+
+    /// More links, events or apps than Apple takes.
+    @ViewBuilder
+    private func limitProblem(_ field: NominationField) -> some View {
+        if let problem = content.limitProblem(field) {
+            InlineMessage.error(problem)
+                .font(.subheadline)
+                .accessibilityIdentifier("nominations.field.\(field.rawValue).limit")
         }
     }
 }

@@ -29,7 +29,7 @@ struct InAppTextsFindingIntentTests {
 
     @Test func theStorePageSwitchesToInAppTextsOnceLoaded() async {
         let model = StorePageViewModel(
-            app: StorePageContentFixtures.app, services: FakeStorePageServices(contents: [StorePageContentFixtures.editable]), queue: ChangeQueue()
+            app: StorePageContentFixtures.app, services: FakeStorePageServices(), queue: ChangeQueue()
         )
         model.handle(.showInAppTexts)
         #expect(model.mode == .editor, "waits for the page to load")

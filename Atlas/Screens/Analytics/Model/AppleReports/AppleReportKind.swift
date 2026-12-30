@@ -7,7 +7,7 @@ import Foundation
 
 /// The Analytics Reports API's reports Atlas reads after the store page:
 /// what happens on the cancel screen, subscribers by page and campaign,
-/// crashes, deletions, sessions, the web preview and widgets. They come
+/// crashes, deletions, sessions, the web preview, widgets and purchases. They come
 /// with the same report request as the funnel's two (`EngagementReportKind`).
 enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identifiable {
     case retention
@@ -18,6 +18,8 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
     case sessions
     case webPreview
     case widgets
+    /// Paid apps and in-app purchases, subscriptions among them.
+    case purchases
 
     var id: String { rawValue }
 
@@ -32,6 +34,7 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
         case .sessions: String(localized: "App Sessions", comment: "kind:section-title")
         case .webPreview: String(localized: "App Store Web Preview", comment: "kind:section-title")
         case .widgets: String(localized: "Home Screen Widget Installs", comment: "kind:section-title")
+        case .purchases: String(localized: "App Store Purchases", comment: "kind:section-title")
         }
     }
 
@@ -44,8 +47,9 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
         case .crashes: String(localized: "Crashes by version and device")
         case .installs: String(localized: "Installs and deletions by version, source and page")
         case .sessions: String(localized: "Sessions, duration and active devices")
-        case .webPreview: String(localized: "apps.apple.com page views and taps")
-        case .widgets: String(localized: "Devices that added a widget")
+        case .webPreview: String(localized: "apps.apple.com page views and taps, for assistants", comment: "kind:label · Reports from Apple")
+        case .widgets: String(localized: "Devices that added a widget, for assistants", comment: "kind:label · Reports from Apple")
+        case .purchases: String(localized: "One-time purchases and paid app, by source", comment: "kind:label · Reports from Apple")
         }
     }
 
@@ -53,7 +57,7 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
     var isSample: Bool {
         switch self {
         case .crashes, .installs, .sessions, .widgets: true
-        case .retention, .subscriptionEvents, .subscriptionStates, .webPreview: false
+        case .retention, .subscriptionEvents, .subscriptionStates, .webPreview, .purchases: false
         }
     }
 
@@ -62,7 +66,7 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
     var needsSubscriptions: Bool {
         switch self {
         case .retention, .subscriptionEvents, .subscriptionStates: true
-        case .crashes, .installs, .sessions, .webPreview, .widgets: false
+        case .crashes, .installs, .sessions, .webPreview, .widgets, .purchases: false
         }
     }
 
@@ -74,6 +78,7 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
         case .crashes, .installs, .sessions: 5
         case .subscriptionEvents, .subscriptionStates, .webPreview: 3
         case .widgets: 8
+        case .purchases: 2
         }
     }
 
@@ -91,7 +96,9 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
                 .referrer, .campaign, .pageType, .page, .device, .territory,
             ]
         case .subscriptionStates:
-            [.grouping, .subType, .subscription, .offerName, .source, .campaign, .pageType, .page, .territory]
+            // The renewal status comes last: files saved before it was read
+            // have one value less.
+            [.grouping, .subType, .subscription, .offerName, .source, .campaign, .pageType, .page, .territory, .autoRenew]
         case .crashes:
             [.appVersion, .device]
         case .installs:
@@ -102,7 +109,15 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
             [.event, .engagementType, .pageType, .page, .source]
         case .widgets:
             [.device, .territory]
+        case .purchases:
+            [.purchaseType, .content, .contentID, .source, .referrer, .campaign, .pageType, .page, .device, .territory]
         }
+    }
+
+    /// Whether its Detailed file names what the Standard one leaves out:
+    /// the product page, the referrer and the campaign.
+    var namesPages: Bool {
+        !ReportDimension.detailedOnly.isDisjoint(with: dimensions)
     }
 
     var measures: [ReportMeasure] {
@@ -111,6 +126,8 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
         case .crashes: [.crashes, .uniqueDevices]
         case .installs, .widgets: [.counts, .uniqueDevices]
         case .sessions: [.sessions, .duration, .uniqueDevices]
+        // Paying Users can't be added up across rows, so it isn't kept.
+        case .purchases: [.purchases, .proceedsCents]
         }
     }
 
@@ -128,6 +145,7 @@ enum AppleReportKind: String, Hashable, Sendable, Codable, CaseIterable, Identif
         case .sessions: return name.hasPrefix("app sessions") && !name.contains("context")
         case .webPreview: return name.contains("web preview")
         case .widgets: return name.contains("home screen widget install")
+        case .purchases: return name.contains("store purchase")
         }
     }
 

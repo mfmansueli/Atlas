@@ -28,11 +28,29 @@ enum SubscriptionOfferProblem: Hashable, Sendable {
     case subscriptionNotCreated
     case noCustomerEligibility
     case invalidEligibilityMonths(String, range: ClosedRange<Int>)
+    /// Not 1 to 24 months, nor 3, 4 or 5 years.
+    case invalidPaidMonths
     case sinceLastSubscribedReversed
-    case startsInThePast
     case endsBeforeStart
+    /// A win-back offer that would start today or before.
+    case startsTooSoon
+    /// A win-back offer with fewer days than Apple takes.
+    case tooShort(days: Int)
+    /// A win-back offer that's live: only its priority changes.
+    case onlyPriorityChanges
+    /// App Review hasn't approved the subscription yet.
+    case subscriptionNotApproved
+    /// A promotional offer for some countries or regions only.
+    case promotionalOffersRunEverywhere
+    /// A paid offer that wouldn't renew: only a free one can end.
+    case onlyFreeOffersEnd
+    /// An offer that doesn't renew leaves no introductory offer after it.
+    case endsBeforeIntroductoryOffer
     case invalidCustomCode
+    /// Another offer's custom code, which redeems now or waits.
     case customCodeTaken(String)
+    /// The offer code has this custom code with the same count and last day.
+    case customCodeRepeated(String)
     case customCodeGuideline(String)
     case numberOfCodesOutOfRange(ClosedRange<Int>)
     case expiresInThePast
@@ -76,16 +94,44 @@ enum SubscriptionOfferProblem: Hashable, Sendable {
             String(localized: "Choose who can redeem it: new, active or expired subscribers.")
         case let .invalidEligibilityMonths(label, range):
             String(localized: "\(label) is \(range.lowerBound) to \(range.upperBound) months.")
+        case .invalidPaidMonths:
+            String(localized: "How long they paid is 1 to 24 months, or 3, 4 or 5 years.", comment: "kind:error · A win-back offer’s eligibility")
         case .sinceLastSubscribedReversed:
             String(localized: "The shortest time since they last subscribed comes before the longest.")
-        case .startsInThePast:
-            String(localized: "The offer can’t start before today.")
         case .endsBeforeStart:
             String(localized: "The offer ends after it starts.")
+        case .startsTooSoon:
+            String(localized: "A win-back offer starts tomorrow or later.", comment: "kind:error · A win-back offer’s first day")
+        case let .tooShort(days):
+            String(localized: "A win-back offer runs for \(days) days or more.", comment: "kind:error · A win-back offer’s last day")
+        case .onlyPriorityChanges:
+            String(localized: "The offer is on the App Store, so only its priority can change.", comment: "kind:error · Editing a live win-back offer")
+        case .subscriptionNotApproved:
+            String(localized: "Win-back offers need a subscription App Review has approved.", comment: "kind:error · Adding a win-back offer")
+        case .promotionalOffersRunEverywhere:
+            String(
+                localized: "A promotional offer runs everywhere the subscription is sold. Leave the countries or regions out.",
+                comment: "kind:error · A promotional offer for some countries only"
+            )
+        case .onlyFreeOffersEnd:
+            String(localized: "Only a free offer can end without renewing.", comment: "kind:error · An offer code that doesn’t renew")
+        case .endsBeforeIntroductoryOffer:
+            String(
+                localized: "An offer that doesn’t renew takes the introductory offer’s place.",
+                comment: "kind:error · An offer code that doesn’t renew"
+            )
         case .invalidCustomCode:
             String(localized: "A custom code takes letters and digits only, up to 64 characters.")
         case let .customCodeTaken(code):
-            String(localized: "The app has the custom code “\(code)” already.")
+            String(
+                localized: "Another offer uses the custom code “\(code)”. Deactivate it there first.",
+                comment: "kind:error · A custom code another offer of the app has"
+            )
+        case let .customCodeRepeated(code):
+            String(
+                localized: "The offer has “\(code)” with this count and last day. Change one to add more.",
+                comment: "kind:error · A custom code added again without a change"
+            )
         case let .customCodeGuideline(reason):
             reason
         case let .numberOfCodesOutOfRange(range):
@@ -101,7 +147,10 @@ enum SubscriptionOfferProblem: Hashable, Sendable {
         case let .inAppPurchaseOfferCodeNameTaken(name):
             String(localized: "Another offer code is already named “\(name)”.")
         case let .tooManyInAppPurchaseOfferCodes(limit):
-            String(localized: "An in-app purchase has up to \(limit) active offer codes.")
+            String(
+                localized: "An app’s in-app purchases have up to \(limit) active offer codes together.",
+                comment: "kind:error · An in-app purchase’s new offer code"
+            )
         case .noSpenderEligibility:
             String(localized: "Choose who can redeem it: people who never bought, who buy now, or who stopped buying.")
         case .invalidInAppPurchaseOfferPrice:

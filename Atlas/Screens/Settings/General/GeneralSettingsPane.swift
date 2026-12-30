@@ -47,13 +47,28 @@ struct GeneralSettingsPane: View {
             } header: {
                 Text("Checking App Store Connect")
             } footer: {
-                Text("Reports are read each morning either way: Apple publishes analytics daily.")
-                    .font(.subheadline)
+                Text(Self.reportsNote(for: preferences.checkInterval))
+                    .atlasTextStyle(.subheadline)
                     .foregroundStyle(Palette.label2)
+                    .accessibilityIdentifier("settings.checkInterval.note")
             }
             pushingSection
         }
         .formStyle(.grouped)
+    }
+
+    /// Apple's analytics reports come once a day; "Only when I ask" leaves
+    /// them to the Analytics section, which reads them when it opens.
+    nonisolated static func reportsNote(for interval: CheckInterval) -> String {
+        interval.seconds == nil
+            ? String(
+                localized: "Atlas checks when you refresh. Analytics reads its reports when you open it.",
+                comment: "kind:description · Settings → General, under Only when I ask"
+            )
+            : String(
+                localized: "Analytics reports are read once a day, with the first check: Apple publishes them daily.",
+                comment: "kind:description · Settings → General, under how often Atlas checks"
+            )
     }
 
     private var pushingSection: some View {

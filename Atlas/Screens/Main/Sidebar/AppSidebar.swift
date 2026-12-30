@@ -31,11 +31,15 @@ struct AppSidebar: View {
     @Environment(ChangeQueue.self) private var changes
     @Environment(PricingModeStore.self) private var pricingModes
     @Environment(FieldSuggestionStore.self) private var suggestions
+    /// Every app's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
 
     /// What the sidebar measured, for how its sections fit.
     @State private var fit = SidebarFit()
+    /// Which click opened a section, and which chose it again.
+    @State private var clicks = SidebarSectionClicks()
 
     var body: some View {
         List(selection: selection) {
@@ -58,6 +62,10 @@ struct AppSidebar: View {
                             }
                             // The tour's second tip: what a section and its number are.
                             .tourTip(section == .storePage ? .sections : nil, arrowEdge: .trailing)
+                            // The list says nothing about a click on the row
+                            // already selected.
+                            .contentShape(Rectangle())
+                            .simultaneousGesture(TapGesture().onEnded { clicked(section) })
                             // Last: under `onGeometryChange` the list no
                             // longer sees the tag, so no row is selectable,
                             // clicks do nothing and nothing shows selected.
@@ -156,9 +164,15 @@ struct AppSidebar: View {
         Binding {
             navigator.section
         } set: { section in
-            // The section showing, chosen again, goes back to its list.
-            if let section { navigator.choose(section) }
+            guard let section, section != navigator.section else { return }
+            clicks.didOpen(section, withMouse: NSApp.currentEvent?.type == .leftMouseDown)
+            navigator.choose(section)
         }
+    }
+
+    /// The section showing, clicked again, goes back to its list.
+    private func clicked(_ section: AppWorkspaceSection) {
+        if clicks.isAgain(section, showing: navigator.section) { navigator.choose(section) }
     }
 
     /// What the app menu shows beside an app: unpushed changes and the
@@ -170,6 +184,7 @@ struct AppSidebar: View {
             appID: app.id,
             suggestions: suggestions,
             screenshots: ScreenshotsDocumentCenter.shared,
+            captionsWait: versions?.captionsWait(for: app.id) ?? false,
             pricing: SectionBadgeCounts.pricingCount(appID: app.id, summaries: summaries, modes: pricingModes, changes: changes, retention: .shared),
             extras: SectionBadgeCounts.Extras(releaseProposals: ReleaseProposalStore.shared.pending(for: app.id).count)
         )

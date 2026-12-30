@@ -25,8 +25,8 @@ struct ProposeReviewRepliesTool: MCPTool {
         better rating. A review that already has a reply is skipped, unless the item has replace: true and why (what's \
         wrong with the reply on the App Store, e.g. it promises a fix that shipped): the new text then waits under that \
         reply, labelled as a replacement with Now and New, and sending it replaces Apple's response. Reply \
-        Automatically never sends a replacement. Nothing is sent to the App Store: the person sends \
-        each reply. A new suggestion for the same review replaces the earlier one. \
+        Automatically never sends a replacement. You send nothing to the App Store: the person sends \
+        each reply, or their own Reply Automatically rule does. A new suggestion for the same review replaces the earlier one. \
         \(StoreTextGuidelinePlace.reviewReply.summary)
         """,
         inputSchema: MCPToolDefinition.schema(

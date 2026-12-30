@@ -12,6 +12,8 @@ enum PricingProductDetailKind: String, Sendable {
     case group
     case basePrice
     case availability
+    /// The plan paid monthly over 12 months, set in App Store Connect.
+    case monthlyPlan
     case familySharing
     case commission
     case exchangeRates

@@ -26,6 +26,10 @@ struct SidebarHelpMenu: View {
             Button(String(localized: "Keyboard Shortcuts", comment: "kind:menu-item"), systemImage: "keyboard", action: onShortcuts)
         } label: {
             SidebarFooterTile(title: String(localized: "Help", comment: "kind:button"), systemImage: "questionmark.circle", opensMenu: true)
+                // A label with a hidden icon hides the menu's items too:
+                // one element of its own keeps them for VoiceOver.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(String(localized: "Help", comment: "kind:button")))
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

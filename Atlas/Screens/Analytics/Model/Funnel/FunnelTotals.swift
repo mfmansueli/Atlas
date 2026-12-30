@@ -12,9 +12,10 @@ struct FunnelTotals: Hashable, Sendable {
     var pageViews: Int?
     var downloads: Int?
     var trials: Int?
-    /// Paid starts: trials that converted, and direct purchases.
+    /// Paid starts: trials that converted, direct purchases, and offers
+    /// (codes, promotional, win-back) that became the standard price.
     var paid: Int?
-    /// Subscription starts: trials begun plus direct purchases.
+    /// Subscription starts: trials and offers begun, plus direct purchases.
     var starts: Int?
     /// After Apple's commission and taxes, in US dollars.
     var proceeds: Decimal?
@@ -25,6 +26,9 @@ struct FunnelTotals: Hashable, Sendable {
     var trialsEnded: Int?
     /// Paid without a trial: counted in `paid`, never in "Paid per trial".
     var directPurchases: Int?
+    /// Paid after an offer that isn't introductory: counted in `paid`,
+    /// never in "Paid per trial".
+    var paidFromOffers: Int?
     /// Charges behind `proceeds`: the count a change in proceeds is
     /// tested with.
     var charges: Int?

@@ -12,9 +12,10 @@ struct GetAnalyticsWebPreviewTool: MCPTool {
         name: "get_analytics_web_preview",
         title: "Get the app's page on the web",
         description: """
-        Reads Apple's App Store Web Preview report for the last 7, 28 (default) or 90 days: how many saw the app's page on \
-        apps.apple.com in a browser, and what they tapped there (reviews, privacy details, the developer's website…). \
-        Read-only.
+        Reads Apple's App Store Web Preview report for the last 7, 28 (default) or 90 days: `pageViews`, how often the app's \
+        page on apps.apple.com was opened in a browser, and `taps`, what was tapped there (reviews, privacy details, the \
+        developer's website…). Both count times, not people, and are apart from the App Store's own page views in \
+        get_analytics_funnel. Atlas doesn't show them on screen. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
             [

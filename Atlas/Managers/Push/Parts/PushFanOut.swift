@@ -40,7 +40,7 @@ enum PushFanOut {
                     report(.changed([country], .done))
                 case let .failure(error):
                     refused.append((country, error))
-                    report(.changed([country], .failed(error.pushFailureText)))
+                    report(.changed([country], .failed(PushController.refusalText(error))))
                 }
             } starting: { country in
                 report(.changed([country], .sending))

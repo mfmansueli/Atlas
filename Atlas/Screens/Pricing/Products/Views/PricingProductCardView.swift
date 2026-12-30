@@ -29,6 +29,10 @@ struct PricingProductCardView: View {
     var onRetryGrid: () -> Void = {}
     /// A price test is queued or running: the pill's tooltip (board 76).
     var priceTestTip: String?
+    /// A change to how people pay it waits in Review & Push.
+    var hasQueuedWayToPay = false
+    /// The assistant's idea in Ways to Pay; nil without one.
+    var waysToPayRow: PricingCardWaysToPayRow?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSettling = false
@@ -64,6 +68,7 @@ struct PricingProductCardView: View {
             } else if let failure = card.gridFailure {
                 PricingCardGridError(copy: failure, onRetry: onRetryGrid)
             }
+            if let waysToPayRow { waysToPayRow }
             if let setupRow { setupRow }
         }
         .padding(14)
@@ -86,7 +91,7 @@ struct PricingProductCardView: View {
                         Text(card.product.name)
                             .font(.body.weight(.semibold))
                             .lineLimit(1)
-                        if card.hasQueuedChanges {
+                        if isNotPushed {
                             Pill(text: String(localized: "Not pushed"), style: .accent)
                                 .fixedSize()
                         }
@@ -130,6 +135,8 @@ struct PricingProductCardView: View {
         .accessibilityIdentifier("pricing.card.openPage")
     }
 
+    private var isNotPushed: Bool { card.hasQueuedChanges || hasQueuedWayToPay }
+
     private var headerShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Radius.banner, style: .continuous)
     }
@@ -144,7 +151,7 @@ struct PricingProductCardView: View {
     /// "$39.99 in the United States, not pushed".
     private var openValue: String {
         let price = card.basePrice.map { "\($0) \(card.baseTerritoryText)" } ?? ""
-        guard card.hasQueuedChanges else { return price }
+        guard isNotPushed else { return price }
         return price.isEmpty
             ? String(localized: "Not pushed")
             : String(localized: "\(price), not pushed", comment: "kind:accessibility-label")

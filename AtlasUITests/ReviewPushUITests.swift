@@ -61,7 +61,7 @@ final class ReviewPushUITests: XCTestCase {
             let row = fields.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text))
             XCTAssertEqual(row.count, 1, "No row for \(text): \(fields.allElementsBoundByIndex.map { "\($0.label) | \(String(describing: $0.value))" })")
         }
-        XCTAssertTrue(app.buttons["Push 4 Changes"].exists)
+        XCTAssertTrue(app.buttons["Push 3 Changes"].exists, "The version is a step, not a change")
 
         app.buttons["\(id).discard"].click()
         XCTAssertTrue(element("review.empty").waitForExistence(timeout: 5))
@@ -106,7 +106,7 @@ final class ReviewPushUITests: XCTestCase {
     }
 
     func testMinimizingKeepsThePushGoingAndTheToolbarOpensItAgain() {
-        launch(scene: "review")
+        launch(scene: "review-slow")
         let pushAll = app.buttons["review.pushAll"]
         XCTAssertTrue(pushAll.waitForExistence(timeout: 10))
         pushAll.click()
@@ -137,8 +137,18 @@ final class ReviewPushUITests: XCTestCase {
         XCTAssertTrue(app.buttons["push.viewResults"].exists)
         let chile = element("push.row.price.6450100002.CHL")
         let chileText = "\(chile.label) \(chile.value as? String ?? "")"
-        XCTAssertTrue(chileText.contains("ENTITY_ERROR.RELATIONSHIP.INVALID"), chileText)
+        XCTAssertTrue(chileText.contains("Apple refused the change"), chileText)
+        XCTAssertFalse(chileText.contains("ENTITY_ERROR"), chileText)
 
+        // Apple's own words are behind Details.
+        element("push.failures").descendants(matching: .any)["error.details.show"].firstMatch.click()
+        let details = element("error.details")
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        let detailsText = "\(details.label) \(details.value as? String ?? "")"
+        XCTAssertTrue(detailsText.contains("ENTITY_ERROR"), detailsText)
+        // A click beside the details closes them; Escape would be Done's too.
+        element("push.title").click()
+        XCTAssertTrue(details.waitForNonExistence(timeout: 5))
         app.buttons["push.done"].click()
         XCTAssertTrue(element("workspace.banner").waitForExistence(timeout: 5))
         app.buttons["banner.reviewFailed"].click()
@@ -271,6 +281,35 @@ final class ReviewPushUITests: XCTestCase {
         launch(scene: "banner-offline")
         XCTAssertTrue(element("workspace.banner").waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["You’re offline"].exists)
+    }
+
+    // MARK: - Draft submissions
+
+    /// Something in a draft submission can't be pushed until it's out of
+    /// it; taking it out asks nothing else and leaves the others.
+    func testTakingSomethingOutOfADraftSubmission() {
+        launch(scene: "review-draft")
+        let takeOut = app.descendants(matching: .any).matching(identifier: "review.draft.takeOut")
+        XCTAssertTrue(takeOut.firstMatch.waitForExistence(timeout: 15))
+        let lines = takeOut.count
+        let push = app.buttons["review.pushAll"]
+        let before = push.label
+
+        takeOut.firstMatch.click()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in takeOut.count == lines - 1 }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10), .completed)
+        XCTAssertNotEqual(push.label, before, "What came out can be pushed")
+        XCTAssertFalse(element("review.draft.problem").exists)
+    }
+
+    func testARefusedTakeOutSaysWhy() {
+        launch(scene: "review-draft-refused")
+        let takeOut = app.descendants(matching: .any).matching(identifier: "review.draft.takeOut")
+        XCTAssertTrue(takeOut.firstMatch.waitForExistence(timeout: 15))
+        let lines = takeOut.count
+        takeOut.firstMatch.click()
+        XCTAssertTrue(element("review.draft.problem").waitForExistence(timeout: 10))
+        XCTAssertEqual(takeOut.count, lines)
     }
 
     // MARK: - Helpers

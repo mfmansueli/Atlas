@@ -19,7 +19,8 @@ import Foundation
 /// - Accessibility: nothing. The labels are voluntary.
 /// - App Privacy: what waits in the worksheet (open questions, answers to
 ///   review), and at least one until it's marked published in App Store
-///   Connect.
+///   Connect; and each language without the Apple TV Privacy Policy, for an
+///   app with a tvOS version.
 /// - App Review: each empty contact field, and the demo account's user
 ///   name and password while sign-in is required.
 /// - Export Compliance: one until encryption is answered.
@@ -44,9 +45,9 @@ enum AppInformationNeedsYou {
         compliance(needCount: report.needCount, toEnterCount: report.toEnterCount)
     }
 
-    static func privacy(status: PrivacyWorksheetStatus, openQuestions: Int, unreviewed: Int) -> Int {
-        if case .published = status { return 0 }
-        return max(1, openQuestions + unreviewed)
+    static func privacy(status: PrivacyWorksheetStatus, openQuestions: Int, unreviewed: Int, missingTVPolicies: Int = 0) -> Int {
+        if case .published = status { return missingTVPolicies }
+        return max(1, openQuestions + unreviewed) + missingTVPolicies
     }
 
     static func review(_ values: AppReviewValues) -> Int {

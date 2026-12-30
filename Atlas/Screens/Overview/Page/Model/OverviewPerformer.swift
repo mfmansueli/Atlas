@@ -41,6 +41,7 @@ struct OverviewPerformer {
         case let .restore(id):
             if let entry = results.first(where: { $0.id == id }) { sheets.restoring = ResultRestorePlan(change: entry.change, appName: app.name) }
         case let .showChange(id): plan.changeApp.present(linkID: id)
+        case let .submit(intent): navigator.openSubmit(intent)
         case .submitAgain: submitAgain()
         case .appStoreConnect: openAppStoreConnect()
         }
@@ -88,12 +89,13 @@ struct OverviewPerformer {
     func perform(_ action: OverviewVersionButton.Action) {
         switch action {
         case .answerQuestions: askQuestions()
-        case .submit: navigator.isSubmitPresented = true
+        case let .submit(intent): navigator.openSubmit(intent)
         case .submitAgain: submitAgain()
         case let .release(action): release?.request(action)
         case .openAppStoreConnect: openAppStoreConnect()
         case .pasteMessage: sheets.pastesMessage = true
-        case .newVersion: navigator.open(.storePage, intent: .newVersion, appID: app.id)
+        case .seeReviews: navigator.open(.reviews, appID: app.id)
+        case .editNextVersion: navigator.open(.storePage, intent: .editNextVersion, appID: app.id)
         case .openXcode: Self.openXcode()
         case let .open(destination): perform(OverviewRowAction.effect(for: destination))
         }
@@ -109,13 +111,11 @@ struct OverviewPerformer {
         sheets.questions = OverviewQuestionsModel(appID: app.id, questions: questions) { answers in try await information.save(answers) }
     }
 
-    /// A version Apple sent back goes again as it is, or with new choices.
+    /// A version Apple sent back goes again in its review while that's
+    /// open, else in a new one.
     private func submitAgain() {
-        if release?.resubmitsDirectly == true {
-            release?.request(.submitAgain)
-        } else {
-            navigator.isSubmitPresented = true
-        }
+        let submission = release?.status?.submission
+        navigator.openSubmit(submission?.hasUnresolvedIssues == true ? .inside(submission?.id) : .version)
     }
 
     private func openAppStoreConnect() {

@@ -5,8 +5,9 @@
 
 import SwiftUI
 
-/// Plans the apps in scope whenever review opens, the scope changes or
-/// Refresh (⌘R) runs. The main window attaches its account to screenshot
+/// Plans the apps in scope whenever review opens, the scope changes,
+/// Refresh (⌘R) runs, or a new language's page joins or leaves the queue
+/// (its images go with it). The main window attaches its account to screenshot
 /// pushing (`MainView.configurePush`).
 struct ScreenshotReviewLoader: ViewModifier {
     let viewModel: ReviewPushViewModel
@@ -16,8 +17,15 @@ struct ScreenshotReviewLoader: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: "\(viewModel.scope)|\(navigator.refreshCount)|\(viewModel.screenshots.workspace?.teamName ?? "")") {
-                guard viewModel.push.phase == .idle, viewModel.screenshots.run == nil else { return }
-                await viewModel.loadScreenshotPlans(refreshCount: navigator.refreshCount)
+                await load()
             }
+            .onChange(of: viewModel.pagesForImages) {
+                Task { await load() }
+            }
+    }
+
+    private func load() async {
+        guard viewModel.push.phase == .idle, viewModel.screenshots.run == nil else { return }
+        await viewModel.loadScreenshotPlans(refreshCount: navigator.refreshCount)
     }
 }

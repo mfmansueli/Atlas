@@ -57,7 +57,10 @@ struct CountryPriceRowBuilder {
             pageViews: row.pageViews,
             howSureReason: row.isBase ? nil : row.recommendation?.howSureReason,
             evidence: row.isBase ? nil : row.recommendation?.evidence,
-            priceTest: row.isBase ? nil : priceTestNotes[row.id]
+            priceTest: row.isBase ? nil : priceTestNotes[row.id],
+            scheduled: row.scheduled,
+            monthlyPlan: sheet.monthlyPlan[row.id],
+            groupPrices: row.groupPrices
         )
     }
 
@@ -71,7 +74,11 @@ struct CountryPriceRowBuilder {
     /// A subscription's queued price; at the equalized price it's Apple's
     /// automatic one, whoever queued it.
     private func subscriptionQueued(_ row: PricingRow, automatic: PricePoint) -> QueuedCountryPrice? {
-        guard let queued = row.queued, PricingRow.differs(queued.price, row.current.customerPrice) else { return nil }
+        guard let queued = row.queued else { return nil }
+        if queued.cancelsScheduled {
+            return QueuedCountryPrice(price: row.current.customerPrice, isAutomatic: false, source: queued.source, cancelsScheduled: true)
+        }
+        guard PricingRow.differs(queued.price, row.current.customerPrice) else { return nil }
         let isAutomatic = !row.isBase && !PricingRow.differs(queued.price, automatic.customerPrice)
         return QueuedCountryPrice(price: queued.price, isAutomatic: isAutomatic, source: queued.source)
     }
@@ -80,7 +87,7 @@ struct CountryPriceRowBuilder {
     /// price), or the queued price's point when Apple's points for the
     /// country are here; never a simulated point's estimate.
     private func proceeds(_ row: PricingRow, queued: QueuedCountryPrice?) -> Decimal? {
-        guard let queued else { return row.current.proceeds }
+        guard let queued, !queued.cancelsScheduled else { return row.current.proceeds }
         guard sheet.hasRealGrid(row.id) else { return nil }
         return sheet.ladders[row.id]?.point(at: queued.price)?.proceeds
     }

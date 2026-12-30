@@ -76,7 +76,10 @@ struct ScreenshotRestoreStage: View {
 
     private var emptyText: String {
         guard choice.hasImages else {
-            return String(localized: "\(choice.locale.name) had no screenshots of its own then. To match, leave it out of localized locales; nothing live is deleted.")
+            return String(
+                localized: "\(choice.locale.name) had none of its own then. To match, leave it out of localized locales; App Store Connect keeps its set.",
+                comment: "kind:description · Restore a set"
+            )
         }
         return String(localized: "Nothing was kept for \(displayType.title).")
     }

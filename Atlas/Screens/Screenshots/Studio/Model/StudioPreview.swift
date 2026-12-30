@@ -18,7 +18,7 @@ struct StudioPreview: Hashable, Sendable {
     var isRightToLeft: Bool
     /// What the screenshots are: iPad falls back to iPhone with no iPad set.
     var displayType: ScreenshotDisplayType
-    /// "Live now · Arabic falls back to English (U.S.)".
+    /// "In 1.4 · Arabic uses English (U.S.)’s".
     var note: String
     var shots: [StudioShot]
     var searchNote: String

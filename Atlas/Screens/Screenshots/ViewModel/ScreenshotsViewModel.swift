@@ -10,7 +10,7 @@ import Observation
 /// Screenshots: the app's screenshot document and what's live,
 /// turned into the Sets matrix (built off the main actor), the render
 /// queue that fills it, and the bar, banner, viewer and scope sheet around
-/// it.
+/// it. Which version they go with is in `+Version`.
 @MainActor
 @Observable
 final class ScreenshotsViewModel {
@@ -24,6 +24,8 @@ final class ScreenshotsViewModel {
     private(set) var context: ScreenshotsContext
     /// Every App Store locale, in App Store Connect's order.
     let locales: [StoreLocale]
+    /// Every page's versions; nil in previews without the app's.
+    let versions: StoreVersionStore?
 
     // MARK: - Loaded state
 
@@ -138,11 +140,15 @@ final class ScreenshotsViewModel {
     /// nil until the section has read them.
     var storeContent: StorePageContent?
 
-    init(app: StoreApp, services: any ScreenshotsServices, context: ScreenshotsContext, locales: [StoreLocale] = StoreLocaleCatalog.all) {
+    init(
+        app: StoreApp, services: any ScreenshotsServices, context: ScreenshotsContext, locales: [StoreLocale] = StoreLocaleCatalog.all,
+        versions: StoreVersionStore? = nil
+    ) {
         self.app = app
         self.services = services
         self.context = context
         self.locales = locales
+        self.versions = versions
         fonts = services.fonts
         renderQueue = ScreenshotRenderQueue(
             cache: ScreenshotRenderCache(directory: services.renderCacheDirectory),
@@ -274,8 +280,12 @@ final class ScreenshotsViewModel {
         await adopt(document)
     }
 
-    /// Saves the document and rebuilds.
-    func commit(_ document: ScreenshotsDocument) async {
+    /// Saves the document and rebuilds. Returns the platforms whose next
+    /// version this started: the first change to a live app's screenshots
+    /// does (`undoNextVersions(started:)` for Undo).
+    @discardableResult
+    func commit(_ document: ScreenshotsDocument) async -> [String] {
+        let before = self.document
         self.document = document
         do {
             try await services.saveDocument(document, for: app)
@@ -283,6 +293,8 @@ final class ScreenshotsViewModel {
             notice = String(localized: "Couldn’t save the screenshot settings: \(error.localizedDescription)")
         }
         await rebuild()
+        guard let before, document.shotsDiffer(from: before) else { return [] }
+        return startNextVersionsForPendingShots()
     }
 
     /// Queues the current display type's renders, primary locale first, and
@@ -317,7 +329,7 @@ final class ScreenshotsViewModel {
     var hasCaptures: Bool { !(document?.captures.isEmpty ?? true) }
     var hasTemplate: Bool { document?.template != nil }
 
-    /// "12 of 39 locales localized".
+    /// "12 of 50 locales localized".
     var scopeTitle: String {
         let count = hasCaptures ? (document?.scope.count ?? 1) : 1
         return String(localized: "\(count) of \(locales.count) locales localized")
@@ -359,55 +371,16 @@ final class ScreenshotsViewModel {
 
     // MARK: - Banner
 
-    /// A new version waiting in Review & Push ("1.4"), from the change
-    /// queue: screenshots go to it once the push creates it.
-    var queuedVersionString: String?
-
+    /// Renders failing their checks, over the Sets matrix. Not while Apple
+    /// has the version: nothing goes in it then, and its bar is there.
     var banner: ScreenshotsBannerContent? {
-        if !context.version.isEditable, let queued = queuedVersionString {
-            return .versionQueued(
-                title: String(localized: "Version \(queued) waits in Review & Push.", comment: "kind:banner · title"),
-                message: String(localized: "Push it to change screenshots for it. Renders wait here.", comment: "kind:banner · message")
-            )
-        }
-        if !context.version.isEditable, let locked = context.lockedVersion {
-            return .versionLocked(
-                title: String(localized: "\(locked.versionString) is \(locked.state.title).", comment: "kind:banner · title"),
-                message: locked.state.isWithAppReview
-                    ? String(
-                        localized: "Its screenshots are locked. Cancel the submission on Overview to change them. Renders wait here.",
-                        comment: "kind:banner · message"
-                    )
-                    : String(localized: "Its screenshots are locked until it’s on the App Store. Renders wait here.", comment: "kind:banner · message")
-            )
-        }
-        if !context.version.isEditable {
-            let next = Self.nextVersionString(after: context.version.versionString)
-            return .noVersion(
-                title: String(localized: "No version to push to."),
-                message: String(
-                    localized: "Version \(context.version.versionString) is live. Create \(next) to change screenshots. Renders wait here.",
-                    comment: "kind:banner · message"
-                ),
-                next: next
-            )
-        }
-        guard tab == .sets, hasTemplate, let first = matrix.failedCells.first else { return nil }
+        guard tab == .sets, canEditShots, hasTemplate, let first = matrix.failedCells.first else { return nil }
         let count = matrix.failedCells.count
         let title = count == 1 ? String(localized: "1 render fails its check.") : String(localized: "\(count) renders fail their checks.")
         let name = locale(code: first.key.locale)?.name ?? first.key.locale
         let reason = first.firstFailure?.shortReason ?? first.state.title
         let message = String(localized: "First: \(name), slot \(first.key.slot + 1) · \(reason). They stay out of Review & Push until they pass.")
-        return .failedChecks(title: title, message: message, first: first.key)
-    }
-
-    /// "1.3" → "1.4".
-    static func nextVersionString(after version: String) -> String {
-        var parts = version.split(separator: ".").map(String.init)
-        guard let last = parts.last, let number = Int(last) else { return version }
-        parts[parts.count - 1] = String(number + 1)
-        if parts.count == 1 { parts.append("0") }
-        return parts.joined(separator: ".")
+        return ScreenshotsBannerContent(title: title, message: message, first: first.key)
     }
 
     func locale(code: String) -> StoreLocale? {

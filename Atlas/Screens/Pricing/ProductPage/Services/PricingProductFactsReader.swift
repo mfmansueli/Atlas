@@ -8,8 +8,8 @@ import Foundation
 /// Reads a product's availability and Family Sharing with the push's
 /// transport (the API client), read-only: `GET /v1/subscriptions/{id}` or
 /// `GET /v2/inAppPurchases/{id}` for `familySharable`, then its
-/// availability (`OfferPriceOwner.availabilityPath`, the one offers are
-/// priced from) and that availability's territories. A product with no
+/// availability (the one offers are priced from) and that availability's
+/// territories; a subscription's plan by plan. A product with no
 /// availability yet is available nowhere.
 struct PricingProductFactsReader: PricingProductFactsReading {
     let transport: any PushTransport
@@ -25,22 +25,23 @@ struct PricingProductFactsReader: PricingProductFactsReading {
         var facts = PricingProductFacts()
         let response = try await transport.fetch(Self.productPath(for: product))
         facts.isFamilySharable = Self.attributes(in: response.data)?["familySharable"] as? Bool
-        let owner: OfferPriceOwner = product.isInAppPurchase ? .inAppPurchase(product.id) : .subscription(product.id)
-        let availability: AppStoreConnectResponse
-        do {
-            availability = try await transport.fetch(owner.availabilityPath)
-        } catch AppStoreConnectError.notFound {
-            facts.availableTerritoryCount = 0
+        if product.isInAppPurchase {
+            let availability = try await InAppPurchaseAvailabilityReader(purchaseID: product.id).availability(via: transport) { _ in }
+            facts.availableInNewTerritories = availability?.availableInNewTerritories
+            facts.availableTerritoryCount = availability?.territoryIDs.count ?? 0
             return facts
         }
-        let object = try? JSONSerialization.jsonObject(with: availability.data) as? [String: Any]
-        guard let data = object?["data"] as? [String: Any], let id = data["id"] as? String else {
-            facts.availableTerritoryCount = 0
-            return facts
+        facts.availableTerritoryCount = 0
+        for plan in try await SubscriptionAvailabilityReader(subscriptionID: product.id).plans(via: transport, note: { _ in }) {
+            let count = try await PushPagedRead.resources(at: plan.territoriesPath, via: transport) { _ in }.data.count
+            switch plan.plan {
+            case .upfront:
+                facts.availableTerritoryCount = count
+                facts.availableInNewTerritories = plan.availableInNewTerritories
+            case .monthly:
+                facts.monthlyPlanTerritoryCount = count
+            }
         }
-        facts.availableInNewTerritories = (data["attributes"] as? [String: Any])?["availableInNewTerritories"] as? Bool
-        let territories = try await PushPagedRead.resources(at: owner.availableTerritoriesPath(availabilityID: id), via: transport) { _ in }
-        facts.availableTerritoryCount = territories.data.count
         return facts
     }
 

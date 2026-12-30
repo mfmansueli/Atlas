@@ -6,16 +6,18 @@
 import Testing
 @testable import Atlas
 
-/// The page strip's cards (board 88): the seven pages in order, "Only
+/// The page strip's cards (board 88): the eight pages in order, "Only
 /// Apple sees" before App Review, and each card's status and colour.
 @Suite("AppInformationPageCards")
 struct AppInformationPageCardsTests {
     private let ready = AppInformationPageStatus(isLoaded: true, suggested: 0, needsYou: 0)
 
-    @Test func theSevenPagesInTheStripsOrder() {
+    @Test func theEightPagesInTheStripsOrder() {
         let items = AppInformationPageCards.items { _ in ready }
-        #expect(items.map(\.id) == [.general, .appCompliance, .ageRating, .accessibility, .appPrivacy, .appReview, .exportCompliance])
-        #expect(items.map(\.title) == ["General", "App Compliance", "Age Rating", "Accessibility", "App Privacy", "App Review", "Export Compliance"])
+        #expect(items.map(\.id) == [.general, .appTags, .appCompliance, .ageRating, .accessibility, .appPrivacy, .appReview, .exportCompliance])
+        #expect(items.map(\.title) == [
+            "General", "App Tags", "App Compliance", "Age Rating", "Accessibility", "App Privacy", "App Review", "Export Compliance",
+        ])
     }
 
     @Test func onlyAppleSeesComesBeforeAppReviewAlone() {

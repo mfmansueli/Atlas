@@ -31,7 +31,7 @@ final class TourUITests: XCTestCase {
         XCTAssertEqual(text(of: element("tour.count")), "1 of 6")
         attach("tour")
         let titles = [
-            "Each section is a part of your App Store page", "Autopilot can do a section for you", "Nothing changes until you push",
+            "Each section is a part of your App Store page", "Autopilot can do a section for you", "Your changes wait here",
             "Settings are always here", "Start here",
         ]
         for (index, title) in titles.enumerated() {
@@ -105,9 +105,9 @@ final class TourUITests: XCTestCase {
         XCTAssertTrue(help.waitForExistence(timeout: 15))
         XCTAssertFalse(tip(1).exists, "Scenes other than the tour's don't start it")
         help.click()
-        let showTour = help.menuItems["Show the Tour"]
-        XCTAssertTrue(showTour.waitForExistence(timeout: 5))
-        showTour.click()
+        let showTour = app.openMenuItem("Show the Tour")
+        XCTAssertNotNil(showTour, "Help ▾ has Show the Tour")
+        showTour?.click()
         XCTAssertTrue(tip(1).waitForExistence(timeout: 5))
         XCTAssertTrue(element("workspace.overview").waitForExistence(timeout: 10))
         nextButton.click()
@@ -127,8 +127,9 @@ final class TourUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// TipKit gives every tip its own identifier: the label says which it is.
     private func tip(_ number: Int) -> XCUIElement {
-        element("tour.tip.\(number)")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Tip \(number) of 6")).firstMatch
     }
 
     private var nextButton: XCUIElement {

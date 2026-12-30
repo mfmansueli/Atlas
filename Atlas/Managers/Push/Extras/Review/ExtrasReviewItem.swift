@@ -35,6 +35,9 @@ struct ExtrasReviewItem: Hashable, Sendable, Identifiable {
     var checks: [ArtworkCheck] = []
     /// An App Preview's broken rules, each a sentence.
     var problems: [String] = []
+    /// Why the version takes no App Previews now, the same for each
+    /// (`ExtrasReviewPlan.blockedReason`).
+    var versionBlock: String?
     /// The version localization it goes on; nil when App Store Connect has
     /// none for the language yet.
     var localizationID: String?
@@ -56,14 +59,14 @@ struct ExtrasReviewItem: Hashable, Sendable, Identifiable {
     var isBlocked: Bool { blockReason != nil }
 
     /// Why it can't go, in a sentence: the first error, the first broken
-    /// App Preview rule, or the missing localization.
+    /// App Preview rule, the missing localization, or the version's state.
     var blockReason: String? {
         if let error = errors.first { return error.text }
         if let problem = problems.first { return problem }
         if localizationID == nil {
             return String(localized: "App Store Connect has no \(localeName) localization on this version yet.")
         }
-        return nil
+        return versionBlock
     }
 
     /// "Header 21:9", "iPhone App Preview".

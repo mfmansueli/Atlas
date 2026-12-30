@@ -75,7 +75,7 @@ final class InAppEventDatesUITests: XCTestCase {
         XCTAssertTrue(pending.waitForExistence(timeout: 5))
         XCTAssertFalse(element("events.settings.publish.problem").exists, "New dates wait in Review & Push")
         XCTAssertTrue(text(of: element("events.settings.publish")).hasSuffix("New dates wait in Review & Push."))
-        XCTAssertTrue(text(of: element("events.footer.text")).hasPrefix("To submit: push its changes."))
+        XCTAssertTrue(text(of: element("events.footer.text")).hasPrefix("Ready. Submitting sends its changes first."))
         attach("ev-dates-past-queued")
 
         element("events.details.dates.publishStart.undo").click()
@@ -108,35 +108,55 @@ final class InAppEventDatesUITests: XCTestCase {
         app.launch(debugScene: "ev-dates-unknown")
         let reason = element("events.details.dates.cantChange")
         XCTAssertTrue(reason.waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: reason).hasPrefix("Atlas doesn’t know which countries or regions"))
+        XCTAssertTrue(text(of: reason).hasPrefix("Atlas doesn’t know where"))
         XCTAssertTrue(element("events.settings.publish.problem").exists)
         XCTAssertFalse(element("events.settings.publish.fix").exists, "Changed in App Store Connect")
         attach("ev-dates-unknown")
     }
 
+    // MARK: - After App Review
+
+    func testAnApprovedEventsDatesCanChange() {
+        app.launch(debugScene: "ev-dates-approved")
+        XCTAssertTrue(element("events.details.dates.publishStart").waitForExistence(timeout: 20))
+        XCTAssertTrue(app.datePickers.count >= 3)
+        XCTAssertTrue(text(of: element("events.footer.text")).contains("Its dates and priority can still change."))
+        attach("ev-dates-approved")
+    }
+
+    func testAStartedEventsEndIsAllThatChanges() {
+        app.launch(debugScene: "ev-dates-started")
+        let note = element("events.details.dates.cantChange")
+        XCTAssertTrue(note.waitForExistence(timeout: 20))
+        XCTAssertTrue(text(of: note).contains("only its end can change"))
+        attach("ev-dates-started")
+    }
+
     // MARK: - The Submit sheet
 
-    func testATickedEventWhoseCardDateHasPassedBlocksSubmit() {
+    func testAnEventWhoseCardDateHasPassedWaitsInTheSheet() {
         app.launch(debugScene: "rel-sheet-ev-dates")
         XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 20))
-        let missing = element("submit.event.\(mood).missing.publishStartPassed")
-        XCTAssertTrue(missing.waitForExistence(timeout: 10))
-        XCTAssertTrue(text(of: missing).contains("which has passed"))
-        XCTAssertEqual(text(of: element("submit.footer")), "To submit, fix or untick “Mood Calendar”.")
-        XCTAssertFalse(element("submit.submit").isEnabled)
+        let row = element("submit.check.event.\(mood)")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertFalse(row.isEnabled)
+        XCTAssertTrue(row.label.contains("which has passed"), row.label)
+        // The winter challenge misses its link.
+        XCTAssertEqual(text(of: element("submit.footer")), "2 others can go later.")
         attach("rel-sheet-ev-dates")
 
-        element("submit.event.\(mood).fix").click()
+        element("submit.row.event.\(mood).button").click()
         XCTAssertTrue(element("submit.sheet").waitForNonExistence(timeout: 10))
         XCTAssertTrue(element("events.details.dates").waitForExistence(timeout: 15))
-        XCTAssertTrue(element("events.review.publishStartPassed").exists)
+        // In-App Events reads today's date: after Nov 24 the start has passed too.
+        XCTAssertTrue(element("events.review.publishStartPassed").exists || element("events.review.eventStartPassed").exists)
     }
 
     func testAnEventStartingSoonWarnsInTheSheetAndKeepsSubmitOn() {
         app.launch(debugScene: "rel-sheet-ev-soon")
-        let warning = element("submit.event.\(mood).reviewTime.eventStartsSoon")
-        XCTAssertTrue(warning.waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: warning).contains("App Review usually takes up to 2 days"))
+        let row = element("submit.check.event.\(mood)")
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        XCTAssertTrue(row.label.contains("App Review usually takes up to 2 days"), row.label)
         XCTAssertTrue(element("submit.submit").isEnabled)
         attach("rel-sheet-ev-soon")
     }

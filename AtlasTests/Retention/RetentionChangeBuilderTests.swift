@@ -22,7 +22,9 @@ struct RetentionChangeBuilderTests {
         requests.map { "\($0.method.rawValue) \($0.path)" }
     }
 
-    @Test func aNewMessageIsCreatedAssignedVersionedAndSubmitted() {
+    /// Its version goes to App Review from the Submit sheet, with
+    /// everything else that's ready.
+    @Test func aNewMessageIsCreatedAssignedAndVersioned() {
         var message = Fixtures.englishDraft()
         message.subscriptionIDs = [Fixtures.monthly.id, Fixtures.annual.id]
         message.texts["de-DE"] = RetentionText(header: "Bleib", body: "Deine Einträge bleiben.", origin: .translated)
@@ -35,9 +37,6 @@ struct RetentionChangeBuilderTests {
             "POST /v1/retentionMessageLocalizations",
             "PATCH /v1/subscriptions/\(Fixtures.monthly.id)/relationships/retentionMessage",
             "PATCH /v1/subscriptions/\(Fixtures.annual.id)/relationships/retentionMessage",
-            "POST /v1/reviewSubmissions",
-            "POST /v1/reviewSubmissionItems",
-            "PATCH /v1/reviewSubmissions/{createdID:reviewSubmissions}",
         ])
         #expect(Fixtures.attributes(requests[0])["referenceName"] as? String == "Before you go")
         let assign = Fixtures.data(requests[4])
@@ -46,9 +45,6 @@ struct RetentionChangeBuilderTests {
         #expect(version?["placement"] == nil)
         #expect(Fixtures.attributes(requests[2])["locale"] as? String == "en-US")
         #expect(Fixtures.attributes(requests[3])["locale"] as? String == "de-DE")
-        let item = Fixtures.data(requests[7])["relationships"] as? [String: Any]
-        #expect(item?["retentionMessageVersion"] != nil)
-        #expect(Fixtures.attributes(requests[8])["submitted"] as? Bool == true)
     }
 
     @Test func anImageIsPlacedBeforeTheVersionThatShowsIt() throws {
@@ -62,7 +58,7 @@ struct RetentionChangeBuilderTests {
         #expect(try #require(requests.firstIndex(of: placement)) < versionIndex)
         let attributes = Fixtures.attributes(placement)
         #expect(attributes["placementType"] as? String == "RETENTION_MESSAGE_ASSET")
-        #expect(attributes["placementGroup"] as? String == "{retentionPlacementGroup:3840x1200}")
+        #expect(attributes["placementGroup"] as? String == "{retentionPlacementGroup:3840x2160}")
         let image = (Fixtures.data(placement)["relationships"] as? [String: Any])?["image"] as? [String: Any]
         #expect((image?["data"] as? [String: Any])?["id"] as? String == "asset.window")
         let version = Fixtures.data(requests[versionIndex])["relationships"] as? [String: Any]
@@ -72,7 +68,7 @@ struct RetentionChangeBuilderTests {
     @Test func aLocalImageIsUploadedByThePush() throws {
         var message = Fixtures.englishDraft()
         message.kind = .image
-        message.image = RetentionImage(name: "Made", pixelWidth: 3840, pixelHeight: 1000, localPath: "/tmp/made one.png", hasAlpha: false, isPNG: true)
+        message.image = RetentionImage(name: "Made", pixelWidth: 3840, pixelHeight: 2160, localPath: "/tmp/made one.png", hasAlpha: false, isPNG: true)
         let requests = Fixtures.builder(messages: [message]).requests(for: message)
         let placement = try #require(requests.first { $0.path == RetentionRequests.placementsPath })
         let upload = try #require(RetentionImageUpload(in: placement))
@@ -91,7 +87,7 @@ struct RetentionChangeBuilderTests {
         let version = requests.first { $0.path == RetentionRequests.versionsPath }
         #expect(version.map { (Fixtures.data($0)["relationships"] as? [String: Any])?["retentionMessage"] != nil } == true)
         #expect(requests.count { $0.path == RetentionRequests.localizationsPath } == 18)
-        #expect(requests.contains { $0.path == RetentionRequests.reviewSubmissionsPath })
+        #expect(!requests.contains { $0.path == RetentionRequests.reviewSubmissionsPath })
     }
 
     @Test func aVersionStillInTheWorksTakesEditsInPlace() throws {
@@ -174,6 +170,20 @@ struct RetentionChangeBuilderTests {
         #expect(read.text(for: "ja").origin == .assistant(client: "Claude Code"))
         #expect(RetentionChangeBuilder.messageID(of: change) == "draft-1")
         #expect(RetentionChangeBuilder.owns(change))
+    }
+
+    /// Apple took the image a message shows already, so its size isn't held
+    /// against the message; a new image of that size is.
+    @Test func anImageAppleHasAlreadyDoesntBlockTheMessage() throws {
+        var message = Fixtures.live()
+        message.remote?.imageID = "asset.old"
+        message.kind = .image
+        message.image = RetentionImage(assetID: "asset.old", name: "Old", pixelWidth: 3840, pixelHeight: 1000)
+        let builder = Fixtures.builder(messages: [message])
+        #expect(builder.problems(for: message, messageCount: 1).isEmpty)
+        message.image = RetentionImage(assetID: "asset.new", name: "New", pixelWidth: 3840, pixelHeight: 1000)
+        let problem = try #require(builder.problems(for: message, messageCount: 1).first)
+        #expect(problem.message.contains("Apple takes 3840 × 2160 or 5244 × 2950."))
     }
 
     @Test func aBlockedMessageSaysWhy() {

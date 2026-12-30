@@ -8,8 +8,7 @@ import Foundation
 /// Why an image can't go on a retention message.
 enum RetentionImageProblem: Hashable, Sendable {
     case notPNG
-    case wrongWidth(Int)
-    case wrongHeight(Int)
+    case wrongSize(PixelSize)
     case transparency
     case unreadable
 
@@ -17,13 +16,8 @@ enum RetentionImageProblem: Hashable, Sendable {
         switch self {
         case .notPNG:
             String(localized: "It isn’t a PNG.")
-        case let .wrongWidth(width):
-            String(localized: "It’s \(width) pixels wide; Apple wants \(RetentionLimits.imageWidth).")
-        case let .wrongHeight(height):
-            String(localized: """
-            It’s \(height) pixels tall; Apple wants \(RetentionLimits.imageHeights.lowerBound) to \
-            \(RetentionLimits.imageHeights.upperBound).
-            """)
+        case let .wrongSize(size):
+            String(localized: "It’s \(size.title). Apple takes 3840 × 2160 or 5244 × 2950.", comment: "kind:error · a retention message’s image")
         case .transparency:
             String(localized: "It has transparency, which Apple doesn’t take.")
         case .unreadable:

@@ -86,13 +86,14 @@ final class PricingUITests: XCTestCase {
         XCTAssertTrue(element("countries.filterLine").waitForNonExistence(timeout: 5))
     }
 
-    /// ⌘R, and the refresh after a push, show the skeleton until the
-    /// prices are back; that once crashed AppKit's layout.
-    func testRefreshShowsTheSkeletonThenThePrices() {
+    /// ⌘R, and the refresh after a push, keep the prices on screen until
+    /// the new ones are back; that once crashed AppKit's layout.
+    func testRefreshKeepsThePricesUntilTheNewOnesAreBack() {
         launch(scene: "pricing-refresh")
-        XCTAssertTrue(element("countries.skeleton").waitForExistence(timeout: 10))
         XCTAssertTrue(element("countries.table").waitForExistence(timeout: 10))
         XCTAssertFalse(element("countries.skeleton").exists)
+        XCTAssertTrue(element("countries.banner").waitForExistence(timeout: 90), "The suggestions come back with the prices")
+        XCTAssertTrue(element("countries.table").exists)
         XCTAssertEqual(app.state, .runningForeground)
     }
 

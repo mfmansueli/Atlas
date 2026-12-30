@@ -106,10 +106,11 @@ enum AnalyticsEmptyDebugScenes {
     private static func scene(app: StoreApp.ID = AppIDs.lumen, store: AnalyticsStore? = nil, tab: AnalyticsTab) -> AnyView {
         var services = WorkspaceServices.debug
         services.analytics = DebugAnalyticsServices()
+        services.release = DebugReleaseServices(state: DebugAnalyticsData.release)
         AnalyticsDebugLaunch.pending = AnalyticsDebugLaunch(tab: tab)
         return AnyView(DebugMainScene(
             services: services, selectedAppID: app, section: .analytics, pendingChanges: [], pushRecords: Data.pushRecords,
-            analytics: store ?? Data.store()
+            analytics: store ?? Data.store(), release: DebugReleaseData.store(.phased)
         ))
     }
 }

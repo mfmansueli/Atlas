@@ -70,7 +70,10 @@ extension AutopilotStripContent {
             pill: pushed ? String(localized: "Pushed") : String(localized: "In Review & Push"),
             pillStyle: .decrease,
             text: pushed
-                ? String(localized: "Apple is processing the new files; the live page changes within minutes.")
+                ? String(
+                    localized: "Apple is processing the new files; the App Store page changes within minutes.",
+                    comment: "kind:description · Autopilot, after a push"
+                )
                 : String(localized: "All approved. Push it from Review & Push."),
             primary: .runAutopilot,
             primaryTitle: String(localized: "New Run…"),

@@ -40,7 +40,7 @@ struct CaptureImportSession: Hashable, Sendable {
         case .fastlane: String(localized: "fastlane snapshot output · \(fileCount) files")
         case .xcodeResults: String(localized: "Xcode test results · \(fileCount) attachments")
         case .folder: String(localized: "Folder · \(fileCount) files")
-        case .appStoreConnect: String(localized: "App Store Connect · \(fileCount) live screenshots")
+        case .appStoreConnect: String(localized: "App Store Connect · \(fileCount) screenshots", comment: "kind:section-title · Captures, an import")
         case .autopilot: String(localized: "Autopilot · \(fileCount) captures")
         }
     }
@@ -69,6 +69,6 @@ struct CaptureImportSession: Hashable, Sendable {
     /// App Store Connect's screenshots are finished marketing images.
     var warning: String? {
         guard source == .appStoreConnect else { return nil }
-        return String(localized: "Live screenshots from App Store Connect. Captions already on them would show twice.")
+        return String(localized: "Screenshots from App Store Connect. Captions already on them would show twice.", comment: "kind:error · Captures, an import")
     }
 }

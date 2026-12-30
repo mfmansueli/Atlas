@@ -13,6 +13,9 @@ struct QueuedPrice: Hashable, Sendable {
     var price: Decimal
     var pricePointID: String?
     var source: ChangeSource
+    /// It sets no price: it takes away the one scheduled for later, and
+    /// `price` is today's, which stays.
+    var cancelsScheduled = false
 
     /// Reads a queued price change back, or nil if it isn't one Atlas wrote.
     init?(change: PendingChange, territory: Territory) {
@@ -20,9 +23,8 @@ struct QueuedPrice: Hashable, Sendable {
         changeID = change.id
         self.price = price
         source = change.source
-        pricePointID = change.requests.first.flatMap { request in
-            request.body.flatMap { try? JSONDecoder().decode(SubscriptionPriceCreateRequest.self, from: $0) }?.pricePointID
-        }
+        pricePointID = change.requests.first.flatMap(SubscriptionPriceCreateRequest.init)?.pricePointID
+        cancelsScheduled = change.cancelsScheduledPrice
     }
 
     init(changeID: PendingChange.ID, price: Decimal, pricePointID: String?, source: ChangeSource) {

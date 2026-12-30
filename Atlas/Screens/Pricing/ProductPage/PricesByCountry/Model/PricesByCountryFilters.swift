@@ -10,7 +10,7 @@ import Foundation
 /// the map and the histogram alike.
 struct PricesByCountryFilters: Hashable, Sendable {
     var regions: Set<TerritoryRegion> = []
-    /// A suggestion or a change waiting in Review & Push.
+    /// A suggestion, a change waiting in Review & Push or a scheduled price.
     var changedOnly = false
     /// The suggestion, or what waits, raises the price.
     var increasesOnly = false
@@ -26,7 +26,7 @@ struct PricesByCountryFilters: Hashable, Sendable {
 
     func matches(_ row: CountryPriceRow) -> Bool {
         if !regions.isEmpty, !regions.contains(row.territory.region) { return false }
-        if changedOnly, row.shownChange == nil { return false }
+        if changedOnly, !row.isChanging { return false }
         if increasesOnly, row.shownChange?.direction != .increase { return false }
         if fallbackOnly, !row.isFallback { return false }
         return true

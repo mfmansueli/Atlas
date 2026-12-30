@@ -18,11 +18,7 @@ extension AppStoreConnectClient: OneTimeCodeValuesReading {
 
     private func csv(at path: String) async throws -> Data {
         var request = URLRequest(url: url(path))
-        try request.setValue("Bearer \(AppStoreConnectJWT.token(for: credentials, issuedAt: now()))", forHTTPHeaderField: "Authorization")
         request.setValue("text/csv", forHTTPHeaderField: "Accept")
-        let (data, response) = try await transport.send(request)
-        guard let http = response as? HTTPURLResponse else { throw AppStoreConnectError.invalidResponse }
-        guard (200..<300).contains(http.statusCode) else { throw AppStoreConnectError(statusCode: http.statusCode, body: data) }
-        return data
+        return try await perform(request).data
     }
 }

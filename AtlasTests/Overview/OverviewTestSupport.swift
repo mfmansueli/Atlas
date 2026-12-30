@@ -60,7 +60,7 @@ enum OverviewTestSupport {
     // MARK: - The version card
 
     static func facts(_ phase: ReleasePhase = .prepare) -> OverviewVersionFacts {
-        OverviewVersionFacts(appName: appName, version: version, liveVersion: "1.2.1", phase: phase, now: now)
+        OverviewVersionFacts(appName: appName, version: version, liveVersion: "1.2.1", nextVersion: "1.2.3", phase: phase, now: now)
     }
 
     static func content(_ phase: ReleasePhase = .prepare, _ change: (inout OverviewVersionFacts) -> Void = { _ in }) -> OverviewVersionContent {

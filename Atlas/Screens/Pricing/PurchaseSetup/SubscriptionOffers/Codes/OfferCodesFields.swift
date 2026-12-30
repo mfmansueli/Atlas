@@ -17,6 +17,8 @@ struct OfferCodesFields: View {
     var showsOneTimeCodes = true
     /// Whether the switches show (off when the sheet is only for one).
     var canTurnOff = true
+    /// The custom codes the offer code has, which can be added again.
+    var existingCodes: [String] = []
 
     var body: some View {
         if showsCustomCode { customSection }
@@ -47,14 +49,12 @@ struct OfferCodesFields: View {
                 if let expiration = custom.expirationDate {
                     DatePicker("Last day", selection: Binding { expiration } set: { customCode?.expirationDate = $0 }, displayedComponents: .date)
                 }
+                cautions(custom.cautions(today: .now), id: "customCautions")
             }
         } header: {
             Text("Custom code")
         } footer: {
-            note(String(localized: """
-            One word people type, e.g. from a podcast. Letters and digits, unique in the app. People see it: no other platforms, betas or \
-            placeholders.
-            """))
+            note(customNote)
         }
     }
 
@@ -79,12 +79,35 @@ struct OfferCodesFields: View {
                     ForEach(OfferCodeEnvironment.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("\(identifier).environment")
+                cautions(batch.cautions(today: .now), id: "oneTimeCautions")
             }
         } header: {
             Text("One-time codes")
         } footer: {
             note(String(localized: "Apple makes single-use codes. Then Save Codes… in Pricing saves them as a CSV file."))
         }
+    }
+
+    /// What a custom code is, or how to extend one the offer code has.
+    private var customNote: String {
+        guard let code = existingCodes.first else {
+            return String(localized: """
+            One word people type, e.g. from a podcast. Letters and digits, unique in the app. People see it: no other platforms, betas or \
+            placeholders.
+            """)
+        }
+        return String(
+            localized: "Letters and digits. Type \(code) again to give it more redemptions or a later last day.",
+            comment: "kind:footnote · Adding a custom code to an offer code that has one"
+        )
+    }
+
+    /// What Apple may refuse of the codes; they can still go.
+    private func cautions(_ cautions: [SubscriptionOfferCaution], id: String) -> some View {
+        ForEach(cautions, id: \.self) { caution in
+            InlineMessage.warning(caution.message)
+        }
+        .accessibilityIdentifier("\(identifier).\(id)")
     }
 
     private static var inThreeMonths: Date {

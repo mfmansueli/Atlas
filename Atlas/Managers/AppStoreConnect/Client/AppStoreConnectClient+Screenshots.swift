@@ -42,7 +42,10 @@ extension AppStoreConnectClient {
         var next: URL? = url("/v1/appStoreVersionLocalizations/\(localizationID)/appPreviewSets", query: [
             URLQueryItem(name: "include", value: "appPreviews"),
             URLQueryItem(name: "fields[appPreviewSets]", value: "previewType,appPreviews"),
-            URLQueryItem(name: "fields[appPreviews]", value: "fileName,previewFrameTimeCode,mimeType,videoUrl,previewImage"),
+            URLQueryItem(
+                name: "fields[appPreviews]",
+                value: "fileName,previewFrameTimeCode,mimeType,videoUrl,previewFrameImage,previewImage,videoDeliveryState"
+            ),
             URLQueryItem(name: "limit", value: "50"),
         ])
         var sets: [LiveAppPreviewSet] = []
@@ -69,11 +72,12 @@ extension AppStoreConnectClient {
     /// One App Preview, with its poster frame's image and its movie when
     /// Apple has processed it.
     private static func liveAppPreview(id: String, attributes: AppPreviewAttributes?) -> LiveAppPreview {
-        let poster = attributes?.previewImage
+        let poster = attributes?.posterImage
         let size = poster.flatMap { asset in asset.width.flatMap { width in asset.height.map { PixelSize(width: width, height: $0) } } }
         return LiveAppPreview(
             id: id, fileName: attributes?.fileName ?? "", posterFrameTimeCode: attributes?.previewFrameTimeCode,
-            posterURLTemplate: poster?.templateUrl, posterPixelSize: size, videoURL: attributes?.videoUrl.flatMap(URL.init(string:))
+            posterURLTemplate: poster?.templateUrl, posterPixelSize: size, videoURL: attributes?.videoUrl.flatMap(URL.init(string:)),
+            deliveryState: attributes?.deliveryState
         )
     }
 

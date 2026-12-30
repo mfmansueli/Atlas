@@ -37,6 +37,8 @@ struct AnalyticsDebugLaunch {
     var showsProceeds = false
     /// Boards 95–96: region, ratings, details and the answer given.
     var loop: AnalyticsLoopDebugSetup?
+    /// Board 109: the campaign links and what's open.
+    var links: CampaignLinksDebugSetup?
 
     @MainActor
     func apply(to model: AnalyticsViewModel) {
@@ -57,6 +59,7 @@ struct AnalyticsDebugLaunch {
         if opensSettings { model.openSettings(focus: settingsFocus) }
         if opensReports { model.isReportsPresented = true }
         loop?.apply(to: model)
+        links?.apply(to: model)
     }
 }
 #endif

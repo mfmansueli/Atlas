@@ -278,7 +278,7 @@ struct TranslateMissingSheet: View {
         }
         return AssistantTranslatePrompt(
             appName: viewModel.app.name,
-            versionString: viewModel.content?.version.versionString ?? "",
+            versionString: viewModel.context?.nextNumber ?? "",
             glossary: translation.glossary,
             locales: plan.locales,
             fields: fields

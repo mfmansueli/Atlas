@@ -12,7 +12,8 @@ struct ScreenshotsSectionView: View {
     let app: StoreApp
     let services: any StorePageServices
 
-    @Environment(PushController.self) private var push
+    /// Every page's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(WorkspaceNavigator.self) private var navigator
     @State private var model: ScreenshotsSectionModel?
     /// The window's kept models; nil in previews without the main window.
@@ -53,6 +54,13 @@ struct ScreenshotsSectionView: View {
             }
         }
         .onChange(of: navigator.intent) { handleIntent() }
+        // Another page read the version since: Apple has it now, or it's
+        // another one.
+        .onChange(of: versions?.contexts(for: app.id)) {
+            Task {
+                if let model, model.isBehindVersions { await load(model) }
+            }
+        }
     }
 
     /// Add Screenshots… in the toolbar, for this app's sets.
@@ -82,7 +90,7 @@ struct ScreenshotsSectionView: View {
             if kept?.needsLoad(.screenshots, refreshCount: navigator.refreshCount) == true { await load(model) }
             return
         }
-        let model = ScreenshotsSectionModel(app: app, services: services, push: push)
+        let model = ScreenshotsSectionModel(app: app, services: services, versions: versions)
         kept?.screenshots = model
         self.model = model
         handleIntent()
@@ -128,6 +136,11 @@ struct ScreenshotsSectionView: View {
         case let .autopilot(action) where [.makeScreenshots, .makeAppPreview, .makeArtwork].contains(action):
             guard let screenshots = model?.screenshots else { return }
             navigator.consume(intent)
+            // Apple has the version: the page says so, and what to do first.
+            guard action == .makeArtwork || screenshots.canEditShots else {
+                screenshots.showsLanguagePage = true
+                return
+            }
             screenshots.tab = .preview
             // Make Screenshots… makes everything the plan has.
             let part: GuidedReviewPart? = switch action {

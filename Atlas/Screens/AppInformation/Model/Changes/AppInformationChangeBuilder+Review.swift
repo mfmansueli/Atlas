@@ -13,16 +13,28 @@ extension AppInformationChangeBuilder {
     static let newReviewDetailKey = "new"
     static let masked = "••••••••"
 
-    /// The Keychain item that holds this version's demo password.
+    /// The Keychain item that holds this version's demo password. One App
+    /// Store Connect doesn't have yet is named by its platform: the change
+    /// keeps the name when the version gets another number or its real ID.
     var passwordSecretName: String {
-        "appInformation.\(appID).appReview.\(ids.versionID ?? "none").password"
+        let version = reviewVersionID.map { QueuedVersionPlaceholder(token: $0).map { "next-\($0.platform)" } ?? $0 }
+        return "appInformation.\(appID).appReview.\(version ?? "none").password"
+    }
+
+    /// The version the details are of.
+    var reviewVersionID: String? { ids.reviewVersion?.id ?? ids.versionID }
+
+    /// "Notes · 1.3".
+    func reviewTitle(_ title: String) -> String {
+        guard let number = ids.reviewVersion?.versionString ?? versionString else { return title }
+        return "\(title) · \(number)"
     }
 
     func reviewChangeID(_ field: AppReviewField) -> String {
-        versionChangeID(.appReview, field.rawValue)
+        changeID(.appReview, "\(reviewVersionID ?? "none").\(field.rawValue)")
     }
 
-    var newReviewDetailChangeID: String { versionChangeID(.appReview, Self.newReviewDetailKey) }
+    var newReviewDetailChangeID: String { changeID(.appReview, "\(reviewVersionID ?? "none").\(Self.newReviewDetailKey)") }
 
     /// One field of existing review details; nil when it's back at App
     /// Store Connect's value.
@@ -36,11 +48,11 @@ extension AppInformationChangeBuilder {
             appID: appID,
             section: .appInformation,
             group: group(.appReview),
-            title: versionTitle(field.title),
+            title: reviewTitle(field.title),
             oldValue: Self.display(field, in: old),
             newValue: Self.display(field, in: new),
             source: source,
-            blockedReason: Self.reviewProblem(field, in: new),
+            blockedReason: field.problem(in: new.text(field)),
             requests: [request],
             restoreRequests: isPassword ? [] : [Self.patch("appStoreReviewDetails", id: detailID, attributes: [field.apiKey: apiValue(field, in: old)])],
             conflictCheck: isPassword || field == .signInRequired
@@ -51,7 +63,7 @@ extension AppInformationChangeBuilder {
 
     /// Review details for a version that has none: everything in one `POST`.
     func newReviewDetailChange(_ values: AppReviewValues, source: ChangeSource = .you) -> PendingChange? {
-        guard ids.reviewDetailID == nil, let versionID = ids.versionID, values != AppReviewValues() else { return nil }
+        guard ids.reviewDetailID == nil, let versionID = reviewVersionID, values != AppReviewValues() else { return nil }
         var attributes: [String: AppInformationAPIValue] = [:]
         for field in AppReviewField.allCases where field == .signInRequired || !values.text(field).isEmpty {
             attributes[field.apiKey] = apiValue(field, in: values)
@@ -69,12 +81,12 @@ extension AppInformationChangeBuilder {
             appID: appID,
             section: .appInformation,
             group: group(.appReview),
-            title: versionTitle(String(localized: "App Review details")),
+            title: reviewTitle(String(localized: "App Review details")),
             oldValue: String(localized: "None"),
             newValue: [contact, values.email].filter { !$0.isEmpty }.joined(separator: " · "),
             source: source,
             blockedReason: Self.newReviewDetailProblem(values)
-                ?? AppReviewField.allCases.lazy.compactMap { Self.reviewProblem($0, in: values) }.first,
+                ?? AppReviewField.allCases.lazy.compactMap { $0.problem(in: values.text($0)) }.first,
             requests: [PushRequest(method: .post, path: "/v1/appStoreReviewDetails", body: document.encoded())]
         )
     }
@@ -97,8 +109,9 @@ extension AppInformationChangeBuilder {
     // MARK: - Reading
 
     /// App Store Connect's review details with the queued fields on top.
-    /// A queued password is read from `password` (the Keychain).
-    func review(_ values: AppReviewValues, with changes: [PendingChange], password: () -> String?) -> AppReviewValues {
+    /// A queued password is read from `password` (the Keychain), by the
+    /// name the change carries.
+    func review(_ values: AppReviewValues, with changes: [PendingChange], password: (String) -> String?) -> AppReviewValues {
         var values = values
         for change in changes where owns(change) && page(of: change) == .appReview {
             guard let attributes = Self.document(of: change)?.data.attributes else { continue }
@@ -106,7 +119,7 @@ extension AppInformationChangeBuilder {
                 guard let field = AppReviewField.field(apiKey: key) else { continue }
                 switch field {
                 case .signInRequired: values.signInRequired = value.boolValue ?? false
-                case .password: values.password = password() ?? ""
+                case .password: values.password = value.stringValue.flatMap(PushRequest.secretName).flatMap(password) ?? ""
                 default: values.setText(value.stringValue ?? "", for: field)
                 }
             }
@@ -141,11 +154,5 @@ extension AppInformationChangeBuilder {
 
     private static func yesNo(_ flag: Bool) -> String {
         flag ? String(localized: "Yes") : String(localized: "No")
-    }
-
-    /// Notes over 4,000 characters can't be pushed.
-    private static func reviewProblem(_ field: AppReviewField, in values: AppReviewValues) -> String? {
-        guard field == .notes, values.notes.count > AppReviewField.notesLimit else { return nil }
-        return String(localized: "Notes are \(values.notes.count) characters; App Store Connect takes 4,000.")
     }
 }

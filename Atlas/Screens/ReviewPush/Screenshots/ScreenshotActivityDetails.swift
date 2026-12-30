@@ -17,10 +17,7 @@ struct ScreenshotActivityDetails: View {
                 .foregroundStyle(Palette.label2)
                 .accessibilityIdentifier("activity.kept")
             ForEach(summary.failures, id: \.self) { failure in
-                Text(failure)
-                    .font(.subheadline.monospaced())
-                    .foregroundStyle(Palette.err)
-                    .textSelection(.enabled)
+                ScreenshotActivityFailure(text: failure)
             }
         }
     }

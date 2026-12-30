@@ -12,6 +12,8 @@ import Foundation
 @MainActor
 struct AnalyticsContextLoader {
     let services: WorkspaceServices
+    /// Every page's versions, told what the store page's read says.
+    var versions: StoreVersionStore?
     var machineTranslations: any MachineTranslationStore = FileMachineTranslationStore.shared
     var commission: Commission = .smallBusiness
 
@@ -19,6 +21,7 @@ struct AnalyticsContextLoader {
     func storePage(for app: StoreApp) async -> AnalyticsContext {
         var context = AnalyticsContext()
         guard let content = try? await services.storePage.content(for: app, versionID: nil) else { return context }
+        versions?.note(content, for: app.id)
         context.primaryLocale = content.primaryLocale
         context.pageLocales = content.locales
         context.versionLocalizations = content.ids.versionLocalizations
@@ -32,11 +35,13 @@ struct AnalyticsContextLoader {
         return context
     }
 
-    /// Adds prices against purchasing power and the live retention
-    /// messages; several requests, so it runs after the funnel shows.
+    /// Adds what the app sells, prices against purchasing power and the
+    /// live retention messages; several requests, so it runs after the funnel shows.
     func pricing(for app: StoreApp, into context: AnalyticsContext) async -> AnalyticsContext {
         var context = context
-        guard let catalog = try? await services.pricing.catalog(for: app), let product = catalog.subscriptions.first else { return context }
+        guard let catalog = try? await services.pricing.catalog(for: app) else { return context }
+        context.products = SoldProducts(catalog)
+        guard let product = catalog.subscriptions.first else { return context }
         if let sheet = try? await services.pricing.priceSheet(for: product, commission: commission) {
             let calculator = PriceCalculator(catalog: .standard, snapshot: services.pricing.indexSnapshot(), commission: commission)
             let rows = PricingRowBuilder(catalog: .standard, calculator: calculator, sheet: sheet, strategy: .recommended, showsSuggestions: true).rows()

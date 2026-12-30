@@ -26,14 +26,16 @@ struct ExtrasReviewPlan: Hashable, Sendable {
     /// The App Previews' music: "Warm acoustic"; nil without App Previews
     /// or from before music.
     var musicTitle: String?
-    /// Why none of it can go now: the version is live.
+    /// Why its App Previews can't go now: the version takes none. Header
+    /// and search results artwork can, whatever the version's state: App
+    /// Review looks at it on its own.
     var blockedReason: String?
     /// Tests assistants proposed that wait for the person, oldest first.
     var testProposals: [ProductPageTestProposal] = []
 
     /// Nothing to show, push, test or undo.
     var isEmpty: Bool { items.isEmpty && artwork.isEmpty && discardedCount == 0 && testProposals.isEmpty }
-    var pushable: [ExtrasReviewItem] { blockedReason == nil ? items.filter { !$0.isBlocked } : [] }
+    var pushable: [ExtrasReviewItem] { items.filter { !$0.isBlocked } }
     var blocked: [ExtrasReviewItem] { items.filter(\.isBlocked) }
 
     /// The artwork kinds made, in order.

@@ -32,6 +32,7 @@ struct MCPRelease {
             // A platform without versions gets another platform's.
             if let platform, let read = status.version.platform, read != platform { continue }
             guard !statuses.contains(where: { $0.version.id == status.version.id }) else { continue }
+            context.workspace.versions?.note(status.version, for: app.id)
             statuses.append(status)
         }
         return MCPRelease(app: app, statuses: statuses)

@@ -22,7 +22,7 @@ struct ScreenshotsLanguageList: View {
             }
         }
         .background(Palette.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.separator, lineWidth: 0.5))
+        .cardOutline()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screenshots.page.allLanguages")
     }
@@ -65,7 +65,7 @@ struct ScreenshotsLanguageList: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if count > 0 {
                     SuggestionBadge(count: count)
-                } else if viewModel.pageStatus(of: locale) == String(localized: "Live") {
+                } else if viewModel.pageStatus(of: locale) == viewModel.unchangedTitle, !viewModel.showsSentShots {
                     Image(systemName: "checkmark")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.increase)

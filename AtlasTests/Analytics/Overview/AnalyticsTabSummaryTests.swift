@@ -26,6 +26,12 @@ struct AnalyticsTabSummaryTests {
         #expect(AnalyticsTabSummary.make(.breakDown, inputs: Inputs()).text == "Country, language, source…")
     }
 
+    @Test func linksSayTheirOwnLine() {
+        #expect(AnalyticsTabSummary.make(.links, inputs: Inputs()).text == "Set up once")
+        let links = AnalyticsTabSummary(text: "4 links · 137 downloads")
+        #expect(AnalyticsTabSummary.make(.links, inputs: Inputs(links: links)) == links)
+    }
+
     @Test func subscriptionsAndStability() {
         #expect(AnalyticsTabSummary.make(.subscriptions, inputs: Inputs(activeSubscribers: 1284)).text == "\(AnalyticsText.count(1284)) subscribers")
         #expect(AnalyticsTabSummary.make(.subscriptions, inputs: Inputs(activeSubscribers: 1)).text == "1 subscriber")

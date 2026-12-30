@@ -51,26 +51,15 @@ final class PriceTestStore {
         if let url = fileURL(for: appID) { Self.write(book, to: url) }
     }
 
-    /// A finished push: a test's start makes it run from the push day; its
-    /// end ends it early, with no result.
+    /// A finished push: a test's start, its old prices or its end
+    /// (`PriceTestPush`).
     func record(push: PushRecord) {
-        let readings = push.pushed.compactMap { PriceTestChanges.reading($0.id) }
-        guard !readings.isEmpty else { return }
-        let day = Calendar.gmtGregorian.startOfDay(for: push.date)
+        let items = push.pushed.compactMap { change in PriceTestChanges.reading(change.id).map { (reading: $0, change: change) } }
+        guard !items.isEmpty else { return }
         update(push.appID) { book in
-            for reading in readings {
-                guard var test = book.test(id: reading.testID) else { continue }
-                switch reading.kind {
-                case .start:
-                    guard test.state == .queued else { continue }
-                    test.state = .running
-                    test.startedOn = day
-                case .end:
-                    guard test.state == .running else { continue }
-                    test.state = .endedEarly
-                    test.endedOn = push.date
-                }
-                book.replace(test)
+            for item in items {
+                guard let test = book.test(id: item.reading.testID) else { continue }
+                book.replace(PriceTestPush.applied(item.change, kind: item.reading.kind, to: test, on: push.date))
             }
         }
     }

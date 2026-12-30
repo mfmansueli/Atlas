@@ -13,6 +13,7 @@ struct LanguagePageAppPreviewPlayerSheet: View {
     let localeName: String
 
     @State private var player = AppPreviewPlayerModel()
+    @State private var showsDetails = false
     @Environment(\.dismiss) private var dismiss
 
     /// The video at most this tall, so the sheet fits the smallest window.
@@ -31,6 +32,8 @@ struct LanguagePageAppPreviewPlayerSheet: View {
             if let url = item.movieURL {
                 AppPreviewPlayer(model: player, file: item.playerFile, url: url, musicTitle: nil, poster: nil, width: width)
                     .frame(maxWidth: .infinity)
+            } else if item.isRefused {
+                refusal
             } else {
                 Text("Apple is still processing this App Preview, so it can’t play yet.", comment: "kind:empty")
                     .atlasTextStyle(.callout)
@@ -53,9 +56,23 @@ struct LanguagePageAppPreviewPlayerSheet: View {
         .accessibilityIdentifier("screenshots.page.appPreview.player")
     }
 
-    /// "English (U.S.) · Mac · Live".
+    /// Apple took the upload and couldn't process it: what to do, with
+    /// Apple's reason behind Details.
+    private var refusal: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+            Text("Apple couldn’t process this App Preview. Replace it with another file.", comment: "kind:error · Screenshots, an App Preview")
+                .atlasTextStyle(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("screenshots.page.appPreview.refused")
+            if let details = item.live?.refusalDetails {
+                ErrorCopyDetailsButton(details: details, isPresented: $showsDetails)
+            }
+        }
+    }
+
+    /// "English (U.S.) · Mac · On the App Store".
     private var subtitle: String {
-        [localeName, item.displayType.title, item.stateTitle].joined(separator: " · ")
+        [localeName, item.displayType.title, item.stateText].joined(separator: " · ")
     }
 
     private var width: CGFloat {

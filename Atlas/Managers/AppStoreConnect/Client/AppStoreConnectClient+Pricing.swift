@@ -12,15 +12,37 @@ extension AppStoreConnectClient {
     /// response a few pages long.
     static let pricePointTerritoryBatch = 25
 
-    /// `GET /v1/apps/{id}/subscriptionGroups?include=subscriptions`, every page.
+    /// Most subscriptions a group's answer includes. A group holds 100: one
+    /// that fills this is read again on its own.
+    static let includedSubscriptionLimit = 50
+
+    /// `GET /v1/apps/{id}/subscriptionGroups?include=subscriptions`, every
+    /// page, and every subscription of each group.
     func pricedSubscriptionGroups(appID: String) async throws -> PricingAPIDocument<SubscriptionGroupAttributes> {
-        try await pricingPages(of: "/v1/apps/\(appID)/subscriptionGroups", query: [
+        var groups: PricingAPIDocument<SubscriptionGroupAttributes> = try await pricingPages(of: "/v1/apps/\(appID)/subscriptionGroups", query: [
             URLQueryItem(name: "include", value: "subscriptions"),
-            URLQueryItem(name: "fields[subscriptions]", value: "name,productId,state,subscriptionPeriod"),
-            URLQueryItem(name: "limit[subscriptions]", value: "50"),
+            URLQueryItem(name: "fields[subscriptions]", value: Self.subscriptionFields),
+            URLQueryItem(name: "limit[subscriptions]", value: "\(Self.includedSubscriptionLimit)"),
             URLQueryItem(name: "limit", value: "200"),
         ])
+        for index in groups.data.indices where groups.data[index].relatedAll("subscriptions").count >= Self.includedSubscriptionLimit {
+            let subscriptions = try await pricedSubscriptions(groupID: groups.data[index].id)
+            let identifiers = subscriptions.map { PricingAPIIdentifier(type: $0.type, id: $0.id) }
+            groups.data[index].relationships?["subscriptions"] = PricingAPIRelationship(data: .many(identifiers))
+            groups.included = (groups.included ?? []) + subscriptions.map { PricingAPIIncluded(type: $0.type, id: $0.id, attributes: $0.attributes) }
+        }
+        return groups
     }
+
+    /// `GET /v1/subscriptionGroups/{id}/subscriptions`, every page.
+    private func pricedSubscriptions(groupID: String) async throws -> [PricingAPIResource<PricingAPIIncluded.Attributes>] {
+        try await pricingPages(of: "/v1/subscriptionGroups/\(groupID)/subscriptions", query: [
+            URLQueryItem(name: "fields[subscriptions]", value: Self.subscriptionFields),
+            URLQueryItem(name: "limit", value: "200"),
+        ]).data
+    }
+
+    private static let subscriptionFields = "name,productId,state,subscriptionPeriod"
 
     /// `GET /v1/apps/{id}/inAppPurchasesV2`, every page.
     func pricedInAppPurchases(appID: String) async throws -> [PricingAPIResource<InAppPurchaseAttributes>] {
@@ -30,11 +52,14 @@ extension AppStoreConnectClient {
         ]).data
     }
 
-    /// `GET /v1/subscriptions/{id}/prices` with each price's point and
-    /// territory, every page. `territoryID` narrows it to one territory.
+    /// `GET /v1/subscriptions/{id}/prices` with each price's point,
+    /// territory and whether it has volume tiers, every page: ended prices,
+    /// today's and later ones, of each plan (`SubscriptionPriceReading`).
+    /// `territoryID` narrows it to one territory.
     func subscriptionPrices(subscriptionID: String, territoryID: String? = nil) async throws -> PricingAPIDocument<SubscriptionPriceAttributes> {
         var query = [
-            URLQueryItem(name: "include", value: "subscriptionPricePoint,territory"),
+            URLQueryItem(name: "include", value: "subscriptionPricePoint,territory,additionalPriceTiers"),
+            URLQueryItem(name: "limit[additionalPriceTiers]", value: "50"),
             URLQueryItem(name: "fields[subscriptionPricePoints]", value: "customerPrice,proceeds,proceedsYear2"),
             URLQueryItem(name: "fields[territories]", value: "currency"),
             URLQueryItem(name: "limit", value: "200"),
@@ -69,14 +94,12 @@ extension AppStoreConnectClient {
         ])
     }
 
-    /// Follows `links.next`, keeping `included` from every page. A page
-    /// Apple's server fails on is asked for again (`readRetry`), so one 500
-    /// doesn't fail the whole section.
+    /// Follows `links.next`, keeping `included` from every page.
     func pricingPages<Attributes>(of path: String, query: [URLQueryItem]) async throws -> PricingAPIDocument<Attributes> {
         var next: URL? = url(path, query: query)
         var merged = PricingAPIDocument<Attributes>(data: [], included: [])
         while let pageURL = next {
-            let page: PricingAPIDocument<Attributes> = try await readRetry.run { try await get(pageURL) }
+            let page: PricingAPIDocument<Attributes> = try await get(pageURL)
             merged.data += page.data
             merged.included = (merged.included ?? []) + (page.included ?? [])
             next = page.links?.next

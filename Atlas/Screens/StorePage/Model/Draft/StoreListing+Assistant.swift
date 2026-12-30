@@ -33,7 +33,7 @@ extension StoreListing {
         by client: String
     ) -> ListingProposalOutcome {
         guard contains(locale) else { return .refused(.localeNotInListing(locale)) }
-        guard canEdit(field) else { return .refused(.notEditable(version: version.versionString)) }
+        guard canEdit(field) else { return .refused(.notEditable(version)) }
         switch ListingFieldValidator.validate(value, for: field) {
         case let .overLimit(count, limit): return .refused(.overLimit(count: count, limit: limit))
         case .invalidURL: return .refused(.invalidURL)

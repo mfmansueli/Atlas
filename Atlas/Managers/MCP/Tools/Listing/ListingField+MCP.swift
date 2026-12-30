@@ -20,7 +20,6 @@ extension ListingField {
 
     /// `{"max": 30, "unit": "characters"}`, or null for URLs.
     var limitJSON: JSONValue {
-        guard let limit else { return .null }
-        return ["max": .int(limit.maximum), "unit": .string(limit.unit == .bytes ? "bytes" : "characters")]
+        limit?.mcpJSON ?? .null
     }
 }

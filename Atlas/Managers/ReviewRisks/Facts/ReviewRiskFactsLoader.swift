@@ -14,6 +14,8 @@ import Foundation
 struct ReviewRiskFactsLoader {
     var services: WorkspaceServices
     var changes: ChangeQueue
+    /// Every page's versions, told what the store page's read says.
+    var versions: StoreVersionStore?
     /// Every app in the account, for 4.3 and the app's own name.
     var apps: @MainActor () async throws -> [StoreApp]
     /// Reads the app's project folder; nil without a launcher (tests).
@@ -25,6 +27,7 @@ struct ReviewRiskFactsLoader {
     func facts(for app: StoreApp) async -> ReviewRiskFacts {
         var facts = ReviewRiskFacts(appID: app.id, appName: app.name, bundleID: app.bundleID, now: now())
         let shared = await ReviewRiskSharedContent.load(app, services: services)
+        if let storePage = shared.storePage { versions?.note(storePage, for: app.id) }
         facts.version = await versionFacts(for: app, shared: shared)
         facts.texts = await textFacts(for: app, shared: shared)
         facts.siblings = await siblingApps(for: app)

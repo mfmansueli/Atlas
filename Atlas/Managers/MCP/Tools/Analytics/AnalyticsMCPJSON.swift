@@ -103,6 +103,7 @@ enum AnalyticsMCPJSON {
             "paidFromTrial": count(totals.paidFromTrial),
             "trialsEnded": count(totals.trialsEnded),
             "directPurchases": count(totals.directPurchases),
+            "paidFromOffers": count(totals.paidFromOffers),
             "subscriptionStarts": count(totals.starts),
             "proceedsUSD": dollars(totals.proceeds),
         ]

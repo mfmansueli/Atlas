@@ -54,7 +54,9 @@ struct PriceTestEndSheet: View {
 
     private var what: String {
         guard let territoryID = ending.territoryID, let price = ending.price, let country = test.country(territoryID) else {
-            return String(localized: "The old prices come back in \(test.countries.count) countries when you push.", comment: "kind:sheet-body")
+            return test.hasStarted(on: today)
+                ? String(localized: "The old prices come back in \(test.countries.count) countries when you push.", comment: "kind:sheet-body")
+                : String(localized: "The test price never starts in \(test.countries.count) countries once you push.", comment: "kind:sheet-body")
         }
         let name = TerritoryCatalog.standard.territory(alpha3: territoryID)?.name ?? territoryID
         let others = test.countries.count - 1
@@ -65,6 +67,9 @@ struct PriceTestEndSheet: View {
     }
 
     private var consequence: String {
+        guard test.hasStarted(on: today) else {
+            return String(localized: "It hasn’t started, so there’s no result. Everything waits in Review & Push.", comment: "kind:sheet-body")
+        }
         let day = test.day(on: today)
         let line = String(localized: "With \(day) of \(PriceTest.days) days, there’s no result. Everything waits in Review & Push.", comment: "kind:sheet-body")
         guard test.countries.contains(where: { !$0.isRaise }) else { return line }

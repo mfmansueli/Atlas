@@ -16,14 +16,15 @@ extension AnalyticsTabAvailability {
     /// - Break It Down: "Not enough people yet" for a new app with fewer
     ///   than 5 downloads in all, since Apple leaves out every row under 5
     ///   people.
-    /// - Overview, What to Try and After Changes have their own states
-    ///   (counts for a quiet app, "Nothing yet", "No pushes yet").
+    /// - Overview, Links, What to Try and After Changes have their own
+    ///   states (counts for a quiet app, "Set up once", "Nothing yet", "No
+    ///   pushes yet").
     static func make(_ tab: AnalyticsTab, dataset: AnalyticsDataset, now: Date) -> AnalyticsTabAvailability {
         switch tab {
         case .subscriptions: SubscriptionsSoFar.make(dataset, now: now).availability
         case .stability: CrashesSoFar.make(dataset).availability
         case .breakDown: hasTooFewPeopleForRows(dataset) ? .notEnoughPeople : .available
-        case .overview, .whatToTry, .afterChanges: .available
+        case .overview, .links, .whatToTry, .afterChanges: .available
         }
     }
 

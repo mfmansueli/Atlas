@@ -33,7 +33,10 @@ struct InAppPurchaseOfferCodeSheet: View {
         OfferSheetChrome(
             title: String(localized: "Offer code"),
             detail: String(localized: "\(purchase.name) free or at a lower price, with a code. Nothing changes until you push."),
-            footnote: String(localized: "Up to \(NewInAppPurchaseOfferCode.activePerPurchase) active offer codes per in-app purchase."),
+            footnote: String(
+                localized: "Up to \(SubscriptionOfferRules.activeInAppPurchaseCodesPerApp) active for all in-app purchases together.",
+                comment: "kind:footnote · New in-app purchase offer code"
+            ),
             identifier: Self.id,
             problems: problems(current),
             showsProblems: $showsProblems,

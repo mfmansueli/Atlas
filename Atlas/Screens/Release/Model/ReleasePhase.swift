@@ -6,7 +6,9 @@
 import Foundation
 
 /// Where a version is on its way to the App Store, as the Overview's
-/// version card and the sidebar's footer follow it.
+/// version card and the sidebar's footer follow it: the version's stage
+/// (`StoreVersionStage`) with what only a release has, like the day of a
+/// phased one.
 enum ReleasePhase: Hashable, Sendable {
     /// Not submitted yet, or back from a canceled submission.
     case prepare
@@ -14,6 +16,9 @@ enum ReleasePhase: Hashable, Sendable {
     case inReview
     /// App Review sent it back.
     case rejected
+    /// Accepted, not approved: Apple publishes nothing of a submission
+    /// before it has accepted all of it.
+    case accepted
     /// Approved; the person chose to release it themselves.
     case pendingDeveloperRelease
     /// Approved; Apple releases it (right away, or on the chosen date).
@@ -25,19 +30,24 @@ enum ReleasePhase: Hashable, Sendable {
 
     /// The phase App Store Connect's version state and phased release say.
     init(state: String, phased: PhasedRelease?) {
-        switch state {
-        case "WAITING_FOR_REVIEW": self = .waitingForReview
-        case "IN_REVIEW": self = .inReview
-        case "REJECTED", "METADATA_REJECTED", "INVALID_BINARY": self = .rejected
-        case "PENDING_DEVELOPER_RELEASE": self = .pendingDeveloperRelease
-        case "PENDING_APPLE_RELEASE", "PROCESSING_FOR_DISTRIBUTION", "PROCESSING_FOR_APP_STORE", "ACCEPTED": self = .pendingAppleRelease
-        case "READY_FOR_DISTRIBUTION", "READY_FOR_SALE":
+        // A version that isn't the app's any more has nothing on its way.
+        guard !state.isEmpty, let listed = ListingVersionState(listed: state) else {
+            self = .prepare
+            return
+        }
+        switch StoreVersionStage(state: listed) {
+        case .writing: self = .prepare
+        case .rejected: self = .rejected
+        case .waitingForApple: self = .waitingForReview
+        case .inReview: self = .inReview
+        case .approvedWaitingForPerson: self = .pendingDeveloperRelease
+        case .approvedWaitingForApple: self = listed == .accepted ? .accepted : .pendingAppleRelease
+        case .notStarted:
             if let phased, phased.isRollingOut {
                 self = .phased(day: max(phased.day, 1), isPaused: phased.state == .paused)
             } else {
                 self = .live
             }
-        default: self = .prepare
         }
     }
 
@@ -48,6 +58,7 @@ enum ReleasePhase: Hashable, Sendable {
         case .waitingForReview: "waiting"
         case .inReview: "review"
         case .rejected: "rejected"
+        case .accepted: "accepted"
         case .pendingDeveloperRelease: "pending"
         case .pendingAppleRelease: "approved"
         case .phased: "phased"
@@ -58,22 +69,24 @@ enum ReleasePhase: Hashable, Sendable {
     /// Submitted and not yet out for everyone: worth checking on.
     var isInFlight: Bool {
         switch self {
-        case .waitingForReview, .inReview, .pendingDeveloperRelease, .pendingAppleRelease, .phased: true
+        case .waitingForReview, .inReview, .accepted, .pendingDeveloperRelease, .pendingAppleRelease, .phased: true
         case .prepare, .rejected, .live: false
         }
     }
 
-    /// App Store Connect's own name for it, on the card's pill.
+    /// Its name on a pill: App Store Connect's own, and "On the App Store"
+    /// once people have it.
     var pillTitle: String {
         switch self {
         case .prepare: String(localized: "Prepare for Submission")
         case .waitingForReview: String(localized: "Waiting for Review")
         case .inReview: String(localized: "In Review")
         case .rejected: String(localized: "Rejected")
+        case .accepted: ListingVersionState.accepted.title
         case .pendingDeveloperRelease: String(localized: "Pending Developer Release")
         case .pendingAppleRelease: String(localized: "Pending Apple Release")
         case let .phased(day, isPaused): Self.phasedTitle(day: day, isPaused: isPaused)
-        case .live: String(localized: "Ready for Distribution")
+        case .live: ListingVersionState.readyForDistribution.title
         }
     }
 

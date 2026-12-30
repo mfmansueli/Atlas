@@ -16,8 +16,10 @@ struct GetAnalyticsAfterDownloadTool: MCPTool {
         who share analytics with developers) for the last 7, 28 (default) or 90 days: installs, deletions, the share \
         deleted within 30 days of the download, sessions a week per active device and devices that added a widget, for \
         the whole app and by product page, source, campaign and app version. With `by`, `rows` replaces those lists \
-        with one split: by product page, source, campaign, app version, territory or device. Rates matter more than \
-        counts here. Read-only.
+        with one split: by product page, source, campaign, app version, territory or device. `installs` counts first \
+        downloads and redownloads installed by those people, so it's below the funnel's downloads, which count everyone; \
+        `widgetDevices` are devices that added a widget (Apple leaves out rows under 5). Atlas shows neither on screen. \
+        Rates matter more than counts here. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -42,6 +44,7 @@ struct GetAnalyticsAfterDownloadTool: MCPTool {
               reports.hasRows(.installs) || reports.hasRows(.sessions)
         else { throw MCPToolError.unavailable(analytics.noRows(.installs)) }
         func split(_ dimension: ReportDimension) -> JSONValue {
+            let reports = reports.split(by: dimension)
             let rows = (reports.records(.installs) + reports.records(.sessions)).within(period)
             return .array(AnalyticsMCPBreakdown.names(rows, dimension).map { name in
                 let numbers = AfterDownloadNumbers.make(reports, period: period) { AnalyticsMCPBreakdown.key($0, dimension) == name }
@@ -54,7 +57,10 @@ struct GetAnalyticsAfterDownloadTool: MCPTool {
             "reports": .array([analytics.reportStatus(.installs), analytics.reportStatus(.sessions), analytics.reportStatus(.widgets)]),
             "period": AnalyticsMCPJSON.period(period),
             "all": AnalyticsMCPContext.afterDownload(AfterDownloadNumbers.make(reports, period: period)),
-            "notes": ["A sample: only people who share analytics with developers.", "Apple completes each day up to 5 days later."],
+            "notes": [
+                "A sample: only people who share analytics with developers.", "Apple completes each day up to 5 days later.",
+                .string(AnalyticsMCPContext.detailedNote),
+            ],
         ]
         if let breakdown {
             result["by"] = .string(breakdown.name)

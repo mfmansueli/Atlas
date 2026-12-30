@@ -36,7 +36,7 @@ struct GrowPlanCoordinator {
         case .open:
             store.accept(step.id, appID: app.id)
             if step.area == .release {
-                navigator.isSubmitPresented = true
+                navigator.openSubmit()
             } else {
                 navigator.open(step.area.section ?? .overview, appID: app.id)
             }

@@ -80,9 +80,27 @@ struct ProposeSubscriptionOfferToolsTests {
         // The same prices are nothing to change.
         let same = try await call(ProposePromotionalOfferTool(), [
             "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "action": "update_prices",
-            "id": "po1", "price": .double(2.99), "territories": ["BRA", "USA"],
+            "id": "po1", "price": .double(2.99),
         ], hasOffers: true)
         #expect(same.result["status"] == "refused")
+        #expect(reasons(same).contains(SubscriptionOfferProblem.nothingChanged.message))
+    }
+
+    /// Apple runs a promotional offer everywhere the subscription is sold.
+    @Test func aPromotionalOfferTakesNoTerritories() async throws {
+        let created = try await call(ProposePromotionalOfferTool(), [
+            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "name": "Brazil", "offerIdentifier": "brazil",
+            "mode": "FREE_TRIAL", "duration": "ONE_MONTH", "territories": ["BRA"],
+        ])
+        let updated = try await call(ProposePromotionalOfferTool(), [
+            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "action": "update_prices", "id": "po1",
+            "price": .double(1.99), "territories": ["USA"],
+        ], hasOffers: true)
+        for outcome in [created, updated] {
+            #expect(outcome.result["status"] == "refused")
+            #expect(reasons(outcome).contains(SubscriptionOfferProblem.promotionalOffersRunEverywhere.message))
+        }
+        #expect(changes.changes.isEmpty)
     }
 
     @Test func deletingAnOfferItDoesntHaveIsRefused() async throws {
@@ -137,10 +155,11 @@ struct ProposeSubscriptionOfferToolsTests {
             "appId": "Quiet Timer", "productId": "dev.northpier.quiet.plus.yearly", "referenceName": "We miss you",
             "offerId": "quiet_winback", "mode": "FREE_TRIAL", "duration": "ONE_MONTH", "startDate": "2099-01-01",
         ])
-        #expect(winBack.result["status"] == "queued")
+        // Win-back offers are for a subscription App Review has approved.
+        #expect(winBack.result["status"] == "refused")
 
         let offers = changes.changes.filter(SubscriptionOfferChanges.owns)
-        #expect(offers.count == 3)
+        #expect(offers.count == 2)
         #expect(offers.allSatisfy { $0.dependsOn == subscriptionID && $0.groupID == token && $0.blockedReason == nil })
         #expect(offers.allSatisfy { $0.requests.first.flatMap(SubscriptionOfferWrite.init)?.plan.subscriptionID == token })
 
@@ -153,7 +172,7 @@ struct ProposeSubscriptionOfferToolsTests {
         // get_subscriptions lists them on the queued subscription.
         let read = try await call(GetSubscriptionsTool(), ["appId": "Quiet Timer"])
         let queued = try #require(read.result["queued"]?.arrayValue?.first)
-        #expect(queued["queuedOffers"]?.arrayValue?.count == 3)
+        #expect(queued["queuedOffers"]?.arrayValue?.count == 2)
 
         // Discarding the subscription discards them.
         changes.discard(id: subscriptionID)
@@ -175,15 +194,6 @@ struct ProposeSubscriptionOfferToolsTests {
         ], hasOffers: true)
         let none = try #require(changes.changes.first.flatMap(\.requests.first).flatMap(SubscriptionOfferWrite.init))
         #expect(none.plan.territoryPrices.isEmpty)
-
-        // Where it no longer runs, it isn't priced apart.
-        _ = try await call(ProposePromotionalOfferTool(), [
-            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "action": "update_prices", "id": "po1", "price": .double(1.99),
-            "territories": ["USA"],
-        ], hasOffers: true)
-        let narrowed = try #require(changes.changes.first.flatMap(\.requests.first).flatMap(SubscriptionOfferWrite.init))
-        #expect(narrowed.plan.territoryIDs == ["USA"])
-        #expect(narrowed.plan.territoryPrices.isEmpty)
         #expect(changes.changes.first?.blockedReason == nil)
     }
 
@@ -262,7 +272,7 @@ struct ProposeSubscriptionOfferToolsTests {
             "startDate": "2020-01-01",
         ])
         #expect(outcome.result["status"] == "refused")
-        #expect(reasons(outcome).contains(SubscriptionOfferProblem.startsInThePast.message))
+        #expect(reasons(outcome).contains(SubscriptionOfferProblem.startsTooSoon.message))
     }
 
     @Test func updatingAWinBackOfferSendsWhatChanged() async throws {
@@ -280,6 +290,26 @@ struct ProposeSubscriptionOfferToolsTests {
         ], hasOffers: true)
         #expect(nothing.result["status"] == "refused")
         #expect(reasons(nothing).contains(SubscriptionOfferProblem.nothingChanged.message))
+    }
+
+    /// An offer ID is one offer's in the whole subscription group.
+    @Test func anOfferIDTheGroupUsesIsRefused() async throws {
+        let catalog = DebugPricingCatalog.catalog(for: DebugFixtures.AppID.lumen)
+        let monthly = try #require(catalog.product(id: Self.monthlyID))
+        let group = try #require(catalog.group(containing: Self.monthlyID))
+        let sibling = try #require(catalog.siblings(of: monthly).first)
+        var remote = SubscriptionOfferFixtures.remote(subscriptionID: Self.monthlyID)
+        remote[OfferNeighboursReader.groupPath(groupID: group.id)] = Data("""
+        {"data":[{"id":"\(sibling.id)","relationships":{"winBackOffers":{"data":[{"type":"winBackOffers","id":"wb7"}]}}}],
+        "included":[{"type":"winBackOffers","id":"wb7","attributes":{"offerId":"lumen_yearly_back"}}]}
+        """.utf8)
+        let workspace = MCPTestFixtures.workspace(changes: changes, push: FakePushTransport(remote: remote))
+        let outcome = try await ProposeWinBackOfferTool().call(MCPToolArguments([
+            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "referenceName": "Come back", "offerId": "lumen_yearly_back",
+            "mode": "FREE_TRIAL", "duration": "ONE_MONTH", "startDate": "2099-01-01",
+        ]), in: MCPToolContext(workspace: workspace, clientName: "Claude Code"))
+        #expect(outcome.result["status"] == "refused")
+        #expect(reasons(outcome).contains(SubscriptionOfferProblem.identifierTaken(NewWinBackOffer.identifierLabel, value: "lumen_yearly_back").message))
     }
 
     // MARK: - Offer codes
@@ -300,10 +330,10 @@ struct ProposeSubscriptionOfferToolsTests {
         #expect(code.oneTimeCodes?.environment == .sandbox)
     }
 
-    @Test func aCustomCodeTheAppHasIsRefused() async throws {
+    @Test func aCustomCodeAnotherOfferHasIsRefused() async throws {
         let outcome = try await call(ProposeOfferCodeTool(), [
-            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "action": "add_custom_code", "name": "Podcast listeners",
-            "customCode": ["code": "lumenpod", "numberOfCodes": 10],
+            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "name": "Newsletter",
+            "mode": "FREE_TRIAL", "duration": "ONE_MONTH", "customCode": ["code": "lumenpod", "numberOfCodes": 10],
         ], hasOffers: true)
         #expect(outcome.result["status"] == "refused")
         #expect(reasons(outcome).contains(SubscriptionOfferProblem.customCodeTaken("LUMENPOD").message))
@@ -314,6 +344,25 @@ struct ProposeSubscriptionOfferToolsTests {
             "customCode": ["code": "ANDROID", "numberOfCodes": 10],
         ], hasOffers: true)
         #expect(android.result["status"] == "refused")
+    }
+
+    /// Its own offer takes the code again, with more redemptions or a later
+    /// last day; Apple's Help limits warn.
+    @Test func moreOfACustomCodeIsQueued() async throws {
+        let more = try await call(ProposeOfferCodeTool(), [
+            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "action": "add_custom_code", "id": "oc1",
+            "customCode": ["code": "lumenpod", "numberOfCodes": 30000],
+        ], hasOffers: true)
+        #expect(more.result["status"] == "queued")
+        let limit = SubscriptionOfferCaution.customCodeRedemptions(limit: 25000).message
+        #expect(more.result["warnings"]?.arrayValue?.compactMap(\.stringValue) == [limit])
+
+        // The same count and last day again adds nothing.
+        let same = try await call(ProposeOfferCodeTool(), [
+            "appId": "Lumen Journal", "productId": "lumen.plus.monthly", "action": "add_custom_code", "id": "oc1",
+            "customCode": ["code": "LUMENPOD", "numberOfCodes": 1000, "expirationDate": "2099-12-31"],
+        ], hasOffers: true)
+        #expect(same.result["status"] == "refused")
     }
 
     @Test func oneTimeCodesAndDeactivationsAreQueued() async throws {
@@ -356,7 +405,11 @@ struct ProposeSubscriptionOfferToolsTests {
         #expect(code["oneTimeCodes"]?.arrayValue?.first?["numberOfCodes"] == 500)
         #expect(monthly["queuedOffers"]?.arrayValue?.count == 1)
         #expect(monthly["queuedOffers"]?.arrayValue?.first?["kind"] == "offerCode")
-        #expect(outcome.result["offerRules"]?["nameLength"] == 64)
+        let rules = try #require(outcome.result["offerRules"])
+        #expect(rules["nameLength"] == 64)
+        #expect(rules["activeInAppPurchaseOfferCodesPerApp"] == 10)
+        #expect(rules["winBackOffer"]?["waitMonths"]?["minimum"] == 2)
+        #expect(rules["codesByAppleHelp"]?["oneTimeCodesPerBatch"]?["maximum"] == 25000)
     }
 
     @Test func theToolsProposePricesAndAreInTheStandardToolbox() {

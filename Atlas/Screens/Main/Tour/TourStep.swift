@@ -24,7 +24,7 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
         case .apps: String(localized: "Your apps are here")
         case .sections: String(localized: "Each section is a part of your App Store page")
         case .autopilot: String(localized: "Autopilot can do a section for you", comment: "kind:tour-tip")
-        case .reviewPush: String(localized: "Nothing changes until you push")
+        case .reviewPush: String(localized: "Your changes wait here", comment: "kind:tour-tip")
         case .settings: String(localized: "Settings are always here")
         case .startHere: String(localized: "Start here", comment: "kind:tour-tip")
         }
@@ -44,7 +44,10 @@ enum TourStep: Int, CaseIterable, Identifiable, Hashable, Sendable {
                 comment: "kind:tour-tip"
             )
         case .reviewPush:
-            String(localized: "Everything you accept or edit waits here until you push it.")
+            String(
+                localized: "What you accept or edit goes out when you push it. Replies and submissions have buttons of their own.",
+                comment: "kind:tour-tip"
+            )
         case .settings:
             String(localized: "Connect your assistant, add accounts and choose notifications. ⌘, opens it too.")
         case .startHere:

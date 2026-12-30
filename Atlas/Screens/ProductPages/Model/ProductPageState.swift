@@ -14,19 +14,22 @@ enum ProductPageState: String, Codable, Hashable, Sendable, CaseIterable {
     case readyForReview = "READY_FOR_REVIEW"
     case waitingForReview = "WAITING_FOR_REVIEW"
     case inReview = "IN_REVIEW"
+    /// Accepted, not approved: "All items in the submission must be accepted
+    /// before any can be published".
     case accepted = "ACCEPTED"
     case approved = "APPROVED"
     case replacedWithNewVersion = "REPLACED_WITH_NEW_VERSION"
     case rejected = "REJECTED"
 
     /// The pill: "Prepare for Submission", "Waiting for Review", "In Review",
-    /// "Approved", "Rejected".
+    /// "Accepted", "Approved", "Rejected".
     var title: String {
         switch self {
         case .prepareForSubmission, .readyForReview: String(localized: "Prepare for Submission")
         case .waitingForReview: String(localized: "Waiting for Review")
         case .inReview: String(localized: "In Review")
-        case .accepted, .approved, .replacedWithNewVersion: String(localized: "Approved")
+        case .accepted: String(localized: "Accepted")
+        case .approved, .replacedWithNewVersion: String(localized: "Approved")
         case .rejected: String(localized: "Rejected")
         }
     }
@@ -34,8 +37,8 @@ enum ProductPageState: String, Codable, Hashable, Sendable, CaseIterable {
     var pillStyle: PillStyle {
         switch self {
         case .prepareForSubmission, .readyForReview: .neutral
-        case .waitingForReview, .inReview: .warning
-        case .accepted, .approved, .replacedWithNewVersion: .decrease
+        case .waitingForReview, .inReview, .accepted: .warning
+        case .approved, .replacedWithNewVersion: .decrease
         case .rejected: .danger
         }
     }
@@ -49,8 +52,9 @@ enum ProductPageState: String, Codable, Hashable, Sendable, CaseIterable {
     }
 
     /// With App Review: nothing on the page can change until it's back.
-    var isLocked: Bool { self == .waitingForReview || self == .inReview }
+    var isLocked: Bool { self == .waitingForReview || self == .inReview || self == .accepted }
 
-    /// Apple approved it: it can be visible on the App Store.
-    var isApproved: Bool { self == .approved || self == .accepted }
+    /// Apple approved it: it can be visible on the App Store. An accepted
+    /// one can't yet.
+    var isApproved: Bool { self == .approved }
 }

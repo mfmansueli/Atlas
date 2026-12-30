@@ -13,8 +13,16 @@ struct AppInformationResourceIDs: Hashable, Sendable {
     var appInfoID: String
     /// Its `ageRatingDeclarations` resource.
     var ageRatingDeclarationID: String?
-    /// The shown version: copyright, release and App Review.
+    /// The app info that declaration is read from, when it isn't
+    /// `appInfoID`: the live one, while the next version is only on this
+    /// Mac.
+    var ageRatingAppInfoID: String?
+    /// The shown version: copyright and release.
     var versionID: String?
-    /// The version's `appStoreReviewDetails`; nil until it has one.
+    /// The version the App Review details are of, when it isn't the shown
+    /// one: they can change at any time, so until the next version is
+    /// started they're the one on the App Store's.
+    var reviewVersion: StorePageVersion?
+    /// That version's `appStoreReviewDetails`; nil until it has one.
     var reviewDetailID: String?
 }

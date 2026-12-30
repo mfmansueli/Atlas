@@ -51,6 +51,9 @@ final class PricingViewModel {
     let pricesByCountry = PricesByCountryState()
     /// Price tests and their sheets (board 76, `PricingViewModel+PriceTests`).
     let priceTests: PriceTestsModel
+    /// How people can pay each subscription (README-DS §26,
+    /// `PricingViewModel+WaysToPay`).
+    let waysToPay = WaysToPayModel()
     /// Existing subscribers per territory for the schedule's warning; nil
     /// until loaded, or when Atlas can't read them.
     private(set) var subscribers: [String: Int]?
@@ -94,6 +97,9 @@ final class PricingViewModel {
     /// The app's own price and availability, the cards above the products;
     /// nil where the section has no services for them (tests).
     var appPriceAvailability: AppPriceAvailabilityModel?
+    /// The Promoted page (board 110); nil where the section has no services
+    /// for it (tests).
+    var promoted: PromotedPurchasesModel?
 
     /// Today, for Results' 28 days; DEBUG scenes pin it.
     var today: () -> Date = { .now }
@@ -141,10 +147,11 @@ final class PricingViewModel {
 
     /// A subscription or in-app purchase price change: not a new
     /// subscription, in-app purchase, offer or review screenshot, retention,
-    /// or the app's own price and availability.
+    /// a promoted purchase, the app's own price and availability, or a way
+    /// to pay.
     static func isPriceChange(_ change: PendingChange) -> Bool {
-        !NewSubscriptionChangeBuilder.owns(change) && !PurchaseSetupQueue.isSetup(change) && !RetentionChangeBuilder.owns(change)
-            && !AppPriceChangeBuilder.owns(change) && !AppAvailabilityChangeBuilder.owns(change)
+        change.waysToPay == nil && !NewSubscriptionChangeBuilder.owns(change) && !PurchaseSetupQueue.isSetup(change) && !RetentionChangeBuilder.owns(change)
+            && !AppPriceChangeBuilder.owns(change) && !AppAvailabilityChangeBuilder.owns(change) && !PromotedPurchaseChangeBuilder.owns(change)
     }
 
     // MARK: - Loading
@@ -161,13 +168,13 @@ final class PricingViewModel {
             let catalog = try await services.catalog(for: app)
             guard generation == loadGeneration else { return }
             catalogState = .loaded(catalog)
+            offerPriceTestReturns()
             let productID = selectedProductID.flatMap { catalog.product(id: $0)?.id } ?? catalog.defaultProduct?.id
             if let productID { await select(productID: productID, force: true) }
             startLoadingProducts()
         } catch {
             guard generation == loadGeneration else { return }
             catalogState = .failed(AppleErrorCopy(String(localized: "Products didn’t load.", comment: "kind:error"), error: error).text)
-            reportLoadError(error)
         }
     }
 
@@ -175,11 +182,12 @@ final class PricingViewModel {
     func reload() async {
         setup.forget()
         productFacts.forget()
+        waysToPay.forget()
         await load()
     }
 
-    /// The banner for a failed read, if it deserves one (a cancelled read
-    /// doesn't).
+    /// The banner for a read that failed where the page doesn't say it
+    /// itself, if it deserves one (a cancelled read doesn't).
     func reportLoadError(_ error: any Error) {
         if let notice = PricingLoadNotice.notice(for: error) { onNotice(notice) }
     }
@@ -213,7 +221,6 @@ final class PricingViewModel {
             }
             needsStartingPrice = (error as? PricingSheetError)?.offersStartingPrice == true
             hasNoPrice = error is PricingSheetError && !needsStartingPrice
-            if !(error is PricingSheetError), !isProductFailure { reportLoadError(error) }
         }
     }
 
@@ -310,7 +317,7 @@ final class PricingViewModel {
 
     /// Fills every territory with its proposal, then opens Review & Push.
     func applyRecommendedPrices() async {
-        guard let matrix, !matrix.isReadOnly else { return }
+        guard let matrix, !matrix.isReadOnly, !showWaysToPayWait(productID: matrix.product.id) else { return }
         followedProductIDs.insert(matrix.product.id)
         await matrix.follow()
         onOpenReview()

@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// The edited locale's text for one field: a text field, or a text area for
+/// The edited locale's text for one field: a text field (two lines for
+/// Promotional Text, which rarely fits in one), or a text area for
 /// Description and What's New. Right-to-left locales lay it out from the
 /// right; URLs always stay left to right. Over the limit or an invalid URL
 /// draws a red outline. "Use and Edit" on a suggestion focuses it.
@@ -30,12 +31,14 @@ struct EditorFieldInput: View {
                     .padding(.vertical, Spacing.xxSmall)
                     .frame(height: field == .description ? 130 : 90)
                     .focused($isFocused)
+                    .tabMovesFocus()
                     .background(Palette.content, in: shape)
                     .overlay(shape.strokeBorder(isBlocked ? Palette.err : Palette.separator2, lineWidth: isBlocked ? 1.5 : 1))
             } else {
-                TextField(text: $text, prompt: Text(field.isURL ? "https://" : "")) {
+                TextField(text: $text, prompt: Text(field.isURL ? "https://" : ""), axis: field == .promotionalText ? .vertical : .horizontal) {
                     Text(field.title)
                 }
+                .lineLimit(field == .promotionalText ? 2...4 : 1...1)
                 .textFieldStyle(.roundedBorder)
                 .font(.callout)
                 .focused($isFocused)

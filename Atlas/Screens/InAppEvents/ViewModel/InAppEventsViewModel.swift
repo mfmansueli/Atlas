@@ -30,17 +30,19 @@ final class InAppEventsViewModel {
     var localeCode = "en-US"
     /// The store page's languages, to localize events into.
     var pageLocales: [String] = []
-    /// The app's version on its way ("1.4") and the events going to App
-    /// Review with it; the section sets them from the release status.
+    /// The app's next version ("1.4"), once it's started, and the events
+    /// that go to Apple with it; the section sets them from
+    /// `StoreVersionStore` and the release status.
     var versionString: String?
     var versionEventIDs: Set<InAppEvent.ID> = []
     /// How an ended event did, when Apple's numbers are on this Mac.
     var results: [InAppEvent.ID: InAppEventResults] = [:]
+    /// Why the others have none.
+    var resultGaps: [InAppEvent.ID: InAppEventResultsGap] = [:]
     var toast: ToastMessage?
     var undo: InAppEventsUndo?
     var isNewEventPresented = false
     var actionError: String?
-    var isSubmitting = false
     /// Each event's artwork runs; the section sets it.
     var artworkStudio: EventArtworkStudio?
     /// The event page's artwork: the Brief sheet, the concepts, the viewer.

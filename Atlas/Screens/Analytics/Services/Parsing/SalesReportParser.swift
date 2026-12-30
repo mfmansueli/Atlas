@@ -32,6 +32,13 @@ enum SalesReportParser {
     }
 
     /// Charges, refunds and proceeds, added up per subscription and territory.
+    ///
+    /// A refund's sign is Customer Price's: "Negative values indicate
+    /// refunds", and a positive one on a refund line is a refund Apple took
+    /// back. Developer Proceeds can be positive on a refund (Apple's sample
+    /// row has 1.17 beside a price of -1.67), so its own sign says nothing.
+    /// "A value of 0 may indicate a partial refund": Units 0 is one line.
+    /// https://developer.apple.com/help/app-store-connect/reference/reporting/subscriber-report
     static func subscribers(_ table: DelimitedTable, fallbackDay: AnalyticsDay, rates: ExchangeRates = .current) -> [SubscriberFact] {
         var byKey: [SubscriberFact: SubscriberFact] = [:]
         for row in table.rows {
@@ -44,25 +51,31 @@ enum SalesReportParser {
                 subscriptionID: subscriptionID(table, row)
             )
             guard !key.appID.isEmpty else { continue }
-            let units = Decimal(string: table.value("Units", in: row)) ?? 1
+            let units = abs(Decimal(string: table.value("Units", in: row)) ?? 1)
+            let lines = units == 0 ? 1 : units
             let each = Decimal(string: table.value("Developer Proceeds", in: row)) ?? 0
+            let price = Decimal(string: table.value("Customer Price", in: row)) ?? 0
             let currency = table.value("Proceeds Currency", in: row)
-            let local = each * units
+            let local = abs(each) * lines
             let dollars = rates.dollars(local, currency: currency) ?? local
-            let isRefund = table.value("Refund", in: row).lowercased() == "yes"
             var fact = byKey[key] ?? key
-            if isRefund {
-                fact.refunds += 1
-                // A refund's proceeds come negative already; one that
-                // doesn't is a refund taken back.
+            if price < 0 || (isRefundLine(table, row) && price == 0) {
+                fact.refunds += max(Int(truncating: lines as NSDecimalNumber), 1)
+                fact.proceeds -= dollars
+            } else if isRefundLine(table, row) {
+                // A refund taken back: the money is the developer's again.
                 fact.proceeds += dollars
             } else {
-                if each > 0 { fact.charges += max(Int(truncating: units as NSDecimalNumber), 1) }
+                if each > 0 { fact.charges += max(Int(truncating: lines as NSDecimalNumber), 1) }
                 fact.proceeds += dollars
             }
             byKey[key] = fact
         }
         return byKey.values.sorted { ($0.day, $0.appID, $0.subscription, $0.territory) < ($1.day, $1.appID, $1.subscription, $1.territory) }
+    }
+
+    private static func isRefundLine(_ table: DelimitedTable, _ row: [String]) -> Bool {
+        table.value("Refund", in: row).lowercased() == "yes"
     }
 
     /// Active subscriptions on `day` (the report has no date column).

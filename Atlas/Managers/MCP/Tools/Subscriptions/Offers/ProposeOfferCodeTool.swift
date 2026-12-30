@@ -20,9 +20,15 @@ struct ProposeOfferCodeTool: MCPTool {
         "offerEligibility": [
             "type": "string",
             "enum": .array(OfferCodeOfferEligibility.allCases.map { .string($0.rawValue) }),
-            "description": "create: for NEW subscribers, STACK_WITH_INTRO_OFFERS (the introductory offer still follows) or REPLACE_INTRO_OFFERS.",
+            "description": .string("""
+            create: for NEW subscribers, STACK_WITH_INTRO_OFFERS (the introductory offer still follows) or \
+            REPLACE_INTRO_OFFERS (always with autoRenew false).
+            """),
         ],
-        "autoRenew": ["type": "boolean", "description": "create: optional; false ends the subscription after the offer instead of renewing it."],
+        "autoRenew": [
+            "type": "boolean",
+            "description": "create: optional; false ends the subscription after the offer instead of renewing it. FREE_TRIAL only.",
+        ],
         "customCode": [
             "type": "object",
             "properties": [
@@ -30,8 +36,9 @@ struct ProposeOfferCodeTool: MCPTool {
             ],
             "description": """
             create or add_custom_code: a code customers type, e.g. {"code": "PODCAST30", "numberOfCodes": 1000, \
-            "expirationDate": "2026-12-31"}: letters and digits (≤64, unique for the app), how many times it redeems, \
-            and an optional last day. Customers see it: no other platforms, betas or placeholders.
+            "expirationDate": "2026-12-31"}: letters and digits (≤64; no other offer of the app has it), how many \
+            times it redeems (up to 25,000 at a time by Apple's Help), and an optional last day, within 6 months. The \
+            same code again gives it more redemptions or a later last day. Customers see it: no other platforms, betas or placeholders.
             """,
         ],
         "oneTimeCodes": [
@@ -42,7 +49,8 @@ struct ProposeOfferCodeTool: MCPTool {
             ],
             "description": """
             create or add_one_time_codes: a batch of unique codes Apple makes, each redeemed once, e.g. {"numberOfCodes": \
-            500, "expirationDate": "2026-12-31"} (expirationDate required; SANDBOX for testing). The person saves the \
+            500, "expirationDate": "2026-12-31"} (expirationDate required, within 6 months; SANDBOX for testing). Apple's Help \
+            says 500 to 25,000 codes at a time, 10 to 10,000 in the sandbox. The person saves the \
             codes as a CSV file in Pricing once Apple has made them.
             """,
         ],
@@ -81,7 +89,8 @@ struct ProposeOfferCodeTool: MCPTool {
         after it when the person pushes. A subscription has up to 10 active offer codes. action add_custom_code and \
         add_one_time_codes add codes to one it has; deactivate turns an offer code, or one of its custom codes or \
         batches, off for good. Anything App Store Connect would refuse is refused with the reasons (status "refused"); \
-        an accepted proposal is queued for the person (status "queued"). Paid offers are refused for apps set to Keep \
+        an accepted proposal is queued for the person (status "queued"), with warnings when Apple may still refuse its \
+        codes. Paid offers are refused for apps set to Keep \
         my prices. Nothing reaches App Store Connect until they push.
         """,
         inputSchema: MCPToolDefinition.schema(Self.properties, required: ["appId", "productId"]),
@@ -121,6 +130,8 @@ struct ProposeOfferCodeTool: MCPTool {
             code.offerEligibility = eligibility
         }
         code.autoRenews = try arguments.optionalBool("autoRenew")
+        // An offer that ends leaves no introductory offer after it.
+        if code.autoRenews == false, arguments.values["offerEligibility"] == nil { code.offerEligibility = .replaceIntroOffers }
         code.customCode = try Self.customCode(from: arguments)
         code.oneTimeCodes = try Self.oneTimeCodes(from: arguments)
         if let refusal = context.priceRefusal(for: code.terms) { return context.refused([refusal]) }
@@ -129,7 +140,8 @@ struct ProposeOfferCodeTool: MCPTool {
         if let other = context.othersChangeReason(id: id) { reasons.append(other) }
         guard reasons.isEmpty else { return context.refused(reasons) }
         let change = context.offers.queue(code, for: context.subscription, extras: context.extras, source: context.source, evidence: evidence)
-        return context.queued(change, note: "When the person pushes, App Store Connect gets the offer code with its prices, then its codes.")
+        return context.queued(change, note: "When the person pushes, App Store Connect gets the offer code with its prices, then its codes.",
+                              cautions: code.cautions(today: context.offers.today))
     }
 
     private func addCustomCode(_ arguments: MCPToolArguments, in context: MCPSubscriptionOfferContext, evidence: [String]) throws -> MCPToolOutcome {
@@ -147,7 +159,8 @@ struct ProposeOfferCodeTool: MCPTool {
         let change = context.offers.queue(
             custom, for: code, subscription: context.subscription, extras: context.extras, source: context.source, evidence: evidence
         )
-        return context.queued(change, note: "Customers can redeem it once the person pushes and Apple has it.")
+        return context.queued(change, note: "Customers can redeem it once the person pushes and Apple has it.",
+                              cautions: custom.cautions(today: context.offers.today))
     }
 
     private func addOneTimeCodes(_ arguments: MCPToolArguments, in context: MCPSubscriptionOfferContext, evidence: [String]) throws -> MCPToolOutcome {
@@ -160,7 +173,8 @@ struct ProposeOfferCodeTool: MCPTool {
         if let other = context.othersChangeReason(id: id) { reasons.append(other) }
         guard reasons.isEmpty else { return context.refused(reasons) }
         let change = context.offers.queue(batch, for: code, subscription: context.subscription, source: context.source, evidence: evidence)
-        return context.queued(change, note: "Apple makes the codes after the push; the person saves them as a CSV file in Pricing.")
+        return context.queued(change, note: "Apple makes the codes after the push; the person saves them as a CSV file in Pricing.",
+                              cautions: batch.cautions(today: context.offers.today))
     }
 
     private func deactivate(_ arguments: MCPToolArguments, in context: MCPSubscriptionOfferContext, evidence: [String]) throws -> MCPToolOutcome {

@@ -21,6 +21,11 @@ struct StorePageContent: Hashable, Sendable {
     /// App Store Connect's values per locale; empty fields are left out.
     var texts: [StoreLocale: [ListingField: String]]
     var ids: ListingResourceIDs
+    /// The state of the app info in `ids`, which decides whether name,
+    /// subtitle and privacy policy URL can change. The loader always knows
+    /// it (`.unknown` when Apple's is missing); nil, in sample data, follows
+    /// the version.
+    var appInfoState: AppInfoState?
 
     /// The newest editable version, if there is one: when it's not the one
     /// shown, the picker can switch to it.
@@ -30,7 +35,7 @@ struct StorePageContent: Hashable, Sendable {
     /// Review, or approved and not out yet. App Store Connect takes no newer
     /// one until it's on the App Store.
     var lockedVersion: StorePageVersion? {
-        versions.first { $0.platform == version.platform && !$0.state.isLive && !$0.isEditable }
+        StorePages.pair(on: version.platformOrIOS, in: versions).next.flatMap { $0.isEditable ? nil : $0 }
     }
 
     /// The editing model with App Store Connect's values. A field counts as
@@ -45,6 +50,8 @@ struct StorePageContent: Hashable, Sendable {
         for locale in addedLocales where !locales.contains(locale) {
             listings.append(LocaleListing(locale: locale))
         }
-        return StoreListing(appName: appName, version: version.listingVersion, primaryLocale: primaryLocale, locales: listings)
+        return StoreListing(
+            appName: appName, version: version.listingVersion, appInfoState: appInfoState, primaryLocale: primaryLocale, locales: listings
+        )
     }
 }

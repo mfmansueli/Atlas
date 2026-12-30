@@ -28,16 +28,6 @@ struct KeptProductPagesServices: ProductPagesServices {
         try await base.defaultScreenshots(localizationID: localizationID, locale: locale)
     }
 
-    func submit(versionID: String, of app: StoreApp) async throws {
-        try await base.submit(versionID: versionID, of: app)
-    }
-
-    var canCancelSubmission: Bool { base.canCancelSubmission }
-
-    func cancelSubmission(versionID: String, of app: StoreApp) async throws {
-        try await base.cancelSubmission(versionID: versionID, of: app)
-    }
-
     func screenshotImage(_ screenshot: LiveScreenshot, pixelWidth: Int) async -> CGImage? {
         await base.screenshotImage(screenshot, pixelWidth: pixelWidth)
     }

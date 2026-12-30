@@ -71,6 +71,12 @@ extension PushRequest {
         "{secret:\(name)}"
     }
 
+    /// The name in a `secretPlaceholder`; nil for any other text.
+    static func secretName(in placeholder: String) -> String? {
+        guard placeholder.hasPrefix("{secret:"), placeholder.hasSuffix("}") else { return nil }
+        return String(placeholder.dropFirst("{secret:".count).dropLast())
+    }
+
     /// The secrets the body refers to, by name, in order.
     var secretNames: [String] {
         guard let text = body.flatMap({ String(data: $0, encoding: .utf8) }) else { return [] }

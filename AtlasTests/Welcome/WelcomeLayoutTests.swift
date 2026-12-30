@@ -7,7 +7,7 @@ import CoreGraphics
 import Testing
 @testable import Atlas
 
-@Suite("WelcomeLayout and WelcomeStage")
+@Suite("WelcomeLayout")
 struct WelcomeLayoutTests {
     @Test func theDefaultWindowGivesTheHeaderHalf() {
         let layout = WelcomeLayout(windowSize: CGSize(width: 1200, height: 780))
@@ -53,10 +53,5 @@ struct WelcomeLayoutTests {
 
     @Test func theMarkIsAtMost300() {
         #expect(WelcomeLayout(windowSize: CGSize(width: 1600, height: 1200)).largeMarkSize == 300)
-    }
-
-    @Test func welcomeFirstUnlessTheKeysCouldNotBeRead() {
-        #expect(WelcomeStage.initial(hasNotice: false) == .welcome)
-        #expect(WelcomeStage.initial(hasNotice: true) == .connect)
     }
 }

@@ -77,9 +77,28 @@ enum AppInformationCannedResponses {
         """#,
     ])
 
+    /// Apple's own rating: 9+, but Brazil's 10 and France's 13+.
+    static let territoryAgeRatings = page([("USA", "NINE_PLUS"), ("DEU", "NINE_PLUS"), ("BRA", "TEN_PLUS"), ("FRA", "THIRTEEN_PLUS")].map { country, rating in
+        #"""
+        {"type":"territoryAgeRatings","id":"\#(country)-1","attributes":{"appStoreAgeRating":"\#(rating)"},\#
+        "relationships":{"territory":{"data":{"type":"territories","id":"\#(country)"}}}}
+        """#
+    })
+
     /// Every read of `content(for:versionID:)`, in order.
     static let content: [CannedHTTPResponse] = [
-        versions, appInfos, appInfoDetail, app, ageRating, reviewDetail, build, encryptionDeclarations,
+        versions, appInfos, appInfoDetail, app, ageRating, reviewDetail, build, encryptionDeclarations, territoryAgeRatings,
+    ]
+
+    /// Where the app is sold: Brazil waits for a tax form.
+    static let availability: [CannedHTTPResponse] = [
+        single(#"{"type":"appAvailabilities","id":"availability","attributes":{"availableInNewTerritories":true}}"#),
+        page([("USA", "AVAILABLE"), ("BRA", "BRAZIL_REQUIRED_TAX_ID")].map { country, status in
+            #"""
+            {"type":"territoryAvailabilities","id":"t-\#(country)","attributes":{"available":true,"contentStatuses":["\#(status)"]},\#
+            "relationships":{"territory":{"data":{"type":"territories","id":"\#(country)"}}}}
+            """#
+        }),
     ]
 
     static func declaration(_ id: String, family: String, state: String, supports: [String]) -> String {
@@ -114,5 +133,19 @@ enum AppInformationCannedResponses {
             """#,
             #"{"type":"appInfoLocalizations","id":"loc-de","attributes":{"locale":"de-DE"}}"#,
         ]),
+        page([]),
+    ]
+
+    /// The same app with a tvOS version, and English's text for Apple TV.
+    static let privacyURLsWithTVOS: [CannedHTTPResponse] = [
+        appInfos,
+        page([
+            #"""
+            {"type":"appInfoLocalizations","id":"loc-en","attributes":{"locale":"en-US",\#
+            "privacyPolicyUrl":"https://lumen.example/privacy","privacyPolicyText":"Lumen keeps your journal on your device."}}
+            """#,
+            #"{"type":"appInfoLocalizations","id":"loc-de","attributes":{"locale":"de-DE"}}"#,
+        ]),
+        page([version("tv13", "1.3", state: "READY_FOR_DISTRIBUTION", platform: "TV_OS")]),
     ]
 }

@@ -21,11 +21,6 @@ struct OfferPriceReader: Hashable, Sendable {
         var pricePointID: String?
     }
 
-    /// `GET` the subscription's (or in-app purchase's) availability.
-    var availabilityPath: String {
-        plan.owner.availabilityPath
-    }
-
     /// `GET` the subscription's (or in-app purchase's) price points in a territory.
     func pricePointsPath(territoryID: String) -> String {
         plan.owner.pricePointsPath(territoryID: territoryID)
@@ -55,17 +50,7 @@ struct OfferPriceReader: Hashable, Sendable {
             let base = NewSubscription.baseTerritoryID
             return chosen.contains(base) ? [base] + chosen.filter { $0 != base } : chosen
         }
-        let availability: AppStoreConnectResponse
-        do {
-            availability = try await transport.fetch(availabilityPath)
-        } catch AppStoreConnectError.notFound {
-            throw plan.owner.notAvailable
-        }
-        note(availability.rateLimit)
-        let object = try? JSONSerialization.jsonObject(with: availability.data) as? [String: Any]
-        guard let id = (object?["data"] as? [String: Any])?["id"] as? String else { throw plan.owner.notAvailable }
-        let ids = try await PushPagedRead.resources(at: plan.owner.availableTerritoriesPath(availabilityID: id), via: transport, note: note)
-            .data.compactMap { $0["id"] as? String }
+        let ids = try await plan.owner.territoryIDs(via: transport, note: note)
         guard !ids.isEmpty else { throw plan.owner.notAvailable }
         return ids
     }

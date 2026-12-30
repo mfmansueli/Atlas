@@ -47,7 +47,7 @@ final class DebugStepsPushTransport: PushTransport {
             if isOffer, let country = PushPagedRead.relationshipID("territory", of: resource), refused.contains(country) {
                 throw Self.refusal("The offer isn’t available in this territory.")
             }
-            if isApproved, UndatedPriceChange(request) != nil {
+            if isApproved, let price = SubscriptionPriceCreateRequest(request), price.startDay == nil {
                 throw AppStoreConnectError.rejected(
                     statusCode: 409, code: "STATE_ERROR", detail: "Initial price cannot be created again after subscription is approved."
                 )
@@ -77,7 +77,7 @@ final class DebugStepsPushTransport: PushTransport {
         if path.contains("/versions?") {
             return response(Self.list([#"{"id":"v1","attributes":{"version":1,"state":"PREPARE_FOR_SUBMISSION"}}"#]))
         }
-        return response(path.contains("subscriptionAvailability") ? #"{"data":{"id":"av1"}}"# : "{}")
+        return response(path.contains("/planAvailabilities") ? Self.list([#"{"id":"av1","attributes":{"planType":"UPFRONT"}}"#]) : "{}")
     }
 
     /// The country a price or an offer was made in.

@@ -8,9 +8,9 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Apple's rules for a retention message's image, as Atlas enforces
-/// them: a PNG 3840 pixels wide and 160 to 2160 tall, with no transparency.
-/// (App Store Connect Help shows 3840 × 2160 or 5244 × 2950 as examples;
-/// the 3840-wide range is the server API's rule, which Atlas uses.)
+/// them: a PNG of 3840 × 2160 or 5244 × 2950 pixels, with no transparency.
+/// (3840 wide and 160 to 2160 tall is the rule of another API, real-time
+/// messages from the developer's own server.)
 /// It should also read in light and dark, since Apple shows it in both;
 /// that's for the person to judge.
 enum RetentionImageRule {
@@ -19,8 +19,8 @@ enum RetentionImageRule {
     static func problems(width: Int, height: Int, isPNG: Bool?, hasAlpha: Bool?) -> [RetentionImageProblem] {
         var problems: [RetentionImageProblem] = []
         if isPNG == false { problems.append(.notPNG) }
-        if width != RetentionLimits.imageWidth { problems.append(.wrongWidth(width)) }
-        if !RetentionLimits.imageHeights.contains(height) { problems.append(.wrongHeight(height)) }
+        let size = PixelSize(width: width, height: height)
+        if !RetentionLimits.imageSizes.contains(size) { problems.append(.wrongSize(size)) }
         if hasAlpha == true { problems.append(.transparency) }
         return problems
     }

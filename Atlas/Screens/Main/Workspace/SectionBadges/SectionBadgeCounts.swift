@@ -23,29 +23,43 @@ struct SectionBadgeCounts: Equatable {
     /// Answers and fixes that stop App Review, per section where they're
     /// made: an amber count that wins over the purple one (board 97).
     let blockers: [AppWorkspaceSection: Int]
+    /// Price tests whose old prices aren't on their way back, in Pricing:
+    /// amber too, since they need the person and no AI brought them.
+    let oldPricesMissing: Int
+    /// Answers with Apple's date, when no version waits on them: the same
+    /// amber count, with its own words.
+    let due: AgeRatingDeadline?
 
     init(
         _ counts: [AppWorkspaceSection: Int] = [:], newFindings: Int = 0, needsYou: Set<AppWorkspaceSection> = [],
-        blockers: [AppWorkspaceSection: Int] = [:]
+        blockers: [AppWorkspaceSection: Int] = [:], oldPricesMissing: Int = 0, due: AgeRatingDeadline? = nil
     ) {
         self.counts = counts
         self.newFindings = newFindings
         self.needsYou = needsYou
         self.blockers = blockers
+        self.oldPricesMissing = oldPricesMissing
+        self.due = due
     }
 
     /// The open field suggestions, captions an assistant suggested, from
     /// Pricing products with an open price suggestion, and what `extras`
     /// adds: Reviews' suggested replies, In-App Events' suggested
     /// languages, the Overview's release proposals, assistants'
-    /// nominations and Analytics' new findings.
+    /// nominations and Analytics' new findings. `checking` are the areas
+    /// still reading for the first time: no count until their own checks
+    /// ran, so none shows and then changes.
     @MainActor
-    init(appID: StoreApp.ID, suggestions: FieldSuggestionStore, screenshots: ScreenshotsDocumentCenter? = nil, pricing: Int = 0, extras: Extras = Extras()) {
+    init(
+        appID: StoreApp.ID, suggestions: FieldSuggestionStore, screenshots: ScreenshotsDocumentCenter? = nil, captionsWait: Bool = false,
+        pricing: Int = 0, checking: Set<SuggestionArea> = [], extras: Extras = Extras()
+    ) {
         var counts: [AppWorkspaceSection: Int] = [:]
-        for area in SuggestionArea.allCases {
+        for area in SuggestionArea.allCases where !checking.contains(area) {
             counts[area.section, default: 0] += suggestions.toReview(for: appID, area: area).count
         }
-        counts[.screenshots, default: 0] += screenshots?.openCaptionCount(appID: appID) ?? 0
+        // Captions go into the next version: they wait with it.
+        if !captionsWait { counts[.screenshots, default: 0] += screenshots?.openCaptionCount(appID: appID) ?? 0 }
         counts[.subscriptionPricing, default: 0] += pricing
         counts[.reviews, default: 0] += extras.reviewReplies
         counts[.inAppEvents, default: 0] += extras.eventLanguages
@@ -57,6 +71,8 @@ struct SectionBadgeCounts: Equatable {
         newFindings = extras.newFindings
         needsYou = extras.needsYou
         blockers = extras.blockers
+        oldPricesMissing = extras.oldPricesMissing
+        due = extras.due
     }
 
     /// The counts that don't come from field suggestions.
@@ -83,6 +99,11 @@ struct SectionBadgeCounts: Equatable {
         var needsYou: Set<AppWorkspaceSection> = []
         /// What stops App Review, per section (`SubmissionBlocker.sectionCounts`).
         var blockers: [AppWorkspaceSection: Int] = [:]
+        /// Price tests whose old prices aren't on their way back.
+        var oldPricesMissing = 0
+        /// The age rating answers Apple wants by a day, when no version
+        /// being prepared already counts them.
+        var due: AgeRatingDeadline?
     }
 
     /// Where Autopilot waits for the person: Screenshots while the guided
@@ -109,8 +130,15 @@ struct SectionBadgeCounts: Equatable {
         return notes.notes(for: appID).complianceSuggestions.count
     }
 
-    /// Products with an open price suggestion, review screenshots and
-    /// retention wordings to accept: Pricing's count of prices once it has
+    /// Price tests whose old prices left Review & Push without a push, from
+    /// what this Mac keeps: no section has to be read for it.
+    @MainActor
+    static func oldPricesMissing(appID: StoreApp.ID, changes: ChangeQueue, tests: PriceTestStore? = nil) -> Int {
+        PriceTestReturnOffer(queue: changes, store: tests ?? .shared).missing(appID: appID).count
+    }
+
+    /// Products with an open price suggestion, ways to pay, review
+    /// screenshots, promoted purchases and retention wordings to accept: Pricing's count of prices once it has
     /// read every product this launch; before that, 1 when the product the
     /// summary describes has prices likely holding people back and nothing
     /// for it is queued or dismissed. Apps set to Keep my prices have no
@@ -118,10 +146,13 @@ struct SectionBadgeCounts: Equatable {
     /// Overview's Pricing row all read this one number.
     @MainActor
     static func pricingCount(
-        appID: StoreApp.ID, summaries: AppSummaryStore, modes: PricingModeStore, changes: ChangeQueue, retention: RetentionDraftStore
+        appID: StoreApp.ID, summaries: AppSummaryStore, modes: PricingModeStore, changes: ChangeQueue, retention: RetentionDraftStore,
+        waysToPay: WaysToPaySuggestionStore? = nil
     ) -> Int {
         reviewShotCount(appID: appID, changes: changes)
+            + promotedCount(appID: appID, changes: changes)
             + retention.suggestionCount(for: appID)
+            + (waysToPay ?? .shared).openCount(for: appID, changes: changes)
             + pricePricingCount(appID: appID, summaries: summaries, modes: modes, changes: changes)
     }
 
@@ -131,6 +162,12 @@ struct SectionBadgeCounts: Equatable {
         changes.changes(for: appID, section: .subscriptionPricing).count {
             $0.awaitingAcceptance != nil && $0.id.hasPrefix(PurchaseReviewScreenshotChangeBuilder.idPrefix)
         }
+    }
+
+    /// Promoted purchases an assistant suggested, waiting for Accept.
+    @MainActor
+    static func promotedCount(appID: StoreApp.ID, changes: ChangeQueue) -> Int {
+        PromotedQueuedChanges(changes.changes(for: appID, section: .subscriptionPricing)).proposals.count
     }
 
     /// The price suggestions alone.
@@ -166,17 +203,35 @@ struct SectionBadgeCounts: Equatable {
         return count > Self.maximumShown ? "\(Self.maximumShown)+" : "\(count)"
     }
 
-    /// What stops App Review in `section`: its amber count.
+    /// What stops App Review in `section`, or has Apple's date: its amber
+    /// count.
     func blockerCount(for section: AppWorkspaceSection) -> Int {
-        blockers[section] ?? 0
+        blockers[section] ?? dueCount(for: section)
+    }
+
+    private func dueCount(for section: AppWorkspaceSection) -> Int {
+        section == .appInformation ? due?.count ?? 0 : 0
+    }
+
+    /// What needs the person in `section`, in amber: it wins over the
+    /// purple count.
+    func amberCount(for section: AppWorkspaceSection) -> Int {
+        blockerCount(for: section) + (section == .subscriptionPricing ? oldPricesMissing : 0)
     }
 
     /// "Store Page, 12 suggestions to review", "Analytics, 2 new
     /// findings", "App Information, 4 answers block App Review", or just
     /// the section's name.
     func accessibilityText(for section: AppWorkspaceSection) -> String {
-        let blocking = blockerCount(for: section)
-        let text = blocking > 0 ? Self.blockerText(blocking, section: section) : countText(for: section)
+        let text = if let blocking = blockers[section], blocking > 0 {
+            Self.blockerText(blocking, section: section)
+        } else if section == .subscriptionPricing, oldPricesMissing > 0 {
+            Self.oldPricesText(oldPricesMissing, countText: countText(for: section))
+        } else if let due, section == .appInformation {
+            "\(section.title), \(due.badgeText)"
+        } else {
+            countText(for: section)
+        }
         return needsYou.contains(section) ? String(localized: "\(text), Autopilot needs you") : text
     }
 
@@ -185,6 +240,13 @@ struct SectionBadgeCounts: Equatable {
         count == 1
             ? String(localized: "\(section.title), 1 answer blocks App Review", comment: "kind:accessibility-label · sidebar row with a blocker badge")
             : String(localized: "\(section.title), \(count) answers block App Review", comment: "kind:accessibility-label · sidebar row with a blocker badge")
+    }
+
+    /// "Pricing, 2 suggestions to review, 1 price test needs its old prices".
+    static func oldPricesText(_ count: Int, countText: String) -> String {
+        count == 1
+            ? String(localized: "\(countText), 1 price test needs its old prices", comment: "kind:accessibility-label · sidebar row, after the section’s name")
+            : String(localized: "\(countText), \(count) price tests need their old prices", comment: "kind:accessibility-label · sidebar row, after the section’s name")
     }
 
     private func countText(for section: AppWorkspaceSection) -> String {
@@ -201,7 +263,7 @@ struct SectionBadgeCounts: Equatable {
     /// Every section's exact count, for VoiceOver: "Store Page, 12
     /// suggestions to review. App Information, 1 suggestion to review."
     var accessibilitySummary: String {
-        let parts = AppWorkspaceSection.allCases.filter { count(for: $0) > 0 || needsYou.contains($0) || blockerCount(for: $0) > 0 }
+        let parts = AppWorkspaceSection.allCases.filter { count(for: $0) > 0 || needsYou.contains($0) || amberCount(for: $0) > 0 }
             .map(accessibilityText)
         return parts.isEmpty ? String(localized: "No suggestions to review") : parts.joined(separator: ". ")
     }

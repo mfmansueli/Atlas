@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// A section's count: amber for what blocks App Review (it wins over the
-/// rest, board 97), purple for suggestions to accept, gray for new
+/// A section's count: amber for what blocks App Review or needs the person
+/// (it wins over the rest, board 97), purple for suggestions to accept, gray for new
 /// findings to read. Nothing at zero.
 struct SectionCountBadge: View {
     let count: Int

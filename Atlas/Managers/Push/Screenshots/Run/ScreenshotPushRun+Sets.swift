@@ -36,18 +36,7 @@ extension ScreenshotPushRun {
     func uploadSet(_ groupID: String) async -> Bool {
         let indices = items.indices.filter { items[$0].groupID == groupID && items[$0].status == .queued }
         guard !indices.isEmpty else { return false }
-        if sets[groupID]?.setID == nil {
-            if let halt = haltStatus {
-                for index in indices { items[index].status = halt }
-                return false
-            }
-            do {
-                try await createSet(groupID)
-            } catch {
-                for index in indices { items[index].status = status(for: error, replaces: showsLive(index)) }
-                return false
-            }
-        }
+        if needsOpening(groupID), await !openSet(groupID, for: indices) { return false }
         for index in indices {
             if let halt = haltStatus {
                 items[index].status = halt
@@ -55,9 +44,33 @@ extension ScreenshotPushRun {
             }
             // Deletes and the new order wait for the set's uploads.
             guard !items[index].plan.content.isSetChange else { continue }
-            await sendImage(index)
+            if librarySets[groupID] == nil { await sendImage(index) } else { await sendLibraryImage(index) }
         }
         return true
+    }
+
+    /// Finds the set or makes it, in the version and the place it goes;
+    /// false when it can't, with why on every image.
+    private func openSet(_ groupID: String, for indices: [Int]) async -> Bool {
+        if let halt = haltStatus {
+            for index in indices { items[index].status = halt }
+            return false
+        }
+        do {
+            try await moveToNextVersion(groupID)
+            if try await !openLibrarySet(groupID), sets[groupID]?.setID == nil { try await createSet(groupID) }
+            return true
+        } catch {
+            for index in indices { items[index].status = status(for: error, replaces: showsLive(index)) }
+            return false
+        }
+    }
+
+    /// No set yet, one in a version still to be made, or one that goes in
+    /// the App Asset Library.
+    private func needsOpening(_ groupID: String) -> Bool {
+        guard let progress = sets[groupID], progress.setID != nil else { return true }
+        return progress.group.waitsForVersion || progress.group.displayType.libraryDisplayClass != nil
     }
 
     private func createSet(_ groupID: String) async throws {
@@ -81,18 +94,27 @@ extension ScreenshotPushRun {
         let response = try await fetch(ScreenshotUploadRequests.setsPath(localizationID: localizationID, displayType: group.displayType))
         guard let existing = try ScreenshotUploadRequests.existingSet(in: response.data, displayType: group.displayType) else { throw refusal }
         guard existing.screenshotCount == 0 else {
-            throw ScreenshotPushFailure.request(detail: String(localized: """
-            App Store Connect has new \(group.displayType.title) screenshots for \(group.locale.name). Refresh, review \
-            and push again.
-            """))
+            throw Self.newScreenshots(group)
         }
         sets[groupID]?.setID = existing.id
     }
 
-    /// After a set's images: delete the screenshots the committed ones
-    /// replace (and, for a restore, any past its end), then reorder.
+    /// The page has screenshots the push wasn't planned with.
+    static func newScreenshots(_ group: ScreenshotPlanGroup) -> ScreenshotPushFailure {
+        .request(detail: String(localized: """
+        App Store Connect has new \(group.displayType.title) screenshots for \(group.locale.name). Refresh, review \
+        and push again.
+        """))
+    }
+
+    /// After a set's images: put the library's on the page, delete the
+    /// screenshots the committed ones replace (and, for a restore, any past
+    /// its end), then reorder.
     func finishSet(_ groupID: String) async {
         await confirmDelivery(groupID)
+        if librarySets[groupID] != nil {
+            guard await placeImages(groupID) else { return }
+        }
         await deleteReplaced(groupID)
         if sets[groupID]?.group.isHand == true {
             await finishHandSet(groupID)
@@ -103,8 +125,7 @@ extension ScreenshotPushRun {
         for extra in group.extraLive where sets[groupID]?.order.contains(extra.id) == true {
             do {
                 try await keepExtra(extra, position: group.liveSet?.screenshots.firstIndex(of: extra) ?? 0, groupID: groupID)
-                _ = try await send(ScreenshotUploadRequests.delete(screenshotID: extra.id))
-                sets[groupID]?.order.removeAll { $0 == extra.id }
+                try await removeScreenshot(extra.id, from: groupID)
             } catch {
                 sets[groupID]?.note = String(localized: "A screenshot past the end of the restored set couldn’t be removed.")
             }
@@ -125,8 +146,7 @@ extension ScreenshotPushRun {
                 continue
             }
             do {
-                _ = try await send(ScreenshotUploadRequests.delete(screenshotID: old.id))
-                sets[groupID]?.order.removeAll { $0 == old.id }
+                try await removeScreenshot(old.id, from: groupID)
                 items[index].isOldDeleted = true
                 // Said while an added image made room, before Apple finished.
                 if items[index].note == processing { items[index].note = nil }
@@ -146,10 +166,10 @@ extension ScreenshotPushRun {
         let desired = progress.desiredOrder(committed: committed)
         guard desired != progress.order else { return }
         do {
-            _ = try await send(ScreenshotUploadRequests.reorder(setID: setID, screenshotIDs: desired))
+            try await putInOrder(desired, setID: setID, groupID: groupID)
             sets[groupID]?.order = desired
         } catch {
-            sets[groupID]?.note = String(localized: "Couldn’t reorder the set: \(Self.describe(error)) Push again to retry.")
+            sets[groupID]?.note = Self.notReordered(error)
         }
     }
 

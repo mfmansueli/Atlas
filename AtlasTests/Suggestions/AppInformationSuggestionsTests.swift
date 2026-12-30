@@ -142,16 +142,6 @@ struct AppInformationSuggestionsTests {
         #expect(vm.showsField(.primaryCategory))
     }
 
-    @Test func aLiveVersionTakesOnlyTheAppsCategories() async {
-        let vm = await loaded()
-        suggest(.secondaryCategory, "PRODUCTIVITY")
-        suggest(.notes, "Notes")
-        await vm.selectVersion(DebugAppInformationContent.liveVersionID)
-        #expect(vm.shownSuggestion(.copyright) == nil)
-        #expect(vm.shownSuggestion(.notes) == nil)
-        #expect(vm.shownSuggestion(.secondaryCategory)?.value == "PRODUCTIVITY")
-    }
-
     @Test func askingOpensThePageWithSuggestions() async {
         let vm = await loaded()
         vm.page = .exportCompliance

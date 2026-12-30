@@ -7,7 +7,12 @@ import Foundation
 
 extension BreakdownTable {
     static func make(_ dataset: AnalyticsDataset, dimension: BreakdownDimension, period: AnalyticsPeriod, context: AnalyticsContext) -> BreakdownTable {
-        let totals = dataset.totals(in: period)
+        let instead = periodInstead(dataset, dimension: dimension)
+        let period = instead?.period ?? period
+        let detailed = instead?.pageFacts ?? dataset.pages.filter { period.contains($0.day) }
+        // The month's own total, where the days don't cover all of it.
+        let isCovered = instead == nil || (dataset.firstDay.map { $0 <= period.first } ?? false)
+        let totals = isCovered ? dataset.totals(in: period) : pageTotals(detailed)
         // Rates here; each row's standing against the rest comes after, with
         // every row tested together (`judgedRows`).
         func row(id: String, name: String, region: String? = nil, detail: String? = nil, totals: FunnelTotals) -> BreakdownRow {
@@ -49,14 +54,16 @@ extension BreakdownTable {
                 rows.append(row(id: device, name: device, totals: dataset.totals(in: period, filter: FactFilter(device: device))))
             }
         case .productPage, .referrer, .campaign:
-            for split in detailedSplits(dataset, dimension: dimension, period: period) {
+            for split in detailedSplits(detailed, dimension: dimension) {
                 rows.append(row(id: split.name, name: split.name, detail: split.detail, totals: pageTotals(split.facts)))
             }
         }
         rows.sort { ($0.totals.impressions ?? 0, $1.name) > ($1.totals.impressions ?? 0, $0.name) }
         rows = judgedRows(rows, all: totals)
         var table = BreakdownTable(dimension: dimension, period: period, totals: totals, rows: rows, footer: footer(dimension, hasSales: dataset.hasSales))
-        table.addReports(dataset.reports)
+        table.instead = instead
+        table.addReports(instead?.archive ?? dataset.reports)
+        if let instead { table.footer = insteadFooter(instead) + " " + table.footer }
         if dimension == .territory { table.leftOut = leftOutRows(dataset, period: period, context: context) }
         return table
     }
@@ -81,15 +88,10 @@ extension BreakdownTable {
     /// what's under its name: whether a page is custom, the kind of source
     /// a referrer is, the page a campaign opens.
     private static func detailedSplits(
-        _ dataset: AnalyticsDataset, dimension: BreakdownDimension, period: AnalyticsPeriod
+        _ facts: [EngagementFact], dimension: BreakdownDimension
     ) -> [(name: String, detail: String?, facts: [EngagementFact])] {
-        let key: (EngagementFact) -> String? = switch dimension {
-        case .campaign: { $0.campaign }
-        case .referrer: { $0.referrer }
-        default: { $0.page.isEmpty || $0.page == "No page" ? nil : $0.page }
-        }
-        let detailed = dataset.pages.filter { period.contains($0.day) && key($0) != nil }
-        return Dictionary(grouping: detailed) { key($0) ?? "" }.map { name, facts in
+        let named = facts.filter { detailedName($0, dimension) != nil }
+        return Dictionary(grouping: named) { detailedName($0, dimension) ?? "" }.map { name, facts in
             let detail: String?
             if dimension == .productPage {
                 detail = name == "Default product page" ? nil : String(localized: "Custom product page")
@@ -171,10 +173,7 @@ extension BreakdownTable {
             ) + " " + privacy
         case .campaign:
             return String(
-                localized: """
-                People who came through a campaign link (its ct token). Make links in App Store Connect → App \
-                Analytics → Campaigns.
-                """
+                localized: "People who came through a campaign link. Make links in Analytics → Links.", comment: "kind:description · Break It Down, by campaign"
             ) + " " + privacy
         }
     }

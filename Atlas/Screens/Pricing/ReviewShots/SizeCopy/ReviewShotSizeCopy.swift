@@ -42,7 +42,7 @@ enum ReviewShotSizeCopy {
               let sent = refusal.failedChanges.first(where: { $0.id == change.id }),
               PurchaseReviewScreenshotChangeBuilder.screenshot(in: sent)?.path == file
         else { return nil }
-        return pixelSize == size ? .copyRefused : .copy(details: text)
+        return pixelSize == size ? .copyRefused : .copy(details: RefreshProblem.copy(fromText: text).details ?? text)
     }
 
     /// The kept file's size in pixels, read from its header.

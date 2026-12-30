@@ -21,9 +21,10 @@ struct ProductPageTestRequest: Hashable, Sendable {
     /// The share of the page's visitors who see the treatment, in percent.
     var trafficProportion = 50
     var locales: [ProductPageTestLocale]
-    /// Sends the test to App Review once it's made. Off (the default), it
-    /// stays a draft and the person starts it in App Store Connect, after
-    /// looking at it there.
+    /// Starts the test once it's made, when Apple doesn't have to review
+    /// it. Off (the default), or with a review first, it stays a draft: it's
+    /// submitted from the Submit sheet, and the person starts it in App
+    /// Store Connect.
     var startsTest = false
     /// Where both variants are written when the test can't be made
     /// through the API.

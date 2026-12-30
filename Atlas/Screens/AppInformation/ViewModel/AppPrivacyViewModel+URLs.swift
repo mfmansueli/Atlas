@@ -26,9 +26,17 @@ extension AppPrivacyViewModel {
         await loadURLs()
     }
 
+    /// The URLs as the page shows them. The app info of a version on the App
+    /// Store can't change, so they're the next version's, starting from the
+    /// same values; their first change starts it.
+    var shownURLs: PrivacyURLsContent? {
+        guard let read = urls.value, !read.isEditable, let next = owner?.localNextVersion else { return urls.value }
+        return next.privacyURLsContent(from: read)
+    }
+
     /// The URLs with what's queued for this app laid on top.
     var urlsTable: PrivacyURLsTable? {
-        urls.value.map { PrivacyURLsTable(appID: app.id, content: $0, changes: queue.changes(for: app.id)) }
+        shownURLs.map { PrivacyURLsTable(appID: app.id, content: $0, changes: queue.changes(for: app.id)) }
     }
 
     func setPolicyURL(_ locale: StoreLocale, to value: String) {
@@ -40,6 +48,12 @@ extension AppPrivacyViewModel {
     func setChoicesURL(_ locale: StoreLocale, to value: String) {
         guard let table = urlsTable else { return }
         let (id, change) = table.choicesChange(locale, to: value)
+        apply(change, id: id)
+    }
+
+    func setTVPolicy(_ locale: StoreLocale, to value: String) {
+        guard let table = urlsTable else { return }
+        let (id, change) = table.tvPolicyChange(locale, to: value)
         apply(change, id: id)
     }
 
@@ -57,11 +71,23 @@ extension AppPrivacyViewModel {
         say(String(localized: "Filled \(missing.count) locales from \(primary.name). They wait in Review & Push."))
     }
 
-    /// "Privacy Policy URL 37 of 39 locales · User Privacy Choices URL 13 of 39".
+    /// Languages of a tvOS app without the policy's text; 0 until the URLs
+    /// were read.
+    var missingTVPolicyCount: Int {
+        urlsTable?.missingTVPolicyLocales.count ?? 0
+    }
+
+    /// "Privacy Policy URL 37 of 50 locales · User Privacy Choices URL 13 of 50".
     var urlsCoverageText: String? {
         guard let table = urlsTable else { return nil }
         let total = table.locales.count
-        return String(localized: "Privacy Policy URL \(table.policyCount) of \(total) locales · User Privacy Choices URL \(table.choicesCount) of \(total)")
+        let urls = String(localized: "Privacy Policy URL \(table.policyCount) of \(total) locales · User Privacy Choices URL \(table.choicesCount) of \(total)")
+        guard table.content.hasTVOS else { return urls }
+        let policy = String(
+            localized: "Apple TV Privacy Policy \(table.tvPolicyCount) of \(total)",
+            comment: "kind:caption · Privacy URLs, how many languages have the policy’s text for tvOS"
+        )
+        return "\(urls) · \(policy)"
     }
 
     /// Queues or discards, keeping the queue's bookkeeping like the other

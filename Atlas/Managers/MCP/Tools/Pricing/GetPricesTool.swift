@@ -17,7 +17,13 @@ struct GetPricesTool: MCPTool {
     `reason` appear only when the app shows suggestions and the suggestion differs from today's price; \
     `dismissed` means the person dismissed it, so don't propose it again. `queued` is a price waiting in Review \
     & Push (`queuedAutomatic` when it's Apple's automatic price) and `queuedBy` who proposed it; `alternative` \
-    is another assistant's or the person's competing version. Prices \
+    is another assistant's or the person's competing version. `scheduled` ({price, startDate}) is a price App Store \
+    Connect already has for a later day: `price` stays until then, nothing is suggested there, a new price takes its \
+    place, and proposing today's price takes it away (then `cancelsScheduled` is true while it waits). `monthlyPlan` \
+    is the monthly payment where people can also pay for a year monthly; every other price is the one paid all at \
+    once, and 12 payments must stay between it and 1.5 times it. `groupPrices` ([{fromSeats, price}]) are the lower \
+    prices of extra seats: a new price takes them along, and one at or under the first step is refused; an empty list \
+    means they change on a later day or couldn't be read. Change both with propose_ways_to_pay. Prices \
     must be one of Apple's price points: use get_price_points, then propose_prices (one country, a list, or \
     territories such as "europe", "suggested" or "all"). \
     `howSure` is how sure Atlas is of a price there ({level, word, confidence 1–3, reason}): Not very sure on \
@@ -125,7 +131,10 @@ struct GetPricesTool: MCPTool {
         if !country.isBase, PricingRow.differs(country.automatic.customerPrice, row.current.customerPrice) {
             entry["automaticPrice"] = MCPPriceValue.json(country.automatic.customerPrice)
         }
-        if let recommendation = row.recommendation, PricingRow.differs(recommendation.price.customerPrice, row.current.customerPrice) {
+        // Nothing is suggested where a price already waits for a later day.
+        if country.scheduled == nil, let recommendation = row.recommendation,
+           PricingRow.differs(recommendation.price.customerPrice, row.current.customerPrice)
+        {
             entry["suggested"] = MCPPriceValue.json(recommendation.price.customerPrice)
             entry["reason"] = .string(recommendation.reason)
             if dismissed.contains(row.id) { entry["dismissed"] = true }
@@ -134,7 +143,9 @@ struct GetPricesTool: MCPTool {
             entry["queued"] = MCPPriceValue.json(queued.price)
             entry["queuedBy"] = .string(queued.source.title)
             if queued.isAutomatic { entry["queuedAutomatic"] = true }
+            if queued.cancelsScheduled { entry["cancelsScheduled"] = true }
         }
+        entry.merge(besideTodaysPrice(country)) { $1 }
         if row.queued != nil || country.queued != nil {
             let alternative = sheet.product.isInAppPurchase ? nil : sheet.queuedChange(for: row.territory)?.alternative
             if let alternative, let price = CurrencyFormat.forCurrency(row.territory.currencyCode).parse(alternative.newValue) {
@@ -142,5 +153,19 @@ struct GetPricesTool: MCPTool {
             }
         }
         return .object(entry)
+    }
+
+    /// What App Store Connect has there beside today's price.
+    private static func besideTodaysPrice(_ country: CountryPriceRow) -> [String: JSONValue] {
+        var entry: [String: JSONValue] = [:]
+        if let scheduled = country.scheduled {
+            entry["scheduled"] = ["price": MCPPriceValue.json(scheduled.customerPrice), "startDate": .string(scheduled.resource.startDay)]
+        }
+        if let monthly = country.monthlyPlan { entry["monthlyPlan"] = MCPPriceValue.json(monthly.customerPrice) }
+        if let groups = country.groupPrices {
+            let steps = groups.nextDay == nil ? groups.steps ?? [] : []
+            entry["groupPrices"] = .array(steps.map { ["fromSeats": .int($0.fromSeats), "price": MCPPriceValue.json($0.price)] })
+        }
+        return entry
     }
 }

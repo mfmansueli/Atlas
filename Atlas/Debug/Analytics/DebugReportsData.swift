@@ -26,7 +26,8 @@ enum DebugReportsData {
         afterDownload(into: &builder)
         builder.add(.subscriptionStates, day: last, values: ["Billing issue", "Billing retry", "Lumen Pro", "", "", "", "", "", ""], counts: [31])
         builder.add(.subscriptionStates, day: last, values: ["Billing issue", "Grace period", "Lumen Pro", "", "", "", "", "", ""], counts: [0])
-        builder.add(.subscriptionStates, day: last, values: ["Paid plans", "Full price", "Lumen Pro", "", "", "", "", "", ""], counts: [1240])
+        builder.add(.subscriptionStates, day: last, values: ["Paid plans", "Full price", "Lumen Pro", "", "", "", "", "", "", "Auto-renew on"], counts: [1056])
+        builder.add(.subscriptionStates, day: last, values: ["Paid plans", "Full price", "Lumen Pro", "", "", "", "", "", "", "Auto-renew off"], counts: [184])
         return builder.archive(firstChecked: Data.date(month: 11, day: 1))
     }
 
@@ -257,8 +258,15 @@ enum DebugReportsData {
             for kind in AppleReportKind.allCases {
                 let list = ReportFact.merged(facts[kind] ?? [])
                 download.listed[kind] = list.isEmpty ? 0 : 30
-                if !list.isEmpty {
-                    download.batches.append(ReportBatch(instanceID: "debug-\(kind.rawValue)", kind: kind, processing: last, facts: list))
+                guard !list.isEmpty else { continue }
+                // As Apple sends them: everyone without pages, then the
+                // Detailed file that names them.
+                let standard = kind.namesPages ? ReportFact.merged(list.map { $0.withoutDetails(kind) }) : list
+                download.batches.append(ReportBatch(instanceID: "debug-\(kind.rawValue)", kind: kind, processing: last, facts: standard))
+                if kind.namesPages {
+                    download.batches.append(
+                        ReportBatch(instanceID: "debug-\(kind.rawValue)-detailed", kind: kind, isDetailed: true, processing: last, facts: list)
+                    )
                 }
             }
             var archive = ReportsArchive()

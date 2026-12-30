@@ -17,14 +17,14 @@ enum RetentionPushError: LocalizedError, Hashable {
     case imageMissing(fileName: String)
     case imageRefused(state: String, details: String?)
     case imageTimedOut
-    /// App Store Connect refused a new review submission, usually because
-    /// one is already being prepared for the app.
-    case submissionRefused(detail: String?)
 
     var errorDescription: String? {
         switch self {
         case let .noPlacementGroup(width, height):
-            String(localized: "Apple takes no retention image of \(width) × \(height). Choose one 3840 wide and 160 to 2160 tall.")
+            String(
+                localized: "Apple takes no retention image of \(width) × \(height). Choose one of 3840 × 2160 or 5244 × 2950.",
+                comment: "kind:error"
+            )
         case let .noPricePoint(price, nearest):
             Self.noPricePointText(price: price, nearest: nearest)
         case .cannotUpload:
@@ -32,18 +32,12 @@ enum RetentionPushError: LocalizedError, Hashable {
         case let .imageMissing(fileName):
             String(localized: "\(fileName) isn’t on this Mac anymore. Choose the image again.")
         case let .imageRefused(state, details):
-            String(localized: "Apple refused the image (\(details ?? state)).")
+            AppleErrorCopy(
+                summary: String(localized: "Apple refused the image. Choose another one.", comment: "kind:error · a retention message’s image"),
+                details: details ?? state
+            ).text
         case .imageTimedOut:
             String(localized: "Apple is still processing the image. Push again in a few minutes.")
-        case let .submissionRefused(detail):
-            detail.map {
-                String(localized: """
-                App Store Connect didn’t open a review submission: \($0). Submit or cancel the one in progress there, then push \
-                again.
-                """, comment: "kind:error")
-            } ?? String(localized: """
-            App Store Connect didn’t open a review submission. Submit or cancel the one in progress there, then push again.
-            """, comment: "kind:error")
         }
     }
 

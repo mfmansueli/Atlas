@@ -30,7 +30,12 @@ struct PushRecord: Identifiable, Hashable, Codable, Sendable {
     /// whose trials and paid starts Results reads (board 101).
     var hasResults: Bool { pushed.contains(where: \.hasResults) }
 
-    var succeededCount: Int { pushed.count + (screenshots?.pushedCount ?? 0) }
+    /// Without a version that was only created for the rest (`ChangeCount`).
+    var succeededCount: Int {
+        let steps = ChangeCount.versionSteps(in: pushed + failedChanges)
+        return pushed.count { !steps.contains($0.id) } + (screenshots?.pushedCount ?? 0)
+    }
+
     var failedCount: Int { failures.count + (screenshots?.failedCount ?? 0) }
     var changeCount: Int { succeededCount + failedCount }
 

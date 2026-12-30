@@ -31,7 +31,7 @@ struct StoreArtworkSlotTests {
         let slot = StoreArtworkSlot(place: .header, locale: "de-DE", live: live, extras: nil)
         #expect(slot.state == .live)
         #expect(slot.content == .live(live))
-        #expect(slot.state.title(for: .header) == "Live")
+        #expect(slot.state.title(for: .header) == "On the App Store")
         #expect(slot.state.pillStyle == .outline)
         #expect(!slot.state.isNotPushed)
         #expect(slot.buttonTitle == "Edit")
@@ -144,7 +144,7 @@ struct StoreArtworkSlotTests {
 
     @Test func theAccessibilityLabelSaysPlaceLanguageAndState() {
         let slot = StoreArtworkSlot(place: .header, locale: "de-DE", live: Fixtures.live(.header), extras: nil)
-        #expect(slot.accessibilityLabel(localeName: "German") == "Header, German, Live")
+        #expect(slot.accessibilityLabel(localeName: "German") == "Header, German, On the App Store")
         #expect(slot.id == "header-de-DE")
     }
 }

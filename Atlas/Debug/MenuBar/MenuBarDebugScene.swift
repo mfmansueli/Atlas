@@ -101,6 +101,7 @@ struct MenuBarDebugScene: View {
         case let .currentSection(section): "Open \(section)"
         case .reviewPush: "Open Review & Push"
         case let .eventArtwork(appID, eventID): "Open the artwork of \(eventID) of \(appID)"
+        case let .promoted(appID): "Open Promoted of \(appID)"
         }
     }
 }

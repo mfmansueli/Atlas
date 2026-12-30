@@ -23,7 +23,7 @@ enum ReportStatus: Hashable, Sendable {
     case waiting(asked: Date, expectedBy: Date)
     case notAsked
     /// Checked after the first reports were due: Apple made weekly or
-    /// monthly totals, no daily ones (Atlas reads daily reports).
+    /// monthly totals, no daily ones (`PeriodArchive` keeps them).
     case weeklyOrMonthlyOnly
     /// Checked after the first reports were due: Apple doesn't list this
     /// report for the app's request.
@@ -44,6 +44,7 @@ enum ReportStatus: Hashable, Sendable {
         case noActiveSubscriptions
         case noRetentionViews
         case noWebVisits
+        case noPurchases
     }
 
     /// The first reports come 1 to 2 days after the request.
@@ -80,6 +81,7 @@ enum ReportStatus: Hashable, Sendable {
         case .subscriptionStates: .noActiveSubscriptions
         case .retention: .noRetentionViews
         case .webPreview: .noWebVisits
+        case .purchases: .noPurchases
         }
     }
 
@@ -106,7 +108,7 @@ enum ReportStatus: Hashable, Sendable {
         case .notAsked:
             String(localized: "Not asked yet")
         case .weeklyOrMonthlyOnly:
-            String(localized: "Weekly or monthly only — Atlas reads daily", comment: "kind:status · Reports from Apple")
+            String(localized: "Weekly or monthly only: too few people a day", comment: "kind:status · Reports from Apple")
         case .notListed:
             String(localized: "Apple hasn’t made this one for this app", comment: "kind:status · Reports from Apple")
         case let .noData(reason):
@@ -139,7 +141,7 @@ extension ReportStatus.Reason {
         case .underFiveCrashing:
             String(localized: "No crashes reported: under 5 users a day", comment: "kind:status · Reports from Apple")
         case .underFiveDevices:
-            String(localized: "No data yet: under 5 devices added a widget", comment: "kind:status · Reports from Apple")
+            String(localized: "No data: under 5 devices added a widget", comment: "kind:status · Reports from Apple")
         case .noSubscriptions:
             String(localized: "Not made: the app sells no subscriptions", comment: "kind:status · Reports from Apple")
         case .noSubscriptionActivity:
@@ -150,6 +152,8 @@ extension ReportStatus.Reason {
             String(localized: "No data yet: no retention messages seen", comment: "kind:status · Reports from Apple")
         case .noWebVisits:
             String(localized: "No data yet: no apps.apple.com visits counted", comment: "kind:status · Reports from Apple")
+        case .noPurchases:
+            String(localized: "No data yet: nothing sold", comment: "kind:status · Reports from Apple")
         }
     }
 
@@ -182,6 +186,8 @@ extension ReportStatus.Reason {
                 localized: "Apple makes this report only for days people open the app’s page on apps.apple.com.",
                 comment: "kind:tooltip · Reports from Apple"
             )
+        case .noPurchases:
+            String(localized: "Apple makes this report only for days someone buys the app or something in it.", comment: "kind:tooltip · Reports from Apple")
         }
     }
 }

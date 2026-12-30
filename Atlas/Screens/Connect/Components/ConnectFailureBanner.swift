@@ -10,6 +10,8 @@ import SwiftUI
 /// or another error.
 struct ConnectFailureBanner: View {
     let failure: KeyCheckFailure
+    /// What to check differs for the person's own key.
+    var kind: AppStoreConnectKeyKind = .team
     let onRetry: () -> Void
 
     var body: some View {
@@ -18,7 +20,7 @@ struct ConnectFailureBanner: View {
                 .foregroundStyle(isOffline ? Palette.label2 : Palette.errMark)
                 .accessibilityHidden(true)
             if isOffline {
-                Text("\(Text(failure.title).bold()) \(Text(failure.message).foregroundStyle(Palette.label2))")
+                Text("\(Text(failure.title).bold()) \(Text(failure.message(for: kind)).foregroundStyle(Palette.label2))")
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Spacing.small)
                 Button("Try Again", action: onRetry)
@@ -28,7 +30,7 @@ struct ConnectFailureBanner: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(failure.title)
                         .bold()
-                    Text(failure.message)
+                    Text(failure.message(for: kind))
                         .foregroundStyle(Palette.label2)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)

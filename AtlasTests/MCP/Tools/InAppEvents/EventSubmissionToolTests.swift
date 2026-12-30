@@ -8,8 +8,9 @@ import Testing
 @testable import Atlas
 
 /// `propose_event_submission`'s refusals: only a draft or rejected event
-/// with everything App Review needs, and nothing waiting in Review & Push,
-/// can be suggested for review. The person submits it.
+/// with everything App Review needs can be suggested for review. Its
+/// changes in Review & Push go first, by the Submit sheet; the person
+/// submits it.
 @MainActor
 @Suite("In-App Event submission over MCP")
 struct EventSubmissionToolTests {
@@ -44,10 +45,16 @@ struct EventSubmissionToolTests {
         }
     }
 
-    @Test func changesWaitingInReviewAndPushComeFirst() {
-        let draft = event(.draft)
-        guard draft.missing(now: Data.now).isEmpty else { return }
+    /// Submit sends its changes first; only what's missing stops it, and
+    /// it may be what waits.
+    @Test func changesWaitingInReviewAndPushDontStopAReadyEvent() {
+        var draft = event(.draft)
+        #expect(!draft.missing(now: Data.now).isEmpty)
         let reason = ProposeEventSubmissionTool.refusal(for: draft, pending: 2, now: Data.now)
-        #expect(reason?.hasPrefix("2 changes") == true)
+        #expect(reason?.contains("2 of its changes wait in Review & Push") == true)
+
+        draft.localizations.removeLast()
+        #expect(draft.missing(now: Data.now).isEmpty)
+        #expect(ProposeEventSubmissionTool.refusal(for: draft, pending: 2, now: Data.now) == nil)
     }
 }

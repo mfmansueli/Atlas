@@ -10,25 +10,28 @@ import Foundation
 /// Lumen Journal versions with made-up resource IDs, the in-app texts, and
 /// the queued changes a scene starts with.
 enum DebugStorePageContent {
-    static let editableVersionID = "lumen-version-1.4"
-    static let liveVersionID = "lumen-version-1.3"
-    static let appInfoID = "lumen-appinfo"
+    static let editableVersionID = "lumen-v14"
+    static let liveVersionID = "lumen-v13"
+    /// The app info being prepared with 1.4, and the one on the App Store.
+    static let appInfoID = "lumen-info-next"
+    static let liveAppInfoID = "lumen-info"
 
     static let editableVersion = StorePageVersion(id: editableVersionID, listingVersion: StorePageSampleData.editableVersion, platform: "IOS")
     static let liveVersion = StorePageVersion(id: liveVersionID, listingVersion: StorePageSampleData.liveVersion, platform: "IOS")
+    /// The Mac's version, for an app on two platforms.
+    static let macVersion = StorePageVersion(
+        id: "lumen-mac-v21", listingVersion: ListingVersion("2.1", state: .readyForDistribution), platform: "MAC_OS"
+    )
+    static let firstVersion = StorePageVersion(
+        id: "lumen-v10", listingVersion: ListingVersion("1.0", state: .prepareForSubmission, isFirstVersion: true), platform: "IOS"
+    )
 
-    /// Lumen Journal's store page for `versionID` (the editable 1.4 by
-    /// default), or only the live 1.3 when `hasEditableVersion` is false.
-    /// With `locked`, 1.4 is in that state (with App Review) and the page
-    /// opens on 1.3.
-    static func lumen(versionID: String?, hasEditableVersion: Bool = true, locked: ListingVersionState? = nil) -> StorePageContent {
-        let next = locked.map {
-            StorePageVersion(id: editableVersionID, listingVersion: ListingVersion(editableVersion.versionString, state: $0), platform: "IOS")
-        }
-        let versions = hasEditableVersion ? [next ?? editableVersion, liveVersion] : [liveVersion]
-        let version = versions.first { $0.id == versionID } ?? StorePageVersion.preferred(in: versions) ?? versions[0]
-        let listing = version.isEditable ? StorePageSampleData.fetchedListing : StorePageSampleData.liveListing
-        return content(appName: StorePageSampleData.appName, versions: versions, version: version, listing: listing)
+    /// Lumen Journal's store page for `versionID`, with its versions in
+    /// `phase`: 1.4 being prepared by default.
+    static func lumen(versionID: String?, phase: DebugReleasePhase = .prepare) -> StorePageContent {
+        let version = phase.version(id: versionID)
+        let listing = version.state.isLive ? StorePageSampleData.liveListing : StorePageSampleData.fetchedListing
+        return content(appName: StorePageSampleData.appName, versions: phase.versions, version: version, listing: listing)
     }
 
     /// Any other sample app: its released version only, with Lumen's texts.
@@ -70,11 +73,11 @@ enum DebugStorePageContent {
         return InAppTextsContent(
             products: StorePageSampleData.products,
             texts: texts,
-            groupID: "lumen-plus-group",
-            groupLocalizations: groupLocalizations,
+            groups: [.only("lumen-plus-group", name: "Lumen Plus")],
+            groupLocalizations: [InAppTextGroup.onlyKey: groupLocalizations],
             productResourceIDs: Dictionary(uniqueKeysWithValues: StorePageSampleData.products.map { ($0.id, "resource-\($0.id)") }),
             productLocalizations: productLocalizations,
-            editableVersions: Dictionary(uniqueKeysWithValues: [(InAppTextsContent.groupKey, "lumen-plus-group-v1")]
+            editableVersions: Dictionary(uniqueKeysWithValues: [(InAppTextGroup.onlyKey, "lumen-plus-group-v1")]
                 + StorePageSampleData.products.map { ($0.id, "\($0.id)-v1") }),
             reviewNotes: Dictionary(uniqueKeysWithValues: StorePageSampleData.products.map {
                 ($0.id, "Buy it in Settings → Lumen Plus with a sandbox account. It unlocks unlimited photos and weekly reflections.")
@@ -84,6 +87,7 @@ enum DebugStorePageContent {
     }
 
     private static func content(appName: String, versions: [StorePageVersion], version: StorePageVersion, listing: StoreListing) -> StorePageContent {
+        let appInfoID = version.state.isLive ? liveAppInfoID : appInfoID
         var ids = ListingResourceIDs(versionID: version.id, appInfoID: appInfoID)
         var texts: [StoreLocale: [ListingField: String]] = [:]
         for locale in listing.locales {
@@ -103,7 +107,8 @@ enum DebugStorePageContent {
             version: version,
             locales: listing.locales,
             texts: texts,
-            ids: ids
+            ids: ids,
+            appInfoState: AppInfoState(apiValue: version.state.rawValue)
         )
     }
 }

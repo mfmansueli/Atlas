@@ -75,6 +75,26 @@ struct AtlasNotificationsTests {
         #expect(notifier.sent.count == 1)
     }
 
+    /// A purchase's pictures (board 110) ask for a choice while the person
+    /// is off the Promoted page.
+    @Test func readyPicturesTellOnlyWhenNobodySawThem() {
+        let notifier = notifier
+        var run = PromotedPictureRun(
+            key: .init(appID: "app1", owner: PromotedTestData.annual), purchaseName: "Lumen Plus Annual", productID: "lumen.annual",
+            client: "Claude Code", startedAt: .now, step: .failed
+        )
+        AtlasNotifications.picturesArrived(run, notifier: notifier)
+        #expect(notifier.sent.isEmpty, "The menu bar says when none came")
+        run.step = .ready
+        run.pictures = [PromotedPictureProposal(file: PromotedTestData.file(), idea: "A moon", arrivedAt: .now)]
+        AtlasNotifications.picturesArrived(run, notifier: notifier)
+        #expect(notifier.sent.map(\.title) == ["Pictures are ready"])
+        #expect(notifier.sent.first?.body.hasPrefix("A picture for “Lumen Plus Annual” is ready.") == true)
+        run.seenStep = .ready
+        AtlasNotifications.picturesArrived(run, notifier: notifier)
+        #expect(notifier.sent.count == 1)
+    }
+
     @Test func soundOnlyWhenAskedFor() {
         #expect(notifier.sound == nil)
         preferences.playsSound = true

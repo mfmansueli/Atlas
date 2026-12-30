@@ -175,6 +175,50 @@ struct AutoReplyCenterTests {
         #expect(center.draft(for: "us5", appID: app.id)?.state.needsYou == true)
     }
 
+    /// Apple took nothing at its hourly limit: every due reply stays
+    /// scheduled, and goes out once, a little later.
+    @Test func theHourlyLimitKeepsDueRepliesScheduled() async {
+        let (center, _) = center()
+        let store = reviews()
+        store.markReplySentByHand()
+        receive(["us5", "old"], into: center, store: store)
+        let due = now.addingTimeInterval(2 * 3600)
+        center.now = { due }
+        let services = FakeReviewsServices()
+        services.replyError = .rateLimited
+        await center.sendDue(app: app, reviews: store, services: services)
+        #expect(services.attempts.count == 1, "The rest aren't tried at the limit")
+        let later = due.addingTimeInterval(AutoReplyCenter.hourlyLimitWait)
+        #expect(center.draft(for: "us5", appID: app.id)?.state == .scheduled(sendAt: later))
+        #expect(center.draft(for: "old", appID: app.id)?.state == .scheduled(sendAt: later))
+        #expect(center.needsYouCount(for: app.id) == 0)
+
+        services.replyError = nil
+        await center.sendDue(app: app, reviews: store, services: services)
+        #expect(services.sent.isEmpty, "Not before its new time")
+        center.now = { later }
+        await center.sendDue(app: app, reviews: store, services: services)
+        await center.sendDue(app: app, reviews: store, services: services)
+        #expect(Set(services.sent.map(\.reviewID)) == ["us5", "old"])
+        #expect(services.sent.count == 2)
+    }
+
+    /// Apple's server failed: the reply may be there, so it's never sent
+    /// again by itself.
+    @Test func aReplyThatMayHaveArrivedWaitsForThePerson() async {
+        let (center, _) = center()
+        let store = reviews()
+        store.markReplySentByHand()
+        receive(["us5"], into: center, store: store)
+        center.now = { now.addingTimeInterval(2 * 3600) }
+        let services = FakeReviewsServices()
+        services.replyError = .server(statusCode: 503, detail: nil)
+        await center.sendDue(app: app, reviews: store, services: services)
+        await center.sendDue(app: app, reviews: store, services: services)
+        #expect(services.attempts == ["us5"])
+        #expect(center.draft(for: "us5", appID: app.id)?.state.needsYou == true)
+    }
+
     @Test func undoTakesItOffTheAppStoreAndKeepsTheDraft() async throws {
         let (center, _) = center()
         let store = reviews()

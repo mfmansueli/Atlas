@@ -5,24 +5,26 @@
 
 import Foundation
 
-// Find and Replace, Import with a diff, and Export.
+// Find and Replace, Import with a diff, and Export: the next version's
+// texts, from either tab.
 extension StorePageViewModel {
     // MARK: - Find and Replace
 
     func presentFindReplace() {
+        tab = .next
         sheet = .findReplace
     }
 
     /// Every field the search text is in, with what it would become.
     var findMatches: [FindReplaceMatch] {
-        listing?.matches(for: findQuery) ?? []
+        nextListing?.matches(for: findQuery) ?? []
     }
 
     /// "Replace All": every match becomes your edit and a pending change.
     /// Returns how many fields changed.
     @discardableResult
     func replaceAll() -> Int {
-        guard var listing else { return 0 }
+        guard var listing = nextListing else { return 0 }
         let count = listing.replace(findMatches)
         commit(listing)
         sheet = nil
@@ -49,7 +51,8 @@ extension StorePageViewModel {
 
     /// Builds the diff for a file's contents, or says why it can't be read.
     func showImport(_ data: Data, fileName: String) {
-        guard let listing else { return }
+        tab = .next
+        guard let listing = nextListing else { return }
         do {
             let document = try ListingTransfer.read(data, fileName: fileName)
             importPreview = listing.importPreview(for: document, fileName: fileName)
@@ -68,7 +71,7 @@ extension StorePageViewModel {
 
     /// "Apply n Changes": the selected rows become your edits.
     func applyImport() {
-        guard var listing, let preview = importPreview else { return }
+        guard var listing = nextListing, let preview = importPreview else { return }
         let count = listing.apply(preview)
         commit(listing)
         importPreview = nil
@@ -87,12 +90,12 @@ extension StorePageViewModel {
 
     /// The current texts (pending edits included) as a file for translators.
     func exportDocument(as format: ListingTransferFormat) -> ListingExportDocument? {
-        guard let listing else { return nil }
+        guard let listing = nextListing else { return nil }
         return ListingExportDocument(data: ListingTransfer.export(listing, as: format), format: format)
     }
 
     func exportFileName(as format: ListingTransferFormat) -> String {
-        guard let listing else { return String(localized: "Store Page", comment: "kind:section-title") + ".\(format.fileExtension)" }
+        guard let listing = nextListing else { return String(localized: "Store Page", comment: "kind:section-title") + ".\(format.fileExtension)" }
         return ListingTransfer.suggestedFileName(for: listing, as: format)
     }
 

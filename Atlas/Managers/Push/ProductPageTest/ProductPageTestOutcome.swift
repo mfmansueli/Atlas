@@ -25,7 +25,7 @@ enum ProductPageTestOutcome: Hashable, Sendable {
     /// The sheet's headline.
     var title: String {
         switch self {
-        case let .created(created) where created.isStarted: String(localized: "Test sent to App Review")
+        case let .created(created) where created.isStarted: String(localized: "The test is running", comment: "kind:title · a page test, made and started")
         case .created: String(localized: "Test created as a draft")
         case .testInProgress: String(localized: "Another test is in progress")
         case .exported: String(localized: "Exported for App Store Connect")

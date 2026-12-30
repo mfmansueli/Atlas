@@ -13,8 +13,12 @@ enum StoreCountryName {
 
     static func phrase(_ regionCode: String, locale: Locale = .current) -> String {
         let code = regionCode.uppercased()
-        let name = locale.localizedString(forRegionCode: code) ?? code
-        guard locale.language.languageCode == .english, withArticle.contains(code) else { return name }
+        return phrase(locale.localizedString(forRegionCode: code) ?? code, regionCode: code, locale: locale)
+    }
+
+    /// The same with a name of its own, as App Store Connect gives it.
+    static func phrase(_ name: String, regionCode: String, locale: Locale = .current) -> String {
+        guard locale.language.languageCode == .english, withArticle.contains(regionCode.uppercased()) else { return name }
         return "the " + name
     }
 }

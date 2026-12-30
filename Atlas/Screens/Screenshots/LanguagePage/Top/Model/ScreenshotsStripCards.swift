@@ -9,7 +9,7 @@ import Foundation
 /// Languages first, with the total suggested ("8 suggested", else "Side by
 /// side"), then each language in the page's order with its state: "2
 /// suggested" in purple, "3 not pushed" in the accent, "Uses English (U.S.)"
-/// or "Live".
+/// or where its screenshots are ("On the App Store", "In 1.4", "Sent").
 enum ScreenshotsStripCards {
     static var allLanguagesTitle: String {
         String(localized: "All Languages", comment: "kind:label · Screenshots' language strip, the card that shows every language")
@@ -68,9 +68,6 @@ enum ScreenshotsStripCards {
                 tone: .neutral
             )
         }
-        return ScreenshotsStripStatus(
-            text: String(localized: "Live", comment: "kind:status · Screenshots' language strip, on the App Store as it is"),
-            tone: .neutral
-        )
+        return ScreenshotsStripStatus(text: language.place.title, tone: .neutral)
     }
 }

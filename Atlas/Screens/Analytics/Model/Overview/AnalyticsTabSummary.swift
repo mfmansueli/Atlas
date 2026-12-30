@@ -25,6 +25,8 @@ struct AnalyticsTabSummary: Hashable, Sendable {
         var pushes = 0
         var betterPushes = 0
         var activeSubscribers: Int?
+        /// The campaign links' own line (`CampaignLinksReport.summary`).
+        var links = CampaignLinksReport().summary
     }
 
     static func make(_ tab: AnalyticsTab, availability: AnalyticsTabAvailability = .available, inputs: Inputs) -> AnalyticsTabSummary {
@@ -34,6 +36,8 @@ struct AnalyticsTabSummary: Hashable, Sendable {
             return overview(inputs)
         case .breakDown:
             return AnalyticsTabSummary(text: String(localized: "Country, language, source…", comment: "kind:card-summary · Analytics strip, Break It Down"))
+        case .links:
+            return inputs.links
         case .whatToTry:
             return whatToTry(new: inputs.newFindings, open: inputs.openFindings)
         case .afterChanges:

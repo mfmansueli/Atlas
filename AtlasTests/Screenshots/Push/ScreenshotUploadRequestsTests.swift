@@ -105,7 +105,8 @@ struct ScreenshotUploadRequestsTests {
 
     @Test func aRefusedPartThrows() async {
         let transport = FakeHTTPTransport([CannedHTTPResponse(statusCode: 500, body: "")])
-        let client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        var client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        client.partRetry = .never
         let operation = ScreenshotUploadOperation(method: "PUT", url: "https://upload.example/1", offset: 0, length: 1)
         await #expect(throws: AppStoreConnectError.self) { try await client.upload(operation, data: Data([1])) { _ in } }
     }

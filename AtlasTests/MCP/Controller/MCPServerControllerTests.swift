@@ -115,6 +115,7 @@ struct MCPServerControllerTests {
         #expect(MCPTestFixtures.controller().availablePrompts == [
             .translateMissing, .fillPrivacyFromCode, .fillAgeRating, .fillCompliance, .whatsNewFromGit,
             .translateCaptions, .shortenOverflowingCaptions, .reviseTemplate, .suggest, .suggestAll, .runScreenshots,
+            .checkAppReview,
         ])
     }
 

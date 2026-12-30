@@ -18,7 +18,8 @@ extension AnalyticsViewModel {
             openFindings: openFindings.count,
             pushes: changes.count,
             betterPushes: results.values.count { $0.state == .final && $0.main.comparison.outcome.isHigher },
-            activeSubscribers: subscriptions?.active
+            activeSubscribers: subscriptions?.active,
+            links: linksReport.summary
         )
     }
 
@@ -29,7 +30,7 @@ extension AnalyticsViewModel {
 
     // MARK: - Numbers
 
-    /// The four numbers at the top of the Overview.
+    /// The numbers at the top of the Overview.
     func kpis(rating: OverviewRating?, isRatingLoading: Bool) -> [AnalyticsKPI] {
         AnalyticsKPI.make(AnalyticsKPI.Inputs(
             rating: rating,
@@ -39,6 +40,7 @@ extension AnalyticsViewModel {
             salesGap: sellsSubscriptions ? FunnelReport.gap(for: .paid, in: dataset) : nil,
             subscriptions: subscriptions,
             subscriptionsAvailability: availability(for: .subscriptions),
+            purchases: purchases,
             stability: stability,
             stabilityAvailability: availability(for: .stability),
             hasStabilityTab: tabs.contains(.stability)
@@ -57,6 +59,9 @@ extension AnalyticsViewModel {
         case .subscribers:
             guard tabs.contains(.subscriptions) else { return false }
             show(.summary)
+        case .purchases:
+            // Nowhere to go yet: the card has no link.
+            break
         case .crashes:
             guard tabs.contains(.stability) else { return false }
             tab = .stability

@@ -37,6 +37,13 @@ struct ReviewCreation: Identifiable, Hashable, Sendable {
             .map(\.element)
     }
 
+    /// The most fields listed under a row that starts open.
+    static let mostOpenFields = 12
+
+    /// Too many to read at once, like a price in 173 countries: the row
+    /// starts closed and says how many.
+    var startsClosed: Bool { fields.count > Self.mostOpenFields }
+
     /// A push would skip it: a field over the limit or an invalid URL.
     var isBlocked: Bool { changes.contains(where: \.isBlocked) }
 

@@ -27,7 +27,7 @@ extension AppInformationViewModel {
 
     private func saveAgeRating(_ ratings: [AgeRatingQuestion: AgeRatingAnswer]) async throws {
         guard !ratings.isEmpty else { return }
-        guard let declarationID = content?.ids.ageRatingDeclarationID else { throw AppStoreConnectError.notFound(detail: nil) }
+        guard let declarationID = loaded?.ids.ageRatingDeclarationID else { throw AppStoreConnectError.notFound(detail: nil) }
         // A version still waiting in Review & Push has no declaration in
         // App Store Connect yet: its answers are created with it.
         guard QueuedVersionPlaceholder(token: declarationID) == nil else {
@@ -36,7 +36,11 @@ extension AppInformationViewModel {
             }
             return
         }
-        try await services.saveAgeRating(ratings, declarationID: declarationID)
+        do {
+            try await services.saveAgeRating(ratings, declarationID: declarationID)
+        } catch {
+            throw AgeRatingAnswerRefusal(error) ?? error
+        }
         didSaveAgeRating(ratings)
     }
 

@@ -15,6 +15,7 @@ struct PricingSectionView: View {
     let retention: any RetentionServices
     /// The app's own price and where it's sold.
     let appPriceAvailability: any AppPriceAvailabilityServices
+    let promotedPurchases: any PromotedPurchasesServices
 
     @State private var viewModel: PricingViewModel?
     @State private var retentionModel: RetentionModel?
@@ -28,6 +29,7 @@ struct PricingSectionView: View {
     @Environment(PushHistory.self) private var history
     @Environment(AppSummaryStore.self) private var summaries
     @Environment(AnalyticsStore.self) private var analytics: AnalyticsStore?
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(ClaudeCodeLauncher.self) private var launcher: ClaudeCodeLauncher?
     @Environment(MCPServerController.self) private var assistants: MCPServerController?
     @Environment(\.askCenterOverride) private var askCenterOverride
@@ -119,6 +121,7 @@ struct PricingSectionView: View {
             Task { await model.loadGrids() }
             self.retentionModel = retentionModel
             Self.attachAppPriceAvailability(to: model, services: appPriceAvailability, queue: changes, navigator: navigator)
+            attachPromoted(to: model)
             viewModel = model
             attachAsk(to: model)
             // What changed while another section showed.
@@ -139,6 +142,7 @@ struct PricingSectionView: View {
         let retentionModel = RetentionModel(app: app, services: retention, queue: changes)
         Self.connect(model, retention: retentionModel, push: push, navigator: navigator, history: history)
         Self.attachAppPriceAvailability(to: model, services: appPriceAvailability, queue: changes, navigator: navigator)
+        attachPromoted(to: model)
         #if DEBUG
         model.applyDebugOpening(from: services)
         #endif
@@ -163,6 +167,7 @@ struct PricingSectionView: View {
         viewModel?.refreshReviewShots()
         // Results' Waiting rows follow Review & Push.
         viewModel?.offerResults = nil
+        viewModel?.promoted?.queueDidChange()
         retentionModel?.refresh()
     }
 
@@ -213,12 +218,31 @@ struct PricingSectionView: View {
             await model.load()
         }
         await model.appPriceAvailability?.load()
+        await model.promoted?.reloadIfLoaded()
         guard !Task.isCancelled, model.catalog != nil else { return }
         kept?.didLoad(.subscriptionPricing, refreshCount: refreshCount)
     }
 
-    /// Handles the navigator's intent once prices are here, so “Apply
-    /// Recommended Prices…” from the overview has a matrix to fill.
+    /// The Promoted page, connected to the assistant, the app's project and
+    /// its version on the App Store.
+    private func attachPromoted(to model: PricingViewModel) {
+        guard model.promoted == nil else { return }
+        let promoted = PromotedPurchasesModel(app: app, services: promotedPurchases, queue: changes)
+        promoted.connect(to: model, versions: versions, launcher: launcher)
+        promoted.client = { [assistants] in assistants?.sessions.first?.displayName ?? MCPClientKind.claudeCode.title }
+        promoted.startAsk = { [launcher, askCenterOverride, reduceMotion, app, weak promoted] ask, didNotStart in
+            guard let launcher, let promoted else { return nil }
+            return AssistantAskStarter.start(
+                ask, app: app, client: promoted.client(), launcher: launcher, askCenter: askCenterOverride ?? .shared, reduceMotion: reduceMotion,
+                didNotStart: didNotStart
+            )
+        }
+        #if DEBUG
+        promoted.applyDebugLaunch(from: promotedPurchases)
+        #endif
+        model.promoted = promoted
+    }
+
     /// Make Review Screenshots… asks Claude Code like the toolbar does,
     /// or copies the request to paste.
     private func attachAsk(to model: PricingViewModel) {
@@ -244,6 +268,8 @@ struct PricingSectionView: View {
         }
     }
 
+    /// Handles the navigator's intent once prices are here, so “Apply
+    /// Recommended Prices…” from the overview has a matrix to fill.
     private func handlePendingIntent() async {
         guard let viewModel, let intent = navigator.intent, viewModel.catalog != nil, !viewModel.isLoadingSheet else { return }
         // Analytics' Try an Offer Message…: Retention, with a new message.

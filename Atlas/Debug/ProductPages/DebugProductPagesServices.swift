@@ -18,8 +18,9 @@ struct DebugProductPagesServices: ProductPagesServices {
     var hasNoApprovedVersion = false
     /// Never answers, for the loading scene.
     var neverLoads = false
-    /// Submitting fails with this.
-    var submitError: AppStoreConnectError?
+    /// The review Private diary is in once it's pushed: its state follows
+    /// what's submitted and taken back in the scene.
+    var review: DebugReleaseState?
 
     func pages(for app: StoreApp) async throws -> ProductPagesSnapshot {
         if neverLoads { try await Task.sleep(for: .seconds(3600)) }
@@ -44,16 +45,15 @@ struct DebugProductPagesServices: ProductPagesServices {
                 snapshot.defaultPage.languages[index].approvedKeywords = []
             }
         }
+        if let review { snapshot.pages.append(DebugProductPagesData.pushedPrivateDiary(state(in: review))) }
         return snapshot
     }
 
-    func submit(versionID _: String, of _: StoreApp) async throws {
-        if let submitError { throw submitError }
+    private func state(in review: DebugReleaseState) -> ProductPageState {
+        let part = ReviewItemPart(kind: .productPage, resourceID: DebugProductPagesData.pushedPrivateDiary(.inReview).versions[0].id)
+        guard let submission = review.review?.submission(containing: part) else { return .prepareForSubmission }
+        return submission.state == "IN_REVIEW" ? .inReview : .waitingForReview
     }
-
-    var canCancelSubmission: Bool { true }
-
-    func cancelSubmission(versionID _: String, of _: StoreApp) async throws {}
 
     // MARK: - Screenshots
 

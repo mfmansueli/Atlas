@@ -71,6 +71,9 @@ extension SubscriptionsReport {
         return "\(percent >= 0 ? "+" : "−")\(Int(abs(percent)))%"
     }
 
+    /// How far from a period earlier a snapshot may be to stand for it.
+    private static let nearDays = 3
+
     /// The newest snapshot of active subscribers, the one a period
     /// earlier, and the test between them.
     private static func activeCounts(
@@ -80,7 +83,10 @@ extension SubscriptionsReport {
         guard let latest = days.max() else { return (nil, nil, nil) }
         let now = dataset.active.filter { $0.day == latest }.reduce(0) { $0 + $1.paid + $1.trials }
         let wanted = latest.adding(-period.length)
-        guard let earlier = days.filter({ $0 <= wanted }).max() else { return (now, nil, nil) }
+        // The snapshot nearest to a period earlier; one much older would
+        // compare another period.
+        let near = days.filter { $0 < latest && abs($0.number - wanted.number) <= nearDays }
+        guard let earlier = near.min(by: { abs($0.number - wanted.number) < abs($1.number - wanted.number) }) else { return (now, nil, nil) }
         let before = dataset.active.filter { $0.day == earlier }.reduce(0) { $0 + $1.paid + $1.trials }
         return (now, before, AnalyticsStatistics.compareCounts(now, previous: before))
     }

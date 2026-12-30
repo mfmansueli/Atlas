@@ -29,8 +29,10 @@ struct NoCapturesView: View {
                 Button("Import Captures…", action: onImport)
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("screenshots.importCaptures")
-                Button("Use Live Screenshots", action: onUseLive)
-                    .accessibilityIdentifier("screenshots.useLive")
+                Button(action: onUseLive) {
+                    Text("Use App Store Screenshots", comment: "kind:button · Captures, starts from the screenshots App Store Connect has")
+                }
+                .accessibilityIdentifier("screenshots.useLive")
             }
             .padding(.top, Spacing.xxSmall)
             Text("Folders, fastlane snapshot output and Xcode test results all work.")

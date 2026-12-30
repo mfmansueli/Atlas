@@ -53,10 +53,10 @@ struct PushControllerTests {
         await push.waitUntilFinished()
 
         #expect(queue.changes.map(\.id) == ["price.annual.CHL"])
-        #expect(push.items.last?.status == .failed("ENTITY_ERROR.RELATIONSHIP.INVALID — Not available."))
+        #expect(push.items.last?.status == .failed(PushController.refusalText(rejected)))
         #expect(push.title == "1 pushed · 1 failed")
         #expect(push.notice == .partialFailure(failed: 1, total: 2))
-        #expect(history.lastRecord(for: "lumen")?.failures["price.annual.CHL"] == "ENTITY_ERROR.RELATIONSHIP.INVALID — Not available.")
+        #expect(history.lastRecord(for: "lumen")?.failures["price.annual.CHL"] == PushController.refusalText(rejected))
 
         push.retryFailed()
         await push.waitUntilFinished()
@@ -128,7 +128,7 @@ struct PushControllerTests {
         #expect(transport.sent.count == 2)
         #expect(queue.changes.map(\.title) == ["MEX", "ARG"])
         #expect(push.items.map(\.status) == [.done, .notSent("Rate limited"), .notSent("Rate limited")])
-        if case .rateLimited = push.notice {} else { Issue.record("expected a rate-limit notice") }
+        #expect(push.notice == .rateLimited)
     }
 
     @Test func goingOfflineStopsWithANotice() async {
@@ -162,7 +162,8 @@ struct PushControllerTests {
     }
 
     /// Apple's server failing on a write (a 5xx such as UNEXPECTED_ERROR)
-    /// may still have made it: Apple's message, then to refresh first.
+    /// may still have made it: to refresh first, with Apple's message in
+    /// Details.
     @Test func aServerFailureSaysItMayHaveGoneThrough() async {
         let failure = AppStoreConnectError.server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred.")
         let transport = FakePushTransport(failures: ["BRA": failure])
@@ -174,8 +175,7 @@ struct PushControllerTests {
 
         let status = push.items.first { $0.change.id.contains("BRA") }?.status
         guard case let .failed(text) = status else { Issue.record("Expected failed, got \(String(describing: status))"); return }
-        #expect(text.hasSuffix(PushController.serverFailureText))
-        #expect(text.contains("UNEXPECTED_ERROR") || text.contains("unexpected error"))
+        #expect(text == "\(PushController.timedOutText)\nDetails: UNEXPECTED_ERROR — An unexpected error occurred.")
         #expect(queue.totalCount == 1)
     }
 

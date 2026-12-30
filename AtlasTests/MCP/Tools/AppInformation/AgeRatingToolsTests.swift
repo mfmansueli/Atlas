@@ -34,6 +34,18 @@ struct AgeRatingToolsTests {
         #expect(outcome.result["rating"] == "4+")
     }
 
+    /// What the answers add up to beside Apple's own value, each named.
+    @Test func getAgeRatingHasEachRegionsRatingAndApples() async throws {
+        var official = DebugAppInformationServices()
+        official.lumenContent = DebugAppInformationContent.ageRatingOfficial
+        let context = MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: official), clientName: "Claude Code")
+        let regions = try #require(try await GetAgeRatingTool().call(MCPToolArguments(["appId": "Lumen"]), in: context).result["regions"])
+        #expect(regions["brazil"] == ["fromAnswers": "AL", "apple": "12+"])
+        #expect(regions["vietnam"] == ["fromAnswers": "00+", "apple": "00+"])
+        #expect(regions["everywhereElse"] == ["fromAnswers": "4+", "apple": "4+"])
+        #expect(Set(regions.objectValue?.keys.map(\.self) ?? []) == ["australia", "brazil", "korea", "vietnam", "everywhereElse"])
+    }
+
     @Test func anAnswerIsQueuedUntilConfirmedWithItsEvidence() async throws {
         let outcome = try await ProposeAgeRatingTool().call(MCPToolArguments([
             "appId": "Lumen",

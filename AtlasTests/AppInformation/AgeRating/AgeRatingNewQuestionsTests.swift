@@ -9,7 +9,7 @@ import Testing
 /// The questions App Store Connect added to `ageRatingDeclarations` after
 /// the 2025 questionnaire: dating and relationships, shared location and
 /// age-restricted social media. Yes/No capabilities that read and write
-/// their own attributes and don't move the calculated rating.
+/// their own attributes; only dating moves the global rating.
 @Suite("Age rating · newer questions")
 struct AgeRatingNewQuestionsTests {
     private static let newer: [(AgeRatingQuestion, String)] = [
@@ -47,12 +47,12 @@ struct AgeRatingNewQuestionsTests {
         }
     }
 
-    @Test func theyDontMoveTheCalculatedRating() {
-        for (question, _) in Self.newer {
-            var answers = AgeRatingAnswers()
-            answers[question] = .affirmative
-            #expect(AgeRatingCalculator.rating(for: answers) == .fourPlus, "\(question)")
-        }
+    /// Apple's table has dating at 18+; shared location stays at 4+ and
+    /// social media restricted by age isn't listed.
+    @Test func onlyDatingMovesTheGlobalRating() {
+        #expect(AgeRatingCalculator.rating(for: AgeRatingAnswers([.datingAndRelationships: .affirmative])) == .eighteenPlus)
+        #expect(AgeRatingCalculator.rating(for: AgeRatingAnswers([.sharedLocation: .affirmative])) == .fourPlus)
+        #expect(AgeRatingCalculator.rating(for: AgeRatingAnswers([.socialMediaAgeRestricted: .affirmative])) == .fourPlus)
     }
 
     @Test func anAssistantNamesThemByIDOrAttribute() {

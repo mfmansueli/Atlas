@@ -25,6 +25,8 @@ import SwiftUI
 // - `priv-rescan`: a later scan found Mixpanel; out of date.
 // - `priv-export`, `priv-import`: the export sheet over the done
 //   worksheet; a fastlane file to import.
+// - `priv-urls-tv`: an app with a tvOS version, its policy's text written
+//   in two of four languages.
 // - `priv-urls`, `priv-review-urls`: French (Canada)'s policy URL edited;
 //   Review & Push with two policy URLs and an accessibility change.
 // - `priv-overview`: the overview's App Privacy and Privacy URLs cards.
@@ -35,7 +37,7 @@ extension AppInformationDebugScenes {
         "priv-empty", "priv-noconn", "priv-scanning", "priv-review", "priv-evidence", "priv-questions", "priv-conflict",
         "priv-mismatch", "priv-not-collected", "priv-no-waiting", "priv-done", "priv-checklist", "priv-published", "priv-fill-blocked",
         "priv-rescan", "priv-export", "priv-import",
-        "priv-urls", "priv-review-urls", "priv-overview", "info-privacy-draft",
+        "priv-urls", "priv-urls-tv", "priv-review-urls", "priv-overview", "info-privacy-draft",
     ]
 
     @MainActor
@@ -90,6 +92,8 @@ extension AppInformationDebugScenes {
         switch id {
         case "priv-urls":
             return privacy(DebugPrivacyWorksheets.review, pending: [DebugPrivacyURLChanges.frenchCanadaPolicy]) { $0.tab = .urls }
+        case "priv-urls-tv":
+            return privacy(DebugPrivacyWorksheets.review, hasTVOS: true) { $0.tab = .urls }
         case "priv-review-urls":
             let pending = [
                 DebugPrivacyURLChanges.frenchCanadaPolicy,
@@ -119,9 +123,11 @@ extension AppInformationDebugScenes {
         assistant: DebugPrivacyAssistant = .connected,
         pending: [PendingChange?] = [],
         sheet: WorkspaceSheet? = nil,
+        hasTVOS: Bool = false,
         opening: (@MainActor (AppPrivacyViewModel) async -> Void)? = nil
     ) -> AnyView {
         var appInformation = DebugAppInformationServices(privacy: worksheet)
+        appInformation.hasTVOS = hasTVOS
         appInformation.opening = DebugAppInformationServices.Opening { model in
             model.page = .appPrivacy
             await opening?(model.privacy)

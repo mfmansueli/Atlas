@@ -27,7 +27,8 @@ final class HeaderAndSearchUITests: XCTestCase {
         let copy = app.buttons["screenshots.headerAndSearch.copy"]
         XCTAssertTrue(copy.waitForExistence(timeout: 30))
         XCTAssertEqual(copy.title.isEmpty ? copy.label : copy.title, "Copy from English (U.S.)…")
-        XCTAssertTrue(element("screenshots.artwork.header.empty").exists)
+        // The tile speaks for what it shows.
+        XCTAssertTrue(element("screenshots.artwork.header.image").label.hasSuffix("None"), element("screenshots.artwork.header.image").label)
         let row = element("screenshots.headerAndSearch.row.fr-FR.state")
         XCTAssertTrue(text(of: row).contains("Shown above"), text(of: row))
     }

@@ -16,8 +16,8 @@ struct AppStoreConnectErrorTests {
 
     @Test(arguments: [
         (401, AppStoreConnectError.unauthorized),
-        (403, .forbidden(detail: "Detail")),
-        (404, .notFound(detail: "Detail")),
+        (403, .forbidden(code: "CODE", detail: "Detail")),
+        (404, .notFound(code: "CODE", detail: "Detail")),
         (429, .rateLimited),
         (500, .server(statusCode: 500, code: "CODE", detail: "Detail")),
     ])
@@ -39,7 +39,7 @@ struct AppStoreConnectErrorTests {
     }
 
     @Test func titleStandsInForAMissingDetail() {
-        #expect(AppStoreConnectError(statusCode: 403, body: body(detail: nil, title: "Forbidden")) == .forbidden(detail: "Forbidden"))
+        #expect(AppStoreConnectError(statusCode: 403, body: body(detail: nil, title: "Forbidden")) == .forbidden(code: "CODE", detail: "Forbidden"))
     }
 
     @Test func unreadableBodyHasNoDetail() {
@@ -89,8 +89,8 @@ struct AppStoreConnectErrorTests {
     }
 
     @Test func messagePutsApplesDetailUnderDetails() throws {
-        let message = try #require(AppStoreConnectError.forbidden(detail: "Missing role.").errorDescription)
-        #expect(message == "This API key isn't allowed to do that. Team keys need the Admin or App Manager role.\nDetails: Missing role.")
+        let message = try #require(AppStoreConnectError.forbidden(code: "FORBIDDEN_ERROR", detail: "Missing role.").errorDescription)
+        #expect(message == "This key can’t do that. Use an Admin or App Manager key.\nDetails: FORBIDDEN_ERROR — Missing role.")
     }
 
     @Test func aServerFailureSaysToTryAgainAndKeepsApplesTextInDetails() {

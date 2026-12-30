@@ -11,7 +11,7 @@ import Foundation
 /// `+Texts`, `+MachineTranslations`, `+InAppTexts` and `+Import` files are
 /// generated from it).
 ///
-/// `listing` matches the coverage screenshot: "10 of 39 locales · 11
+/// `listing` matches the coverage screenshot: "10 of 50 locales · 11
 /// missing · 1 over the limit · 1 machine-translated · 1 not pushed".
 enum StorePageSampleData {
     static let appName = "Lumen Journal"

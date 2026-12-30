@@ -54,31 +54,34 @@ struct QueuedSubscriptionOffersTests {
             NewPromotionalOffer(name: "Come back", identifier: "come_back", terms: OfferTerms(mode: .freeTrial, duration: .oneWeek)),
             for: subscription, extras: extras, source: .you
         )
-        let winBack = offers.queue(
-            NewWinBackOffer(
-                referenceName: "We miss you", offerID: "we_miss_you", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth),
-                settings: WinBackOfferSettings(startDate: NewIntroductoryOffer.day(from: "2099-01-01") ?? .now)
-            ),
-            for: subscription, extras: extras, source: .you
-        )
         var newCode = NewOfferCode(name: "Launch", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth))
         newCode.customCode = NewCustomCode(code: "LAUNCH", numberOfCodes: 100)
         let code = offers.queue(newCode, for: subscription, extras: extras, source: .you)
 
-        for change in [promotional, winBack, code] {
+        for change in [promotional, code] {
             #expect(change.dependsOn == subscriptionChange.id)
             #expect(change.blockedReason == nil)
             #expect(change.groupID == subscription.id)
             #expect(change.requests.first.flatMap(SubscriptionOfferWrite.init)?.plan.subscriptionID == subscription.id)
         }
-        #expect(offers.queued(for: subscription).count == 3)
-        #expect(SubscriptionOfferChanges.waiting(for: subscriptionChange, in: queue).map(\.id).sorted() == [promotional, winBack, code].map(\.id).sorted())
+        #expect(offers.queued(for: subscription).count == 2)
+        #expect(SubscriptionOfferChanges.waiting(for: subscriptionChange, in: queue).map(\.id).sorted() == [promotional, code].map(\.id).sorted())
         // An offer for a subscription App Store Connect has depends on nothing.
         let existing = offers.queue(
             NewPromotionalOffer(name: "Come back", identifier: "come_back", terms: OfferTerms(mode: .freeTrial, duration: .oneWeek)),
             for: IntroductoryOfferChangeBuilderTests.monthly, extras: extras, source: .you
         )
         #expect(existing.dependsOn == nil)
+    }
+
+    /// App Review approves the subscription first.
+    @Test func aWinBackOfferWaitsForApproval() throws {
+        let (_, subscription) = try queuedSubscription()
+        let offer = NewWinBackOffer(
+            referenceName: "We miss you", offerID: "we_miss_you", terms: OfferTerms(mode: .freeTrial, duration: .oneMonth),
+            settings: WinBackOfferSettings(startDate: NewIntroductoryOffer.day(from: "2099-01-01") ?? .now)
+        )
+        #expect(offers.problems(for: offer, subscription: subscription, extras: PurchaseExtras(offersRead: true)) == [.subscriptionNotApproved])
     }
 
     @Test func discardingTheSubscriptionDiscardsItsOffers() throws {

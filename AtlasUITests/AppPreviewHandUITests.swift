@@ -29,6 +29,7 @@ final class AppPreviewHandUITests: XCTestCase {
         XCTAssertTrue(choose.isEnabled, "One live App Preview leaves room for 2")
         let menu = app.descendants(matching: .any)["screenshots.appPreviews.menu.1"]
         XCTAssertTrue(menu.exists)
+        menu.bringIntoView(in: app)
         menu.click()
         XCTAssertTrue(app.menuItems["Replace…"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.menuItems["Delete"].exists)

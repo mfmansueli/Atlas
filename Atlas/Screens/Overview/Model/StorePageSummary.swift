@@ -14,13 +14,19 @@ struct StorePageSummary: Hashable, Sendable {
     var versionState: String?
     /// Whether that version can still be edited (not live or in review).
     var hasEditableVersion: Bool
+    /// Every version App Store Connect listed, for the versions every page
+    /// shows (`StoreVersionStore`); empty when a sample doesn't say.
+    var versions: [StorePageVersion] = []
+    /// The state of the app info being prepared, when the summary's version
+    /// is on its way.
+    var appInfoState: AppInfoState?
     /// Locales with a store page.
     var localeCount: Int
     /// Their App Store Connect codes, e.g. `en-US`, to compare with the
     /// languages the app's project supports.
     var localeCodes: [String] = []
     /// Every App Store locale.
-    var totalLocaleCount: Int = 39
+    var totalLocaleCount: Int = StoreLocaleCatalog.all.count
     /// Filled fields ÷ all fields across the app's locales, 0…1.
     var completeness: Double
     var missingCount: Int

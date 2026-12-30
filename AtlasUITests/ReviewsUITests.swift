@@ -121,6 +121,8 @@ final class ReviewsUITests: XCTestCase {
     func testAGroupsShowReviewsFiltersTheList() {
         app.launch(debugScene: "rv")
         XCTAssertTrue(element("reviews.theme.action.widget").waitForExistence(timeout: 15))
+        // The last group is at the window's edge, under the Dock.
+        element("reviews.sidebar").scroll(byDeltaX: 0, deltaY: -400)
         element("reviews.theme.action.widget").click()
         XCTAssertTrue(element("reviews.filter.theme").waitForExistence(timeout: 5))
         XCTAssertTrue(element("reviews.card.r-br1").exists)

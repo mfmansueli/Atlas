@@ -11,7 +11,8 @@ import SwiftUI
 struct SuggestionProvenanceLine: View {
     let provenance: SuggestionProvenance
     let currentValue: String
-    let onUndo: () -> Void
+    /// Nil where the field has another Undo beside it.
+    let onUndo: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Spacing.xSmall) {
@@ -23,9 +24,11 @@ struct SuggestionProvenanceLine: View {
                 .foregroundStyle(Palette.label2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("suggestion.provenanceText")
-            Button("Undo", action: onUndo)
-                .buttonStyle(.link)
-                .accessibilityIdentifier("suggestion.undo")
+            if let onUndo {
+                Button("Undo", action: onUndo)
+                    .buttonStyle(.link)
+                    .accessibilityIdentifier("suggestion.undo")
+            }
         }
         .font(.subheadline)
         .accessibilityElement(children: .contain)

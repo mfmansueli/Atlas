@@ -21,6 +21,12 @@ enum LoadingCopy {
         LoadingMessage(spoken: String(localized: "Loading the overview", comment: "kind:loading"))
     }
 
+    /// "Reading Alba from Apple…", under a page's title before its first
+    /// read.
+    static func reading(appName: String) -> String {
+        String(localized: "Reading \(appName) from Apple…", comment: "kind:loading · under a page’s title, before its first read; the app’s name")
+    }
+
     // MARK: - Sections
 
     static var storePage: LoadingMessage {
@@ -71,12 +77,20 @@ enum LoadingCopy {
         LoadingMessage(spoken: String(localized: "Loading App Information", comment: "kind:loading"))
     }
 
+    static var appTags: LoadingMessage {
+        LoadingMessage(spoken: String(localized: "Loading the tags", comment: "kind:loading"))
+    }
+
     static var accessibility: LoadingMessage {
         LoadingMessage(spoken: String(localized: "Loading the accessibility labels", comment: "kind:loading"))
     }
 
     static var privacyURLs: LoadingMessage {
         LoadingMessage(spoken: String(localized: "Loading the privacy URLs", comment: "kind:loading"))
+    }
+
+    static var reviewerFiles: LoadingMessage {
+        LoadingMessage(spoken: String(localized: "Loading the reviewer’s files", comment: "kind:loading"))
     }
 
     static var reviews: LoadingMessage {
@@ -132,7 +146,7 @@ enum LoadingCopy {
     static func all(sampleAppName: String) -> [LoadingMessage] {
         [
             apps, overview, storePage, inAppTexts, screenshots, appStoreScreenshots, productPages(appName: sampleAppName),
-            defaultPageScreenshots, events, nominations, appInformation, accessibility, privacyURLs, reviews,
+            defaultPageScreenshots, events, nominations, appInformation, accessibility, privacyURLs, reviewerFiles, reviews,
             analytics(appName: sampleAppName), analyticsCheck, builds, assetLibrary, plans, pushScreenshots,
         ]
     }

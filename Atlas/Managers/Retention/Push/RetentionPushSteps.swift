@@ -17,7 +17,7 @@ enum RetentionPushSteps {
     static let uploadPrefix = "{retentionImageUpload:"
     static let offerPricesPrefix = "{retentionOfferPrices:"
 
-    /// `{retentionPlacementGroup:3840x1000}`.
+    /// `{retentionPlacementGroup:3840x2160}`.
     static func placementGroupPlaceholder(width: Int, height: Int) -> String {
         "\(placementGroupPrefix)\(width)x\(height)}"
     }
@@ -102,15 +102,6 @@ enum RetentionPushSteps {
             try await created("retentionOffers", create.send(via: transport, note: note))
             return true
         }
-        guard request.method == .post, request.path == RetentionRequests.reviewSubmissionsPath else { return false }
-        do {
-            let response = try await transport.send(request)
-            note(response.rateLimit)
-            if let resource = RetentionJSON.resource(in: response.data) { created(resource.type, resource.id) }
-            return true
-        } catch let refusal as AppStoreConnectError {
-            guard case let .rejected(_, _, detail) = refusal else { throw refusal }
-            throw RetentionPushError.submissionRefused(detail: detail)
-        }
+        return false
     }
 }

@@ -30,8 +30,10 @@ struct ReportsFromAppleSheet: View {
                         Text(row.status)
                             .font(.callout)
                             .foregroundStyle(row.isReady ? Palette.label : Palette.label2)
-                            .frame(width: 240, alignment: .trailing)
+                            .multilineTextAlignment(.trailing)
                             .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(width: 240, alignment: .trailing)
                             .help(row.detail ?? "")
                     }
                     .padding(.horizontal, Spacing.medium)
@@ -73,6 +75,20 @@ struct ReportsFromAppleSheet: View {
         var isReady: Bool
     }
 
+    private static var partialText: String {
+        String(localized: "older days partial", comment: "kind:status · Reports from Apple, days read before Atlas counted everyone")
+    }
+
+    /// Which days miss the small groups. They're replaced when a check
+    /// still finds their full files.
+    private static func partialDetail(_ days: [AnalyticsDay]) -> String? {
+        guard let first = days.first, let last = days.last else { return nil }
+        return String(
+            localized: "\(AnalyticsText.day(first.date)) to \(AnalyticsText.day(last.date)) leave out groups under 5 people. Atlas replaces them if Apple still has the full files.",
+            comment: "kind:tooltip · Reports from Apple"
+        )
+    }
+
     private var rows: [Row] {
         let through = viewModel.dataset.through
         var rows = [
@@ -84,8 +100,11 @@ struct ReportsFromAppleSheet: View {
         ]
         for kind in AppleReportKind.allCases {
             let status = viewModel.reportStatus(kind)
+            let partial = viewModel.reports.detailedOnlyDays(kind)
             rows.append(Row(
-                id: kind.rawValue, title: kind.title, adds: kind.adds, status: status.text(for: kind), detail: status.detail, isReady: status.isReady
+                id: kind.rawValue, title: kind.title, adds: kind.adds,
+                status: status.text(for: kind) + (partial.isEmpty ? "" : " · " + Self.partialText),
+                detail: status.detail ?? Self.partialDetail(partial), isReady: status.isReady
             ))
         }
         return rows

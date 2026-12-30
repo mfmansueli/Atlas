@@ -41,8 +41,7 @@ extension ScreenshotPushRun {
         do {
             try await keepCopy(index)
             if sets[groupID]?.order.contains(old.id) == true {
-                _ = try await send(ScreenshotUploadRequests.delete(screenshotID: old.id))
-                sets[groupID]?.order.removeAll { $0 == old.id }
+                try await removeScreenshot(old.id, from: groupID)
             }
             items[index].isOldDeleted = true
             items[index].status = .done
@@ -84,11 +83,12 @@ extension ScreenshotPushRun {
         var failure: String?
         if desired != progress.order {
             do {
-                _ = try await send(ScreenshotUploadRequests.reorder(setID: setID, screenshotIDs: desired))
+                try await putInOrder(desired, setID: setID, groupID: groupID)
                 sets[groupID]?.order = desired
             } catch {
-                failure = Self.describe(error)
-                sets[groupID]?.note = String(localized: "Couldn’t reorder the set: \(Self.describe(error)) Push again to retry.")
+                let text = Self.notReordered(error)
+                failure = text
+                sets[groupID]?.note = text
             }
         }
         for index in orderItems where items[index].status == .queued {

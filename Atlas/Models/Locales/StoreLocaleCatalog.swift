@@ -9,11 +9,12 @@ import Foundation
 /// English name), plus lookup by code and the sibling pairs Fill offers.
 enum StoreLocaleCatalog {
     static let all: [StoreLocale] = [
-        .arabic, .catalan, .chineseSimplified, .chineseTraditional, .croatian, .czech, .danish, .dutch,
+        .arabic, .bangla, .catalan, .chineseSimplified, .chineseTraditional, .croatian, .czech, .danish, .dutch,
         .englishAustralia, .englishCanada, .englishUK, .englishUS, .finnish, .french, .frenchCanada, .german,
-        .greek, .hebrew, .hindi, .hungarian, .indonesian, .italian, .japanese, .korean, .malay, .norwegian,
-        .polish, .portugueseBrazil, .portuguesePortugal, .romanian, .russian, .slovak, .spanishMexico,
-        .spanishSpain, .swedish, .thai, .turkish, .ukrainian, .vietnamese,
+        .greek, .gujarati, .hebrew, .hindi, .hungarian, .indonesian, .italian, .japanese, .kannada, .korean, .malay,
+        .malayalam, .marathi, .norwegian, .odia, .polish, .portugueseBrazil, .portuguesePortugal, .punjabi, .romanian,
+        .russian, .slovak, .slovenian, .spanishMexico, .spanishSpain, .swedish, .tamil, .telugu, .thai, .turkish,
+        .ukrainian, .urdu, .vietnamese,
     ]
 
     /// "Copy from a sibling locale": the source's text is a sensible

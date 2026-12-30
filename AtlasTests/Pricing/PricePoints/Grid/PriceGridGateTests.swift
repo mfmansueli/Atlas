@@ -116,9 +116,11 @@ struct PriceGridGateTests {
         services.laddersError = .server(statusCode: 500, code: "UNEXPECTED_ERROR", detail: "An unexpected error occurred on the server side.")
         let matrix = try matrix(services)
         await matrix.loadGrid()
-        let failure = try #require(matrix.gridFailure)
-        #expect(failure.hasPrefix(PriceGridState.failureTitle))
-        #expect(!failure.contains("UNEXPECTED_ERROR"))
+        let failure = try #require(matrix.gridFailureCopy)
+        #expect(failure.summary.hasPrefix(PriceGridState.failureTitle))
+        // Apple's own words only on demand.
+        #expect(!failure.summary.contains("UNEXPECTED_ERROR"))
+        #expect(failure.details?.contains("UNEXPECTED_ERROR") == true)
         #expect(!matrix.rows.contains { $0.hasSuggestion })
     }
 

@@ -5,7 +5,8 @@
 
 import Foundation
 
-// A draft's dates on its page ("Shows from", "Starts", "Ends"), edited
+// An event's dates on its page ("Shows from", "Starts", "Ends"): a draft's,
+// and those Apple still lets change once it's approved, edited
 // like its details: one change in Review & Push that every edit replaces,
 // checked against Apple's rules at the view model's clock, with an undo
 // per date; an assistant's dates beside the person's own, to accept or
@@ -19,6 +20,11 @@ extension InAppEventsViewModel {
     /// The dates as they will be: what's queued, else App Store Connect's.
     func dates(of event: InAppEvent) -> InAppEventDates? {
         queuedDates(of: event).flatMap(InAppEventChangeBuilder.datesValue) ?? event.dates
+    }
+
+    /// What of `event` can change now (`InAppEventEditing`).
+    func editing(of event: InAppEvent) -> InAppEventEditing {
+        InAppEventEditing(event, now: now())
     }
 
     /// Why the dates can't change here; nil when they can.
@@ -93,8 +99,9 @@ extension InAppEventsViewModel {
     /// What's wrong with the dates the event will have, at the clock, in
     /// plain words with the fix.
     func dateProblems(of event: InAppEvent, format: InAppEventDateText = .current) -> [String] {
-        guard event.state.isEditable, let dates = dates(of: event) else { return [] }
-        return dates.broken(now: now()).map { rule in
+        // An approved event's own dates were Apple's to check.
+        guard event.state.isEditable || queuedDates(of: event) != nil, let dates = dates(of: event) else { return [] }
+        return dates.broken(now: now(), changing: editing(of: event).dates).map { rule in
             let suggestion = rule.field == .publishStart ? dates.suggestedPublishStart(now: now(), calendar: format.calendar) : nil
             return "\(rule.text(dates, format)) \(rule.fix(suggestion: suggestion, format))"
         }
@@ -103,8 +110,9 @@ extension InAppEventsViewModel {
     /// The "Shows from" that fixes the card's date, when it's the one to
     /// change (it has passed, or breaks the 14 days).
     func suggestedPublishStart(of event: InAppEvent, format: InAppEventDateText = .current) -> Date? {
-        guard event.state.isEditable, let dates = dates(of: event),
-              dates.broken(now: now()).contains(where: { $0.field == .publishStart })
+        let editable = editing(of: event).dates
+        guard editable.contains(.publishStart), let dates = dates(of: event),
+              dates.broken(now: now(), changing: editable).contains(where: { $0.field == .publishStart })
         else { return nil }
         return dates.suggestedPublishStart(now: now(), calendar: format.calendar)
     }

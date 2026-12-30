@@ -20,7 +20,9 @@ import Foundation
 /// so the model is visibly open to it.
 enum ScreenshotDisplayType: String, Codable, Hashable, Sendable, CaseIterable, Identifiable {
     case iPhone = "APP_IPHONE_67"
-    /// Not in Apple's published API spec yet; App Store Connect takes it.
+    /// The set type older screenshots are in: App Store Connect takes it,
+    /// but Apple's API specification never listed it. New ones go in the
+    /// App Asset Library (`libraryDisplayClass`).
     case iPhoneDuo = "APP_IPHONE_DUO"
     case iPad = "APP_IPAD_PRO_3GEN_129"
     case mac = "APP_DESKTOP"
@@ -29,6 +31,12 @@ enum ScreenshotDisplayType: String, Codable, Hashable, Sendable, CaseIterable, I
     case visionPro = "APP_APPLE_VISION_PRO"
 
     var id: String { rawValue }
+
+    /// The App Asset Library's display class for a device whose screenshots
+    /// go there instead of in a set; nil for the ones that still have sets.
+    var libraryDisplayClass: String? {
+        self == .iPhoneDuo ? "IPHONE_DUO" : nil
+    }
 
     /// The display types templates lay out, in menu order: they share the
     /// set's slots and captions.

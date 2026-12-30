@@ -61,7 +61,7 @@ struct ReleaseProposalStoreTests {
         var submit = proposal(.submit, id: "rp-1")
         submit.submission = ReleaseProposalSubmission(
             buildID: "build-211", buildNumber: "211", releaseType: "SCHEDULED", releaseDate: DebugReleaseData.date(day: 20, hour: 9), isPhased: false,
-            encryption: "exempt", eventIDs: [DebugInAppEventsData.moodID]
+            encryption: "exempt", itemIDs: [ReviewItem.id(.event, DebugInAppEventsData.moodID)]
         )
         store.add(submit)
 

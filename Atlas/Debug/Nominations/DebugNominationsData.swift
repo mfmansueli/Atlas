@@ -60,6 +60,16 @@ enum DebugNominationsData {
         )
     }
 
+    /// `winter`, changed on this Mac: a name and links over Apple's
+    /// limits.
+    static var winterEdit: NominationContent {
+        var content = winter.content
+        content.name = "Winter Journaling Week: fifteen evenings, fifteen prompts, one line a day"
+        content.publishEnd = day(2027, 1, 11)
+        content.materials += (1...4).map { "https://lumen.app/press/winter-\($0)" }
+        return content
+    }
+
     static var winter: Nomination {
         Nomination(
             id: winterID,

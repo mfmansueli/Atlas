@@ -60,9 +60,11 @@ struct ExistingInAppPurchaseOfferCode: Identifiable, Hashable, Sendable {
         return parts.isEmpty ? String(localized: "No codes yet") : parts.joined(separator: " · ")
     }
 
-    /// Every custom code of `codes`, as customers type them.
-    static func customCodes(of codes: [Self]) -> Set<String> {
-        Set(codes.flatMap(\.customCodes).map { SubscriptionOfferRules.customCode($0.code) })
+    /// The custom codes of `codes` that redeem now, as customers type them:
+    /// no other offer of the app takes them until they're deactivated.
+    static func activeCustomCodes(of codes: [Self]) -> Set<String> {
+        let active = codes.filter(\.isActive).flatMap(\.customCodes).filter(\.isActive)
+        return Set(active.map { SubscriptionOfferRules.customCode($0.code) })
     }
 
     /// The Offers tab's row.

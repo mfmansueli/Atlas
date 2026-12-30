@@ -8,8 +8,8 @@ import SwiftUI
 /// One product's page inside Pricing (board 73), in place of the product
 /// cards: the breadcrumb back to Pricing (⌘[) with the previous and next
 /// product (⌥⌘↑ / ⌥⌘↓), its name and base price, and Prices by Country ·
-/// Results · Offers · Review Screenshot · Details, Prices by Country with
-/// the count of its open price suggestions. At 860 × 560 the name and base
+/// Ways to Pay · Results · Offers · Review Screenshot · Details, the first
+/// two with the count of their open suggestions. At 860 × 560 the name and base
 /// price move into the breadcrumb row. The page owns the Prices by Country
 /// filter and the country it focuses, in `PricingViewModel.productRoute`.
 struct PricingProductPage: View {
@@ -43,9 +43,7 @@ struct PricingProductPage: View {
             }
             BadgedSegments(
                 label: String(localized: "Product", comment: "kind:accessibility-label"),
-                options: PricingProductTab.allCases.map { tab in
-                    (value: tab, title: tab.title, count: tab == .pricesByCountry ? viewModel.openSuggestionCount(for: product) : 0)
-                },
+                options: PricingProductTab.tabs(for: product).map { (value: $0, title: $0.title, count: suggestionCount(on: $0)) },
                 selection: tab
             )
             .accessibilityIdentifier("pricing.product.tabs")
@@ -60,6 +58,14 @@ struct PricingProductPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func suggestionCount(on tab: PricingProductTab) -> Int {
+        switch tab {
+        case .pricesByCountry: viewModel.openSuggestionCount(for: product)
+        case .waysToPay: viewModel.waysToPaySuggestionCount(productID: product.id)
+        case .results, .offers, .reviewScreenshot, .details: 0
+        }
+    }
+
     private var basePrice: String? {
         viewModel.card(for: product)?.basePrice ?? product.basePriceText
     }
@@ -69,6 +75,8 @@ struct PricingProductPage: View {
         switch tab.wrappedValue {
         case .pricesByCountry:
             PricesByCountryView(viewModel: viewModel, productID: product.id, filter: filter, focusedTerritory: focusedTerritory)
+        case .waysToPay:
+            WaysToPayTab(viewModel: viewModel, product: product)
         case .results:
             PricingResultsView(viewModel: viewModel)
                 .padding(.bottom, Spacing.large)
@@ -89,7 +97,8 @@ struct PricingProductPage: View {
 
     private var tab: Binding<PricingProductTab> {
         Binding {
-            viewModel.productRoute?.tab ?? .pricesByCountry
+            let tab = viewModel.productRoute?.tab ?? .pricesByCountry
+            return PricingProductTab.tabs(for: product).contains(tab) ? tab : .pricesByCountry
         } set: {
             viewModel.productRoute?.tab = $0
         }

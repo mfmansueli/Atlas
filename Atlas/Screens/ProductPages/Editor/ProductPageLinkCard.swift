@@ -57,6 +57,7 @@ struct ProductPageLinkCard: View {
                 }
                 .controlSize(.regular)
                 .environment(\.layoutDirection, .leftToRight)
+                if !page.isDraft { ProductPageCampaignLinkButton(viewModel: viewModel, page: page) }
             } else {
                 Text("Apple makes the link on the first push.")
                     .font(.callout)
@@ -81,7 +82,9 @@ struct ProductPageLinkCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Toggle(
                 "Visible on the App Store",
-                isOn: Binding { viewModel.isVisible(page) } set: { viewModel.setVisible($0) }
+                isOn: Binding { isVisibleOrWillBe } set: { isOn in
+                    if page.state.isApproved { viewModel.setVisible(isOn) } else { viewModel.setVisibleWhenApproved(isOn, page: page) }
+                }
             )
             .toggleStyle(.switch)
             .labelsHidden()
@@ -90,13 +93,25 @@ struct ProductPageLinkCard: View {
         }
     }
 
+    /// Before the page is approved, the switch says what happens then.
+    private var isVisibleOrWillBe: Bool {
+        page.state.isApproved ? viewModel.isVisible(page) : viewModel.makesVisibleWhenApproved(page)
+    }
+
     private var canToggle: Bool {
-        page.state.isApproved && viewModel.canChange && !page.isDraft
+        viewModel.canChange && !page.isDraft
     }
 
     private var visibleDetail: String {
-        guard page.state.isApproved, !page.isDraft else {
-            return String(localized: "Set when you submit. Hidden until approved.")
+        guard !page.isDraft else {
+            return String(
+                localized: "Push the page first. It stays hidden until Apple approves it.", comment: "kind:description · a custom product page’s Visible switch"
+            )
+        }
+        guard page.state.isApproved else {
+            return viewModel.makesVisibleWhenApproved(page)
+                ? String(localized: "It shows once Apple approves it.", comment: "kind:description · a custom product page’s Visible switch")
+                : String(localized: "Turn it on to show the page once Apple approves it.", comment: "kind:description · a custom product page’s Visible switch")
         }
         return viewModel.isVisible(page)
             ? String(localized: "People with the link, and searches for its keywords, see this page.")

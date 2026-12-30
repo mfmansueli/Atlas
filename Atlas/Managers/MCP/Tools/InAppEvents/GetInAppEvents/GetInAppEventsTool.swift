@@ -17,6 +17,8 @@ struct GetInAppEventsTool: MCPTool {
     var directory = InAppEventArtworkFiles.directory
     /// What the app's project claims, as Atlas last read its folder.
     var linkClaims = ProjectLinkClaimsCenter.shared
+    /// Apple's numbers for the events that are over.
+    var analytics = AnalyticsStore.shared
     /// The clock an event's dates are checked against; tests pin it.
     var now: () -> Date = { .now }
 
@@ -76,7 +78,12 @@ struct GetInAppEventsTool: MCPTool {
         before its card shows (cardShowsSoon) or it starts (eventStartsSoon): they never block. `queuedDates` are dates \
         waiting in Review & Push (`by` who queued them; `suggestion` an assistant's dates waiting beside the person's, \
         to accept or dismiss); `datesEditable` says whether propose_event_details can change them (else \
-        `datesNotEditable` says why). Read-only. Follow with propose_event_texts for the missing languages, \
+        `datesNotEditable` says why), and `canChange` lists what it can change now: an approved event keeps its priority \
+        and dates open, one whose card shows its start and end, one that has started its end. `results` are the \(Self.resultsLimit) newest ended events' numbers from Apple's App \
+        Analytics, over the days the card showed: pageViews and opens of the event's page, downloads (first-time) and \
+        redownloads from it, reminders set. They count everyone on days no other event ran; `partial: true` when another \
+        event ran on some days (only groups of 5 or more people are counted there) or days are missing, which `note` says. \
+        Without numbers only `note` is there, with the reason: never read that as zero. Read-only. Follow with propose_event_texts for the missing languages, \
         render_event_artwork and propose_event_artwork for the art, propose_event_details for a missing deep link, purpose \
         or primary language or dates to fix, or propose_in_app_event for a new event.
         """,
@@ -120,7 +127,8 @@ struct GetInAppEventsTool: MCPTool {
         let push = context.workspace.push()
         let pushItems = push?.items(appID: app.id, section: .inAppEvents) ?? []
         let claims = linkClaims.state(for: app.id)
-        let results = parts.contains(.results) ? await Self.results(of: events, app: app, services: services.inAppEvents) : [:]
+        let results = parts.contains(.results)
+            ? await Self.results(of: events, among: read, app: app, services: services.inAppEvents, analytics: analytics) : [:]
         var result: [String: JSONValue] = [
             "appId": .string(app.id),
             "app": .string(app.name),
@@ -166,17 +174,33 @@ struct GetInAppEventsTool: MCPTool {
     static let resultsLimit = 6
 
     /// How the newest ended events did, as the event page reads it.
-    static func results(of events: [InAppEvent], app: StoreApp, services: any InAppEventsServices) async -> [InAppEvent.ID: InAppEventResults] {
-        var found: [InAppEvent.ID: InAppEventResults] = [:]
+    static func results(
+        of events: [InAppEvent], among all: [InAppEvent], app: StoreApp, services: any InAppEventsServices, analytics: AnalyticsStore
+    ) async -> [InAppEvent.ID: InAppEventOutcome] {
+        var found: [InAppEvent.ID: InAppEventOutcome] = [:]
         for event in events.filter(\.state.isOver).prefix(resultsLimit) {
-            if let outcome = await services.results(for: event, of: app) { found[event.id] = outcome }
+            if let sample = await services.results(for: event, of: app) {
+                found[event.id] = .counted(sample)
+            } else {
+                found[event.id] = .make(event, among: all, archive: analytics.archive(for: app.id))
+            }
         }
         return found
     }
 
-    /// An ended event's page views, opens from its card and downloads.
-    static func resultsJSON(_ results: InAppEventResults) -> JSONValue {
-        ["pageViews": .int(results.pageViews), "opens": .int(results.opens), "downloads": .int(results.downloads), "note": .string(results.note)]
+    /// An ended event's page views, opens, first-time downloads,
+    /// redownloads and reminders; or why there are none.
+    static func resultsJSON(_ outcome: InAppEventOutcome) -> JSONValue {
+        switch outcome {
+        case let .gap(gap):
+            ["note": .string(gap.text)]
+        case let .counted(results):
+            [
+                "pageViews": .int(results.pageViews), "opens": .int(results.opens), "downloads": .int(results.downloads),
+                "redownloads": .int(results.redownloads), "reminders": .int(results.reminders), "partial": .bool(results.isPartial),
+                "note": .string(results.note),
+            ]
+        }
     }
 
     /// The app's events, or only the one `eventID` names; an unknown id

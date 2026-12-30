@@ -41,6 +41,9 @@ struct HelpFixLinksTests {
         #expect(HelpFixTopic.topic(for: .rateLimited) == .hourlyLimit)
         #expect(HelpFixTopic(error: AppStoreConnectError.server(statusCode: 503, detail: nil)) == .appleDown)
         #expect(HelpFixTopic(error: AppStoreConnectError.rejected(statusCode: 409, code: "ENTITY_ERROR", detail: "No.")) == .refused)
+        #expect(HelpFixTopic(error: AppStoreConnectError.forbidden(code: "FORBIDDEN_ERROR", detail: "No.")) == .notAllowed)
+        let unsigned = AppStoreConnectError.forbidden(code: "FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED", detail: "Sign it.")
+        #expect(HelpFixTopic(error: unsigned) == .refused, "Another key wouldn't help")
         #expect(HelpFixTopic(error: URLError(.notConnectedToInternet)) == .offline)
         #expect(HelpFixTopic(error: URLError(.badServerResponse)) == .appleDown)
     }

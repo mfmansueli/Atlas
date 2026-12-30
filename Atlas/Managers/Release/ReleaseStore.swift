@@ -8,8 +8,7 @@ import Observation
 
 /// What Atlas remembers about each app's version on its way to the
 /// App Store: its last status (for the sidebar's footer and the checks
-/// while it's with App Review), when each step was first seen, and the
-/// In-App Events that go with it. JSON in Application Support when given a
+/// while it's with App Review), and when each step was first seen. JSON in Application Support when given a
 /// directory; in memory otherwise (tests, DEBUG scenes).
 @MainActor
 @Observable
@@ -83,18 +82,6 @@ final class ReleaseStore {
     /// When the version was first seen in a phase.
     func date(of phaseKey: String, versionID: String) -> Date? {
         archive.seen[versionID]?[phaseKey]
-    }
-
-    // MARK: - Events
-
-    func eventIDs(for appID: StoreApp.ID) -> [String] {
-        archive.eventsWithVersion[appID] ?? []
-    }
-
-    func setEventIDs(_ ids: [String], for appID: StoreApp.ID) {
-        guard archive.eventsWithVersion[appID] ?? [] != ids else { return }
-        archive.eventsWithVersion[appID] = ids.isEmpty ? nil : ids
-        save()
     }
 
     #if DEBUG

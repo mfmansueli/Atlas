@@ -31,21 +31,27 @@ struct ScreenshotsContext: Hashable, Sendable {
     var macLocalizations: [StoreLocale: String] = [:]
     /// Whether that macOS version can change; nil until it's read.
     var macVersionIsEditable: Bool?
-    /// The next version, when it can't change now (with App Review, or
-    /// approved and not out yet).
+    /// The same for the visionOS version.
+    var visionVersionIsEditable: Bool?
+    /// App Store Connect's platform of the version open, e.g. `IOS`.
+    var platform = StorePageVersion.iOSPlatform
+    /// The next version, when it can't take screenshots now (with App
+    /// Review, approved and not out yet, or in a review submission that
+    /// wasn't sent).
     var lockedVersion: StorePageVersion?
 
     init(content: StorePageContent) {
         let version = content.version
         primaryLocale = content.primaryLocale
         self.version = ScreenshotsVersion(
-            id: version.id, versionString: version.versionString, stateTitle: version.state.title, isEditable: version.isEditable
+            id: version.id, versionString: version.versionString, stateTitle: version.state.title, isEditable: version.state.takesScreenshots
         )
         localizations = content.ids.versionLocalizations
         hasVisionVersion = content.versions.contains { $0.platform == Self.visionPlatform }
         hasMacVersion = content.versions.contains { $0.platform == Self.macPlatform }
         isMacVersion = version.platform == Self.macPlatform
-        lockedVersion = content.lockedVersion
+        platform = version.platformOrIOS
+        lockedVersion = version.state.isLive || version.state.takesScreenshots ? content.lockedVersion : version
     }
 
     init(primaryLocale: StoreLocale, version: ScreenshotsVersion, localizations: [StoreLocale: String] = [:]) {

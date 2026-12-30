@@ -21,6 +21,18 @@ enum AddKeyCopy {
         )
     }
 
+    /// "Add a Team Key…", from a page the person's own key can't read.
+    static var teamKeyTitle: String {
+        String(localized: "Add a Team Key", comment: "kind:title · the sheet from Needs a team key")
+    }
+
+    static var teamKeySubtitle: String {
+        String(
+            localized: "An Admin makes it in App Store Connect. It reads what your own key can’t: sales, proceeds and subscribers.",
+            comment: "kind:description · the sheet from Needs a team key"
+        )
+    }
+
     /// The step while App Store Connect checks the new key.
     static var checkingTitle: String {
         String(localized: "Checking the new key…", comment: "kind:loading")

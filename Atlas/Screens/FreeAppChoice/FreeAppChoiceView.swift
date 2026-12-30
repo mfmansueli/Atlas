@@ -33,7 +33,7 @@ struct FreeAppChoiceView: View {
                         list
                         footer
                     }
-                    .frame(maxWidth: ConnectFoundKeyForm.width)
+                    .frame(maxWidth: SetupStepMetrics.choice)
                     .padding(.horizontal, Spacing.xxxLarge)
                     .padding(.vertical, Spacing.xLarge)
                     .frame(maxWidth: .infinity)

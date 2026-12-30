@@ -18,13 +18,8 @@ struct PricingLoadNoticeTests {
     }
 
     @Test func offlineAndRateLimitKeepTheirBanners() {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let hour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
         #expect(PricingLoadNotice.notice(for: URLError(.notConnectedToInternet)) == .offline)
-        #expect(PricingLoadNotice.notice(for: AppStoreConnectError.rateLimited, now: now, calendar: calendar)
-            == .rateLimited(resumeAt: hour.addingTimeInterval(3600)))
+        #expect(PricingLoadNotice.notice(for: AppStoreConnectError.rateLimited) == .readsRateLimited)
     }
 
     @Test func applesErrorsShowInAtlasWordsWithAppleTextInDetails() {

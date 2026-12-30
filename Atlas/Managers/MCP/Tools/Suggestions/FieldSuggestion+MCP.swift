@@ -8,7 +8,11 @@ import Foundation
 extension FieldSuggestion {
     /// As `get_store_page` and `get_app_information` list open suggestions,
     /// so an assistant doesn't send the same thing again.
-    var mcpJSON: JSONValue {
+    var mcpJSON: JSONValue { json(withContact: true) }
+
+    /// Without the value of an App Review contact field unless
+    /// `withContact` (`MCPReviewContact`).
+    func json(withContact: Bool) -> JSONValue {
         var entry: [String: JSONValue] = [
             "id": .string(id),
             "field": .string(target.field),
@@ -17,6 +21,10 @@ extension FieldSuggestion {
             "source": .string(source.title),
         ]
         layers?.add(to: &entry)
+        if !withContact, AppInformationSuggestionField(rawValue: target.field)?.isReviewContact == true {
+            entry["value"] = nil
+            entry["hidden"] = .string(MCPReviewContact.hiddenNote)
+        }
         switch target.scope {
         case let .storePage(locale): entry["locale"] = .string(locale)
         case let .appInformation(page): entry["page"] = .string(SuggestFieldsTool.mcpPageName(page))

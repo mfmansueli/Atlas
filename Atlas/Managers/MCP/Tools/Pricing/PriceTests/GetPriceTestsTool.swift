@@ -17,11 +17,14 @@ struct GetPriceTestsTool: MCPTool {
         title: "Get the price tests",
         description: """
         Lists an app's price tests, newest first: product, region, step, state (queued, running, endedEarly, kept, \
-        done) and phase (queued, running, waitingForResult, ready, kept, ended, done), day of 28, start and end, the \
-        comparison region, each country's old → test price, and once Apple's reports cover the 28 days the result: \
+        done) and phase (queued, starting, running, waitingForResult, ready, kept, ended, done), day of 28, start and end, \
+        the comparison region, each country's old → test price, and once Apple's reports cover the 28 days the result: \
         verdict (better, aboutTheSame, worse, tooLittleData), howSure, points against the comparison with its 90% \
         range, and both regions' 28 days before and during. suggestions are tests you proposed with \
-        propose_price_test that wait. Read-only: you never start, change or end a test.
+        propose_price_test that wait. oldPrices says how far the way back is: scheduled (App Store Connect has them for \
+        their day), soon (Atlas adds them to Review & Push once the test price has started), inReview (they wait for the \
+        person's push) or missing (they left Review & Push: the test price stays until the person pushes them). \
+        Read-only: you never start, change or end a test.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -45,14 +48,16 @@ struct GetPriceTestsTool: MCPTool {
         var result: [String: JSONValue] = [
             "appId": .string(catalog.app.id),
             "app": .string(catalog.app.name),
-            "tests": .array(tests.map { Self.json($0, today: today) }),
+            "tests": .array(tests.map { test in
+                Self.json(test, today: today, oldPrices: PriceTestReturnStatus(of: test, in: context.workspace.changes))
+            }),
             "suggestions": .array(suggestions.map(Self.json)),
         ]
         if tests.isEmpty { result["note"] = "No price tests yet. Suggest one with propose_price_test; the person starts it." }
         return .read(.object(result), target: String(localized: "\(catalog.app.name) · Price tests", comment: "kind:other"))
     }
 
-    static func json(_ test: PriceTest, today: Date) -> JSONValue {
+    static func json(_ test: PriceTest, today: Date, oldPrices: PriceTestReturnStatus) -> JSONValue {
         var object: [String: JSONValue] = [
             "id": .string(test.id),
             "productId": .string(test.productID),
@@ -74,7 +79,8 @@ struct GetPriceTestsTool: MCPTool {
         object["comparison"] = test.control.map { .string($0.rawValue) } ?? .null
         if let startedOn = test.startedOn { object["startedOn"] = .string(MCPPriceTrustJSON.day(startedOn)) }
         if let endsOn = test.endsOn { object["endsOn"] = .string(MCPPriceTrustJSON.day(endsOn)) }
-        if test.isLive(on: today) { object["day"] = .int(test.day(on: today)) }
+        if case let .running(day) = test.phase(on: today) { object["day"] = .int(day) }
+        if test.state == .running { object["oldPrices"] = .string(oldPrices.rawValue) }
         if let result = test.result {
             var verdict: [String: JSONValue] = [
                 "verdict": .string(result.verdict.rawValue),
@@ -108,6 +114,7 @@ struct GetPriceTestsTool: MCPTool {
     private static func phaseName(_ phase: PriceTestPhase) -> String {
         switch phase {
         case .queued: "queued"
+        case .starting: "starting"
         case .running: "running"
         case .waitingForResult: "waitingForResult"
         case .ready: "ready"

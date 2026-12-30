@@ -36,7 +36,8 @@ struct InAppPurchaseOfferCodeSheets: ViewModifier {
             AddOfferCodesSheet(
                 kind: route.isCustomCode ? .custom : .oneTime,
                 offer: AddOfferCodesSheet.Offer(
-                    name: code.name, termsSummary: code.terms.summary(purchasePrice: purchase.basePrice), codesSummary: code.codesSummary
+                    name: code.name, termsSummary: code.terms.summary(purchasePrice: purchase.basePrice), codesSummary: code.codesSummary,
+                    customCodes: code.customCodes.filter(\.isActive).map(\.code)
                 ),
                 customProblems: { viewModel.problems(for: $0, code: code, purchase: purchase) },
                 batchProblems: { viewModel.problems(for: $0, code: code) },

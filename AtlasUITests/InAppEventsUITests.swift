@@ -30,7 +30,7 @@ final class InAppEventsUITests: XCTestCase {
         let winter = element("events.tile.event-winter")
         XCTAssertTrue(winter.waitForExistence(timeout: 15))
         XCTAssertTrue(winter.label.contains("3 concepts to choose from"), winter.label)
-        XCTAssertTrue(element("events.tile.event-mood").label.contains("Goes with 1.4"), element("events.tile.event-mood").label)
+        XCTAssertTrue(element("events.tile.event-mood").label.contains("Ready to submit"), element("events.tile.event-mood").label)
         XCTAssertTrue(element("events.tile.event-gratitude").exists)
         attach("ev-list")
         winter.click()
@@ -134,7 +134,7 @@ final class InAppEventsUITests: XCTestCase {
         acceptAll.click()
         let done = NSPredicate(format: "label == %@", "Every language is reviewed")
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: done, object: acceptAll)], timeout: 10), .completed, acceptAll.label)
-        XCTAssertTrue(app.staticTexts["Accepted 9 languages for Winter Reflection Challenge. They’re waiting in Review & Push, top right."].exists)
+        XCTAssertTrue(app.staticTexts["Accepted 9 languages for Winter Reflection Challenge. In Review & Push."].exists)
         XCTAssertFalse(acceptAll.isEnabled)
         XCTAssertFalse(element("languageBar.rest").exists)
         attach("ev-accepted")
@@ -162,7 +162,7 @@ final class InAppEventsUITests: XCTestCase {
         XCTAssertTrue(element("events.dismissAll").exists)
     }
 
-    func testTheEventThatGoesWithTheVersionOpensTheSubmission() {
+    func testTheEventThatGoesWithTheVersionOpensItsReview() {
         app.launch(debugScene: "ev-mood")
         XCTAssertTrue(element("events.editor").waitForExistence(timeout: 15))
         XCTAssertTrue(element("events.page.name").label.contains("1.4 Mood Calendar"))
@@ -171,9 +171,9 @@ final class InAppEventsUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: goesWith, object: status)], timeout: 10), .completed, text(of: status))
         attach("ev-mood")
         let button = element("events.footer.button")
-        XCTAssertEqual(button.label, "Open Submission")
+        XCTAssertEqual(button.label, "See What’s Inside")
         button.click()
-        XCTAssertTrue(element("overview.version").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("submit.sheet").waitForExistence(timeout: 10))
     }
 
     func testAnEndedEventShowsHowItDid() {

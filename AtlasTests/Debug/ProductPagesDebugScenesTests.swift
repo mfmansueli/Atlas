@@ -30,7 +30,7 @@ struct ProductPagesDebugScenesTests {
         #expect(ProductPagesDebugScenes.view(for: "cp-unknown") == nil)
     }
 
-    /// cp-submit: Private diary as if pushed, with Submit for Review open.
+    /// cp-submit: Private diary as if pushed, and the Submit sheet on it.
     @Test func theSubmitSceneOpensThePushedPage() async {
         _ = ProductPagesDebugScenes.view(for: "cp-submit")
         let launch = ProductPagesDebugLaunch.pending
@@ -39,10 +39,12 @@ struct ProductPagesDebugScenesTests {
         let model = ProductPagesViewModel(
             app: DebugFixtures.lumen, services: DebugProductPagesServices(), store: DebugProductPagesData.store(), queue: queue
         )
+        var opened: [SubmitIntent] = []
+        model.openSubmit = { opened.append($0) }
         await model.load()
         launch?.apply(to: model)
         #expect(model.selectedPageID == PageID.privateDiaryPushed)
-        #expect(model.isSubmitPresented)
+        #expect(opened == [.item(ReviewItem.id(.productPage, PageID.privateDiaryPushed))])
         #expect(model.page(PageID.privateDiary) == nil)
         #expect(queue.changes.isEmpty)
     }

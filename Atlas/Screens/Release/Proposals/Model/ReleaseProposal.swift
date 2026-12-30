@@ -23,17 +23,16 @@ struct ReleaseProposal: Identifiable, Hashable, Codable, Sendable {
         case cancelSubmission = "cancel_submission"
         case resubmit
 
-        /// The card's action it runs; nil for Submit, which opens the
-        /// Submit sheet with the proposal's choices.
+        /// The card's action it runs; nil for the ones that send something
+        /// to App Review, which open the Submit sheet.
         var releaseAction: ReleaseAction? {
             switch self {
-            case .submit: nil
+            case .submit, .resubmit: nil
             case .release: .releaseNow
             case .pausePhasedRelease: .pause
             case .resumePhasedRelease: .resume
             case .completePhasedRelease: .releaseToEveryone
             case .cancelSubmission: .cancelSubmission
-            case .resubmit: .submitAgain
             }
         }
 
@@ -45,7 +44,6 @@ struct ReleaseProposal: Identifiable, Hashable, Codable, Sendable {
             case .resume: self = .resumePhasedRelease
             case .releaseToEveryone: self = .completePhasedRelease
             case .cancelSubmission: self = .cancelSubmission
-            case .submitAgain: self = .resubmit
             }
         }
 
@@ -66,13 +64,12 @@ struct ReleaseProposal: Identifiable, Hashable, Codable, Sendable {
         /// own question, or the Submit sheet.
         func confirmTitle(version: String) -> String {
             switch self {
-            case .submit: String(localized: "Review in Submit…")
+            case .submit, .resubmit: String(localized: "Review in Submit…")
             case .release: String(localized: "Release \(version) Now…")
             case .pausePhasedRelease: String(localized: "Pause Phased Release")
             case .resumePhasedRelease: String(localized: "Resume Phased Release")
             case .completePhasedRelease: String(localized: "Release to Everyone…")
             case .cancelSubmission: String(localized: "Cancel Submission…")
-            case .resubmit: String(localized: "Submit Again")
             }
         }
     }

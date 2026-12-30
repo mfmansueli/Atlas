@@ -5,12 +5,22 @@
 
 import Foundation
 
-/// One line of Settings → Privacy & Data → Activity: a push, or a call an
-/// assistant made, newest first.
+/// One line of Settings → Privacy & Data → Activity: a push, a campaign
+/// link made in Atlas, or a call an assistant made, newest first.
 struct ActivityLine: Identifiable, Hashable, Codable, Sendable {
     enum Kind: String, Codable, Sendable {
         case push
         case assistant
+        /// A campaign link: an address kept on this Mac, not sent anywhere.
+        case link
+
+        var systemImage: String {
+            switch self {
+            case .push: "arrow.up.circle"
+            case .assistant: "sparkles"
+            case .link: "link"
+            }
+        }
     }
 
     var id: String
@@ -19,8 +29,8 @@ struct ActivityLine: Identifiable, Hashable, Codable, Sendable {
     var title: String
     var detail: String
 
-    /// Every push and every assistant call, newest first.
-    static func lines(pushes: [PushRecord], calls: [MCPLogEntry]) -> [ActivityLine] {
+    /// Every push, campaign link and assistant call, newest first.
+    static func lines(pushes: [PushRecord], calls: [MCPLogEntry], links: [StoreApp.ID: AppCampaignLinks] = [:]) -> [ActivityLine] {
         let pushed = pushes.map { record in
             let failed = record.failedCount
             let detail = failed > 0
@@ -38,7 +48,17 @@ struct ActivityLine: Identifiable, Hashable, Codable, Sendable {
                 detail: [entry.outcome.title, entry.target, entry.reason].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
             )
         }
-        return (pushed + called).sorted { $0.date > $1.date }
+        let made = links.flatMap { appID, app in
+            app.links.map { link in
+                ActivityLine(
+                    id: "link-\(appID)-\(link.id)", date: link.madeOn, kind: .link,
+                    title: String(localized: "\(app.appName): campaign link “\(link.name)”", comment: "kind:row-title · Activity: the app, then the link's name"),
+                    detail: link.page.map { String(localized: "Opens \($0.name)", comment: "kind:caption · Activity: a campaign link's product page") }
+                        ?? String(localized: "Opens the app’s page", comment: "kind:caption · Activity: a campaign link to the default page")
+                )
+            }
+        }
+        return (pushed + called + made).sorted { $0.date > $1.date }
     }
 
     /// Export…: the lines as pretty JSON.

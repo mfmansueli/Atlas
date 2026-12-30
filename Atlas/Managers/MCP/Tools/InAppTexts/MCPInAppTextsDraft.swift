@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// One app's In-App Texts as an assistant sees them: the subscription
-/// group name and each subscription's and in-app purchase's name and
+/// One app's In-App Texts as an assistant sees them: each subscription
+/// group's name and each subscription's and in-app purchase's name and
 /// description per locale, App Store Connect's values with everything
 /// already queued laid on top, exactly as Store Page → In-App Texts shows
 /// them. Proposals change the draft; `commit(to:)` queues them the way the
@@ -75,8 +75,8 @@ struct MCPInAppTextsDraft {
         matrix.columns.first { $0.id == id }
     }
 
-    /// The columns an assistant can propose for: the group name only when
-    /// there's a group, each product's once App Store Connect gave its id.
+    /// The columns an assistant can propose for: a product's once App Store
+    /// Connect gave its id.
     var columns: [InAppTextColumn] {
         matrix.columns.filter(canWrite)
     }
@@ -89,7 +89,7 @@ struct MCPInAppTextsDraft {
     }
 
     private func canWrite(_ column: InAppTextColumn) -> Bool {
-        guard let productID = column.productID else { return content.groupID != nil }
+        guard let productID = column.productID else { return true }
         return content.productResourceIDs[productID] != nil
     }
 
@@ -102,7 +102,8 @@ struct MCPInAppTextsDraft {
             "appId": .string(app.id),
             "app": .string(app.name),
             "primaryLocale": .string(matrix.primaryLocale.code),
-            "hasSubscriptionGroup": .bool(content.groupID != nil),
+            "hasSubscriptionGroup": .bool(!content.groups.isEmpty),
+            "groups": .array(content.groups.map { ["key": .string($0.id), "id": .string($0.resourceID), "name": .string($0.referenceName)] }),
             "textRules": StoreTextRules.inAppJSON,
             "columns": .array(columns.map(Self.json)),
             "versions": .array(versionsJSON),
@@ -115,7 +116,7 @@ struct MCPInAppTextsDraft {
     private var versionsJSON: [JSONValue] {
         builder.owners.compactMap { owner in
             guard owner.resourceID != nil else { return nil }
-            var json: [String: JSONValue] = ["owner": .string(owner.productID ?? "group")]
+            var json: [String: JSONValue] = ["owner": .string(owner.key)]
             if let latest = content.latestVersions[owner.key] {
                 if let version = latest.version { json["version"] = .int(version) }
                 if let state = latest.state { json["state"] = .string(state) }
@@ -136,7 +137,7 @@ struct MCPInAppTextsDraft {
             "field": .string(column.field.isDescription ? "description" : "name"),
             "limit": ["max": .int(column.field.limit.maximum), "unit": "characters"],
         ]
-        if let productID = column.productID { json["productId"] = .string(productID) }
+        if let productID = column.productID { json["productId"] = .string(productID) } else { json["group"] = .string(column.ownerKey) }
         json["kind"] = switch column.field {
         case .subscriptionGroupName: "subscriptionGroup"
         case .subscriptionName, .subscriptionDescription: "subscription"

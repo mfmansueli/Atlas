@@ -22,6 +22,11 @@ extension Metrics {
     /// A popover that scrolls, in a short window.
     static let countriesPopoverMaximumHeight: CGFloat = 360
     static let countriesNameColumnWidth: CGFloat = 190
+    /// Every row's height, and the narrow table's with its third line. The
+    /// table guesses the rows it hasn't drawn at this height: when their
+    /// real one differs, it jumps away from the row that changed.
+    static let countriesRowHeight: CGFloat = 44
+    static let countriesNarrowRowHeight: CGFloat = 60
     static let countriesDollarsColumnWidth: CGFloat = 70
     static let countriesSourceColumnWidth: CGFloat = 150
     static let countriesChangeColumnWidth: CGFloat = 200

@@ -12,6 +12,11 @@ extension AppInformationViewModel {
     func pageStatus(for page: AppInformationPage) -> AppInformationPageStatus {
         let suggested = suggestionCount(on: page)
         switch page {
+        case .appTags:
+            guard let table = tagsTable, suggested == 0 else {
+                return AppInformationPageStatus(isLoaded: tags.value != nil, hasFailed: tags.errorMessage != nil, suggested: suggested, needsYou: 0)
+            }
+            return AppInformationPageStatus(.tags(shown: table.shown.count, total: table.tags.count))
         case .accessibility:
             let failed = accessibility.errorMessage != nil
             return AppInformationPageStatus(isLoaded: accessibility.value != nil, hasFailed: failed, suggested: suggested, needsYou: 0)
@@ -23,7 +28,10 @@ extension AppInformationViewModel {
             // The worksheet is on this Mac: always there.
             return AppInformationPageStatus(isLoaded: true, suggested: suggested, needsYou: needsYouCount(on: page))
         case .general, .ageRating, .appReview, .exportCompliance:
-            return AppInformationPageStatus(isLoaded: isLoaded, hasFailed: errorMessage != nil, suggested: suggested, needsYou: needsYouCount(on: page))
+            return AppInformationPageStatus(
+                isLoaded: isLoaded, hasFailed: errorMessage != nil, suggested: suggested, needsYou: needsYouCount(on: page),
+                due: page == .ageRating ? ageRatingDeadline() : nil
+            )
         }
     }
 
@@ -32,17 +40,20 @@ extension AppInformationViewModel {
         switch page {
         case .general:
             guard let general else { return 0 }
-            let asksCopyright = content?.version != nil && content?.isVersionEditable == true
+            let asksCopyright = content?.canEditCopyright == true
             return AppInformationNeedsYou.general(general, asksCopyright: asksCopyright)
         case .appCompliance:
             return complianceReport.map(AppInformationNeedsYou.compliance) ?? 0
         case .ageRating:
             return unansweredCount(on: .ageRating)
-        case .accessibility:
+        case .appTags, .accessibility:
             return 0
         case .appPrivacy:
             let worksheet = privacy.worksheet
-            return AppInformationNeedsYou.privacy(status: worksheet.status, openQuestions: worksheet.openQuestions.count, unreviewed: worksheet.unreviewedCount)
+            return AppInformationNeedsYou.privacy(
+                status: worksheet.status, openQuestions: worksheet.openQuestions.count, unreviewed: worksheet.unreviewedCount,
+                missingTVPolicies: privacy.missingTVPolicyCount
+            )
         case .appReview:
             guard isReviewEditable, let review else { return 0 }
             return AppInformationNeedsYou.review(review)
@@ -70,6 +81,7 @@ extension AppInformationViewModel {
     func status(for page: AppInformationPage) -> String? {
         switch page {
         case .general: general.map { $0.categorySummary.isEmpty ? String(localized: "No category") : $0.categorySummary }
+        case .appTags: tagsSummary
         case .appCompliance: complianceReport?.status
         case .ageRating: ratingPreview?.effective.title
         case .accessibility: accessibilityStatus

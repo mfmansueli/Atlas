@@ -23,7 +23,7 @@ struct PushControllerSubscriptionSetupTests {
         + "&fields%5BsubscriptionPricePoints%5D=customerPrice&limit=8000"
     private static let equalizations = "/v1/subscriptionPricePoints/p2/equalizations?include=territory"
         + "&fields%5BsubscriptionPricePoints%5D=customerPrice,territory&fields%5Bterritories%5D=currency&limit=200"
-    private static let prices = "/v1/subscriptions/sub9/prices?include=territory&fields%5BsubscriptionPrices%5D=territory"
+    private static let prices = "/v1/subscriptions/sub9/prices?include=territory&fields%5BsubscriptionPrices%5D=planType,territory"
         + "&fields%5Bterritories%5D=currency&limit=200"
 
     private static let subscriptionLookup = "/v1/subscriptionGroups/grp9/subscriptions?filter%5BproductId%5D=com%2Elima%2Ebruma%2Epremium%2Emonthly"
@@ -61,7 +61,7 @@ struct PushControllerSubscriptionSetupTests {
                 "/v1/subscriptionGroups": created("subscriptionGroups", "grp9"),
                 "/v1/subscriptions": created("subscriptions", "sub9"),
                 "/v1/subscriptionGroupVersions": created("subscriptionGroupVersions", "gv1"),
-                "/v1/subscriptionAvailabilities": created("subscriptionAvailabilities", "av1"),
+                "/v1/subscriptionPlanAvailabilities": created("subscriptionPlanAvailabilities", "av1"),
             ]
         )
     }
@@ -110,7 +110,7 @@ struct PushControllerSubscriptionSetupTests {
             "/v1/subscriptionGroupVersions",
             "/v2/subscriptionGroupLocalizations",
             "/v2/subscriptionLocalizations",
-            "/v1/subscriptionAvailabilities",
+            "/v1/subscriptionPlanAvailabilities",
             "/v1/subscriptions/sub9",
         ])
         let sent = transport.sent
@@ -176,7 +176,7 @@ struct PushControllerSubscriptionSetupTests {
             "POST /v1/subscriptions",
             "PATCH /v2/subscriptionGroupLocalizations/gl1",
             "PATCH /v2/subscriptionLocalizations/sl1",
-            "POST /v1/subscriptionAvailabilities",
+            "POST /v1/subscriptionPlanAvailabilities",
             "PATCH /v1/subscriptions/sub9",
         ])
         #expect(transport.fetched.contains(Self.subscriptionLookup))
@@ -198,7 +198,7 @@ struct PushControllerSubscriptionSetupTests {
         guard case let .failed(text) = item.status else { Issue.record("Expected a failure, got \(item.status)"); return }
         #expect(text.contains("ENTITY_ERROR.ATTRIBUTE.INVALID"))
         #expect(item.sentRequestCount == 0)
-        #expect(!transport.sent.contains { $0.path == "/v1/subscriptionAvailabilities" })
+        #expect(!transport.sent.contains { $0.path == "/v1/subscriptionPlanAvailabilities" })
     }
 
     @Test func availabilityQueuedWithTheAppsTableGetsApplesTerritories() async {
@@ -217,13 +217,14 @@ struct PushControllerSubscriptionSetupTests {
         #expect(SubscriptionAvailabilityEverywhere(old)?.subscriptionID == "{createdID:subscriptions}")
 
         var change = builder.change(for: NewSubscriptionChangeBuilderTests.monthly())
-        let index = change.requests.firstIndex { $0.path == "/v1/subscriptionAvailabilities" } ?? 0
+        let index = change.requests.firstIndex { $0.path == "/v1/subscriptionPlanAvailabilities" } ?? 0
         change.requests[index] = old
         let transport = Self.transport()
         let controller = await push([change], via: transport)
 
         #expect(controller.doneCount == 1)
-        let availability = transport.sent.first { $0.path == "/v1/subscriptionAvailabilities" }
+        // It goes to the resource that took the deprecated one’s place.
+        let availability = transport.sent.first { $0.path == "/v1/subscriptionPlanAvailabilities" }
         #expect(availability.map { relationshipIDs($0, "availableTerritories") } == ["USA", "BRA", "GBR"])
         #expect(availability.flatMap { relationshipID($0, "subscription") } == "sub9")
     }

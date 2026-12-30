@@ -31,7 +31,9 @@ struct AgeRatingCheckTests {
         let found = risks(facts)
         let unanswered = try #require(found.first { $0.id == "ageRating:unanswered" })
         #expect(unanswered.level == .blocksReview)
-        #expect(unanswered.howSure == .fairlySure)
+        // Apple asks every app this one, by a day.
+        #expect(unanswered.howSure == .sure)
+        #expect(unanswered.why.contains(AgeRatingDeadline.lastDay().formatted(.dateTime.month(.wide).day())))
         #expect(unanswered.fix.tool == "propose_age_rating")
         #expect(unanswered.fix.arguments["question"] == "datingAndRelationships")
         #expect(unanswered.fix.advice.contains(AgeRatingQuestion.datingAndRelationships.title))

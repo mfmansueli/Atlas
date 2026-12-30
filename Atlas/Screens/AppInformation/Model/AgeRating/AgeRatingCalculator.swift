@@ -6,109 +6,54 @@
 import Foundation
 
 /// Works out the rating preview from the questionnaire, so the page can
-/// show the result while you answer.
+/// show the result while you answer. It reads Apple's published tables
+/// (`AgeRatingTable`): the highest row that lists one of the answers is the
+/// rating, globally and in each country with a table of its own.
 ///
-/// Apple doesn't publish its exact mapping from answers to ratings, so this
-/// follows the design prototype's table (`prototype-logic.js`, `rate`):
-///
-/// - Graphic sexual content or prolonged graphic violence at any level
-///   makes the app Unrated.
-/// - Each content answer raises the rating to its level, Infrequent /
-///   Frequent: cartoon violence 9+ / 13+, realistic violence 16+ / 18+,
-///   sexual content 16+ / 18+, profanity 9+ / 13+, horror 9+ / 13+, mature
-///   themes 9+ / 16+, alcohol, tobacco or drugs 13+ / 16+, weapons 9+ / 13+,
-///   medical 13+ / 16+, simulated gambling 13+ / 18+, contests 4+ / 9+.
-///   Health or wellness topics (Yes/No in the API) is 9+.
-/// - Social media is 13+, unrestricted web access 16+, loot boxes 9+,
-///   real-money gambling 18+, and dating and relationships 18+ (Apple's
-///   "Age ratings values and definitions", fall 2026). The other
-///   capabilities (shared location and age-restricted social media among
-///   them) don't change it.
-/// - Australia: at least 16+ with social media or loot boxes, and R 18+
-///   with any simulated gambling. Brazil (self-rated): L (A6 with
-///   user-generated content), A10, A14, A16, A18; at least A16 with social
-///   media or shared location. Korea: All, All, 12+, 15+, 19+.
-///
-/// The regional ratings follow the effective rating, so an override moves
-/// them too (the prototype kept them on the calculated one).
+/// Where a country's table leaves an answer out (Korea doesn't list
+/// real-money gambling, nor Brazil frequent contests), the row that stands
+/// for the answer's global rating counts. An override moves every region
+/// the same way: Apple says it "may override to a different rating value
+/// per region" and doesn't publish which. Apple's own values, once the
+/// answers are saved, are `AgeRatingTerritoryValues`.
 enum AgeRatingCalculator {
     static func preview(for answers: AgeRatingAnswers, override: AgeRating? = nil) -> AgeRatingPreview {
         let calculated = rating(for: answers)
         let effective = max(calculated, override ?? calculated)
-        return AgeRatingPreview(
-            calculated: calculated,
-            effective: effective,
-            australia: australia(effective, answers: answers),
-            brazil: brazil(effective, answers: answers),
-            korea: korea(effective)
-        )
+        let regions = AgeRatingRegion.allCases.map { ($0, value(in: $0, for: answers, override: override, effective: effective)) }
+        return AgeRatingPreview(calculated: calculated, effective: effective, regions: Dictionary(uniqueKeysWithValues: regions))
     }
 
     /// The rating the answers give on their own.
     static func rating(for answers: AgeRatingAnswers) -> AgeRating {
-        if answers[.graphicSexualContent].isPresent || answers[.graphicViolence].isPresent { return .unrated }
-        var rating = AgeRating.fourPlus
-        for question in AgeRatingQuestion.allCases {
-            if let level = level(for: question, answer: answers[question]), level > rating { rating = level }
-        }
-        return rating
+        AgeRatingTable.global.row(for: answers)?.standsFor ?? .fourPlus
     }
 
-    /// The rating one answer asks for, or nil when it asks for nothing.
-    static func level(for question: AgeRatingQuestion, answer: AgeRatingAnswer) -> AgeRating? {
-        guard answer.isPresent else { return nil }
-        if let levels = contentLevels[question] {
-            return answer == .frequent ? levels.frequent : levels.infrequent
-        }
-        return switch question {
-        case .wellness, .lootBoxes: .ninePlus
-        case .socialMedia: .thirteenPlus
-        case .webAccess: .sixteenPlus
-        case .gambling, .datingAndRelationships: .eighteenPlus
-        default: nil
-        }
+    private static func value(
+        in region: AgeRatingRegion,
+        for answers: AgeRatingAnswers,
+        override: AgeRating?,
+        effective: AgeRating
+    ) -> AgeRatingRegionValue {
+        guard region != .australia else { return australia(answers, effective: effective) }
+        // Not on the App Store there, so no regional rating.
+        guard effective != .unrated else { return AgeRatingRegionValue(title: "—", apiValue: AgeRating.unrated.apiValue) }
+        let table = region.table
+        let listed = table.row(for: answers)
+        // What the table leaves out, and an override, by the global rating.
+        let unlisted = AgeRatingQuestion.allCases.filter { answers[$0].isPresent && !table.lists($0, answers[$0]) }
+        let left = unlisted.isEmpty ? nil : rating(for: answers.only(unlisted))
+        let standing = [left, override].compactMap(\.self).max().flatMap(table.row(standingFor:))
+        let row = [listed, standing].compactMap(\.self).max { table.rank(of: $0) < table.rank(of: $1) }
+        return AgeRatingRegionValue(row ?? table.rows[0])
     }
 
-    private static let contentLevels: [AgeRatingQuestion: (infrequent: AgeRating, frequent: AgeRating)] = [
-        .cartoonViolence: (.ninePlus, .thirteenPlus),
-        .realisticViolence: (.sixteenPlus, .eighteenPlus),
-        .sexualContent: (.sixteenPlus, .eighteenPlus),
-        .profanity: (.ninePlus, .thirteenPlus),
-        .horror: (.ninePlus, .thirteenPlus),
-        .matureThemes: (.ninePlus, .sixteenPlus),
-        .substances: (.thirteenPlus, .sixteenPlus),
-        .weapons: (.ninePlus, .thirteenPlus),
-        .medical: (.thirteenPlus, .sixteenPlus),
-        .simulatedGambling: (.thirteenPlus, .eighteenPlus),
-        .contests: (.fourPlus, .ninePlus),
-    ]
-
-    private static func australia(_ rating: AgeRating, answers: AgeRatingAnswers) -> String {
-        guard rating != .unrated else { return AgeRating.unrated.title }
-        if answers[.simulatedGambling].isPresent, rating < .eighteenPlus { return "R 18+" }
-        if answers[.socialMedia].isPresent || answers[.lootBoxes].isPresent, rating < .sixteenPlus { return AgeRating.sixteenPlus.title }
-        return rating.title
-    }
-
-    private static func brazil(_ rating: AgeRating, answers: AgeRatingAnswers) -> String {
-        let sharesWithOthers = answers[.socialMedia].isPresent || answers[.sharedLocation].isPresent
-        return switch sharesWithOthers && rating < .sixteenPlus ? .sixteenPlus : rating {
-        case .fourPlus: answers[.userGeneratedContent].isPresent ? "A6" : "L"
-        case .ninePlus: "A10"
-        case .thirteenPlus: "A14"
-        case .sixteenPlus: "A16"
-        case .eighteenPlus: "A18"
-        case .unrated: "—"
-        }
-    }
-
-    private static func korea(_ rating: AgeRating) -> String {
-        switch rating {
-        case .fourPlus, .ninePlus: String(localized: "All")
-        case .thirteenPlus: "12+"
-        case .sixteenPlus: "15+"
-        case .eighteenPlus: "19+"
-        case .unrated: "—"
-        }
+    /// Australia follows the global rating except for its two rows. R 18+
+    /// shows with infrequent simulated gambling, whatever else is there.
+    private static func australia(_ answers: AgeRatingAnswers, effective: AgeRating) -> AgeRatingRegionValue {
+        let global = AgeRatingRegionValue(effective)
+        guard effective != .unrated, let row = AgeRatingTable.australia.row(for: answers) else { return global }
+        let isRestricted = AgeRatingTable.australia.rank(of: row) > 0
+        return isRestricted || effective < .sixteenPlus ? AgeRatingRegionValue(row) : global
     }
 }

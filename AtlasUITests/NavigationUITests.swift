@@ -47,7 +47,8 @@ final class NavigationUITests: XCTestCase {
         app.launch(debugScene: "nav-ov")
         let storePage = element("sidebar.section.storePage")
         XCTAssertTrue(storePage.waitForExistence(timeout: 15))
-        XCTAssertTrue(text(of: storePage).contains("suggestions to review"), text(of: storePage))
+        // What blocks App Review comes before what's suggested.
+        XCTAssertTrue(text(of: storePage).contains("App Review"), text(of: storePage))
         // Six replies are suggested for the reviews that need one, and nine
         // languages for the Winter Reflection Challenge.
         XCTAssertEqual(element("sidebar.section.reviews").label, "Reviews, 6 suggestions to review")

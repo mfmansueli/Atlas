@@ -6,27 +6,33 @@
 import Foundation
 
 // Editing fields, keywords, machine-translation tags and Fill. Every
-// change goes through `StoreListing`, so its rules apply, then `commit(_:)`.
+// change goes through `StoreListing`, so its rules apply, then
+// `commit(_:on:)`. Fields are the shown tab's; Fill writes to the next
+// version and shows it.
 extension StorePageViewModel {
     /// You typed in a field. Ignored when the field is read-only.
     func edit(_ field: ListingField, in locale: StoreLocale, to value: String) {
-        guard var listing, listing.canEdit(field), listing.value(field, in: locale) != value else { return }
+        guard var listing, canEdit(field, in: locale), listing.value(field, in: locale) != value else { return }
         listing.edit(field, in: locale, to: value)
-        commit(listing)
+        commit(listing, on: tab)
     }
 
-    /// "Mark Reviewed" on one field: the text stays, the tag goes.
+    /// "Mark Reviewed" on one field: the text stays, the tag goes. A text
+    /// both versions have is reviewed in both.
     func markReviewed(_ field: ListingField, in locale: StoreLocale) {
-        guard var listing else { return }
-        listing.markReviewed(field, in: locale)
-        commit(listing)
+        let text = value(field, in: locale)
+        for tab in StoreVersionTab.allCases {
+            guard var listing = (tab == .live ? live : next)?.listing, listing.value(field, in: locale) == text else { continue }
+            listing.markReviewed(field, in: locale)
+            commit(listing, on: tab)
+        }
     }
 
     /// "Mark All Reviewed" for the editor's locale.
     func markAllReviewed(in locale: StoreLocale) {
-        guard var listing else { return }
-        listing.markReviewed(locale)
-        commit(listing)
+        for field in machineTranslatedFields(in: locale) {
+            markReviewed(field, in: locale)
+        }
     }
 
     func machineTranslatedFields(in locale: StoreLocale) -> [ListingField] {
@@ -56,7 +62,7 @@ extension StorePageViewModel {
 
     /// "Copy from a sibling locale" items that have something to copy.
     var siblingPairs: [LocaleSiblingPair] {
-        guard let listing else { return [] }
+        guard let listing = nextListing else { return [] }
         return StoreLocaleCatalog.siblingPairs.filter { pair in
             listing.contains(pair.source) && listing.fields.contains { field in
                 listing.canEdit(field) && !listing.value(field, in: pair.source).isEmpty && listing.value(field, in: pair.target).isEmpty
@@ -66,7 +72,8 @@ extension StorePageViewModel {
 
     /// Copies what the target is missing from its sibling, as your edits.
     func copy(_ pair: LocaleSiblingPair) {
-        guard var listing else { return }
+        guard var listing = nextListing else { return }
+        tab = .next
         let copied = listing.copy(pair)
         commit(listing)
         notice = copied.count == 1
@@ -77,14 +84,16 @@ extension StorePageViewModel {
     /// "Copy URLs from English": the URLs `locale` is missing, from the
     /// primary locale.
     func copyURLs(to locale: StoreLocale) {
-        guard var listing else { return }
+        guard var listing = nextListing else { return }
+        tab = .next
         listing.copyURLs(to: locale)
         commit(listing)
     }
 
     /// Copies the primary locale's URLs into every locale missing them.
     func copyURLsToEveryLocale() {
-        guard var listing else { return }
+        guard var listing = nextListing else { return }
+        tab = .next
         var count = 0
         for locale in listing.locales where locale != listing.primaryLocale {
             count += listing.copyURLs(to: locale).count
@@ -95,7 +104,7 @@ extension StorePageViewModel {
 
     /// Locales missing a URL the primary locale has.
     var hasURLsToCopy: Bool {
-        guard let listing else { return false }
+        guard let listing = nextListing else { return false }
         return listing.locales.contains { locale in
             locale != listing.primaryLocale && listing.fields.contains { field in
                 field.isURL && listing.canEdit(field) && listing.value(field, in: locale).isEmpty
@@ -106,18 +115,18 @@ extension StorePageViewModel {
 
     /// App Store locales "Add Locale" offers, by name.
     var addableLocales: [StoreLocale] {
-        (listing?.addableLocales ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        (nextListing?.addableLocales ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     // MARK: - Editor navigation
 
-    /// The editor's locale picker: the App Store page's locales, primary
-    /// first, then the new ones (`newEditorLocales`).
+    /// The editor's locale picker, the same on both tabs: the next version's
+    /// locales, primary first, then the new ones (`newEditorLocales`).
     var editorLocales: [StoreLocale] { appStoreEditorLocales + newEditorLocales }
 
     /// The picker's first part: the locales the App Store page has.
     var appStoreEditorLocales: [StoreLocale] {
-        (listing?.displayLocales ?? []).filter { !isNewLanguage($0) }
+        (nextListing?.displayLocales ?? []).filter { !isNewLanguage($0) }
     }
 
     /// The previous or next locale in the picker (‹ ›).

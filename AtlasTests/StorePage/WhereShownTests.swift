@@ -23,6 +23,8 @@ struct WhereShownTests {
         #expect(AppInformationPage.appReview.whereShown(appName: "Lumen") == "Not on the App Store. Only App Review reads it.")
         #expect(AppInformationPage.accessibility.whereShown(appName: "Lumen") == "On the App Store: the Accessibility section lists what Lumen supports.")
         #expect(AppInformationPage.ageRating.whereShown(appName: "Lumen") == "On the App Store: the age under the name, such as 4+.")
+        #expect(AppInformationPage.appTags.whereShown(appName: "Lumen")
+            == "On the App Store in the United States: in search and on Lumen’s page.")
     }
 
     /// "Not on the App Store." read as the app's state for a first version

@@ -63,7 +63,7 @@ final class AutopilotHeaderConceptsUITests: XCTestCase {
         goToTheLook(showing: "autopilot.guided.look.headerFree")
         let free = element("autopilot.guided.look.headerFree")
         XCTAssertTrue(element("autopilot.guided.look.headerStyle.free").isSelected)
-        XCTAssertTrue(text(of: free).hasPrefix("Claude studies Lumen Journal and proposes 3 concepts of its own"), text(of: free))
+        XCTAssertTrue(text(of: free).hasPrefix("Claude suggests 3 concepts for Lumen Journal"), text(of: free))
         XCTAssertFalse(element("autopilot.guided.look.scene.night").exists, "No scenes to pick")
         XCTAssertEqual(text(of: element("autopilot.guided.look.note")), "Calm, like writing before bed", "The person's words go to the designer")
         attachScreenshot("Look · go freely")
@@ -265,12 +265,12 @@ final class AutopilotHeaderConceptsUITests: XCTestCase {
         app.launch(debugScene: "st-ready-header-failed")
         let made = element("autopilot.guided.review.check.made")
         XCTAssertTrue(made.waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: made).hasPrefix("Needs a look: Couldn’t render the header page in English (U.S.)"), text(of: made))
+        XCTAssertTrue(text(of: made).hasPrefix("Needs a look: Not made."), text(of: made))
         let title = element("autopilot.guided.review.artworkMissing.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10), "The header part says it wasn't made")
         XCTAssertEqual(text(of: title), "Header artwork couldn’t be made")
         XCTAssertTrue(
-            text(of: element("autopilot.guided.review.artworkMissing.detail")).hasSuffix("Approving puts the rest in Review & Push without it.")
+            text(of: element("autopilot.guided.review.artworkMissing.detail")).contains("Or approve the rest without it.")
         )
         XCTAssertFalse(element("autopilot.guided.review.artwork.header").exists, "No empty header thumbnail")
         let makeAgain = app.buttons["autopilot.guided.review.makeAgain"]
@@ -292,7 +292,7 @@ final class AutopilotHeaderConceptsUITests: XCTestCase {
         let approve = element("autopilot.guided.review.approve")
         XCTAssertTrue(approve.label.hasPrefix("Approve Header"), approve.label)
         let footer = text(of: element("autopilot.guided.footer.text"))
-        XCTAssertTrue(footer.hasSuffix("nothing is sent until you push."), footer)
+        XCTAssertTrue(footer.hasSuffix("Nothing is sent yet."), footer)
         XCTAssertFalse(element("autopilot.guided.review.tabs").exists, "Only the header and search: no App Preview tab")
         attachScreenshot("Review · header loop v1")
 

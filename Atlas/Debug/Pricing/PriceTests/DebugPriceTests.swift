@@ -10,6 +10,7 @@ import Foundation
 enum DebugPriceTests {
     /// The scenes' today: day 9 of a test pushed on Nov 17.
     static let today = PricingSampleData.date("2026-11-25")
+    static let tomorrow = PricingSampleData.date("2026-11-26")
     static let runningStart = PricingSampleData.date("2026-11-17")
     static let finishedStart = PricingSampleData.date("2026-10-20")
 

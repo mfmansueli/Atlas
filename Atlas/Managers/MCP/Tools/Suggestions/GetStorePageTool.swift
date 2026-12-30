@@ -15,7 +15,8 @@ struct GetStorePageTool: MCPTool {
         name: "get_store_page",
         title: "Get Store Page for suggestions",
         description: """
-        Reads an app's Store Page in Atlas for suggestions: the newest editable version, its primary \
+        Reads an app's Store Page in Atlas for suggestions: the next version (when App Store Connect has none, the \
+        one Atlas starts with its first text, which has the App Store's texts and an empty whatsNew), its primary \
         locale, and per locale each field's current text, App Store Connect's text where it differs (`live`), \
         and the suggestions already open for it with their source, so you don't repeat them. `fields` gives each \
         field's limit in characters or bytes (keywords count bytes) and whether it's editable. Pass `version` to \
@@ -33,7 +34,7 @@ struct GetStorePageTool: MCPTool {
             [
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "version": MCPToolDefinition.string(
-                    "The version string, e.g. 1.4, or a new version queued with propose_app_version. Leave it out for the editable version."
+                    "The version string, e.g. 1.4, to check it's the next version. Leave it out for the next version."
                 ),
                 "platform": MCPStorePlatform.schema,
                 "locales": [

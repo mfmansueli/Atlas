@@ -10,6 +10,8 @@ import Foundation
 struct BlockerNextUpSource: NextUpSource {
     var versionString: String
     var blockers: [SubmissionBlocker]
+    /// Answers among them that Apple also wants by a day.
+    var deadline: AgeRatingDeadline?
 
     func entries(in _: NextUpContext) -> [NextUpEntry] {
         // A filing or a license some country asks for doesn't stop the
@@ -22,15 +24,16 @@ struct BlockerNextUpSource: NextUpSource {
         let answers = Self.answerCount(stopping)
         let others = OverviewVersionBuilder.otherBlockers(stopping)
         let title = OverviewVersionBuilder.waitingTitle(version: versionString, questions: answers, others: others)
+        let detail = deadline?.needsLine ?? OverviewVersionBuilder.needsTitle
         return [NextUpEntry(
             impact: .blocksAppReview,
             // What stops the submission leads, whatever came in later.
             date: .distantFuture,
             row: OverviewRowContent(
                 id: "blocker.\(versionString)", tone: .warn, lead: .symbol("exclamationmark.triangle.fill"), title: title,
-                line: OverviewVersionBuilder.needsTitle, action: .destination(first.destination)
+                line: detail, action: .destination(first.destination)
             ),
-            menuDetail: OverviewVersionBuilder.needsTitle
+            menuDetail: detail
         )]
     }
 

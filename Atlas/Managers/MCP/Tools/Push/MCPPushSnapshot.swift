@@ -22,6 +22,8 @@ struct MCPPushSnapshot: Hashable, Sendable {
         var status: PushItemStatus
         /// How far a long step got, e.g. "Uploading event card · part 2 of 3".
         var progressNote: String?
+        /// What's still true of a done change: "Apple is processing it."
+        var doneNote: String?
 
         /// `queued`, `sending` (with `progress`), `done`, `failed` (with
         /// `reason`), `conflict` or `notSent` (with `reason`).
@@ -36,7 +38,7 @@ struct MCPPushSnapshot: Hashable, Sendable {
             }
         }
 
-        /// `{changeId, eventId, title, status, progress | reason}`.
+        /// `{changeId, eventId, title, status, progress | reason | note}`.
         var json: JSONValue {
             var object: [String: JSONValue] = [
                 "changeId": .string(changeID), "title": .string(title), "status": .string(statusName),
@@ -49,7 +51,9 @@ struct MCPPushSnapshot: Hashable, Sendable {
                 object["reason"] = .string(reason)
             case .conflict:
                 object["reason"] = "App Store Connect has a different value now: it waits in Review & Push for the person."
-            case .queued, .done:
+            case .done:
+                if let doneNote { object["note"] = .string(doneNote) }
+            case .queued:
                 break
             }
             return .object(object)
@@ -69,7 +73,8 @@ struct MCPPushSnapshot: Hashable, Sendable {
         self.init(isRunning: push.isRunning, items: push.items.map { item in
             Item(
                 changeID: item.id, appID: item.change.appID, section: item.change.section, groupID: item.change.groupID,
-                title: item.change.title, status: item.status, progressNote: item.progressNote
+                title: item.change.title, status: item.status, progressNote: item.progressNote,
+                doneNote: item.doneNote
             )
         })
     }

@@ -13,4 +13,7 @@ struct AppInfoAttributes: Decodable, Sendable {
 
     /// The newer state when Apple sends it, else the older one.
     var currentState: String? { state ?? appStoreState }
+
+    /// The same, as Atlas reads it: `.unknown` when Apple's is missing or new.
+    var infoState: AppInfoState { AppInfoState(apiValue: currentState) }
 }

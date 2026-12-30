@@ -22,6 +22,13 @@ extension PricingViewModel {
         await change(productID: productID, edits: [territoryID: edit], source: source, toast: text)
     }
 
+    /// A row's Cancel on a scheduled price: today's price stays.
+    func cancelScheduledPrice(productID: String, territoryID: String) async {
+        guard let row = countryRow(productID: productID, territoryID: territoryID), row.canCancelScheduled, let scheduled = row.scheduledText else { return }
+        let text = String(localized: "\(row.territory.name): \(scheduled) goes when you push.", comment: "kind:toast")
+        await change(productID: productID, edits: [territoryID: .price(row.current.customerPrice)], source: .you, toast: text, needsPoints: false)
+    }
+
     /// A row's Accept: that country's suggested price.
     func acceptCountrySuggestion(productID: String, territoryID: String) async {
         guard let row = countryRow(productID: productID, territoryID: territoryID), let suggestion = row.suggestion else { return }
@@ -80,10 +87,11 @@ extension PricingViewModel {
 
     /// Set N to Automatic counts these: a price someone chose, not the base.
     static func canGoAutomatic(_ row: CountryPriceRow) -> Bool {
-        !row.isBase && row.source.isChosen
+        !row.isBase && row.source.isChosen && row.stop(at: row.automatic.customerPrice) == nil
     }
 
-    /// A row's Undo: the country goes back to today's price.
+    /// A row's Undo: the country goes back to today's price, and to the one
+    /// scheduled there.
     func undoCountryChange(productID: String, territoryID: String) {
         guard let matrix = countriesMatrix(productID: productID) else { return }
         let product = matrix.product
@@ -104,10 +112,15 @@ extension PricingViewModel {
 
     /// Writes the edits, then shows the toast with Undo, which puts the
     /// product's queued changes back as they were.
-    private func change(productID: String, edits: [String: CountryPriceEdit], source: ChangeSource, toast text: String) async {
-        guard let matrix = countriesMatrix(productID: productID) else { return }
+    /// Taking a scheduled price away needs no price points.
+    private func change(
+        productID: String, edits: [String: CountryPriceEdit], source: ChangeSource, toast text: String, needsPoints: Bool = true
+    ) async {
+        guard let matrix = countriesMatrix(productID: productID), !showWaysToPayWait(productID: productID) else { return }
         let before = queue.changes(for: app.id, section: .subscriptionPricing).filter { ownsCountryChange($0, productID: productID) }
-        guard await matrix.ensureLadders(for: Array(edits.keys)) else { return }
+        if needsPoints {
+            guard await matrix.ensureLadders(for: Array(edits.keys)) else { return }
+        }
         write(edits, matrix: matrix, source: source)
         let after = queue.changes(for: app.id, section: .subscriptionPricing).filter { ownsCountryChange($0, productID: productID) }
         guard after != before else { return }
@@ -137,29 +150,22 @@ extension PricingViewModel {
     }
 
     /// One `POST /v1/subscriptionPrices` per country; today's price drops
-    /// the country's change instead.
+    /// the country's change instead, and takes a scheduled price away.
     private func writeSubscription(_ edits: [String: CountryPriceEdit], matrix: PriceMatrixModel, source: ChangeSource) {
         let product = matrix.product
-        let factory = PriceChangeFactory(appID: app.id, product: product, schedule: matrix.schedule)
+        let factory = PriceChangeFactory(appID: app.id, product: product, schedule: matrix.schedule, sheet: matrix.sheet)
         var upserts: [PendingChange] = []
         var discards: [PendingChange.ID] = []
         for (territoryID, edit) in edits {
             guard let row = matrix.row(id: territoryID), let price = matrix.sheet.prices[territoryID] else { continue }
             let point: PricePoint? = switch edit {
             case .automatic: price.equalized
+            case let .price(value) where !PricingRow.differs(value, price.current.customerPrice): price.current
             case let .price(value): matrix.ladder(for: row).point(at: value)
             }
             guard let point else { continue }
-            if PricingRow.differs(point.customerPrice, row.current.customerPrice) {
-                let change = factory.change(for: row.territory, from: row.current, to: point, source: source)
-                upserts.append(PricesByCountryChanges.decorated(
-                    change,
-                    product: product,
-                    territory: row.territory,
-                    old: row.current.customerPrice,
-                    new: point.customerPrice,
-                    isAutomatic: !row.isBase && !PricingRow.differs(point.customerPrice, price.equalized.customerPrice)
-                ))
+            if let change = factory.countryChange(for: row.territory, to: point, in: matrix.sheet, source: source) {
+                upserts.append(change)
             } else if row.queued != nil {
                 discards.append(PriceChangeFactory.changeID(productID: product.id, territoryID: territoryID))
             }

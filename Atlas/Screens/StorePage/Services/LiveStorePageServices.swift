@@ -24,6 +24,10 @@ struct LiveStorePageServices: StorePageServices {
         try await StorePageContentLoader(client: client).content(for: app, versionID: versionID)
     }
 
+    func pages(for app: StoreApp, platform: String?) async throws -> StorePages {
+        try await StorePageContentLoader(client: client).pages(for: app, platform: platform)
+    }
+
     func inAppTexts(for app: StoreApp) async throws -> InAppTextsContent {
         try await InAppTextsLoader(client: client).content(for: app)
     }
@@ -33,6 +37,8 @@ struct LiveStorePageServices: StorePageServices {
     }
 
     var appSupport: AppSupportCenter? { .shared }
+
+    var storeSearch: StoreSearchLookup { .live }
 
     func hasWatchApp(for _: StoreApp, versionID: String) async throws -> Bool {
         try await client.versionHasWatchApp(versionID: versionID)

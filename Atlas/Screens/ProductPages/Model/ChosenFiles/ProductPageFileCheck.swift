@@ -5,9 +5,9 @@
 
 import Foundation
 
-/// Choose Files…' size check (board 52, “and its size check”): a set takes
-/// 1 to 10 PNG or JPEG screenshots in a size App Store Connect accepts for
-/// the device. Every problem is said at once, each with its fix, so
+/// Choose Files…' check (board 52, “and its size check”): a set takes 1 to
+/// 10 PNG or JPEG screenshots without transparency, in a size App Store
+/// Connect accepts for the device. Every problem is said at once, each with its fix, so
 /// nothing reaches Review & Push that Apple would refuse.
 enum ProductPageFileCheck {
     /// What's wrong with `files` for `device`; empty when they can go.
@@ -28,6 +28,9 @@ enum ProductPageFileCheck {
                 problems.append(String(
                     localized: "“\(file.fileName)” is \(shown). \(device.displayType.title) takes \(sizes), upright or turned."
                 ))
+            }
+            if file.hasTransparency {
+                problems.append(ScreenshotHandFileCheck.transparencyProblem(file.fileName))
             }
         }
         return problems

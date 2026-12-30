@@ -18,7 +18,7 @@ struct AgeRatingQuestionRow: View {
                 assistantRow(client: assistant.client, confirmed: assistant.confirmed)
             } else {
                 AppInformationFormRow(label: question.title) {
-                    if viewModel.suggestionValue(.ageRating(question)).isEmpty {
+                    if !viewModel.hasAnswer(question) {
                         Pill(text: String(localized: "Not answered"), style: .warning)
                             .fixedSize()
                     }
@@ -30,10 +30,17 @@ struct AgeRatingQuestionRow: View {
         .accessibilityIdentifier("appInformation.age.\(question.rawValue)")
     }
 
+    /// Nothing is picked until there's an answer, so No can be.
+    private var selection: Binding<AgeRatingAnswer?> {
+        Binding(get: { viewModel.hasAnswer(question) ? answer : nil }, set: { picked in
+            if let picked { viewModel.setAnswer(picked, for: question) }
+        })
+    }
+
     private var picker: some View {
-        Picker(question.title, selection: Binding(get: { answer }, set: { viewModel.setAnswer($0, for: question) })) {
+        Picker(question.title, selection: selection) {
             ForEach(question.answers) { answer in
-                Text(answer.title).tag(answer)
+                Text(answer.title).tag(AgeRatingAnswer?.some(answer))
             }
         }
         .pickerStyle(.segmented)

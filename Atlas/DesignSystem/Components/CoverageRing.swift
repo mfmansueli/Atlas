@@ -10,8 +10,8 @@ import SwiftUI
 struct CoverageRing: View {
     /// Locales with a store page.
     let count: Int
-    /// Every App Store locale (39).
-    var total = 39
+    /// Every App Store locale (50).
+    var total = StoreLocaleCatalog.all.count
 
     var body: some View {
         HStack(spacing: 3) {
@@ -43,7 +43,7 @@ struct CoverageRing: View {
     VStack(alignment: .trailing) {
         CoverageRing(count: 2)
         CoverageRing(count: 18)
-        CoverageRing(count: 39)
+        CoverageRing(count: 50)
     }
     .padding()
 }

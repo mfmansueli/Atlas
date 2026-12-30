@@ -6,8 +6,8 @@
 import Foundation
 
 /// The page action each section has in the toolbar (board 80). Store Page,
-/// App Information, Reviews, Analytics and Overview create nothing: their
-/// toolbar has only the title.
+/// App Information, Reviews and Overview create nothing: their toolbar has
+/// only the title. Analytics' New Link… shows on Links only (board 109).
 extension AppWorkspaceSection {
     var pageAction: WorkspacePageAction? {
         switch self {
@@ -37,7 +37,12 @@ extension AppWorkspaceSection {
                 section: self, title: String(localized: "Add Screenshots…", comment: "kind:button"), systemImage: "plus",
                 help: String(localized: "PNG or JPEG files, for this language and device", comment: "kind:tooltip"), identifier: "screenshots.add"
             )
-        case .overview, .storePage, .appInformation, .reviews, .analytics:
+        case .analytics:
+            WorkspacePageAction(
+                section: self, title: String(localized: "New Link…", comment: "kind:button"), systemImage: "plus",
+                help: String(localized: "A campaign link, to see which places bring people", comment: "kind:tooltip"), identifier: "analytics.links.new"
+            )
+        case .overview, .storePage, .appInformation, .reviews:
             nil
         }
     }

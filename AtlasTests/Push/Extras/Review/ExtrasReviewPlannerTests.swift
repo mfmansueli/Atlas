@@ -144,13 +144,26 @@ struct ExtrasReviewPlannerTests {
         #expect(ExtrasReviewFixtures.planner.plan(appID: "app-1", appName: "Lumen", extras: nil, context: ExtrasReviewFixtures.context()) == nil)
     }
 
-    @Test func aLiveVersionHoldsEverythingBack() throws {
+    /// App Review looks at header and search artwork on its own: only the
+    /// App Previews need a version that takes images.
+    @Test func withoutAVersionToChangeOnlyTheAppPreviewsWait() throws {
         var context = ExtrasReviewFixtures.context()
         context.version = ScreenshotsTestFixtures.liveVersion
         let plan = try #require(ExtrasReviewFixtures.plan(context: context))
-        #expect(plan.blockedReason?.contains("1.3") == true)
-        #expect(plan.pushable.isEmpty)
+        #expect(plan.blockedReason == "They go in version 1.4, which App Store Connect doesn’t have yet. Push something for it first.")
         #expect(plan.items.count == 7, "Still listed, to say why")
+        #expect(plan.blocked.map(\.id) == ["header-de-DE", "iphone-en-US"])
+        #expect(plan.pushable.allSatisfy { $0.preview == nil })
+    }
+
+    @Test func whileAppleHasTheVersionTheAppPreviewsWait() throws {
+        var context = ExtrasReviewFixtures.context()
+        context.version = ScreenshotsVersion(id: "v14", versionString: "1.4", stateTitle: "In Review", isEditable: false)
+        context.lockedVersion = StoreVersionFixtures.version("1.4", .inReview)
+        let plan = try #require(ExtrasReviewFixtures.plan(context: context))
+        #expect(plan.blockedReason == "Apple has version 1.4. Its screenshots can change once it can.")
+        #expect(plan.items.last?.blockReason == plan.blockedReason)
+        #expect(plan.pushable.count == 5)
     }
 }
 #endif

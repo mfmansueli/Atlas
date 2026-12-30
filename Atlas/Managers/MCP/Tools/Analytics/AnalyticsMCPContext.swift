@@ -43,7 +43,7 @@ struct AnalyticsMCPContext {
             fixed
         } else {
             // As the section reads it: the same likely causes Atlas names.
-            await Self.context(for: app, loader: AnalyticsContextLoader(services: workspace.services))
+            await Self.context(for: app, loader: AnalyticsContextLoader(services: workspace.services, versions: workspace.versions))
         }
         return AnalyticsMCPContext(app: app, dataset: dataset, context: context, store: store)
     }

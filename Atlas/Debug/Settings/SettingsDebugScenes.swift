@@ -13,14 +13,19 @@ import SwiftUI
 /// its glossary. The main window closes, so Settings is the only window.
 ///
 /// - `set-general` (`set-general-login`: "Open Atlas at login" on),
-///   `set-accounts` (`set-accounts-remove`: Remove… asked in place),
+///   `set-accounts` (`set-accounts-remove`: Remove… asked in place;
+///   `set-accounts-own`: Northpier Studio on the person's own key;
+///   `set-accounts-ads`: Apple Ads connected, `-ads-lost`: refused),
 ///   `set-suggestions`, `set-pricing`, `set-shots`, `set-notif`
 ///   (`set-notif-blocked`: turned off in System Settings), `set-pro`
 ///   (yearly), `set-free`, `set-privacy` (`set-privacy-remove`: Remove
 ///   All Keys and Data… asked in place).
 /// - AI Assistants: `set-assistants` (an assistant connected),
 ///   `set-assistants-off` (the server off), `set-assistants-key` (an API
-///   key), `set-assistants-none` (built-in only); the older `set-ai-*`
+///   key), `set-assistants-none` (nobody chosen); board 113's
+///   `set-assistants-apple` (Apple's model beside an assistant),
+///   `-apple-only` (Apple chosen), `-apple-load`, `-apple-off` and
+///   `-apple-no` (its states); the older `set-ai-*`
 ///   scenes keep the server's states (pairing, waiting, paired, connected,
 ///   disconnected, the activity), `set-translation` the key (and
 ///   `set-translation-rejected` one the vendor refuses), `cc-settings`
@@ -30,7 +35,9 @@ import SwiftUI
 enum SettingsDebugScenes {
     static let ids = [
         "set-general", "set-general-login", "set-accounts", "set-accounts-remove", "set-account",
-        "set-assistants", "set-assistants-off", "set-assistants-key", "set-assistants-none",
+        "set-assistants", "set-assistants-off", "set-assistants-key", "set-assistants-none", "set-accounts-own",
+        "set-accounts-ads", "set-accounts-ads-lost",
+        "set-assistants-apple", "set-assistants-apple-only", "set-assistants-apple-load", "set-assistants-apple-off", "set-assistants-apple-no",
         "set-translation", "set-translation-rejected",
         "set-ai-off", "set-ai-pair", "set-ai-waiting", "set-ai-on", "set-ai-connected", "set-ai-disc", "set-ai-log",
         "set-suggestions", "set-pricing", "set-shots", "set-notif", "set-notif-blocked", "set-pro", "set-free", "set-privacy",
@@ -42,7 +49,7 @@ enum SettingsDebugScenes {
     static func pane(for id: String) -> SettingsPane? {
         switch id {
         case "set-general", "set-general-login": .general
-        case "set-accounts", "set-accounts-remove", "set-account": .accounts
+        case "set-accounts", "set-accounts-remove", "set-account", "set-accounts-own", "set-accounts-ads", "set-accounts-ads-lost": .accounts
         case "set-suggestions": .suggestions
         case "set-pricing": .pricing
         case "set-shots": .screenshots
@@ -58,7 +65,7 @@ enum SettingsDebugScenes {
     static func source(for id: String) -> TranslationProvider? {
         switch id {
         case "set-assistants-key", "set-translation", "set-translation-rejected": .aiProvider
-        case "set-assistants-none": .appleTranslation
+        case "set-assistants-none", "set-assistants-apple-only", "set-assistants-apple-load": .appleTranslation
         case _ where assistantsState(for: id) != nil: .assistant
         default: nil
         }
@@ -85,7 +92,8 @@ enum SettingsDebugScenes {
         case "set-ai-off", "set-assistants-off": .off
         // Both designs draw the sheet after Copy, waiting for the client.
         case "set-ai-pair", "set-ai-waiting": .pairing
-        case "set-ai-on", "set-ai-connected", "set-assistants", "cc-settings": .paired
+        case "set-ai-on", "set-ai-connected", "set-assistants", "cc-settings", "set-assistants-apple", "set-assistants-apple-off",
+             "set-assistants-apple-no": .paired
         case "set-ai-disc": .disconnected
         case "set-ai-log": .log
         default: AssistantConnectDebugScenes.assistantsState(for: id)
@@ -113,13 +121,16 @@ enum SettingsDebugScenes {
     /// none elsewhere (the connect scenes start empty).
     static func credentialsStore(for id: String) -> DebugCredentialsStore {
         guard ids.contains(id) else { return DebugCredentialsStore() }
+        let northpier = id == "set-accounts-own" ? SetupDebugScenes.ownCredentials : AppStoreConnectCredentials(
+            issuerID: DebugFixtures.issuerID,
+            keyID: DebugFixtures.northpier.keyID,
+            privateKeyPEM: P256.Signing.PrivateKey().pemRepresentation,
+            teamName: DebugFixtures.northpier.name
+        )
+        // One key, so the Apple Ads row shows without scrolling.
+        if id.hasPrefix("set-accounts-ads") { return DebugCredentialsStore(keys: [northpier]) }
         return DebugCredentialsStore(keys: [
-            AppStoreConnectCredentials(
-                issuerID: DebugFixtures.issuerID,
-                keyID: DebugFixtures.northpier.keyID,
-                privateKeyPEM: P256.Signing.PrivateKey().pemRepresentation,
-                teamName: DebugFixtures.northpier.name
-            ),
+            northpier,
             AppStoreConnectCredentials(
                 issuerID: brightlineIssuerID,
                 keyID: DebugFixtures.brightline.keyID,
@@ -163,10 +174,12 @@ enum SettingsDebugScenes {
         var body: some View {
             Color.clear
                 .task {
+                    CampaignLinkStore.shared.load(DebugCampaignLinksData.file())
                     session.record(
                         KeyAccessCheck(appCount: DebugFixtures.apps.count, milliseconds: 182, salesAccess: .readable, date: .now),
                         for: DebugFixtures.northpier.keyID
                     )
+                    if id == "set-accounts-own" { session.record(SetupDebugScenes.ownCheck, for: SetupDebugScenes.ownKeyID) }
                     session.record(
                         KeyAccessCheck(appCount: 3, milliseconds: 240, salesAccess: .notAllowed, date: .now),
                         for: DebugFixtures.brightline.keyID
@@ -177,6 +190,9 @@ enum SettingsDebugScenes {
                     SettingsDebugScenes.assistantsState(for: id)?.apply(to: server)
                     AssistantConnectDebugScenes.configure(id, server: server, launcher: launcher)
                     PrivacySettingsPane.debugConfirmsRemoval = SettingsDebugScenes.confirmsRemovingEverything(id)
+                    PrivacySettingsPane.debugLeftovers = LocalDataLeftovers(
+                        helperPath: "~/Library/Application Scripts/com.lima.atlas/\(ClaudeCodeHelperScript.fileName)", assistants: ["Cursor"]
+                    )
                     if SettingsDebugScenes.pane(for: id) == .privacy {
                         // "3 confirmations are turned off."
                         preferences.acceptsAllWithoutAsking = true

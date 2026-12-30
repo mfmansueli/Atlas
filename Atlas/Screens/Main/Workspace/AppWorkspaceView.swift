@@ -34,6 +34,8 @@ struct AppWorkspaceView: View {
     @Environment(AnalyticsStore.self) private var analytics: AnalyticsStore?
     @Environment(InAppEventsStore.self) private var eventsStore: InAppEventsStore?
     @Environment(WorkspaceSectionModels.self) private var sectionModels: WorkspaceSectionModels?
+    /// Every app's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(\.askCenterOverride) private var askCenterOverride
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -71,11 +73,14 @@ struct AppWorkspaceView: View {
                     navigator.analyticsOrigin = nil
                 }
             }
+            // Your own key can't change everything (board 113); Pricing
+            // shows it inside its inspector.
+            if navigator.section != .subscriptionPricing { OwnKeyReadOnlyBar(section: navigator.section) }
             // The page doesn't show through the toolbar: the soft edge
             // left a scrolled page's text behind the title (Alba's
             // Overview), so the edge is hard. Only the page's: a toolbar
             // background would cover the sidebar's glass up to the top too.
-            content
+            OwnKeyPage(section: navigator.section, appID: app.id) { content }
                 // The line under the section's description: what waits.
                 .environment(\.sectionSummary, sectionSummary)
                 // A bar on a page's bottom edge ends above the Autopilot bar.
@@ -85,7 +90,8 @@ struct AppWorkspaceView: View {
                 .scrollEdgeEffectStyle(.hard, for: .top)
                 // The Autopilot bar (board 80), over the section: closed it
                 // keeps its room at the bottom, open it grows up over the page.
-                .overlay { bottomBar }
+                // VoiceOver reads it where it is, after the page.
+                .overlay { bottomBar.accessibilitySortPriority(-1) }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { toolbarLayout.detailWidth = $0 }
         // “4.7 ★” in Ratings & Reviews' line, from the answers the
@@ -130,6 +136,8 @@ struct AppWorkspaceView: View {
         }
         // Change the App… (board 100): its sheet and the build watch.
         .changeAppPresenter(app: app, release: services.release)
+        // The menu bar's Translate Missing… is off while Apple has it.
+        .focusedSceneValue(\.versionLockReason, versionLockReason)
         .navigationTitle(app.name)
         .navigationSubtitle(app.bundleID)
         .toolbar(removing: .title)
@@ -191,14 +199,21 @@ struct AppWorkspaceView: View {
         return last
     }
 
+    /// Why the next version's texts and screenshots can't change now: Apple
+    /// has it.
+    private var versionLockReason: String? { versions?.context(for: app.id)?.lockReason }
+
+    /// The version What's New is written for, wherever it is by now.
+    private var nextVersionNumber: String? { versions?.context(for: app.id)?.nextNumber ?? version?.versionString }
+
     /// The section's actions, named for this app.
     private var autopilotItems: [WorkspaceAutopilotItem] {
         let language = app.primaryLocale.flatMap { Locale.current.localizedString(forIdentifier: $0) }
         let detail = navigator.autopilotDetail
-        return WorkspaceAutopilotAction.actions(for: navigator.section, detail: detail).map { action in
+        return WorkspaceAutopilotAction.actions(for: navigator.section, detail: detail, isVersionLocked: versionLockReason != nil).map { action in
             WorkspaceAutopilotItem(
                 action: action,
-                title: action.title(version: version?.versionString, sourceLanguage: language, detail: detail),
+                title: action.title(version: nextVersionNumber, sourceLanguage: language, detail: detail),
                 systemImage: action.systemImage,
                 isPro: pro.isFree && action.paywall != nil,
                 isEnabled: action == .makeReviewScreenshots ? reviewShotsNote.isEnabled : true,
@@ -277,6 +292,9 @@ struct AppWorkspaceView: View {
         case .makeScreenshots, .makeAppPreview, .makeArtwork, .suggestPages, .makePageScreenshots, .makeEventArtwork, .replyAutomatically,
              .makeReviewScreenshots:
             if let section = action.section { navigator.open(section, intent: .autopilot(action), appID: app.id) }
+        // With only Apple's model chosen, Reviews writes the drafts as it opens.
+        case .draftReplies where AppleModelCenter.shared.isChosen && !assistants.assistantStatus.canSuggest:
+            navigator.open(.reviews, appID: app.id)
         default: startAsk(action)
         }
     }
@@ -290,7 +308,7 @@ struct AppWorkspaceView: View {
     /// paste.
     private func startAsk(_ action: WorkspaceAutopilotAction) {
         let language = app.primaryLocale.flatMap { Locale.current.localizedString(forIdentifier: $0) }
-        guard let ask = WorkspaceAutopilotAsk.make(action, app: app.name, version: version?.versionString, sourceLanguage: language) else { return }
+        guard let ask = WorkspaceAutopilotAsk.make(action, app: app.name, version: nextVersionNumber, sourceLanguage: language) else { return }
         let client = clientName
         switch AssistantAskStarter.start(ask, app: app, client: client, launcher: launcher, askCenter: askCenter, reduceMotion: reduceMotion) {
         case .sent: break
@@ -307,7 +325,7 @@ struct AppWorkspaceView: View {
     private var assistantActivity: AssistantActivity {
         AssistantActivity(
             workingClient: assistants.isWorking ? assistants.workingClient : nil,
-            changes: changes.changes,
+            changes: changes.counted(changes.changes),
             library: library,
             screenshotProposals: screenshotDocuments?.waitingClients(in: library) ?? [:],
             keepsVisible: screenshotDocuments?.presentedProposals != nil
@@ -351,7 +369,8 @@ struct AppWorkspaceView: View {
             )
         case .subscriptionPricing:
             PricingSectionView(
-                app: app, services: services.pricing, retention: services.retention, appPriceAvailability: services.appPriceAvailability
+                app: app, services: services.pricing, retention: services.retention, appPriceAvailability: services.appPriceAvailability,
+                promotedPurchases: services.promotedPurchases
             )
         case .storePage:
             StorePageSectionView(app: app, services: services.storePage)
@@ -568,7 +587,7 @@ extension AppWorkspaceView {
     /// title; on Overview, the app.
     private var sectionStatus: WorkspaceSectionStatus {
         let section = navigator.section
-        var notPushed = changes.changes(for: app.id, section: section).count
+        var notPushed = changes.count(for: app.id, section: section)
         if section == .screenshots {
             notPushed += push.screenshots.plans(for: [app.id]).reduce(0) { $0 + $1.items.count }
             notPushed += push.screenshots.extras.plans(for: [app.id]).reduce(0) { $0 + $1.items.count }
@@ -587,7 +606,7 @@ extension AppWorkspaceView {
     /// the version itself is in the page's card and in the sidebar.
     private var overviewLead: String {
         guard sectionModels?.keptModels(for: app.id)?.release?.isReadingFirst == true else { return app.name }
-        return String(localized: "Reading \(app.name) from Apple…", comment: "kind:loading · Overview, under the page’s title; the app’s name")
+        return LoadingCopy.reading(appName: app.name)
     }
 
     /// The status line's part about Refresh. The Overview says in its own
@@ -600,14 +619,17 @@ extension AppWorkspaceView {
     /// What the section's line says besides its count, from what the
     /// section (or its read ahead) already read.
     private func sectionFacts(for section: AppWorkspaceSection) -> WorkspaceSectionStatus.Facts {
-        var facts = WorkspaceSectionStatus.Facts()
+        var facts = WorkspaceSectionStatus.Facts(oldPricesMissing: counts.oldPricesMissing)
         let kept = sectionModels?.keptModels(for: app.id)
+        let context = kept?.storePage?.context ?? versions?.context(for: app.id)
+        if section == .storePage || section == .screenshots, let context, context.stage.isWithApple { facts.sentWith = context.nextNumber }
         switch section {
         case .storePage:
             facts.languages = Set(suggestions.toReview(for: app.id, area: .storePage).compactMap { suggestion -> String? in
                 guard case let .storePage(code) = suggestion.target.scope else { return nil }
                 return code
             }).count
+            if kept?.storePage?.isCheckingSuggestions == true { facts.reading = LoadingCopy.reading(appName: app.name) }
         case .productPages:
             if let model = kept?.productPages, model.state.value != nil { facts.pages = model.pages.count }
         case .inAppEvents:

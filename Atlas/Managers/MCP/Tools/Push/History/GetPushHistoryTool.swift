@@ -64,7 +64,9 @@ struct GetPushHistoryTool: MCPTool {
         if pushed.count > changesPerPush { object["moreChanges"] = .int(pushed.count - changesPerPush) }
         if !failed.isEmpty {
             object["failures"] = .array(failed.map { change in
-                ["changeId": .string(change.id), "title": .string(change.title), "reason": .string(record.failures[change.id] ?? "")]
+                .object(MCPReviewerFiles.hiding(
+                    ["changeId": .string(change.id), "title": .string(change.title), "reason": .string(record.failures[change.id] ?? "")], of: change
+                ))
             })
         }
         if let screenshots = record.screenshots {

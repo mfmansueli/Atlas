@@ -24,6 +24,7 @@ enum FindingRules {
         findings += steps(dataset, now: now)
         findings += impressions
         findings += territories(dataset, period: period, context: context, now: now)
+        findings += missingLanguage(dataset, period: period, context: context, now: now)
         findings += trialPrices(dataset, period: period, context: context, now: now)
         if let early = earlyCancellations(dataset, period: period, context: context, now: now) { findings.append(early) }
         return findings + fromReports
@@ -138,7 +139,7 @@ enum FindingRules {
                     label: String(localized: "Before the first renewal"), value: AnalyticsText.count(report.earlyCancellations),
                     note: AnalyticsText.wholePercent(share.value)
                 ),
-                FindingNumber(label: String(localized: "Retention messages live"), value: "0"),
+                FindingNumber(label: String(localized: "Retention messages in use", comment: "kind:label · an Analytics finding's number"), value: "0"),
             ],
             sureness: AnalyticsStatistics.howSure(score: score),
             surenessDetail: String(

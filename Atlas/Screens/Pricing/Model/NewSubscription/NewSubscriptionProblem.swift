@@ -34,7 +34,10 @@ enum NewSubscriptionProblem: Hashable, Sendable {
         case let .tooLong(field, count):
             String(localized: "\(field.title) is \(count) characters; the limit is \(field.limit ?? count).")
         case .invalidProductID:
-            String(localized: "A product ID can only have letters, digits, periods and underscores.")
+            String(
+                localized: "A product ID can only have letters, digits, hyphens, periods and underscores.",
+                comment: "kind:error · Create Subscription and Create In-App Purchase"
+            )
         case let .productIDTaken(id):
             String(localized: "“\(id)” is taken. Product IDs can’t be reused, even after deletion.")
         case let .groupExists(name):

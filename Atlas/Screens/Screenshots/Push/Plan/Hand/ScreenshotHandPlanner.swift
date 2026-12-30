@@ -117,10 +117,9 @@ struct ScreenshotHandPlanner {
     ) {
         let pending = draft.items.filter { !isDiscarded($0, state: input.state) }
         result.kept += draft.items.filter { isDiscarded($0, state: input.state) }
-        guard let localizationID = input.context.localizationID(for: locale, displayType: display) else {
-            result.excluded += pending.filter { !$0.content.isSetChange }.map {
-                ScreenshotPlanExclusion(appID: input.appID, cell: $0.cell, localeName: locale.name, failedCheck: nil)
-            }
+        let localizationID = input.context.localizationID(for: locale, displayType: display)
+        guard localizationID != nil || input.nextPage(for: locale, displayType: display) != nil else {
+            result.excluded += pending.filter { !$0.content.isSetChange }.map { input.withoutPage($0.cell, locale: locale) }
             return
         }
         result.excluded += draft.excluded

@@ -158,8 +158,8 @@ final class AppInformationUITests: XCTestCase {
         let card = element("appInformation.suggestions.appPrivacy.de-DE.privacyChoicesUrl")
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         XCTAssertTrue(text(containing: "https://lumen.example/de/privacy/choices").exists)
-        reveal(card)
         let accept = card.descendants(matching: .any)["suggestion.accept"].firstMatch
+        accept.bringIntoView(in: app)
         accept.click()
         XCTAssertTrue(waitUntil { !accept.exists })
     }
@@ -230,7 +230,10 @@ final class AppInformationUITests: XCTestCase {
         let card = element("appInformation.page.\(page)")
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         let more = app.buttons["appInformation.page.more"]
-        if !card.isHittable, more.exists { more.click() }
+        for _ in 0..<3 where !card.isHittable && more.exists {
+            more.click()
+            RunLoop.current.run(until: .now.addingTimeInterval(0.5))
+        }
         card.click()
     }
 

@@ -14,8 +14,9 @@ struct ProposeListingTextTool: MCPTool {
         name: "propose_listing_text",
         title: "Propose store text",
         description: """
-        Proposes text for store-listing fields of an app's newest editable version (name, subtitle and \
-        privacyPolicyUrl also when only the live version exists). Send one field with locale, field and text, or \
+        Proposes text for store-listing fields of an app's next version. When App Store Connect has none yet, the \
+        first text starts it: "Create version" joins Review & Push with it, Atlas creates the version when the person \
+        pushes, then writes the texts into it. Send one field with locale, field and text, or \
         several with proposals: [{locale, field, text}]. Each proposal is checked like a manual edit: over the \
         limit, not an https URL, a locale the app doesn't have or a read-only field is refused with the reason \
         (status "refused"); fix it and propose again. Text App Review would reject is refused too, with issues \
@@ -26,10 +27,9 @@ struct ProposeListingTextTool: MCPTool {
         are taken in the name and subtitle. A description that drops the Terms of Use (EULA) or Privacy Policy \
         link the current one has is refused too (code "drops_link"): keep the link. \
         Accepted proposals are queued for the person to review in Atlas (status "queued"); nothing reaches App Store Connect until they push. Fields: \
-        \(ListingField.mcpNames.joined(separator: ", ")). Pass `version` with a new version queued with \
-        propose_app_version to write its texts (whatsNew, description, keywords…, and name, subtitle and privacy \
-        URLs, which only change with a new version) before it's in App Store Connect: they wait with it in \
-        Review & Push, go into it right after Atlas creates it, and are discarded with it. \
+        \(ListingField.mcpNames.joined(separator: ", ")). For another number than the one \
+        get_listing shows, propose it with propose_app_version first. Pass `version` with the one on the App Store to \
+        change its promotionalText, the only text Apple lets change there: people see it right after the push. \
         To add a language the App Store page doesn't have, name it in addLanguages and send its texts (name and \
         description at least) in the same call: its page waits in Review & Push until the person accepts it, and is \
         created when they push. platform (ios, macos, visionos, tvos) writes another platform's version. \
@@ -39,7 +39,7 @@ struct ProposeListingTextTool: MCPTool {
             MCPToolDefinition.withConfidence([
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "version": MCPToolDefinition.string(
-                    "A version, e.g. 1.2: the one being prepared (when left out), or a new one queued with propose_app_version."
+                    "A version, e.g. 1.2. Leave it out for the next one; the one on the App Store takes only promotionalText."
                 ),
                 "platform": MCPStorePlatform.schema,
                 "addLanguages": [
@@ -87,6 +87,11 @@ struct ProposeListingTextTool: MCPTool {
             if let refusal = MCPNaturalCheck.refusal(layers, for: field) {
                 throw MCPToolError.invalidArgument(name: "natural", expected: String(localized: "a text the field takes (\(refusal))"))
             }
+            if field == .keywords, let refusal = KeywordReasonCheck.refusal([layers?.details]) {
+                throw MCPToolError.invalidArgument(
+                    name: "details", expected: String(localized: "about what was counted (\(refusal))", comment: "kind:other · an assistant's details for keywords")
+                )
+            }
         }
     }
 
@@ -104,7 +109,7 @@ struct ProposeListingTextTool: MCPTool {
 
         var draft = try await MCPListingDraft.load(
             app: arguments.string("appId"), version: arguments.optionalString("version"), platform: arguments.optionalString("platform"),
-            in: context.workspace
+            reach: .live, in: context.workspace
         )
         try draft.addLanguages(arguments.optionalStrings("addLanguages") ?? [])
         // What the app may say ("For Kids" in the Kids Category, its approved

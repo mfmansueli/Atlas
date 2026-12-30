@@ -8,22 +8,25 @@ import Foundation
 /// The store page of one app version in every locale it has: the editing
 /// model behind Coverage, Editor, Fill, Find and Replace, Import and
 /// Translate. App-level fields (name, subtitle, privacy policy URL) are part
-/// of it too, and stay editable when the version itself is read-only.
+/// of it too; the app info they're in says whether they can change.
 ///
 /// Every change goes through a method here, so the rules in `ListingFieldDraft`
 /// always apply. Pending changes for Review & Push are `pendingChanges`.
 struct StoreListing: Hashable, Sendable {
     var appName: String
     let version: ListingVersion
+    /// The app info's state; nil follows the version's (sample data).
+    let appInfoState: AppInfoState?
     let primaryLocale: StoreLocale
     /// In the order they were added, primary first. Translation plans follow
     /// this order; the coverage grid uses `displayLocales`.
     private(set) var locales: [StoreLocale]
     private var entries: [StoreLocale: LocaleListing]
 
-    init(appName: String, version: ListingVersion, primaryLocale: StoreLocale, locales: [LocaleListing]) {
+    init(appName: String, version: ListingVersion, appInfoState: AppInfoState? = nil, primaryLocale: StoreLocale, locales: [LocaleListing]) {
         self.appName = appName
         self.version = version
+        self.appInfoState = appInfoState
         self.primaryLocale = primaryLocale
         var ordered = [primaryLocale]
         var entries = [primaryLocale: LocaleListing(locale: primaryLocale)]
@@ -78,10 +81,16 @@ struct StoreListing: Hashable, Sendable {
         field.applies(toFirstVersion: version.isFirstVersion)
     }
 
-    /// App-level fields are always editable; version-level ones only while
-    /// the version is.
+    /// Whether App Store Connect takes a change to `field` now: a
+    /// version-level one while the version is editable, an app-level one
+    /// while its app info is, and Promotional Text also on the App Store's
+    /// version, at any time.
     func canEdit(_ field: ListingField) -> Bool {
-        applies(field) && (field.level == .app || version.isEditable)
+        guard applies(field) else { return false }
+        return switch field.level {
+        case .app: appInfoState?.isEditable ?? version.isEditable
+        case .version: version.isEditable || (field == .promotionalText && version.state.isLive)
+        }
     }
 
     func validation(of field: ListingField, in locale: StoreLocale) -> ListingFieldValidation {

@@ -24,8 +24,12 @@ extension AutoReplyCenter {
         return nil
     }
 
+    /// How long due replies wait after Apple's hourly limit was reached.
+    static let hourlyLimitWait: TimeInterval = 15 * 60
+
     /// Every reply whose wait is over goes out, oldest wait first, up to
-    /// the day's cap. Called on every background tick and check.
+    /// the day's cap. Called on every background tick and check. At Apple's
+    /// hourly limit the ones left go a little later.
     func sendDue(app: StoreApp, reviews: ReviewsStore, services: any ReviewsServices) async {
         guard isActive(for: app.id), sendingHold(for: app.id, reviews: reviews) == nil else { return }
         let date = now()
@@ -35,28 +39,44 @@ extension AutoReplyCenter {
             .sorted { $0.1 < $1.1 }
         for (reviewID, _) in due {
             guard sentToday(for: app.id) < rule(for: app.id).dailyCap else { return }
-            await send(reviewID, app: app, reviews: reviews, services: services)
+            guard await send(reviewID, app: app, reviews: reviews, services: services) else {
+                let later = now().addingTimeInterval(Self.hourlyLimitWait)
+                update(app.id) { archive in
+                    for (left, _) in due where archive.drafts[left]?.state.isScheduled == true {
+                        archive.drafts[left]?.state = .scheduled(sendAt: later)
+                    }
+                }
+                return
+            }
         }
     }
 
     /// One reply going out by itself. A review that got a reply meanwhile
     /// keeps that one; a reply that's gone or too old waits for the
-    /// person; one Apple refuses says why and waits.
-    func send(_ reviewID: AppReview.ID, app: StoreApp, reviews: ReviewsStore, services: any ReviewsServices) async {
-        guard !sendingIDs.contains(reviewID), let draft = draft(for: reviewID, appID: app.id), draft.state.isScheduled else { return }
+    /// person; one Apple refuses says why and waits. One that may have
+    /// arrived (a timeout, a failure of Apple's server) waits too: it's
+    /// never sent twice. Returns false at Apple's hourly limit: Apple took
+    /// nothing, and it stays scheduled.
+    private func send(_ reviewID: AppReview.ID, app: StoreApp, reviews: ReviewsStore, services: any ReviewsServices) async -> Bool {
+        guard !sendingIDs.contains(reviewID), let draft = draft(for: reviewID, appID: app.id), draft.state.isScheduled else { return true }
         let archive = reviews.archive(for: app.id)
         guard let review = archive.review(id: reviewID), !review.hasReply else {
             update(app.id) { $0.drafts[reviewID] = nil }
-            return
+            return true
         }
         guard let suggestion = archive.openSuggestion(for: review) else {
             update(app.id) { $0.drafts[reviewID]?.state = .held }
-            return
+            return true
+        }
+        // Whatever scheduled it: Apple's model only drafts.
+        guard AutoReplyDecision.maySendByItself(source: suggestion.source) else {
+            update(app.id) { $0.drafts[reviewID]?.state = .needsYou(reason: AutoReplyDecision.appleModelReason) }
+            return true
         }
         let date = now()
         guard date.timeIntervalSince(review.date) <= AutoReplyRule.maximumAge else {
             update(app.id) { $0.drafts[reviewID]?.state = .needsYou(reason: String(localized: "it’s more than a week old")) }
-            return
+            return true
         }
         sendingIDs.insert(reviewID)
         defer { sendingIDs.remove(reviewID) }
@@ -72,9 +92,12 @@ extension AutoReplyCenter {
                     sentAt: date, rule: rule.summary
                 ), at: 0)
             }
+        } catch AppStoreConnectError.rateLimited {
+            return false
         } catch {
             update(app.id) { $0.drafts[reviewID]?.state = .needsYou(reason: String(localized: "it couldn’t be sent: \(error.localizedDescription)")) }
         }
+        return true
     }
 
     /// Undo in History: the reply comes off the App Store and the draft

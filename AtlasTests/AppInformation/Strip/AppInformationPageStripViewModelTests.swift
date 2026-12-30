@@ -9,8 +9,9 @@ import Testing
 @testable import Atlas
 
 /// Each page's card from the view model on the sample services: what it
-/// knows is missing, the suggestions waiting, and every card Ready once
-/// Accept All Pages takes the suggestions of an otherwise finished app.
+/// knows is missing, the suggestions waiting, and every card that asks
+/// something Ready once Accept All Pages takes the suggestions of an
+/// otherwise finished app.
 @MainActor
 @Suite("App Information page strip")
 struct AppInformationPageStripViewModelTests {
@@ -100,7 +101,9 @@ struct AppInformationPageStripViewModelTests {
         #expect(AppInformationReviewEstimate.text(for: before).hasSuffix("min"))
 
         vm.acceptAllPages(withoutAsking: true)
-        for page in AppInformationPage.allCases {
+        // App Tags asks nothing: its card says how many show.
+        #expect(vm.pageStatus(for: .appTags).text == "5 shown")
+        for page in AppInformationPage.allCases where page != .appTags {
             #expect(vm.pageStatus(for: page).isReady, "\(page): \(String(describing: vm.pageStatus(for: page).state))")
         }
         #expect(vm.pageBarModel(on: .general, acceptsRightAway: true).totalCount == 0)

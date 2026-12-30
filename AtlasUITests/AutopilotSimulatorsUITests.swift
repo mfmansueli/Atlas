@@ -146,11 +146,11 @@ final class AutopilotSimulatorsUITests: XCTestCase {
         XCTAssertTrue(fix.waitForExistence(timeout: 10))
         XCTAssertEqual(text(of: fix), "Open iPhone Duo in Device Hub.")
         let note = element("autopilot.problem.note")
-        XCTAssertTrue(text(of: note).contains("If its inner display shows only a spinner, shut it down there"), text(of: note))
+        XCTAssertTrue(text(of: note).contains("Only a spinner? In Device Hub: shut it down"), text(of: note))
         XCTAssertTrue(text(of: note).hasSuffix("Then retry; leaving it out finishes the run without it."), text(of: note))
         let why = element("autopilot.problem.duoHelperNote")
         XCTAssertTrue(why.waitForExistence(timeout: 10))
-        XCTAssertTrue(text(of: why).hasPrefix("Save the helper again so Atlas can open iPhone Duo"), text(of: why))
+        XCTAssertTrue(text(of: why).hasPrefix("Save the helper again so Atlas can open, check and restart iPhone Duo"), text(of: why))
         let save = app.buttons["autopilot.problem.duoHelper"]
         XCTAssertTrue(save.exists)
         XCTAssertEqual(save.title.isEmpty ? save.label : save.title, "Save the Helper Again…")
@@ -184,7 +184,7 @@ final class AutopilotSimulatorsUITests: XCTestCase {
         let duo = element("autopilot.mac.iphone_duo.status")
         XCTAssertTrue(duo.waitForExistence(timeout: 15))
         XCTAssertTrue(wait(until: {
-            self.text(of: duo).contains("Closed. Allow Atlas in Privacy & Security › Accessibility")
+            self.text(of: duo).contains("Closed. Allow Atlas once in Privacy & Security › Accessibility")
         }, timeout: 10), text(of: duo))
         XCTAssertTrue(app.buttons["autopilot.mac.accessibility"].exists)
         XCTAssertFalse(app.buttons["autopilot.mac.openDuo"].exists)
@@ -203,7 +203,7 @@ final class AutopilotSimulatorsUITests: XCTestCase {
         let note = element("autopilot.problem.note")
         XCTAssertTrue(note.exists)
         let text = (note.value as? String) ?? note.label
-        XCTAssertTrue(text.hasPrefix("This is a change to the project"), text)
+        XCTAssertTrue(text.hasPrefix("Change the project, then retry"), text)
         XCTAssertFalse(text.contains("simulator"), text)
         XCTAssertTrue(app.buttons["autopilot.problem.leaveOut"].exists)
         XCTAssertFalse(app.buttons["autopilot.problem.helper"].exists)
@@ -218,7 +218,7 @@ final class AutopilotSimulatorsUITests: XCTestCase {
         let line = element("autopilot.guided.making.line")
         XCTAssertTrue(line.exists)
         let lineText = (line.value as? String) ?? line.label
-        XCTAssertTrue(lineText.hasSuffix("wait on you"), lineText)
+        XCTAssertTrue(lineText.hasSuffix("need you"), lineText)
         XCTAssertFalse(lineText.contains("min left"), lineText)
         let footer = element("autopilot.guided.footer.text")
         let footerText = (footer.value as? String) ?? footer.label

@@ -54,7 +54,7 @@ struct RetentionKindSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                Text("No image yet. Use a PNG, 3840 wide, 160 to 2160 tall, no transparency.")
+                Text("No image yet. Use a PNG of 3840 × 2160 or 5244 × 2950, no transparency.", comment: "kind:hint")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -67,13 +67,13 @@ struct RetentionKindSection: View {
         .accessibilityIdentifier("retention.image")
     }
 
-    /// "Still Lake · from the Asset Library · 3840 × 1000 · from the
+    /// "Still Lake · from the Asset Library · 3840 × 2160 · from the
     /// header scenes · PNG, no transparency, reads in light and dark".
     private func imageDetail(_ image: RetentionImage) -> String {
         let from = image.assetID == nil ? String(localized: "made on this Mac, sent when you push") : String(localized: "from the Asset Library")
         var parts = [image.name, from, image.sizeText]
         if let note = image.note { parts.append(note) }
-        if let problem = image.problems.first {
+        if !message.hasRemoteImage, let problem = image.problems.first {
             parts.append(problem.message)
         } else {
             parts.append(String(localized: "PNG, no transparency, reads in light and dark"))

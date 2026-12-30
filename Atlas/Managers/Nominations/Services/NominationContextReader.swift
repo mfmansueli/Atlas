@@ -20,6 +20,7 @@ struct NominationContextReader {
         if !context.apps.contains(where: { $0.id == app.id }) { context.apps.insert(app, at: 0) }
         context.teamName = await (try? appList.teamName()) ?? nil
         if let content = try? await storePage.content(for: app, versionID: nil) {
+            context.storePage = content
             context.locales = content.locales.map(\.code)
             if let version = content.editableVersion {
                 context.version = NominationContext.Version(

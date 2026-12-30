@@ -52,6 +52,12 @@ struct ProductPageExperiment: Hashable, Sendable, Identifiable {
     /// A draft: the only state Atlas proposes deleting a test in.
     var isDraft: Bool { state == "PREPARE_FOR_SUBMISSION" }
 
+    /// It can go to App Review: a test App Review has to approve, not sent
+    /// yet or back from it.
+    var isSubmittable: Bool {
+        reviewRequired == true && ["PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED"].contains(state ?? "")
+    }
+
     /// "a draft", "in review", "running"…, for "already has a test, …".
     var stateTitle: String {
         switch state {

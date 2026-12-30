@@ -15,7 +15,14 @@ extension ReportsArchive {
 
     /// Whether Apple sent rows that name a product page, so pages can be told apart.
     var hasPageRows: Bool {
-        records(.subscriptionEvents).contains { !$0[.page].isEmpty } || records(.installs).contains { !$0[.page].isEmpty }
+        let byPage = byPage
+        return [.subscriptionEvents, .installs].contains { kind in byPage.records(kind).contains { !$0[.page].isEmpty } }
+    }
+
+    /// The archive to split by `dimension` with: the Detailed files for the
+    /// product page, referrer and campaign, the Standard ones for the rest.
+    func split(by dimension: ReportDimension) -> ReportsArchive {
+        ReportDimension.detailedOnly.contains(dimension) ? byPage : self
     }
 
     /// A record's product page as the funnel names it: the default page's

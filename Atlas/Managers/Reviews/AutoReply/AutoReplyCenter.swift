@@ -136,7 +136,8 @@ final class AutoReplyCenter {
                 if case .sent = archive.drafts[review.id]?.state { continue }
                 let flag = flags[review.id] ?? ([], false)
                 var state = AutoReplyDecision.state(
-                    for: review, text: suggestion.text, topics: flag.topics, isUnsure: flag.isUnsure, rule: rule, now: date
+                    for: review, text: suggestion.text, topics: flag.topics, isUnsure: flag.isUnsure, rule: rule, now: date,
+                    source: suggestion.source
                 )
                 // Paused: drafted, and it waits.
                 if rule.isPaused, state.isScheduled { state = .needsYou(reason: String(localized: "auto-reply is paused")) }

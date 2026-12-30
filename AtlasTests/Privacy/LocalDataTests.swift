@@ -59,4 +59,20 @@ struct LocalDataTests {
         let exported = try JSONSerialization.jsonObject(with: ActivityLine.exportData(lines)) as? [[String: Any]]
         #expect(exported?.count == 2)
     }
+
+    /// Campaign links are kept on this Mac, so Export… has them too.
+    @Test func campaignLinksAreInTheActivity() throws {
+        let made = Date(timeIntervalSince1970: 1_800_000_000)
+        let links = AppCampaignLinks(appName: "Lumen", links: [
+            CampaignLink(name: "Podcast", page: CampaignLinkPage(id: "page-1", name: "Private diary"), madeOn: made),
+            CampaignLink(name: "Newsletter", page: nil, madeOn: made.addingTimeInterval(-60)),
+        ])
+        let lines = ActivityLine.lines(pushes: [], calls: [], links: ["app": links])
+        #expect(lines.map(\.kind) == [.link, .link])
+        #expect(lines.first?.title == "Lumen: campaign link “Podcast”")
+        #expect(lines.first?.detail == "Opens Private diary")
+        #expect(lines.last?.detail == "Opens the app’s page")
+        let exported = try JSONSerialization.jsonObject(with: ActivityLine.exportData(lines)) as? [[String: Any]]
+        #expect(exported?.count == 2)
+    }
 }

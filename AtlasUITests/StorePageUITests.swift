@@ -8,8 +8,8 @@ import XCTest
 /// Store Page through its DEBUG scenes (`StorePageDebugScenes`, Lumen
 /// Journal's sample listing; nothing leaves the Mac): the coverage grid
 /// opening the editor, edits and limits, Find and Replace, the import diff,
-/// translation suggestions, and the states without a version or with an
-/// error.
+/// translation suggestions, New Version… and the state with an error. The
+/// two versions are `StoreVersionUITests`'.
 @MainActor
 final class StorePageUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -116,36 +116,12 @@ final class StorePageUITests: XCTestCase {
         XCTAssertGreaterThan(reviewCount(), before)
     }
 
-    func testWithoutAnEditableVersionTheLiveOneIsReadOnly() {
-        launch(scene: "store-noversion")
-        XCTAssertTrue(element("storePage.noVersion").waitForExistence(timeout: 15))
-        app.buttons["storePage.viewLiveVersion"].click()
-        XCTAssertTrue(element("storePage.readOnly").waitForExistence(timeout: 5))
-    }
-
-    /// 1.4 is in review: taking it back asks first, then the page opens on
-    /// it, ready to edit.
-    func testAVersionInReviewIsTakenBackToEdit() {
-        launch(scene: "store-inreview")
-        XCTAssertTrue(element("storePage.locked").waitForExistence(timeout: 15))
-        XCTAssertEqual(text(of: element("storePage.locked.title")), "1.4 is In Review")
-        XCTAssertFalse(app.buttons["storePage.createVersion"].exists)
-        let cancel = app.buttons["storePage.locked.cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
-        cancel.click()
-        let confirm = app.buttons["overview.version.confirm"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.click()
-        XCTAssertTrue(element("storePage.locked").waitForNonExistence(timeout: 15))
-        XCTAssertFalse(element("storePage.readOnly").exists)
-    }
-
-    func testANewVersionIsQueuedFromTheNoVersionPage() {
-        launch(scene: "store-noversion")
-        let create = app.buttons["storePage.createVersion"]
-        XCTAssertTrue(create.waitForExistence(timeout: 15))
+    /// New Version… opens on the number after the live one, and queues a
+    /// version asked for by name.
+    func testANewVersionIsQueuedFromItsSheet() {
+        launch(scene: "store-newversion")
+        XCTAssertTrue(element("storePage.newVersion").waitForExistence(timeout: 15))
         let before = reviewCount()
-        create.click()
 
         let number = app.textFields["storePage.newVersion.number"]
         XCTAssertTrue(number.waitForExistence(timeout: 5))
@@ -167,8 +143,8 @@ final class StorePageUITests: XCTestCase {
 
         XCTAssertTrue(element("storePage.newVersion").waitForNonExistence(timeout: 5))
         XCTAssertTrue(waitForReviewCount(before + 1))
-        XCTAssertFalse(app.buttons["storePage.createVersion"].exists)
-        XCTAssertTrue(text(of: element("storePage.noVersion.message")).hasPrefix("Version 1.4 waits in Review & Push"))
+        XCTAssertFalse(app.buttons["storePage.editForNext"].exists)
+        XCTAssertTrue(text(of: element("storePage.versionStatus")).hasPrefix("You’re writing 1.4"))
     }
 
     func testARateLimitOffersToTryAgain() {

@@ -5,9 +5,7 @@
 
 import SwiftUI
 
-/// A submitted or archived nomination: what was sent, who sent it and when.
-/// Nothing else: Apple doesn't report back, so nothing changes here after
-/// it's submitted. The only action is Archive… (in the header).
+/// An archived nomination: what was sent, who sent it and when, to read.
 struct NominationReadOnlyPage: View {
     @Bindable var viewModel: NominationsViewModel
     let nomination: Nomination
@@ -22,18 +20,6 @@ struct NominationReadOnlyPage: View {
                     .accessibilityIdentifier("nominations.readOnly.headline")
                 ForEach(lines, id: \.self) { line in
                     Text(line).font(.subheadline).foregroundStyle(Palette.label2)
-                }
-                if let request = viewModel.actionRequest(for: nomination.id), nomination.state == .submitted {
-                    NominationAssistantCard(
-                        title: String(localized: "Archive it", comment: "kind:suggestion-title"),
-                        evidence: request.evidence,
-                        receivedAt: request.receivedAt,
-                        acceptTitle: String(localized: "Archive…", comment: "kind:button"),
-                        identifier: "nominations.page.request",
-                        onDismiss: { viewModel.dismissActionRequest(request) },
-                        onAccept: { viewModel.acceptActionRequest(request) }
-                    )
-                    .padding(.top, Spacing.small)
                 }
             }
             Card {
@@ -76,9 +62,12 @@ struct NominationReadOnlyPage: View {
                     Text(nomination.content.trimmedNotes).textSelection(.enabled)
                 }
             }
-            Text("Read-only. Apple doesn’t say whether a nomination is chosen.")
-                .font(.subheadline)
-                .foregroundStyle(Palette.label2)
+            Text(
+                "You can read it here, not change it. Apple doesn’t say whether a nomination is chosen.",
+                comment: "kind:description · Nominations, an archived one"
+            )
+            .font(.subheadline)
+            .foregroundStyle(Palette.label2)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("nominations.readOnly")
@@ -89,24 +78,16 @@ struct NominationReadOnlyPage: View {
     }
 
     private var headline: String {
-        if nomination.state == .archived {
-            return String(localized: "Archived on \(date(nomination.lastModifiedDate))", comment: "kind:description")
-        }
-        let who = nomination.submittedBy.map { String(localized: " by \($0)", comment: "kind:description") } ?? ""
-        return String(localized: "Submitted on \(date(nomination.submittedDate))\(who)", comment: "kind:description")
+        String(localized: "Archived on \(date(nomination.lastModifiedDate))", comment: "kind:description")
     }
 
     private var lines: [String] {
-        var lines: [String] = []
-        if nomination.state == .archived {
-            let who = nomination.submittedBy.map { String(localized: " by \($0)", comment: "kind:description") } ?? ""
-            lines.append(String(localized: "Submitted on \(date(nomination.submittedDate))\(who)", comment: "kind:description"))
-        }
+        let sender = nomination.submittedBy.map { String(localized: " by \($0)", comment: "kind:description") } ?? ""
+        var lines = [String(localized: "Submitted on \(date(nomination.submittedDate))\(sender)", comment: "kind:description")]
         if let created = nomination.createdDate {
             let who = nomination.createdBy.map { String(localized: " by \($0)", comment: "kind:description") } ?? ""
             lines.append(String(localized: "Created \(date(created))\(who)", comment: "kind:description"))
         }
-        lines.append(String(localized: "Apple doesn’t report back on nominations, so nothing changes here after you submit.", comment: "kind:description"))
         return lines
     }
 

@@ -16,13 +16,13 @@ struct ScreenshotReviewFooter: View {
     let onPushAll: () -> Void
 
     var body: some View {
-        HStack(spacing: Spacing.small) {
+        ReviewSheetFooter {
             Button("Discard All", role: .destructive, action: onDiscardAll)
                 .buttonStyle(.borderless)
                 .foregroundStyle(viewModel.canDiscardAll ? Palette.err : Palette.label3)
                 .disabled(!viewModel.canDiscardAll)
                 .accessibilityIdentifier("review.discardAll")
-            Spacer()
+        } sentence: {
             ForEach(viewModel.optionFootnotes, id: \.self) { footnote in
                 Text(footnote)
                     .font(.subheadline)
@@ -34,9 +34,9 @@ struct ScreenshotReviewFooter: View {
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
                     .monospacedDigit()
-                    .lineLimit(1)
                     .accessibilityIdentifier("review.estimate")
             }
+        } buttons: {
             Button("Cancel", action: onCancel)
                 .keyboardShortcut(.cancelAction)
             Button(String(localized: "Push \(viewModel.selectedTitleCount) Selected"), action: onPushSelected)
@@ -48,7 +48,6 @@ struct ScreenshotReviewFooter: View {
                 .disabled(viewModel.allPushCount == 0)
                 .accessibilityIdentifier("review.pushAll")
         }
-        .buttonBorderShape(.capsule)
         .padding(.horizontal, Spacing.xLarge)
         .padding(.vertical, Spacing.medium)
     }
@@ -57,7 +56,7 @@ struct ScreenshotReviewFooter: View {
     private var pushAllTitle: String {
         let count = viewModel.allPushCount
         if let section = viewModel.scope.section { return ReviewPushViewModel.pushTitle(count, from: section) }
-        if viewModel.pushableChanges.isEmpty {
+        if viewModel.pushesOnlyImages {
             return count == 1 ? String(localized: "Push 1 Image") : String(localized: "Push \(count) Images")
         }
         return count == 1 ? String(localized: "Push 1 Change") : String(localized: "Push \(count) Changes")

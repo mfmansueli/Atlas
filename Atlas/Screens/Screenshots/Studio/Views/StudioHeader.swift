@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// "Screenshots", the version line, and the device, language and
-/// Live · New controls.
+/// Current · New controls.
 struct StudioHeader: View {
     @Bindable var studio: ScreenshotStudioModel
     @Bindable var screenshots: ScreenshotsViewModel
@@ -67,7 +67,7 @@ struct StudioHeader: View {
         }
     }
 
-    /// Shows Live while there's no new set, without forgetting New.
+    /// Shows Current while there's no new set, without forgetting New.
     private var setChoice: Binding<StudioSetChoice> {
         Binding {
             studio.builder.effectiveChoice
@@ -77,7 +77,10 @@ struct StudioHeader: View {
     }
 
     private var helpText: Text {
-        if studio.hasNewSet { return Text("Live is on the App Store; New waits in Review & Push") }
+        if studio.hasNewSet { return Text(
+            "Current is the set App Store Connect has; New waits in Review & Push",
+            comment: "kind:tooltip · Screenshots, Current | New"
+        ) }
         return Text("New is available while a new set waits in Review & Push")
     }
 }

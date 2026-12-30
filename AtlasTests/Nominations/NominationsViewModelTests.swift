@@ -82,13 +82,6 @@ struct NominationsViewModelTests {
         #expect(model.need(Data.winter).text == "Archive waits in Review & Push")
     }
 
-    @Test func aSubmittedNominationCantBeChanged() async {
-        let model = await model()
-        model.update(Data.winterID) { $0.name = "Changed" }
-        #expect(model.nomination(Data.winterID)?.content.name == Data.winter.content.name)
-        #expect(!model.isEdited(Data.winter))
-    }
-
     @Test func editingAnAppStoreConnectDraftQueuesAnUpdate() async throws {
         var draft = Data.winter
         draft.state = .draft

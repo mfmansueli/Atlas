@@ -19,12 +19,12 @@ nonisolated enum TranslationMarketNotes {
 
     /// How many UTF-8 bytes most of the language's letters take: 1 for
     /// Latin scripts (accented letters take 2), 2 for Cyrillic, Greek,
-    /// Arabic and Hebrew, 3 for Chinese, Japanese, Korean, Thai and
-    /// Devanagari.
+    /// Arabic, Urdu and Hebrew, 3 for Chinese, Japanese, Korean, Thai and
+    /// India's scripts, whose vowel signs count as letters too.
     static func bytesPerLetter(_ locale: StoreLocale) -> Int {
         switch locale.languageCode {
-        case "ru", "uk", "el", "ar", "he": 2
-        case "zh", "ja", "ko", "th", "hi": 3
+        case "ru", "uk", "el", "ar", "he", "ur": 2
+        case "zh", "ja", "ko", "th", "hi", "mr", "bn", "gu", "kn", "ml", "or", "pa", "ta", "te": 3
         default: 1
         }
     }
@@ -119,6 +119,23 @@ nonisolated enum TranslationMarketNotes {
         "th": "Thai: polite and friendly, without ending particles (ครับ, ค่ะ) in store copy; no spaces between words, a space between phrases.",
         "vi": "Vietnamese: bạn; every diacritic matters, since it changes the word.",
         "id": "Indonesian: kamu for friendly apps, Anda for formal ones, as the app's own strings use; Indonesian words where people use them.",
+        "bn-BD": """
+        Bangla: আপনি, plain and warm; Apple shows this page in India too, so avoid words only Bangladesh or only West Bengal \
+        uses; the full stop is ।; English words people use in apps (অ্যাপ, নোটিফিকেশন) in Bangla letters.
+        """,
+        "gu-IN": "Gujarati: તમે, plain and direct; everyday words over Sanskrit ones; English words people use in apps in Gujarati letters.",
+        "kn-IN": "Kannada: ನೀವು with polite forms; spoken, everyday Kannada over literary forms; English app words in Kannada letters.",
+        "ml-IN": "Malayalam: നിങ്ങൾ, short sentences; words join and grow long, so check that a subtitle still fits 30 characters.",
+        "mr-IN": "Marathi in Devanagari: तुम्ही; Marathi words and ळ, never Hindi forms; English words people use in apps where they read more natural.",
+        "or-IN": "Odia: ଆପଣ, plain and polite; everyday Odia over Sanskrit words; the full stop is ।.",
+        "pa-IN": "Punjabi for India in Gurmukhi, never Shahmukhi: ਤੁਸੀਂ; everyday Punjabi rather than Hindi words; the full stop is ।.",
+        "sl-SI": "Slovenian: ti for consumer apps or vi for formal ones, as the app's own strings use; mind the dual (dva dneva); »narekovaji«.",
+        "ta-IN": "Tamil: நீங்கள், plain modern Tamil between the spoken and the literary; English app words in Tamil letters where people use them.",
+        "te-IN": "Telugu: మీరు with polite -ండి forms; everyday Telugu; English app words in Telugu letters where people use them.",
+        "ur-PK": """
+        Urdu for Pakistan: آپ, plain and warm; Urdu words over Hindi ones; right to left, brand names in Latin letters; the full \
+        stop is ۔ and the comma ،.
+        """,
         "ms": "Malay for Malaysia: Malaysian vocabulary and spelling, not Indonesian; anda or awak as the app's own strings use.",
     ]
 }

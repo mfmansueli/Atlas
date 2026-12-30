@@ -86,7 +86,8 @@ final class RefreshUITests: XCTestCase {
         XCTAssertTrue(refresh.waitForExistence(timeout: 10))
         let toggle = sidebarToggle
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Hide Sidebar shows")
-        XCTAssertEqual(refresh.frame.width, toggle.frame.width, accuracy: 1, "Refresh at \(refresh.frame), Hide Sidebar at \(toggle.frame)")
+        // The last button's frame has the toolbar's 4 pt margin with it.
+        XCTAssertEqual(refresh.frame.width, toggle.frame.width, accuracy: 4, "Refresh at \(refresh.frame), Hide Sidebar at \(toggle.frame)")
         XCTAssertEqual(refresh.frame.height, toggle.frame.height, accuracy: 1, "Refresh at \(refresh.frame), Hide Sidebar at \(toggle.frame)")
         let gap = toggle.frame.minX - refresh.frame.maxX
         XCTAssertTrue((0...12).contains(gap), "\(gap) pt between Refresh and Hide Sidebar")

@@ -58,7 +58,8 @@ macOS app (SwiftUI, macOS 27+) for localizing apps faster through the App Store 
   downloads → trial starts → paid starts) for the last 7, 28 or 90 days against the days before, the same funnel broken
   down by territory, language, source, device and product page, findings that open the section where the fix is made,
   the before-and-after of what was pushed from Atlas, and subscriptions. See [Analytics](#analytics).
-- **App Information:** general information, the age rating, accessibility declarations and an App Privacy worksheet.
+- **App Information:** general information, the tags Apple made for the app, the age rating, accessibility declarations
+  and an App Privacy worksheet.
 - **In-App Events (⌘4):** each event's name, short and long description in every language, with the languages an
   assistant suggested, a preview of the card, and new events. See [In-App Events](#in-app-events).
 - **Overview (⌘1):** one page that answers three questions in order: can I submit, how is the app doing, and what can I
@@ -86,7 +87,7 @@ It works with a team API key. The design brief for the full feature set is in `D
 2. Generate a key with the **Admin** or **App Manager** role. Prices and metadata can't be edited with less.
 3. In the app, enter the **Issuer ID** and **Key ID**, then drop in the downloaded `AuthKey_<KEYID>.p8`. The Key ID fills itself in from the file name.
 
-"Connect" signs one `GET /v1/apps?limit=1` before saving anything. The key is stored as one generic-password item in the login Keychain (`KeychainCredentialsStore`). Every request carries a freshly signed ES256 JWT (`AppStoreConnectJWT`), so the `.p8` itself never leaves the Mac. Remove the key in Settings → Account.
+"Connect" signs one `GET /v1/apps?limit=1` before saving anything. The key is stored as one generic-password item (`KeychainCredentialsStore`): in the data protection keychain by TestFlight and App Store builds, which move what an older build left in the login Keychain (`MovingKeychainItems`), and in the login Keychain by builds signed to run on this Mac. Every request carries an ES256 JWT signed on the Mac (`AppStoreConnectJWT`) and reused for ten minutes (`AppStoreConnectTokenCache`), so the `.p8` itself never leaves the Mac. Remove the key in Settings → Account.
 
 The sidebar names the team the way its certificates do: the API has no endpoint for a team's name, but every certificate's subject carries it as the organization (`GET /v1/certificates`). A key whose role can't read certificates shows "App Store Connect team"; renaming the key in Settings → Account always wins. Each app's icon is the one App Store Connect took from its latest build (`iconAssetToken` on `GET /v1/builds`); an app with no processed build keeps its letter. A Mac build's icon comes inside the transparent margin of the Mac's icon grid, which is trimmed (`AppIconMargin`) so every icon fills its tile.
 
@@ -186,7 +187,7 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
   `an-find-done`, `an-find-dis`, `an-find-none`; After Changes, `an-chg`, `an-chg-wait`, `an-chg-few`,
   `an-chg-price`; `an-sub`; settings, `an-set`, `an-set-vendor`; and Overview's crash card, `an-overview`.
 - **Pricing** (`PricingDebugScenes`) and **Store Page** (`StorePageDebugScenes`): one scene per design screenshot.
-- **App Information:** `info-*`, `a11y-*` and, for App Privacy, `priv-*` (`AppInformationDebugScenes`).
+- **App Information:** `info-*`, `a11y-*`, for App Tags `tg-*` and, for App Privacy, `priv-*` (`AppInformationDebugScenes`).
 - **Screenshots:** the Preview page and Autopilot, `st-*` (`StudioDebugScenes`): `st-home`, `st-live-ar`,
   `st-noasst`, `st-design` (Connect a Design Project), one sheet per stage (`st-plan`, `st-wait`, `st-cap`, `st-fail`,
   `st-pick`, `st-des`, `st-choose`, `st-choose-rev`, `st-nodesign`, `st-loc`, `st-ready-sheet`), Design paused
@@ -288,8 +289,8 @@ and limit, the tone, and glossary terms swapped for placeholders, so brand names
 
 ## Field suggestions
 
-A suggestion is a proposed value for one field, in one Store Page language or one App Information page (General, Age
-Rating, Accessibility per device, and App Review), with a reason. It never changes the field by itself: it shows under the field with Dismiss, Use and Edit
+A suggestion is a proposed value for one field, in one Store Page language or one App Information page (General, App
+Tags, Age Rating, Accessibility per device, and App Review), with a reason. It never changes the field by itself: it shows under the field with Dismiss, Use and Edit
 and Accept, and accepting queues an unpushed change tagged with who suggested it (`Managers/Suggestions/`,
 `Screens/Suggestions/`).
 
@@ -670,6 +671,8 @@ call.
     suggest App Compliance answers (trader status and details, ICP Filing Number or stop selling in China mainland,
     regulated medical device), kept on this Mac on each regulation's card until the person accepts or dismisses
     them. Accept All never takes them, and Apple's API takes none of them except stopping sales in a country.
+    `get_app_tags` reads the tags Apple made for the app, and `propose_app_tag` suggests hiding or showing one: hiding
+    the last tag shown is refused, and so is a reason about performance, which Apple gives no data for.
   - Screenshots: `get_screenshot_context`, `list_captures`, `get_capture`, `get_template`, `get_captions`,
     `measure_caption` (the same fit engine the renders use), `render_preview`, `propose_template`,
     `propose_captions` and `list_proposals`. `get_capture` and `render_preview` return PNG images. Slots are

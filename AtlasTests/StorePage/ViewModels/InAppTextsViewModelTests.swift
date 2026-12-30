@@ -25,16 +25,16 @@ struct InAppTextsViewModelTests {
                 "lumen.monthly.description": "Unlimited photos",
                 "lumen.lifetime.name": "Lumen Lifetime",
             ]],
-            groupID: "grp",
-            groupLocalizations: [.englishUS: "gl-en"],
+            groups: [.only("grp")],
+            groupLocalizations: [InAppTextGroup.onlyKey: [.englishUS: "gl-en"]],
             productResourceIDs: ["lumen.monthly": "sub1", "lumen.lifetime": "iap1"],
             productLocalizations: ["lumen.monthly": [.englishUS: "sl-en"], "lumen.lifetime": [.englishUS: "pl-en"]],
-            editableVersions: [InAppTextsContent.groupKey: "gv1", "lumen.monthly": "sv1", "lumen.lifetime": "pv1"]
+            editableVersions: [InAppTextGroup.onlyKey: "gv1", "lumen.monthly": "sv1", "lumen.lifetime": "pv1"]
         )
     }
 
     private func column(_ id: String) throws -> InAppTextColumn {
-        try #require(InAppTextColumn.columns(for: [monthly, lifetime]).first { $0.id == id })
+        try #require(InAppTextColumn.columns(groups: [.only("grp")], products: [monthly, lifetime]).first { $0.id == id })
     }
 
     private func makeModel(queue: ChangeQueue) async -> InAppTextsViewModel {

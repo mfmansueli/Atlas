@@ -46,6 +46,12 @@ actor StoreRatingCache {
         return answer
     }
 
+    /// The last answer for `country`, however old: better than none while
+    /// a new one can't be asked for.
+    func lastAnswer(appID: String, country: String) -> Answer? {
+        loaded(appID)[country.uppercased()]
+    }
+
     func keep(_ answer: Answer, appID: String, country: String) {
         var kept = loaded(appID)
         kept[country.uppercased()] = answer

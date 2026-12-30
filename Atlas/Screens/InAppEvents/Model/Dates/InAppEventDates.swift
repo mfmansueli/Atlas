@@ -65,9 +65,10 @@ struct InAppEventDates: Hashable, Codable, Sendable {
     var leadTime: TimeInterval { eventStart.timeIntervalSince(publishStart) }
 
     /// The rules these dates break; with `now`, also a date that isn't in
-    /// the future.
-    func broken(now: Date?) -> [InAppEventDateRule] {
-        InAppEventDateRule.broken(by: self, now: now)
+    /// the future. `changing` are the dates that can change
+    /// (`InAppEventEditing`): the others may have passed.
+    func broken(now: Date?, changing: Set<InAppEventDateField> = Set(InAppEventDateField.allCases)) -> [InAppEventDateRule] {
+        InAppEventDateRule.broken(by: self, now: now, changing: changing)
     }
 
     /// What App Review's time may do to them at `now`: the card or the

@@ -24,6 +24,8 @@ struct OfferCodeSheet: View {
     private var current: NewOfferCode {
         var code = code
         code.terms = draft.terms
+        if code.terms.mode != .freeTrial { code.autoRenews = nil }
+        if code.autoRenews == false { code.offerEligibility = .replaceIntroOffers }
         return code
     }
 
@@ -65,15 +67,22 @@ struct OfferCodeSheet: View {
                 .accessibilityIdentifier("\(Self.id).eligibility.\(eligibility.rawValue)")
             }
             if code.eligibilities.contains(.new) {
-                Picker("For new subscribers", selection: $code.offerEligibility) {
+                Picker("For new subscribers", selection: Binding { current.offerEligibility } set: { code.offerEligibility = $0 }) {
                     ForEach(OfferCodeOfferEligibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .disabled(current.autoRenews == false)
                 .accessibilityIdentifier("\(Self.id).offerEligibility")
             }
-            Toggle("Renews after the offer", isOn: Binding { code.autoRenews ?? true } set: { code.autoRenews = $0 ? nil : false })
+            Toggle("Renews after the offer", isOn: Binding { current.autoRenews ?? true } set: { code.autoRenews = $0 ? nil : false })
+                .disabled(draft.mode != .freeTrial)
                 .accessibilityIdentifier("\(Self.id).autoRenew")
         } header: {
             Text("Who can redeem it")
+        } footer: {
+            Text("Only a free offer can end without renewing. It then takes the introductory offer’s place.", comment: "kind:footnote · New offer code")
+                .font(.subheadline)
+                .foregroundStyle(Palette.label2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

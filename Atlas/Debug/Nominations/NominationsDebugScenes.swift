@@ -17,7 +17,9 @@ import SwiftUI
 ///   `ft-soon` (starts in 9 days).
 /// - `ft-queued` (after Add to Review & Push); `ft-cc-acc` (Claude Code's
 ///   nomination accepted); `ft-submit` and `ft-archive` (the sheets);
-///   `ft-submitted` (read-only).
+///   `ft-submitted` (its type and apps locked); `ft-submitted-edit`
+///   (changed on this Mac, a sixth link and a long name); `ft-archived`
+///   (read-only).
 /// - `ft-err-role`, `ft-err-refused`, `ft-err-date`, `ft-offline`.
 /// - `ft-rp`, `ft-rp-cc`: Review & Push with the nomination's rows;
 ///   `ft-ap`: the gallery, for the toolbar's Autopilot menu.
@@ -27,8 +29,8 @@ enum NominationsDebugScenes {
 
     static let ids = [
         "ft-empty", "ft-gallery", "ft-proposed", "ft-new", "ft-edit", "ft-suggest", "ft-events", "ft-links", "ft-markets", "ft-multi",
-        "ft-soon", "ft-queued", "ft-submit", "ft-submitted", "ft-archive", "ft-err-role", "ft-err-refused", "ft-err-date", "ft-offline",
-        "ft-rp", "ft-ap", "ft-cc-acc", "ft-rp-cc", "ft-gallery-s", "ft-s",
+        "ft-soon", "ft-queued", "ft-submit", "ft-submitted", "ft-submitted-edit", "ft-archived", "ft-archive",
+        "ft-err-role", "ft-err-refused", "ft-err-date", "ft-offline", "ft-rp", "ft-ap", "ft-cc-acc", "ft-rp-cc", "ft-gallery-s", "ft-s",
     ]
 
     private static let draft = NominationsViewModel.Selection.nomination(Data.draftID)
@@ -63,6 +65,12 @@ enum NominationsDebugScenes {
             return scene(NominationsDebugLaunch(selection: draft, sheet: .submit(Data.draftID)))
         case "ft-submitted":
             return scene(NominationsDebugLaunch(selection: .nomination(Data.winterID)))
+        case "ft-submitted-edit":
+            var archive = Data.archive()
+            archive.edits[Data.winterID] = Data.winterEdit
+            return scene(NominationsDebugLaunch(selection: .nomination(Data.winterID)), archive: archive)
+        case "ft-archived":
+            return scene(NominationsDebugLaunch(selection: .nomination(Data.japanID)))
         case "ft-archive":
             return scene(NominationsDebugLaunch(selection: .nomination(Data.winterID), sheet: .archive(Data.winterID)))
         case "ft-err-role":

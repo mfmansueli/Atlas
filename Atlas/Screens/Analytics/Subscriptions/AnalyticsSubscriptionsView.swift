@@ -14,8 +14,12 @@ struct AnalyticsSubscriptionsView: View {
     @Bindable var viewModel: AnalyticsViewModel
     let onAct: (FindingAction, String) -> Void
 
+    @Environment(\.appStoreConnectKeyKind) private var keyKind
+
     var body: some View {
-        if viewModel.subscriptionsPane == .summary, let empty = viewModel.subscriptionsEmptyContent {
+        if keyKind == .individual, viewModel.subscriptions == nil {
+            NeedsTeamKeyView(topic: .subscriptions)
+        } else if viewModel.subscriptionsPane == .summary, let empty = viewModel.subscriptionsEmptyContent {
             AnalyticsTabEmptyView(
                 content: empty, systemImage: AnalyticsTab.subscriptions.systemImage, identifier: "analytics.subscriptions.empty"
             ) { action in

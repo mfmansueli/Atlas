@@ -6,7 +6,7 @@
 import Foundation
 
 /// The counts behind the Store Page summary line and the overview card:
-/// "10 of 39 locales · 11 missing · 1 over the limit · 1 machine-translated
+/// "10 of 50 locales · 11 missing · 1 over the limit · 1 machine-translated
 /// · 1 not pushed". Each cell counts once, by its displayed state.
 struct ListingCoverageSummary: Hashable, Sendable {
     var localeCount = 0
@@ -23,7 +23,7 @@ struct ListingCoverageSummary: Hashable, Sendable {
     /// Edited or proposed by an assistant, not pushed yet.
     var notPushedCount: Int { editedCount + proposedCount }
 
-    /// Every App Store locale, the "of 39".
+    /// Every App Store locale, the "of 50".
     var catalogCount: Int { StoreLocaleCatalog.all.count }
 
     /// Share of cells with text, 0…1.

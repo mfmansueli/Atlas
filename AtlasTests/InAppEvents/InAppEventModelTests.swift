@@ -79,6 +79,16 @@ struct InAppEventModelTests {
         #expect(InAppEventStatus(Data.gratitude, goingWithVersion: nil).title == "Ended")
     }
 
+    /// Apple publishes nothing of a submission before it accepted all of it.
+    @Test func anAcceptedEventIsntApproved() {
+        var event = Data.winter
+        event.state = .accepted
+        #expect(InAppEventStatus(event, goingWithVersion: nil).title == "Accepted")
+        #expect(InAppEventStatus(event, goingWithVersion: "1.4") == .goesWithVersion("1.4"))
+        event.state = .approved
+        #expect(InAppEventStatus(event, goingWithVersion: "1.4").title == "Approved")
+    }
+
     @Test func theLimitsAreApples() {
         #expect(InAppEventField.allCases.map(\.limit) == [30, 50, 120])
         var suggestion = Data.suggestion("ja")

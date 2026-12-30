@@ -6,7 +6,7 @@
 import Foundation
 
 /// Apple refused the app's price or first availability (a 4xx): what
-/// usually causes it, then Apple's code and words. Rate limits, a revoked
+/// usually causes it, with Apple's code and words in Details. Rate limits, a revoked
 /// key, server failures and timeouts stay `AppStoreConnectError`, so the
 /// push handles them as it does for every change.
 struct AppPriceAvailabilityRefusal: LocalizedError, Hashable, Sendable {
@@ -18,7 +18,7 @@ struct AppPriceAvailabilityRefusal: LocalizedError, Hashable, Sendable {
         switch error {
         case .forbidden, .rejected, .notFound:
             break
-        case let .server(statusCode, _, _) where statusCode < 500:
+        case let .server(statusCode, _, _, _) where statusCode < 500:
             break
         default:
             return nil
@@ -41,6 +41,6 @@ struct AppPriceAvailabilityRefusal: LocalizedError, Hashable, Sendable {
             Apple accepts.
             """)
         }
-        return appleText.isEmpty ? cause : "\(cause) \(appleText)"
+        return AppleErrorCopy(summary: cause, details: appleText).text
     }
 }

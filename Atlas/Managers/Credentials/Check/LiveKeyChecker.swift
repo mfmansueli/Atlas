@@ -13,16 +13,22 @@ import Foundation
 ///    no endpoint that names a key's role, but it refuses this request with
 ///    403 when the role can't read Sales and Trends; any other refusal
 ///    (such as the unknown vendor number) means the role got past that check.
+///    An individual key isn't asked: Apple's documentation says it can't
+///    read sales or finance reports.
 struct LiveKeyChecker: KeyChecker {
     var transport: any HTTPTransport = URLSession.shared
     var now: @Sendable () -> Date = { Date() }
+    var readRetry = AppStoreConnectReadRetry.standard
 
     static let appsPath = "/v1/apps?fields%5Bapps%5D=name&limit=200"
     static let salesProbePath = "/v1/salesReports?filter%5Bfrequency%5D=DAILY&filter%5BreportType%5D=SALES"
         + "&filter%5BreportSubType%5D=SUMMARY&filter%5BvendorNumber%5D=0"
 
     func check(_ credentials: AppStoreConnectCredentials) async throws -> KeyAccessCheck {
-        let client = AppStoreConnectClient(credentials: credentials, transport: transport, now: now)
+        var client = AppStoreConnectClient(credentials: credentials, transport: transport, now: now)
+        client.readRetry = readRetry
+        // The check is about the key as it is now, not a token kept from before.
+        client.tokens = AppStoreConnectTokenCache()
         let clock = ContinuousClock()
         let start = clock.now
         let response = try await client.fetch(Self.appsPath)
@@ -31,7 +37,7 @@ struct LiveKeyChecker: KeyChecker {
         return try await KeyAccessCheck(
             appCount: page?.count ?? 0,
             milliseconds: Int((elapsed / .milliseconds(1)).rounded()),
-            salesAccess: salesAccess(client),
+            salesAccess: credentials.kind.canReadSales ? salesAccess(client) : .notAllowed,
             date: now(),
             appNames: page?.data.compactMap(\.attributes?.name)
         )
@@ -41,14 +47,13 @@ struct LiveKeyChecker: KeyChecker {
         do {
             _ = try await client.fetch(Self.salesProbePath)
             return .readable
-        } catch AppStoreConnectError.forbidden {
+        } catch let error as AppStoreConnectError where error.isRoleRefusal {
             return .notAllowed
         } catch AppStoreConnectError.unauthorized {
             throw AppStoreConnectError.unauthorized
         } catch let error as AppStoreConnectError {
-            if case let .server(statusCode, _, _) = error, statusCode >= 500 { return .unknown }
-            if case .rateLimited = error { return .unknown }
-            return .readable
+            // An agreement to sign says nothing about the role.
+            return error.isServerFailure || error.isAgreementRefusal || error == .rateLimited ? .unknown : .readable
         } catch {
             return .unknown
         }

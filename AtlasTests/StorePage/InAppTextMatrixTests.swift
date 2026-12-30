@@ -81,7 +81,7 @@ struct InAppTextMatrixTests {
     }
 
     @Test func primaryLocaleIsAlwaysIncluded() {
-        let matrix = InAppTextMatrix(products: [], primaryLocale: .englishUS, locales: [.german], remote: [:])
+        let matrix = InAppTextMatrix(groups: [.only("grp")], products: [], primaryLocale: .englishUS, locales: [.german], remote: [:])
         #expect(matrix.locales == [.englishUS, .german])
         #expect(matrix.columns == [.groupName])
         #expect(matrix.missingCount == 2)

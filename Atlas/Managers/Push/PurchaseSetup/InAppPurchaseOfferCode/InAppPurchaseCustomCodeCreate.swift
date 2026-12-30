@@ -9,10 +9,11 @@ import Foundation
 /// (`POST /v1/inAppPurchaseOfferCodeCustomCodes`): `customCode`,
 /// `numberOfCodes` and an optional `expirationDate`, for the offer code
 /// App Store Connect has or the one the same change creates
-/// (`{createdID:inAppPurchaseOfferCodes}`). Custom codes are unique for
-/// the app, so the push first reads the offer code's: one with the same
-/// code is the one a push made before, and it carries on with it instead
-/// of failing (or making it twice).
+/// (`{createdID:inAppPurchaseOfferCodes}`). The push first reads the offer
+/// code's: an active one with the same code, count and last day is the one
+/// a push made before, and it carries on with it instead of making it
+/// twice. The same code with another count or last day is the one this
+/// extends, which App Store Connect takes for the same offer.
 struct InAppPurchaseCustomCodeCreate: Hashable, Sendable {
     /// May be `{createdID:inAppPurchaseOfferCodes}` until the push fills it in.
     var offerCodeID: String
@@ -60,7 +61,7 @@ struct InAppPurchaseCustomCodeCreate: Hashable, Sendable {
     func send(via transport: any PushTransport, note: (AppStoreConnectRateLimit?) -> Void) async throws -> String {
         let path = InAppPurchaseOfferCodeResource.customCodesListPath(offerCodeID: offerCodeID)
         let existing = try await PushPagedRead.resources(at: path, via: transport, note: note).data
-        if let found = existing.compactMap(ExistingCustomCode.init).first(where: { SubscriptionOfferRules.customCode($0.code) == code }) {
+        if let found = existing.compactMap(ExistingCustomCode.init).first(where: { $0.isActive && custom.isSame(as: $0) }) {
             return found.id
         }
         let response = try await transport.send(request)

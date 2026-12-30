@@ -31,8 +31,8 @@ struct ScreenshotReviewNotes: View {
             if kept > 0 {
                 HStack(spacing: Spacing.xSmall) {
                     Text(kept == 1
-                        ? String(localized: "1 image discarded: the live screenshot stays.")
-                        : String(localized: "\(kept) images discarded: the live screenshots stay."))
+                        ? String(localized: "1 image discarded: the current screenshot stays.", comment: "kind:description · Review & Push, screenshots")
+                        : String(localized: "\(kept) images discarded: the current screenshots stay.", comment: "kind:description · Review & Push, screenshots"))
                         .accessibilityIdentifier("review.shots.held")
                     Button("Undo") {
                         Task { await viewModel.undoImageDiscards() }
@@ -72,6 +72,12 @@ struct ScreenshotReviewNotes: View {
     private var unlocalizedMessage: String {
         var seen: Set<String> = []
         let names = viewModel.unlocalizedRenders.map(\.localeName).filter { seen.insert($0).inserted }
+        if viewModel.unlocalizedGoWithPage {
+            return String(
+                localized: "Write \(names.formatted(.list(type: .and))) in Store Page first. The images go in the same push.",
+                comment: "kind:banner · Review & Push, screenshots in languages the app's page doesn't have, for a version the push creates"
+            )
+        }
         return String(localized: "Add \(names.formatted(.list(type: .and))) to the version in App Store Connect, then refresh.")
     }
 

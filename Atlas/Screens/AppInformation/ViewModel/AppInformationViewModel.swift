@@ -7,8 +7,12 @@ import Foundation
 import Observation
 
 /// The App Information section's state: App Store Connect's values for the
-/// app and the chosen version, with every pending change laid on top, and
-/// the edits that queue new ones.
+/// app and the next version, with every pending change laid on top, and the
+/// edits that queue new ones. A next version App Store Connect doesn't have
+/// yet starts from the live one's values (`queuedVersion`), and its first
+/// change starts it, as on the Store Page (`StoreVersionStore`). App Review
+/// details don't need one: until it's started they're those of the version
+/// on the App Store (`+Review`).
 ///
 /// The `ChangeQueue` is where edits live. Every edit builds the field's
 /// `PendingChange` (`AppInformationChangeBuilder`) and upserts it, or
@@ -26,12 +30,21 @@ final class AppInformationViewModel {
     /// Field suggestions for General and App Review, from the built-in
     /// checks and assistants.
     let suggestions: FieldSuggestionStore
+    /// Every page's versions.
+    let versions: StoreVersionStore
+    @ObservationIgnored var now: () -> Date = { .now }
     private let summaries: AppSummaryStore?
     private let push: PushController?
 
     // MARK: - Loaded state
 
+    /// What the pages show: the next version's values.
     private(set) var content: AppInformationContent?
+    /// The same as App Store Connect has it.
+    private(set) var loaded: AppInformationContent?
+    /// The next version, while it's shown and App Store Connect doesn't
+    /// have it: its changes wait with it in Review & Push.
+    private(set) var queuedVersion: QueuedAppVersion?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private(set) var accessibility: LoadState<AccessibilityContent> = .idle
@@ -44,6 +57,11 @@ final class AppInformationViewModel {
     /// The status, Apple's code and the request of a failed compliance
     /// load.
     private(set) var complianceErrorLine: String?
+    /// The labels Apple gave the app. They load on their own, like
+    /// Accessibility, and no version changes them.
+    private(set) var tags: LoadState<AppTagsContent> = .idle
+    /// The status, Apple's code and the request of a failed tags load.
+    private(set) var tagsErrorLine: String?
     /// What's kept on this Mac: the override's reason, export answers,
     /// assistants' evidence. Read from the store every time, so evidence an
     /// assistant sends over MCP shows up, and an edit here never writes back
@@ -74,6 +92,16 @@ final class AppInformationViewModel {
     /// trader details; nil when it isn't known.
     var sellerName: String?
     var isPasswordVisible = false
+    /// App Review's files for the reviewer, read once that page shows
+    /// (`+ReviewerFiles`).
+    var reviewerFiles: LoadState<[ReviewerFile]> = .idle
+    /// Why the files just chosen weren't added.
+    var reviewerFileProblem: String?
+    /// Files are being copied into Atlas's folder.
+    var isAddingReviewerFiles = false
+    @ObservationIgnored var reviewerFileFolder = ReviewerFileFolder.shared
+    /// The App Review details `reviewerFiles` are of.
+    @ObservationIgnored var reviewerFilesReadFor: String?
 
     // MARK: - Suggestions
 
@@ -102,12 +130,15 @@ final class AppInformationViewModel {
     /// built-in contact suggestions.
     var previousReview: AppInformationBuiltInSuggestions.PreviousReview?
 
-    private var selectedVersionID: String?
+    /// The platform picked in the menu, for an app on several; nil is the
+    /// one of App Store Connect's preferred version.
+    private var pickedPlatform: String?
 
     init(
         app: StoreApp,
         services: any AppInformationServices,
         queue: ChangeQueue,
+        versions: StoreVersionStore? = nil,
         suggestions: FieldSuggestionStore = FieldSuggestionStore(),
         summaries: AppSummaryStore? = nil,
         push: PushController? = nil
@@ -115,6 +146,7 @@ final class AppInformationViewModel {
         self.app = app
         self.services = services
         self.queue = queue
+        self.versions = versions ?? StoreVersionStore(queue: queue)
         self.suggestions = suggestions
         self.summaries = summaries
         self.push = push
@@ -124,14 +156,17 @@ final class AppInformationViewModel {
 
     // MARK: - Loading
 
-    /// Loads the pages, then the accessibility declarations, then where
-    /// the app is sold for App Compliance, then the privacy URLs if App
-    /// Privacy showed them.
+    /// Loads the pages, then Apple's tags, then the accessibility
+    /// declarations, then where the app is sold for App Compliance, then the
+    /// privacy URLs if App Privacy showed them, and the reviewer's files if
+    /// App Review did.
     func load() async {
         await loadContent()
+        await loadTags()
         await loadAccessibility()
         await loadCompliance()
         await privacy.reloadURLsIfLoaded()
+        if reviewerFiles.value != nil { await loadReviewerFiles() }
     }
 
     /// Fetches General, Age Rating, App Review and Export Compliance for the
@@ -140,14 +175,20 @@ final class AppInformationViewModel {
         isLoading = true
         defer { isLoading = false }
         do {
-            let previous = content
-            content = try await services.content(for: app, versionID: selectedVersionID)
+            let previous = loaded
+            let read = try await services.content(for: app, versionID: pickedVersionID)
+            // Every page hears of these versions, and what's written here
+            // goes to App Store Connect's next one when there's one now.
+            versions.note(read, for: app.id)
+            loaded = read
+            showVersion()
+            retargetAgeRatingChanges()
             errorMessage = nil
             refreshSummaryIfNeeded(after: previous)
-            if let content { previousReview = await services.previousReview(for: app, content: content) }
+            previousReview = await services.previousReview(for: app, content: read)
             refreshSuggestions()
         } catch {
-            errorMessage = AppInformationErrorReporter.report(error, to: push)
+            errorMessage = AppInformationErrorReporter.message(for: error)
         }
     }
 
@@ -177,17 +218,92 @@ final class AppInformationViewModel {
         }
     }
 
+    /// Fetches the app's tags; Try Again calls it too. What was read stays
+    /// when a reload fails.
+    func loadTags() async {
+        if tags.value == nil { tags = .loading }
+        do {
+            let read = try await services.appTags(for: app, appInfoID: loaded?.ids.appInfoID)
+            tags = .loaded(read)
+            tagsErrorLine = nil
+            queue.noteAppTags(read.tags, for: app.id)
+            refreshSuggestions()
+        } catch {
+            tagsErrorLine = AppInformationErrorReporter.requestLine(for: error, request: AppTagListRequest.path(appID: app.id))
+            if tags.value == nil {
+                tags = .failed(String(localized: "Couldn’t load the tags.", comment: "kind:error · App Tags page"))
+            }
+        }
+    }
+
     /// Whether the app sells subscriptions or in-app purchases, from the
     /// overview's numbers; nil until they have loaded.
     var sellsInApp: Bool? {
         summaries?.pricing[app.id]?.value.map { $0.subscriptionCount + $0.inAppPurchaseCount > 0 }
     }
 
-    /// Picks another version in the version menu.
-    func selectVersion(_ id: StorePageVersion.ID) async {
-        guard id != content?.version?.id else { return }
-        selectedVersionID = id
+    /// Another platform's versions, for an app on several. Which of the two
+    /// versions shows isn't a choice: the pages write the next one.
+    func selectPlatform(_ platform: String) async {
+        guard platform != versionContext?.platform else { return }
+        pickedPlatform = platform
         await loadContent()
+    }
+
+    /// One per platform, for the menu.
+    var versionContexts: [StoreVersionContext] { versions.contexts(for: app.id) }
+
+    /// The version to read: the picked platform's next one, else the one on
+    /// the App Store. Nil lets App Store Connect's preferred one decide.
+    private var pickedVersionID: StorePageVersion.ID? {
+        guard let pickedPlatform, let context = versions.context(for: app.id, platform: pickedPlatform) else { return nil }
+        return (context.next.apple ?? context.live)?.id
+    }
+
+    // MARK: - The next version
+
+    /// The app's versions on the shown platform; nil until it has loaded.
+    var versionContext: StoreVersionContext? {
+        loaded.flatMap { versions.context(for: app.id, platform: $0.version?.platformOrIOS) }
+    }
+
+    /// The next version while App Store Connect doesn't have it, started or
+    /// not.
+    var localNextVersion: QueuedAppVersion? { versionContext?.next.local }
+
+    /// The versions or their states changed somewhere else (the Store Page,
+    /// the release card, the queue): the pages follow, reading again only
+    /// when App Store Connect has a next version they don't.
+    func versionsDidChange() {
+        guard !isLoading, let loaded, let context = versionContext else { return }
+        if let version = context.next.apple ?? context.live, version.id != loaded.version?.id {
+            Task { await loadContent() }
+        } else {
+            showVersion()
+            refreshSuggestions()
+        }
+    }
+
+    /// Works out what the pages show: App Store Connect's values with the
+    /// version's newest state, or a next version it doesn't have yet.
+    private func showVersion() {
+        guard var shown = loaded else { return }
+        queuedVersion = nil
+        if let context = versionContext {
+            if let version = [context.live, context.next.apple].compactMap(\.self).first(where: { $0.id == shown.version?.id }), version != shown.version {
+                shown.version = version
+                shown.versions = shown.versions.map { $0.id == version.id ? version : $0 }
+                shown.appInfoState = context.appInfoState ?? shown.appInfoState
+            }
+            if let next = context.next.local {
+                queuedVersion = next
+                // The age rating can be saved right away, in the app info
+                // App Store Connect has.
+                shown = next.appInformationContent(from: shown, keepsAgeRating: true, keepsReview: !context.isNextStarted)
+            }
+        }
+        if content != shown { content = shown }
+        carryReviewIntoDraft()
     }
 
     var isLoaded: Bool { content != nil }
@@ -196,9 +312,11 @@ final class AppInformationViewModel {
     /// them as saved, and History keeps them.
     func didSaveAgeRating(_ answers: [AgeRatingQuestion: AgeRatingAnswer]) {
         for (question, answer) in answers {
-            content?.ageRating.answers[question] = answer
-            content?.ageRating.apiValues[question.apiKey] = answer.apiValue
+            loaded?.ageRating.answers[question] = answer
+            loaded?.ageRating.apiValues[question.apiKey] = answer.apiValue
         }
+        showVersion()
+        summaries?.didAnswerAgeRating(Set(answers.keys), for: app.id)
         push?.history.add(DirectWriteRecord.ageRating(appID: app.id, appName: app.name, answers: answers))
         refreshSuggestions()
     }
@@ -215,20 +333,35 @@ final class AppInformationViewModel {
         )
     }
 
-    /// This app's queued App Information changes.
+    /// This app's queued App Information changes, with those that wait for
+    /// the next version.
     var changes: [PendingChange] {
-        queue.changes(for: app.id, section: .appInformation)
+        let prefix = AppInformationChangeBuilder.idPrefix(appID: app.id)
+        return queue.changes(for: app.id).filter { $0.section == .appInformation || $0.id.hasPrefix(prefix) }
+    }
+
+    /// `change` as it's queued: waiting with the next version when it writes
+    /// into one App Store Connect doesn't have. Content rights do too, since
+    /// they change only with a new version.
+    private func queueable(_ change: PendingChange) -> PendingChange {
+        guard let next = localNextVersion else { return change }
+        let isContentRights = change.id == builder.changeID(.general, AppInformationChangeBuilder.GeneralKey.contentRights)
+        return next.tie(change, always: isContentRights)
     }
 
     /// Queues `change`, or discards the change at `id` when there's
-    /// nothing to push any more. Your edit on the page replaces an
+    /// nothing to push any more. The first change of a next version starts
+    /// it. Your edit on the page replaces an
     /// assistant's proposal for the same field, and keeps a publish switch
     /// you already flipped in review.
     func apply(_ change: PendingChange?, id: String) {
-        guard var change else {
+        guard var change = change.map(queueable) else {
             queue.discard(id: id)
             refreshSuggestions()
             return
+        }
+        if let next = localNextVersion, next.isTied(change) {
+            versions.startNextVersion(for: app.id, platform: next.platform)
         }
         if let old = queue.change(id: change.id) {
             change.createdAt = old.createdAt
@@ -246,6 +379,7 @@ final class AppInformationViewModel {
     private func refreshSummaryIfNeeded(after previous: AppInformationContent?) {
         guard let previous, let content, let summaries else { return }
         let changed = previous.ageRating.currentRating != content.ageRating.currentRating
+            || previous.ageRating.unanswered != content.ageRating.unanswered
             || previous.review.isComplete != content.review.isComplete
         guard changed else { return }
         summaries.invalidate(app.id)

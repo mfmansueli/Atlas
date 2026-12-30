@@ -145,7 +145,10 @@ extension FindingRules {
     /// more often than the default page's.
     private static func pageFindings(_ reports: ReportsArchive, period: AnalyticsPeriod, now: Date) -> [AnalyticsFinding] {
         let defaultName = ProductPageNumbers.defaultPageName
-        let byPage = Dictionary(grouping: reports.records(.installs).within(period)) { ReportsArchive.pageName($0, defaultName: defaultName) ?? "" }
+        let reports = reports.byPage
+        // An In-App Event's page isn't a product page to fix.
+        let installs = reports.records(.installs).within(period).filter { !$0.lower(.pageType).contains("event") }
+        let byPage = Dictionary(grouping: installs) { ReportsArchive.pageName($0, defaultName: defaultName) ?? "" }
         guard byPage[defaultName] != nil else { return [] }
         let reference = AfterDownloadNumbers.make(reports, period: period) { ReportsArchive.pageName($0, defaultName: defaultName) == defaultName }
         return byPage.keys.filter { !$0.isEmpty && $0 != defaultName }.sorted().compactMap { page -> AnalyticsFinding? in

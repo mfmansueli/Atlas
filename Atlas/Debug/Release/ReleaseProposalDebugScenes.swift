@@ -30,7 +30,7 @@ enum ReleaseProposalDebugScenes {
         case "rel-proposed-submit":
             let submission = ReleaseProposalSubmission(
                 buildID: "build-211", buildNumber: "211", releaseType: ReleaseTiming.afterApproval.releaseType, isPhased: true,
-                encryption: EncryptionAnswer.exempt.rawValue, eventIDs: [DebugInAppEventsData.moodID]
+                encryption: EncryptionAnswer.exempt.rawValue, itemIDs: [ReviewItem.id(.event, DebugInAppEventsData.moodID)]
             )
             return scene(.prepare, proposal: proposal(
                 .submit, submission: submission,

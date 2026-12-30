@@ -9,14 +9,18 @@ import SwiftUI
 /// pushed, with Undo, and the open suggestion for the field, question or
 /// feature, or while Suggest Everything still owes one, its placeholder.
 /// Categories, the release option and answers read by name; picked values
-/// and answers have no Use and Edit.
+/// and answers have no Use and Edit. A tag's shows the whole card, in the
+/// column of its name.
 struct AppInformationFieldSuggestions: View {
     let viewModel: AppInformationViewModel
     let slot: AppInformationSuggestionSlot
+    /// Inside a form row's edges; a tag's is already in its row's column.
+    private let isInset: Bool
 
-    init(viewModel: AppInformationViewModel, slot: AppInformationSuggestionSlot) {
+    init(viewModel: AppInformationViewModel, slot: AppInformationSuggestionSlot, isInset: Bool = true) {
         self.viewModel = viewModel
         self.slot = slot
+        self.isInset = isInset
     }
 
     init(viewModel: AppInformationViewModel, field: AppInformationSuggestionField) {
@@ -34,7 +38,7 @@ struct AppInformationFieldSuggestions: View {
                         viewModel.undoSuggestion(slot)
                     }
                 }
-                if let suggestion, slot.isChoice {
+                if let suggestion, !slot.showsWholeCard {
                     CompactSuggestionRow(
                         suggested: slot.displayValue(suggestion.value),
                         suggestion: suggestion,
@@ -57,8 +61,8 @@ struct AppInformationFieldSuggestions: View {
                     SuggestionComingPlaceholder(client: coming.client, kind: placeholderKind)
                 }
             }
-            .padding(.horizontal, Spacing.medium + 2)
-            .padding(.bottom, Spacing.small + 1)
+            .padding(.horizontal, isInset ? Spacing.medium + 2 : 0)
+            .padding(.bottom, isInset ? Spacing.small + 1 : 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("appInformation.suggestions.\(identifier)")
         }
@@ -66,20 +70,22 @@ struct AppInformationFieldSuggestions: View {
 
     private var placeholderKind: SuggestionComingPlaceholder.Kind {
         switch slot {
-        case .field, .privacyChoicesURL: .field
+        case .field, .appTag, .privacyChoicesURL, .appleTVPolicy: .field
         case .ageRating: .question
         case .accessibility: .feature
         }
     }
 
-    /// `copyright`, `age.wellness`, `accessibility.voiceOver`,
-    /// `appPrivacy.de-DE.privacyChoicesUrl`.
+    /// `copyright`, `appTags.Meditation`, `age.wellness`, `accessibility.voiceOver`,
+    /// `appPrivacy.de-DE.privacyChoicesUrl`, `appPrivacy.de-DE.privacyPolicyText`.
     private var identifier: String {
         switch slot {
         case let .field(field): field.rawValue
+        case let .appTag(name): "appTags.\(name)"
         case let .ageRating(question): "age.\(question.rawValue)"
         case let .accessibility(_, feature): "accessibility.\(feature.rawValue)"
         case let .privacyChoicesURL(locale): "appPrivacy.\(locale.code).\(AppInformationSuggestionSlot.privacyChoicesField)"
+        case let .appleTVPolicy(locale): "appPrivacy.\(locale.code).\(AppInformationSuggestionSlot.tvPolicyField)"
         }
     }
 }

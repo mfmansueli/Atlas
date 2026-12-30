@@ -13,14 +13,14 @@ struct ReleaseStatus: Hashable, Sendable {
     /// The build App Store Connect has attached to the version.
     var attachedBuildID: String?
     var phased: PhasedRelease?
-    /// The submission the version is in, or an open one to add it to.
+    /// The submission the version is in, a draft too.
     var submission: VersionSubmission?
     /// App Review's contact (and the demo account, when sign-in is needed)
     /// are filled in.
     var isReviewInformationComplete = true
-    /// Subscriptions and in-app purchases Ready to Submit, which can go to
-    /// App Review with the version (read before submitting).
-    var productsToSubmit: [SubmissionProduct] = []
+    /// No version of the app was on the App Store before: it can't go to a
+    /// few people at a time.
+    var isFirstVersion = false
 
     var phase: ReleasePhase {
         ReleasePhase(state: version.state, phased: phased)

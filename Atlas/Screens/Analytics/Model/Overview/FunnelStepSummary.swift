@@ -89,7 +89,11 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
         } else if let counts = step.countComparison {
             summary.sentence = AnalyticsText.against(AnalyticsText.count(counts.count), before: AnalyticsText.count(counts.previous))
         }
-        if let counts = step.countComparison, let verdict = FunnelVerdict(counts.outcome) {
+        guard let counts = step.countComparison else { return summary }
+        // 3 against 1 isn't "about the same": it's too few to tell.
+        if counts.outcome == .same, max(counts.count, counts.previous) < AnalyticsStatistics.minimumComparedCount {
+            summary.plainWord = ComparisonOutcome.tooFew.title
+        } else if let verdict = FunnelVerdict(counts.outcome) {
             summary.verdict = verdict
             summary.howSure = counts.howSure
         }

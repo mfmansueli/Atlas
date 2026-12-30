@@ -7,6 +7,7 @@ import SwiftUI
 
 /// One locale: its name (with the unpushed dot), and its two URLs as
 /// fields that queue a change as they're typed, with what's wrong below.
+/// An app with a tvOS version has the policy's text under them.
 struct PrivacyURLsRow: View {
     /// The locale column's width; the header lines up with it.
     static let localeWidth: CGFloat = 176
@@ -18,7 +19,7 @@ struct PrivacyURLsRow: View {
     var isFocused = false
 
     var body: some View {
-        let isPending = table.isPolicyPending(locale) || table.isChoicesPending(locale)
+        let isPending = table.isPolicyPending(locale) || table.isChoicesPending(locale) || table.isTVPolicyPending(locale)
         HStack(alignment: .top, spacing: Spacing.small) {
             HStack(spacing: Spacing.xSmall) {
                 LocaleLabel(locale: locale, showsTags: false)
@@ -29,6 +30,29 @@ struct PrivacyURLsRow: View {
             }
             .frame(width: Self.localeWidth, alignment: .leading)
             .padding(.top, 4)
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                urls
+                if table.content.hasTVOS {
+                    PrivacyTVPolicyField(table: table, locale: locale, viewModel: viewModel)
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.xSmall)
+        .overlay(alignment: .leading) {
+            if isFocused {
+                Rectangle()
+                    .fill(Palette.aiEdge)
+                    .frame(width: 3)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("appInformation.appPrivacy.urls.\(locale.code)")
+    }
+
+    private var urls: some View {
+        HStack(alignment: .top, spacing: Spacing.small) {
             field(
                 String(localized: "Privacy Policy URL, \(locale.name)"),
                 value: table.policyURL(locale),
@@ -52,18 +76,6 @@ struct PrivacyURLsRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, Spacing.large)
-        .padding(.vertical, Spacing.xSmall)
-        .overlay(alignment: .leading) {
-            if isFocused {
-                Rectangle()
-                    .fill(Palette.aiEdge)
-                    .frame(width: 3)
-                    .accessibilityHidden(true)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("appInformation.appPrivacy.urls.\(locale.code)")
     }
 
     private func field(

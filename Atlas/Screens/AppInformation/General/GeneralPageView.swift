@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// General: category and content rights for the whole app; copyright and
-/// release for the version picked in the version menu.
+/// release for the next version. It goes to Apple with the version: until
+/// that one can change again only Copyright does, and the bar says why.
 struct GeneralPageView: View {
     @Bindable var viewModel: AppInformationViewModel
     @FocusState private var isCopyrightFocused: Bool
@@ -15,12 +16,17 @@ struct GeneralPageView: View {
         if let content = viewModel.content, let general = viewModel.general {
             // Each field says where it shows (board 88).
             VStack(alignment: .leading, spacing: Spacing.xLarge) {
+                if let context = viewModel.sentContext(on: .general) {
+                    SentVersionBar(app: viewModel.app, context: context, page: .general, waiting: viewModel.waitingSuggestionCount(on: .general))
+                }
                 AppInformationSuggestionsPanel(viewModel: viewModel, page: .general)
                 if showsCategories {
                     categorySection(general)
+                        .disabled(!content.canEditCategories)
                 }
                 if viewModel.showsField(.contentRights) {
                     contentRightsSection(general)
+                        .disabled(!content.canEditContentRights)
                 }
                 if let version = content.version, showsVersion {
                     versionSection(general, content: content, version: version)
@@ -165,29 +171,34 @@ struct GeneralPageView: View {
                     // Narrower in the smallest window, so the row fits.
                     .frame(minWidth: 160, maxWidth: 260)
                     .focused($isCopyrightFocused)
-                    .disabled(!content.isVersionEditable)
+                    .disabled(!content.canEditCopyright)
+                    .accessibilityLabel(Text("Copyright"))
                     .accessibilityIdentifier("appInformation.general.copyright")
                 }
                 AppInformationFieldSuggestions(viewModel: viewModel, field: .copyright)
             }
             if viewModel.showsField(.release) {
                 if viewModel.showsField(.copyright) { Divider() }
-                releaseRows(general, content: content)
-            }
-            if !content.isVersionEditable {
-                Divider()
-                ReadOnlyVersionNote(version: version, editable: content.editableVersion)
+                releaseRows(general, content: content, version: version)
             }
         } trailing: {
-            AppInformationVersionMenu(versions: content.versions, selected: version) { id in
-                Task { await viewModel.selectVersion(id) }
+            if let context = viewModel.versionContext {
+                AppInformationPlatformMenu(contexts: viewModel.versionContexts, selected: context) { platform in
+                    Task { await viewModel.selectPlatform(platform) }
+                }
             }
         }
     }
 
     @ViewBuilder
-    private func releaseRows(_ general: GeneralValues, content: AppInformationContent) -> some View {
-        AppInformationFormRow(label: String(localized: "Release"), whereShown: AppInformationFieldPlacement.onlyApple) {
+    private func releaseRows(_ general: GeneralValues, content: AppInformationContent, version: StorePageVersion) -> some View {
+        AppInformationFormRow(
+            label: String(localized: "Version Release · \(version.versionString)", comment: "kind:label · General, how the next version is released"),
+            whereShown: String(
+                localized: "When \(version.versionString) goes live after Apple approves it",
+                comment: "kind:label · General, under Version Release"
+            )
+        ) {
             let selection = Binding(get: { general.release }, set: { $0.map(viewModel.setRelease) })
             // Segments as wide as their titles: SwiftUI's segmented style
             // makes all three as wide as "Automatically after approval",

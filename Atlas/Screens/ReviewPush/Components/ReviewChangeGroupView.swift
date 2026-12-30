@@ -26,10 +26,10 @@ struct ReviewChangeGroupView: View {
             .padding(.horizontal, Spacing.medium)
             .padding(.vertical, Spacing.small + 2)
             .background(Palette.fill1)
-            if let note = group.note {
+            if let note = group.shownNote {
                 Divider()
                 HStack(spacing: Spacing.small) {
-                    Image(systemName: "calendar")
+                    Image(systemName: group.noteSymbol)
                         .foregroundStyle(Palette.label2)
                         .accessibilityHidden(true)
                     Text(note)
@@ -45,6 +45,16 @@ struct ReviewChangeGroupView: View {
                 }
                 .padding(.horizontal, Spacing.medium)
                 .padding(.vertical, Spacing.small)
+                if group.section == .subscriptionPricing {
+                    PriceChangePreviewLine(changes: group.changes, store: viewModel.pricePreviews, transport: viewModel.push.transport)
+                }
+            }
+            if let appID = group.changes.first?.appID {
+                let waiting = viewModel.drafts.items(for: group.changes)
+                if !waiting.isEmpty {
+                    Divider()
+                    DraftSubmissionLine(title: group.title, appID: appID, items: waiting, drafts: viewModel.drafts)
+                }
             }
             ForEach(group.creations) { creation in
                 Divider()

@@ -18,6 +18,8 @@ struct LiveScreenshot: Codable, Hashable, Sendable, Identifiable {
     /// `assetDeliveryState`: still processing, failed or done; nil when
     /// App Store Connect didn't say.
     var deliveryState: ScreenshotDeliveryState?
+    /// Set when it's in the App Asset Library; nil for one in a set.
+    var placement: ScreenshotPlacement?
 
     /// Why there's no image to read, when there isn't one: it's still
     /// processing, or there's none at all (its upload never finished or

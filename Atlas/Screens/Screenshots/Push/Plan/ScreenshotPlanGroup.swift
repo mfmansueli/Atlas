@@ -32,6 +32,13 @@ struct ScreenshotPlanGroup: Identifiable, Hashable, Sendable {
     /// A set changed by hand: what goes in each place, in order. The push
     /// leaves the set in this order; nil for the template's sets.
     var arrangement: [ScreenshotHandTarget]?
+    /// The set is planned on the version on the App Store and goes in the
+    /// next one, which the push creates: it's found there again before
+    /// anything is sent (`ScreenshotSetMove`).
+    var waitsForVersion = false
+    /// The language is new too: the change that makes its page in that
+    /// version, which the set waits for as well.
+    var waitsForPage: PendingChange.ID?
 
     var id: String { "\(appID)|\(locale.code)|\(displayType.rawValue)" }
 
@@ -41,6 +48,21 @@ struct ScreenshotPlanGroup: Identifiable, Hashable, Sendable {
     var deleteCount: Int { items.count { $0.old != nil && $0.content != .reorder } + extraLive.count }
 
     var isHand: Bool { arrangement != nil }
+
+    /// The push moves the set from its old type to the App Asset Library,
+    /// where new screenshots for the device go. An old set that's only
+    /// losing or reordering screenshots stays.
+    var movesToLibrary: Bool {
+        liveSet?.oldTypeScreenshots.isEmpty == false && items.contains { !$0.content.isSetChange }
+    }
+
+    /// The live screenshots that move with the new images: the push uploads
+    /// each one again, then deletes the old copy.
+    var movedCount: Int {
+        guard movesToLibrary, let old = liveSet?.oldTypeScreenshots else { return 0 }
+        let leaving = Set(items.filter { $0.content != .reorder }.compactMap(\.old?.id) + extraLive.map(\.id))
+        return old.count { !leaving.contains($0.id) }
+    }
 
     /// The assistant whose accepted proposals some of the images carry.
     var assistant: ChangeSource? {

@@ -35,8 +35,41 @@ enum NominationRequestBody {
         return try encode(["data": data])
     }
 
+    /// `PATCH /v1/nominations/{id}` on a submitted nomination: only what
+    /// changed from `sent`, never its type or apps, which Apple keeps.
+    static func updateSubmitted(id: String, _ content: NominationContent, from sent: NominationContent) throws -> Data {
+        let changed = Set(content.changedFields(from: sent)).filter { !$0.isLocked(in: .submitted) }
+        let names = Set(changed.flatMap(Self.names))
+        var data: [String: Any] = [
+            "type": "nominations",
+            "id": id,
+            "attributes": attributes(content, clearing: true).filter { names.contains($0.key) },
+        ]
+        let relationships = relationships(content, clearing: true).filter { names.contains($0.key) }
+        if !relationships.isEmpty { data["relationships"] = relationships }
+        return try encode(["data": data])
+    }
+
+    /// The attributes and relationships that write a field.
+    private static func names(_ field: NominationField) -> [String] {
+        switch field {
+        case .type: ["type"]
+        case .name: ["name"]
+        case .description: ["description"]
+        case .dates: ["publishStartDate", "publishEndDate"]
+        case .devices: ["deviceFamilies"]
+        case .languages: ["locales"]
+        case .countries: ["supportedTerritories", "launchInSelectMarketsFirst"]
+        case .preOrder: ["preOrderEnabled"]
+        case .events: ["inAppEvents", "hasInAppEvents"]
+        case .materials: ["supplementalMaterialsUris"]
+        case .notes: ["notes"]
+        case .apps: ["relatedApps"]
+        }
+    }
+
     /// `PATCH /v1/nominations/{id}` sending it to Apple's editors. It can't
-    /// be undone: after this, it can only be archived.
+    /// be withdrawn; its type and apps can't change after this.
     static func submit(id: String) throws -> Data {
         try encode(["data": ["type": "nominations", "id": id, "attributes": ["submitted": true]]])
     }

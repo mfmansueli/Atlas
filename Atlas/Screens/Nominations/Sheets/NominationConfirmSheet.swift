@@ -7,7 +7,8 @@ import SwiftUI
 
 /// Submit… and Archive…'s confirmation (risk level 3): what, who, when and
 /// how to undo, then Add to Review & Push. Nothing is sent until the
-/// person pushes; a submit can't be withdrawn, only archived later.
+/// person pushes; a submit can't be withdrawn, only changed (but for its
+/// type and apps) or archived later.
 struct NominationConfirmSheet: View {
     let sheet: NominationSheet
     let nomination: Nomination
@@ -82,7 +83,7 @@ struct NominationConfirmSheet: View {
 
     private var subtitle: String {
         isSubmit
-            ? String(localized: "It goes when you push. After you push, you can only archive it.", comment: "kind:description")
+            ? String(localized: "It goes when you push. After that, its type and apps can’t change.", comment: "kind:description · Submit a nomination")
             : String(localized: "It moves to Archived in App Store Connect when you push.", comment: "kind:description")
     }
 
@@ -100,7 +101,10 @@ struct NominationConfirmSheet: View {
                 (String(localized: "Goes to", comment: "kind:field-label"), team),
                 (String(localized: "When", comment: "kind:field-label"), when),
                 (String(localized: "Undo", comment: "kind:field-label"),
-                 String(localized: "You can only archive it later. It can’t be withdrawn or edited.", comment: "kind:description")),
+                 String(
+                     localized: "It can’t be withdrawn. You can archive it, or change all but its type and apps.",
+                     comment: "kind:description · Submit a nomination"
+                 )),
             ]
         }
         let submitted = nomination.submittedDate.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "—"
@@ -108,7 +112,7 @@ struct NominationConfirmSheet: View {
             (String(localized: "What", comment: "kind:field-label"), String(localized: "“\(content.trimmedName)” · submitted on \(submitted)", comment: "kind:other")),
             (
                 String(localized: "Who sees it", comment: "kind:field-label"),
-                String(localized: "Your team, read-only, under Archived.", comment: "kind:description")
+                String(localized: "Your team, under Archived. Nobody can change it.", comment: "kind:description · Archive a nomination")
             ),
             (String(localized: "When", comment: "kind:field-label"), when),
             (String(localized: "Undo", comment: "kind:field-label"), String(localized: "Atlas can’t unarchive it.", comment: "kind:description")),

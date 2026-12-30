@@ -25,6 +25,9 @@ struct MCPWorkspace {
     /// Where `suggest_fields` puts suggestions; nil answers that
     /// suggestions aren't available.
     var suggestions: FieldSuggestionStore?
+    /// Every page's versions, told what the tools read (nil in tests and
+    /// previews without them).
+    var versions: StoreVersionStore?
     /// What Review & Push's push is doing now, read when a tool runs (nil
     /// without one: tests, DEBUG scenes). Read-only.
     var push: @MainActor () -> MCPPushSnapshot? = { nil }
@@ -39,6 +42,8 @@ struct MCPWorkspace {
     var translationSource: @MainActor () -> String? = { nil }
     /// Whether the account has Pro; nil when Atlas can't tell (previews).
     var isPro: @MainActor () -> Bool? = { nil }
+    /// Whose provider number campaign links carry; nil without a key.
+    var linkAccount: @MainActor () -> CampaignLinkAccount? = { nil }
 
     /// The app an assistant means: its Apple ID, bundle ID, SKU or name (case
     /// and accents ignored). A name may also be the start of one, when only

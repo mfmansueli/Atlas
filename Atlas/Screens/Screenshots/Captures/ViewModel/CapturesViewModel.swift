@@ -80,7 +80,10 @@ final class CapturesViewModel {
     func useLiveScreenshots() {
         let scan = CaptureLiveCandidates.scan(screenshots.live)
         guard !scan.candidates.isEmpty else {
-            errorMessage = String(localized: "This version has no live iPhone 6.9″ or iPad 13″ screenshots.")
+            errorMessage = String(
+                localized: "This version has no iPhone 6.9″ or iPad 13″ screenshots in App Store Connect.",
+                comment: "kind:error · Captures, from App Store Connect"
+            )
             return
         }
         present(scan)

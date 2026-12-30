@@ -8,9 +8,10 @@ import SwiftUI
 /// One screenshot on the language page, large: its render, file or live
 /// image (or, with Suggested, drawn with the suggested caption and a purple
 /// ring), its number, and its state under it ("Caption suggested",
-/// "Replaced · not pushed", "Will be deleted", "Live"). Clicking selects it
+/// "Replaced · not pushed", "Will be deleted", "Sent"). Clicking selects it
 /// for the bar above the set; a double click or Show Larger opens the
-/// full-size viewer; dropping a file on it asks to replace it.
+/// full-size viewer; dropping a file on it asks to replace it. While Apple
+/// has the version it says "Sent" and clicking shows it larger.
 struct LanguagePageThumbnail: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let item: ScreenshotHandPageItem
@@ -32,20 +33,18 @@ struct LanguagePageThumbnail: View {
         let status = shownStatus
         let preview = suggestedPreview
         VStack(spacing: Spacing.xSmall) {
-            Button {
-                viewModel.selectHand(item)
-            } label: {
+            Button(action: open) {
                 image(preview)
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture(count: 2).onEnded { openViewer() })
             .contextMenu { menu }
             .dropDestination(for: URL.self) { urls, _ in
-                guard !item.isDeleted, let file = ScreenshotHandDrop.files(from: urls).first else { return false }
+                guard viewModel.canEditShots, !item.isDeleted, let file = ScreenshotHandDrop.files(from: urls).first else { return false }
                 viewModel.handSelection = ScreenshotHandSelection(locale: cell.key.locale, displayType: cell.key.displayType, slotID: item.id)
                 viewModel.handSheet = .replace(slotID: item.id, file: file)
                 return true
-            } isTargeted: { isTargeted = $0 }
+            } isTargeted: { isTargeted = viewModel.canEditShots && $0 }
             Pill(text: status.title, style: pillStyle(status.isSuggested))
                 .fixedSize()
             if isInSearch { StoreArtworkInSearchMark() }
@@ -53,7 +52,7 @@ struct LanguagePageThumbnail: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityText(status.isSuggested)))
         .accessibilityAddTraits(item.isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { viewModel.selectHand(item) }
+        .accessibilityAction { open() }
         .accessibilityAction(named: Text("Show Larger")) { openViewer() }
         .accessibilityIdentifier("screenshots.page.shot.\(item.position)")
     }
@@ -62,7 +61,7 @@ struct LanguagePageThumbnail: View {
     private var menu: some View {
         Button("Show Larger", systemImage: "arrow.up.left.and.arrow.down.right") { openViewer() }
             .disabled(cell.image == CellImageSource.none)
-        if !item.isDeleted {
+        if !item.isDeleted, viewModel.canEditShots {
             Divider()
             Button("Replace…", systemImage: "arrow.triangle.2.circlepath") {
                 select()
@@ -74,12 +73,18 @@ struct LanguagePageThumbnail: View {
             }
             .disabled(!viewModel.canDeleteHand(item))
         }
-        if cell.hand?.isChanged == true {
+        if cell.hand?.isChanged == true, viewModel.canEditShots {
             Button("Undo Change", systemImage: "arrow.uturn.backward") {
                 select()
                 Task { await viewModel.undoSelectedHand() }
             }
         }
+    }
+
+    /// Selects it for the bar above the set; with nothing to change there,
+    /// shows it larger.
+    private func open() {
+        if viewModel.canEditShots { viewModel.selectHand(item) } else { openViewer() }
     }
 
     private func select() {
@@ -104,7 +109,7 @@ struct LanguagePageThumbnail: View {
     private var shownStatus: (title: String, isSuggested: Bool) {
         let status = viewModel.pageStatus(of: cell)
         guard status.isSuggested, !showsSuggestions else { return status }
-        return (cell.state.isPending ? cell.state.title : String(localized: "Live", comment: "kind:status"), false)
+        return (cell.state.isPending ? cell.state.title : viewModel.unchangedTitle, false)
     }
 
     /// With Suggested picked and a caption suggested: the slot drawn with it.
@@ -186,7 +191,7 @@ struct LanguagePageThumbnail: View {
     /// "Screenshot 2, German, Replaced · not pushed, in search, selected".
     private func accessibilityText(_ isSuggested: Bool) -> String {
         var parts = [String(localized: "Screenshot \(number ?? item.position + 1)"), localeName]
-        parts.append(isSuggested ? String(localized: "caption suggested") : cell.state.title)
+        parts.append(isSuggested ? String(localized: "caption suggested") : viewModel.stateTitle(of: cell))
         if isInSearch { parts.append(String(localized: "in search", comment: "kind:label")) }
         if item.isSelected { parts.append(String(localized: "selected")) }
         return parts.joined(separator: ", ")

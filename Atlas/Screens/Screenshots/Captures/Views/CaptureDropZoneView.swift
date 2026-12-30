@@ -28,7 +28,10 @@ struct CaptureDropZoneView: View {
                     ) { captures.isImporterPresented = true }
                     CaptureSourceCard(
                         title: String(localized: "App Store Connect"),
-                        message: String(localized: "The live screenshots. They may already have captions."),
+                        message: String(
+                            localized: "The screenshots it has now. They may already have captions.",
+                            comment: "kind:description · Captures, from App Store Connect"
+                        ),
                         identifier: "captures.source.live"
                     ) { captures.useLiveScreenshots() }
                 }

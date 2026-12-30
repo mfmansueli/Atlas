@@ -12,18 +12,23 @@ import Testing
 @MainActor
 @Suite("Workspace page action")
 struct WorkspacePageActionTests {
-    @Test func fiveSectionsCreateSomething() {
+    @Test func sixSectionsCreateSomething() {
         let sections = AppWorkspaceSection.allCases.filter { $0.pageAction != nil }
-        #expect(sections == [.screenshots, .productPages, .inAppEvents, .nominations, .subscriptionPricing])
+        #expect(sections == [.screenshots, .productPages, .inAppEvents, .nominations, .subscriptionPricing, .analytics].sorted(by: Self.isBefore))
     }
 
-    @Test(arguments: [AppWorkspaceSection.overview, .storePage, .appInformation, .reviews, .analytics])
+    private static func isBefore(_ lhs: AppWorkspaceSection, _ rhs: AppWorkspaceSection) -> Bool {
+        let all = AppWorkspaceSection.allCases
+        return (all.firstIndex(of: lhs) ?? 0) < (all.firstIndex(of: rhs) ?? 0)
+    }
+
+    @Test(arguments: [AppWorkspaceSection.overview, .storePage, .appInformation, .reviews])
     func titleOnlySectionsHaveNone(_ section: AppWorkspaceSection) {
         #expect(section.pageAction == nil)
         #expect(WorkspaceNavigator(section: section).pageActionState(for: section) == nil)
     }
 
-    @Test(arguments: [AppWorkspaceSection.screenshots, .productPages, .inAppEvents, .nominations, .subscriptionPricing])
+    @Test(arguments: [AppWorkspaceSection.screenshots, .productPages, .inAppEvents, .nominations, .subscriptionPricing, .analytics])
     func eachOpensASheetSoItsTitleEndsWithAnEllipsis(_ section: AppWorkspaceSection) throws {
         let action = try #require(section.pageAction)
         #expect(action.title.hasSuffix("…"))
@@ -39,12 +44,15 @@ struct WorkspacePageActionTests {
         #expect(AppWorkspaceSection.nominations.pageAction?.title == "New Nomination…")
         #expect(AppWorkspaceSection.subscriptionPricing.pageAction?.title == "Add Subscription…")
         #expect(AppWorkspaceSection.screenshots.pageAction?.title == "Add Screenshots…")
+        #expect(AppWorkspaceSection.analytics.pageAction?.title == "New Link…")
     }
 
     /// The identifiers the pages' own buttons had, which the UI tests use.
     @Test func identifiersAreThePagesOldOnesAndUnique() {
         let identifiers = AppWorkspaceSection.allCases.compactMap { $0.pageAction?.identifier }
-        #expect(identifiers == ["screenshots.add", "pages.new", "events.new", "nominations.new", "pricing.addSubscription"])
+        #expect(Set(identifiers) == [
+            "screenshots.add", "pages.new", "events.new", "nominations.new", "pricing.addSubscription", "analytics.links.new",
+        ])
         #expect(Set(identifiers).count == identifiers.count)
     }
 
@@ -59,6 +67,16 @@ struct WorkspacePageActionTests {
     @Test func aSectionThatHasntReportedHasItOn() {
         let navigator = WorkspaceNavigator(section: .productPages)
         #expect(navigator.pageActionState(for: .productPages) == .enabled)
+    }
+
+    /// New Link… belongs to one of Analytics' views (board 109).
+    @Test func analyticsHasNoneUntilLinksShows() {
+        let navigator = WorkspaceNavigator(section: .analytics)
+        #expect(navigator.pageActionState(for: .analytics) == .hidden)
+        navigator.runPageAction()
+        #expect(navigator.intent == nil)
+        navigator.setPageActionState(.enabled, for: .analytics)
+        #expect(navigator.pageActionState(for: .analytics) == .enabled)
     }
 
     @Test func reportsAreKeptPerSectionUntilForgotten() {

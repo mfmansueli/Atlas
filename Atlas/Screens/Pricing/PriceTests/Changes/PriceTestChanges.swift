@@ -5,15 +5,16 @@
 
 import Foundation
 
-/// A price test in Review & Push (board 76): one item and one push for the
-/// test price now and the old price back on day 28, two
-/// `POST /v1/subscriptionPrices` per country. Ending a test is another
-/// item: the old prices now, and for End Test and Set the new price in
-/// that country, now and again on day 28 so the scheduled return doesn't
-/// undo it.
+/// A price test in Review & Push (board 76), one `POST
+/// /v1/subscriptionPrices` per country in each item: its start with the
+/// test price, then the old prices for day 28 in an item of their own
+/// (`comeBack`), since Apple keeps one scheduled price per country. Ending a
+/// test is another item (`end`).
 enum PriceTestChanges {
     enum Kind: String, Sendable {
         case start
+        /// The old prices, for day 28.
+        case comeBack = "return"
         case end
     }
 
@@ -38,26 +39,20 @@ enum PriceTestChanges {
 
     // MARK: - Start
 
-    /// The test price now and the old price on day 28, in every country.
-    /// A raise keeps existing subscribers on their price on the way in; a
-    /// decrease lets those who renew pay it, and keeps it afterward when
-    /// the person chose so.
+    /// The test price in every country. A raise keeps existing subscribers
+    /// on their price; a decrease lets those who renew pay it.
     static func start(_ test: PriceTest, appID: StoreApp.ID, source: ChangeSource, at date: Date = .now) -> PendingChange {
         var requests: [PushRequest] = []
         var missing = 0
         for country in test.countries {
-            guard let testID = country.testPricePointID, let oldID = country.oldPricePointID else {
+            // Without the old price's point there'd be no way back.
+            guard let testID = country.testPricePointID, country.oldPricePointID != nil else {
                 missing += 1
                 continue
             }
-            let into = SubscriptionPriceCreateRequest(
+            requests.append(SubscriptionPriceCreateRequest(
                 subscriptionID: test.productID, territoryID: country.territoryID, pricePointID: testID, preserveCurrentPrice: country.isRaise
-            )
-            let back = SubscriptionPriceCreateRequest(
-                subscriptionID: test.productID, territoryID: country.territoryID, pricePointID: oldID,
-                preserveCurrentPrice: country.isRaise ? false : test.keepsTestPrice, startDate: PriceTestReturnDay.token
-            )
-            requests += [into, back].compactMap { try? PushRequest.json(.post, path, $0) }
+            ).request)
         }
         var change = PendingChange(
             id: changeID(.start, testID: test.id),
@@ -65,7 +60,7 @@ enum PriceTestChanges {
             section: .subscriptionPricing,
             group: group(test),
             groupID: test.productID,
-            groupNote: String(localized: "The test price now, the old prices on day 28", comment: "kind:label"),
+            groupNote: String(localized: "28 days, then the old prices in a second push", comment: "kind:label"),
             title: test.title,
             oldValue: String(localized: "Today’s prices", comment: "kind:label"),
             newValue: test.step.title,
@@ -86,12 +81,12 @@ enum PriceTestChanges {
         return change
     }
 
-    /// "14 countries 20% lower for 28 days from when you push, then the
-    /// old prices. Both go in this push."
+    /// "14 countries 20% lower for 28 days. Once it starts, the old prices
+    /// wait here for a second push."
     static func startLine(_ test: PriceTest) -> String {
         let count = test.countries.count
         return String(
-            localized: "\(count) countries \(test.step.phrase) for 28 days from when you push, then the old prices. Both go in this push.",
+            localized: "\(count) countries \(test.step.phrase) for 28 days. Once it starts, the old prices wait here for a second push.",
             comment: "kind:sheet-body"
         )
     }
@@ -101,71 +96,9 @@ enum PriceTestChanges {
         String(localized: "Pricing · \(test.productName) · \(test.title)", comment: "kind:title")
     }
 
-    // MARK: - End
+    // MARK: - Parts
 
-    /// End Test Early: the old prices now, people who paid the test price
-    /// keeping it. End Test and Set: the same in the other countries, and
-    /// the new price in that one, now and on day 28.
-    static func end(
-        _ test: PriceTest,
-        ending: PriceTestEnding,
-        pricePointID: String?,
-        appID: StoreApp.ID,
-        source: ChangeSource = .you,
-        at date: Date = .now
-    ) -> PendingChange {
-        let others = test.countries.filter { $0.territoryID != ending.territoryID }
-        var remaining = test
-        remaining.countries = others
-        var requests = oldPrices(remaining, preserving: true)
-        var blocked: String?
-        if let territoryID = ending.territoryID, ending.price != nil {
-            if let pricePointID {
-                let now = SubscriptionPriceCreateRequest(subscriptionID: test.productID, territoryID: territoryID, pricePointID: pricePointID)
-                let later = SubscriptionPriceCreateRequest(
-                    subscriptionID: test.productID, territoryID: territoryID, pricePointID: pricePointID, startDate: test.returnDay
-                )
-                requests += [now, later].compactMap { try? PushRequest.json(.post, path, $0) }
-            } else {
-                blocked = missingPoints(1)
-            }
-        }
-        let missing = others.count { $0.oldPricePointID == nil }
-        if missing > 0 { blocked = missingPoints(missing) }
-        var change = PendingChange(
-            id: changeID(.end, testID: test.id),
-            appID: appID,
-            section: .subscriptionPricing,
-            group: group(test),
-            groupID: test.productID,
-            groupNote: String(localized: "Ends the test: no result", comment: "kind:label"),
-            title: String(localized: "End the \(test.title)", comment: "kind:title"),
-            oldValue: test.step.title,
-            newValue: String(localized: "Old prices", comment: "kind:label"),
-            source: source,
-            blockedReason: blocked,
-            requests: requests,
-            createdAt: date
-        )
-        var fields = others.map { field($0, new: $0.oldPrice, old: $0.testPrice) }
-        if let territoryID = ending.territoryID, let price = ending.price, let country = test.country(territoryID) {
-            fields.insert(field(country, new: price, old: country.testPrice), at: 0)
-        }
-        change.creation = PendingCreation(
-            id: "\(prefix)end.\(test.id)",
-            title: String(localized: "Pricing · \(test.productName) · End the \(test.title)", comment: "kind:title"),
-            detail: String(localized: "The old prices come back in \(others.count) countries when you push. No result.", comment: "kind:sheet-body"),
-            source: source,
-            fields: fields
-        )
-        return change
-    }
-
-    // MARK: - Private
-
-    private static let path = "/v1/subscriptionPrices"
-
-    private static func group(_ test: PriceTest) -> String {
+    static func group(_ test: PriceTest) -> String {
         String(localized: "Subscription Pricing · \(test.productName)", comment: "kind:label")
     }
 
@@ -174,17 +107,18 @@ enum PriceTestChanges {
         return nil
     }
 
+    /// The old prices as soon as Apple allows, the undo of a start.
     private static func oldPrices(_ test: PriceTest, preserving: Bool) -> [PushRequest] {
         test.countries.compactMap { country in
-            guard let id = country.oldPricePointID else { return nil }
-            let body = SubscriptionPriceCreateRequest(
-                subscriptionID: test.productID, territoryID: country.territoryID, pricePointID: id, preserveCurrentPrice: preserving
-            )
-            return try? PushRequest.json(.post, path, body)
+            country.oldPricePointID.map { id in
+                SubscriptionPriceCreateRequest(
+                    subscriptionID: test.productID, territoryID: country.territoryID, pricePointID: id, preserveCurrentPrice: preserving
+                ).request
+            }
         }
     }
 
-    private static func field(_ country: PriceTestCountry, new: Decimal, old: Decimal? = nil) -> PendingChangePart {
+    static func field(_ country: PriceTestCountry, new: Decimal, old: Decimal? = nil) -> PendingChangePart {
         PendingChangePart(
             id: country.territoryID + ".priceTest",
             title: TerritoryCatalog.standard.territory(alpha3: country.territoryID)?.name ?? country.territoryID,
@@ -194,7 +128,7 @@ enum PriceTestChanges {
         )
     }
 
-    private static func missingPoints(_ count: Int) -> String {
+    static func missingPoints(_ count: Int) -> String {
         count == 1
             ? String(localized: "Apple’s price point for 1 country isn’t loaded. Refresh, then set it up again.", comment: "kind:error")
             : String(localized: "Apple’s price points for \(count) countries aren’t loaded. Refresh, then set it up again.", comment: "kind:error")

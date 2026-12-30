@@ -35,6 +35,11 @@ extension ClaudeCodeLauncher {
         _ = await runClaude(["mcp", "remove", MCPEndpoint.serverName, "--scope", "user"], helperURL: helperURL)
     }
 
+    /// The helper script, when it's on this Mac.
+    var installedHelperURL: URL? {
+        helperURL.flatMap { runner.exists($0) ? $0 : nil }
+    }
+
     /// `claude <arguments>` in the home folder, through the helper's `run`.
     private func runClaude(_ arguments: [String], helperURL: URL) async -> (status: Int32?, lastLine: String?) {
         let lines = Mutex<[String]>([])

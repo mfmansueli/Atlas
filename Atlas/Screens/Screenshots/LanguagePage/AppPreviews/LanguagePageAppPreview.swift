@@ -26,6 +26,8 @@ struct LanguagePageAppPreview: Identifiable, Hashable {
     let fileURL: URL?
     /// Height ÷ width, before the poster frame says.
     let aspect: CGFloat
+    /// Where it is once nothing of it waits for a push.
+    var place = ScreenshotsPlace.onAppStore
 
     /// A video waiting in Review & Push, not on the App Store yet.
     var isPending: Bool { fileURL != nil }
@@ -34,9 +36,23 @@ struct LanguagePageAppPreview: Identifiable, Hashable {
     /// streams; nil until Apple has processed it.
     var movieURL: URL? { fileURL ?? live?.videoURL }
 
-    /// "Live" or "Not pushed", under the tile like a screenshot's.
+    /// "On the App Store", "Not pushed", "Sent" or "Apple is processing it":
+    /// where it's already said that it's an App Preview.
+    var stateText: String {
+        isPending ? stateTitle : live?.processingTitle ?? place.title
+    }
+
+    /// The live video Apple refused after its upload: it needs another file.
+    var isRefused: Bool { !isPending && live?.isRefused == true }
+
+    /// "On the App Store", "Not pushed", "App Preview · Sent" or "Apple is
+    /// processing it", under the tile like a screenshot's.
     var stateTitle: String {
-        isPending ? String(localized: "Not pushed", comment: "kind:pill") : String(localized: "Live", comment: "kind:status")
+        if isPending { return String(localized: "Not pushed", comment: "kind:pill") }
+        if let processing = live?.processingTitle { return processing }
+        return place == .sent
+            ? String(localized: "App Preview · Sent", comment: "kind:badge · an App Preview that went to Apple with the version")
+            : place.title
     }
 
     /// The tile as the App Store preview's poster tile draws it.

@@ -15,6 +15,20 @@ extension PricingViewModel {
         SubscriptionOfferQueue(app: app, queue: queue, today: today())
     }
 
+    /// The queue for a new offer of `product`, with what the app's other
+    /// products hold that it can't repeat.
+    func offerQueue(for product: PricingProduct) -> SubscriptionOfferQueue {
+        var offers = offerQueue
+        offers.neighbours = offerNeighbours(of: product)
+        return offers
+    }
+
+    /// What Atlas read of the app's other products' offers.
+    func offerNeighbours(of product: PricingProduct) -> OfferNeighbours {
+        guard let catalog else { return OfferNeighbours() }
+        return OfferNeighbours(of: product, in: catalog, extras: setup.extras)
+    }
+
     /// What Atlas read of `product`'s offers in App Store Connect.
     func offerExtras(for product: PricingProduct) -> PurchaseExtras {
         setup.extras[product.id] ?? PurchaseExtras()
@@ -26,6 +40,12 @@ extension PricingViewModel {
     /// which has none yet.
     func canAddOffers(to product: PricingProduct) -> Bool {
         !product.isInAppPurchase && (product.isQueuedSubscription || setup.extras[product.id]?.offersRead == true)
+    }
+
+    /// Whether New Win-Back Offer… works for `product`: App Store Connect
+    /// takes one once App Review has approved the subscription.
+    func canAddWinBackOffers(to product: PricingProduct) -> Bool {
+        canAddOffers(to: product) && product.takesWinBackOffers
     }
 
     /// The subscription a new one waiting in Review & Push takes offers
@@ -115,11 +135,11 @@ extension PricingViewModel {
     // MARK: - Win-back offers
 
     func problems(for offer: NewWinBackOffer, subscription: PricingProduct) -> [SubscriptionOfferProblem] {
-        offerQueue.problems(for: offer, subscription: subscription, extras: offerExtras(for: subscription))
+        offerQueue(for: subscription).problems(for: offer, subscription: subscription, extras: offerExtras(for: subscription))
     }
 
     func queueWinBackOffer(_ offer: NewWinBackOffer, for subscription: PricingProduct) {
-        offerQueue.queue(offer, for: subscription, extras: offerExtras(for: subscription), source: .you)
+        offerQueue(for: subscription).queue(offer, for: subscription, extras: offerExtras(for: subscription), source: .you)
         closeOfferSheet()
     }
 
@@ -139,20 +159,20 @@ extension PricingViewModel {
     // MARK: - Offer codes
 
     func problems(for code: NewOfferCode, subscription: PricingProduct) -> [SubscriptionOfferProblem] {
-        offerQueue.problems(for: code, subscription: subscription, extras: offerExtras(for: subscription))
+        offerQueue(for: subscription).problems(for: code, subscription: subscription, extras: offerExtras(for: subscription))
     }
 
     func queueOfferCode(_ code: NewOfferCode, for subscription: PricingProduct) {
-        offerQueue.queue(code, for: subscription, extras: offerExtras(for: subscription), source: .you)
+        offerQueue(for: subscription).queue(code, for: subscription, extras: offerExtras(for: subscription), source: .you)
         closeOfferSheet()
     }
 
     func problems(for custom: NewCustomCode, code: ExistingOfferCode, subscription: PricingProduct) -> [SubscriptionOfferProblem] {
-        offerQueue.problems(for: custom, code: code, subscription: subscription, extras: offerExtras(for: subscription))
+        offerQueue(for: subscription).problems(for: custom, code: code, subscription: subscription, extras: offerExtras(for: subscription))
     }
 
     func queueCustomCode(_ custom: NewCustomCode, for code: ExistingOfferCode, subscription: PricingProduct) {
-        offerQueue.queue(custom, for: code, subscription: subscription, extras: offerExtras(for: subscription), source: .you)
+        offerQueue(for: subscription).queue(custom, for: code, subscription: subscription, extras: offerExtras(for: subscription), source: .you)
         closeOfferSheet()
     }
 

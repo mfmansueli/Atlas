@@ -7,7 +7,7 @@ import SwiftUI
 
 /// An assistant's suggestion for the page and App Review, above its status:
 /// who suggests what, why, and Dismiss. The page's own button (Submit for
-/// Review…, Cancel Submission or Edit…) does it.
+/// Review…, Cancel Submission… or Edit…) does it.
 struct ProductPageReviewSuggestionLine: View {
     let suggestion: ProductPageReviewSuggestion
     let onDismiss: () -> Void
@@ -51,7 +51,7 @@ struct ProductPageReviewSuggestionLine: View {
         case .submit:
             String(localized: "\(suggestion.client) suggests submitting this page to App Review. Use \(button)", comment: "kind:label")
         case .cancelSubmission:
-            String(localized: "\(suggestion.client) suggests taking this page back from App Review. Use \(button).", comment: "kind:label")
+            String(localized: "\(suggestion.client) suggests taking this page back from App Review. Use \(button)", comment: "kind:label")
         case .newVersion:
             String(localized: "\(suggestion.client) suggests a new version of this page. Use \(button)", comment: "kind:label")
         }

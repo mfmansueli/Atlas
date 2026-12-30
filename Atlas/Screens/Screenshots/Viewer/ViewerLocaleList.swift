@@ -44,7 +44,7 @@ struct ViewerLocaleList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(locale?.name ?? code), \(cell?.state.title ?? "")"))
+        .accessibilityLabel(Text("\(locale?.name ?? code), \(cell.map(viewModel.stateTitle) ?? "")"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("screenshots.viewer.locale.\(code)")
     }

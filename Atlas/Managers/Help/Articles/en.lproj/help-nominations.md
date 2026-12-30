@@ -23,11 +23,11 @@ Atlas suggests the type and a description from the version’s What’s New and 
 
 ## Submit and archive
 
-When the draft is ready, click **Submit…** and confirm. Submit waits in Review & Push as its own row; once it’s pushed, the nomination can’t be changed, only archived. **Archive…** removes a submitted nomination from the editors’ list.
+When the draft is ready, click **Submit…** and confirm. Submit waits in Review & Push as its own row; once it’s pushed, its type and apps can’t change. The rest can: edit it on its page and add it to Review & Push again. **Archive…** removes a submitted nomination from the editors’ list.
 
 ## When something goes wrong
 
-- **The key can’t create nominations**: use a key with the Admin or App Manager role. Click **Change Key…**
+- **The key can’t create nominations**: use a key with the Admin, App Manager or Marketing role. Click **Change Key…**
 - **Apple refused it**: click **Details** to read why, fix it and add it to Review & Push again.
 - **The start date has passed**: pick a new date before you add it.
 - **Offline**: drafts on this Mac stay; Atlas reads App Store Connect again when you’re back online.

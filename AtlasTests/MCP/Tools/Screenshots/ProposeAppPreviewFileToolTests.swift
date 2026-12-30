@@ -19,14 +19,14 @@ struct ProposeAppPreviewFileToolTests {
 
     /// An upload of `name` with its facts, its bytes on disk.
     private static func uploads(
-        _ name: String = "ja-search.mov", size: PixelSize? = PixelSize(width: 886, height: 1920), seconds: Double? = 22
+        _ name: String = "ja-search.mov", size: PixelSize? = PixelSize(width: 886, height: 1920), seconds: Double? = 22, facts: AppPreviewFacts? = nil
     ) throws -> AppPreviewUploads {
         let uploads = AppPreviewUploads(token: "t")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: name)
         try Data(count: 64).write(to: url)
         let file = ProductPageScreenshotsPush.File(path: url.path, fileName: name, fileSize: 64, checksum: "", mimeType: "video/quicktime")
-        uploads.add(AppPreviewUploads.Upload(id: "apf-1", appID: MCPScreenshotsFixtures.appID, file: file, pixelSize: size, seconds: seconds))
+        uploads.add(AppPreviewUploads.Upload(id: "apf-1", appID: MCPScreenshotsFixtures.appID, file: file, pixelSize: size, seconds: seconds, facts: facts))
         return uploads
     }
 
@@ -53,6 +53,18 @@ struct ProposeAppPreviewFileToolTests {
         #expect(content.slots.map(\.fileName) == ["Lumen-ja.mov", "ja-search.mov"])
         #expect(content.slots[1].proposedBy == "Claude Code")
         #expect(uploads.upload(id: "apf-1", appID: MCPScreenshotsFixtures.appID) == nil, "An upload is used once")
+    }
+
+    @Test func aVideoWithoutSoundIsRefusedWithTheFix() async throws {
+        let (workspace, _) = MCPScreenshotsFixtures.workspace()
+        let facts = AppPreviewFacts(
+            seconds: 22, pixelSize: PixelSize(width: 886, height: 1920), framesPerSecond: 30, codec: .h264, audioChannels: 0, byteCount: 64
+        )
+        let tool = try ProposeAppPreviewFileTool(uploads: Self.uploads(facts: facts))
+        let outcome = try await MCPScreenshotsFixtures.call(tool, Self.arguments(), in: workspace)
+        #expect(outcome.result["status"] == "refused")
+        #expect(outcome.result["reason"]?.stringValue?.contains("no sound track") == true)
+        #expect(workspace.changes.changes.isEmpty)
     }
 
     @Test func howSureAndDetailsGoOnTheChange() async throws {

@@ -33,7 +33,7 @@ enum InAppEventsDebugScenes {
 
     @MainActor
     static func view(for id: String) -> AnyView? {
-        if let launch = launches[id] { return scene(launch) }
+        if let launch = launches[id] { return scene(launch, phase: id == "ev-mood" ? .waiting : .prepare) }
         switch id {
         case "ev-empty":
             return scene(services: DebugInAppEventsServices(isEmpty: true), store: InAppEventsStore())
@@ -52,13 +52,16 @@ enum InAppEventsDebugScenes {
         _ launch: InAppEventsDebugLaunch = InAppEventsDebugLaunch(),
         services events: DebugInAppEventsServices = DebugInAppEventsServices(),
         store: InAppEventsStore? = nil,
-        pendingChanges: [PendingChange] = []
+        pendingChanges: [PendingChange] = [],
+        phase: DebugReleasePhase = .prepare
     ) -> AnyView {
         var services = WorkspaceServices.debug
         services.inAppEvents = events
+        services.release = DebugReleaseServices(state: DebugReleaseState(phase))
         InAppEventsDebugLaunch.pending = launch
         return AnyView(DebugMainScene(
-            services: services, selectedAppID: AppIDs.lumen, section: .inAppEvents, pendingChanges: pendingChanges, events: store ?? Data.store()
+            services: services, selectedAppID: AppIDs.lumen, section: .inAppEvents, pendingChanges: pendingChanges, events: store ?? Data.store(),
+            release: DebugReleaseData.store(phase)
         ))
     }
 }

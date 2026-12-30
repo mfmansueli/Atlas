@@ -29,10 +29,10 @@ struct InAppTextsGuidelineTests {
                 "lumen.trial.name": "Trial",
                 "lumen.trial.description": "Every Plus feature",
             ]],
-            groupID: "grp",
+            groups: [.only("grp")],
             productResourceIDs: ["lumen.monthly": "sub1", "lumen.trial": "iap1"],
             productLocalizations: ["lumen.monthly": [.englishUS: "sl-en"], "lumen.trial": [.englishUS: "il-en"]],
-            editableVersions: [InAppTextsContent.groupKey: "gv1", "lumen.monthly": "sv1", "lumen.trial": "iv1"]
+            editableVersions: [InAppTextGroup.onlyKey: "gv1", "lumen.monthly": "sv1", "lumen.trial": "iv1"]
         )
     }
 

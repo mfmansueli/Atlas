@@ -26,7 +26,10 @@ final class NextUpUITests: XCTestCase {
     func testTheMenuShowsThreePerApp() {
         app.launch(debugScene: "nu-menu")
         XCTAssertTrue(element("menuBar.nextUp").waitForExistence(timeout: 10))
-        XCTAssertTrue(staticText("Next up · 10 things").exists)
+        // A heading, not a static text.
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "Next up · ", "Next up · ")
+        ).firstMatch.exists)
         let alba = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "menuBar.nextUp.6450100001."))
         XCTAssertEqual(alba.count, 3)
         XCTAssertTrue(app.buttons["menuBar.nextUp.more.6450100001"].exists)
@@ -66,22 +69,19 @@ final class NextUpUITests: XCTestCase {
 
     func testTheAmberBlockerBadgeWinsOverThePurpleCount() {
         app.launch(debugScene: "nu-sidebar")
-        let badge = element("sidebar.blockerBadge")
-        XCTAssertTrue(badge.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "sidebar.blockerBadge").count, 1)
-        XCTAssertTrue(staticText("4 answers left").exists)
-        XCTAssertTrue(app.buttons["Answer…"].exists)
+        // The badge is read with its section: "App Information, 4 answers
+        // block App Review".
+        let blocked = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "block App Review"))
+        XCTAssertTrue(blocked.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(blocked.count, 1)
+        XCTAssertTrue(blocked.firstMatch.label.contains("4 answers"), blocked.firstMatch.label)
+        XCTAssertTrue(element("sidebar.version").label.contains("4 answers left"))
     }
 
     // MARK: - Helpers
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
-    }
-
-    /// A Text by its words: macOS exposes them as the value or the label.
-    private func staticText(_ words: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", words, words)).firstMatch
     }
 
     private func text(of element: XCUIElement) -> String {

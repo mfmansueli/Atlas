@@ -54,7 +54,7 @@ struct PersonActionSuggestionStoresTests {
 
     @Test func eachPageActionHasTheButtonThePersonPresses() {
         #expect(ProductPageReviewAction.submit.buttonTitle == "Submit for Review…")
-        #expect(ProductPageReviewAction.cancelSubmission.buttonTitle == "Cancel Submission")
+        #expect(ProductPageReviewAction.cancelSubmission.buttonTitle == "Cancel Submission…")
         #expect(ProductPageReviewAction.newVersion.buttonTitle == "Edit…")
     }
 

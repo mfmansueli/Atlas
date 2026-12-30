@@ -51,7 +51,8 @@ final class OverviewVersionUITests: XCTestCase {
             ("ov-approved", "Apple approved 1.4", "release"),
             ("ov-phased", "1.4 is reaching people little by little", "releaseAll"),
             ("ov-paused", "1.4 is paused on day 3", "pause"),
-            ("ov-live", "1.4 is on the App Store", "newVersion"),
+            ("ov-accepted", "Apple accepted 1.4", "appStoreConnect"),
+            ("ov-live", "1.4 is on the App Store", "reviews"),
         ]
         for state in states {
             app.launch(debugScene: state.scene)
@@ -60,6 +61,31 @@ final class OverviewVersionUITests: XCTestCase {
             attach(state.scene)
             app.terminate()
         }
+    }
+
+    /// Out for everyone: writing the next version is a click away, and
+    /// starts nothing at Apple.
+    func testALiveVersionOpensTheNextOne() {
+        app.launch(debugScene: "ov-live")
+        let edit = app.buttons["overview.version.editNext"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 15))
+        XCTAssertEqual(edit.label, "Edit for 1.5")
+        edit.click()
+        XCTAssertTrue(element("workspace.storePage").waitForExistence(timeout: 10))
+    }
+
+    /// On the App Store with the two age rating answers Apple wants by
+    /// January 12: the card asks for them, with the date, and Answer opens
+    /// the questions.
+    func testALiveVersionAsksForTheAnswersAppleWantsByADay() {
+        app.launch(debugScene: "ov-due")
+        XCTAssertTrue(says("overview.version.title", "1.4 is on the App Store", timeout: 15))
+        XCTAssertTrue(says("overview.version.group.needs", "Apple needs this"))
+        XCTAssertTrue(says("overview.version.sentence", "Apple needs 2 answers by"), "The date is written the Mac's way")
+        attach("ov-due")
+        app.buttons["overview.version.answer"].click()
+        XCTAssertTrue(element("question.sheet").waitForExistence(timeout: 10))
+        XCTAssertTrue(says("question.place", "1 of 2 · Age Rating"))
     }
 
     /// A row opens under itself with why, what happens next and one action,

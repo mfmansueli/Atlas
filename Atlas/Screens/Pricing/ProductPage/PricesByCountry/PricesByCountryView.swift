@@ -172,9 +172,12 @@ struct PricesByCountryView: View {
             .overlay(alignment: .top) {
                 if isShort { topPopoverAnchor }
             }
-            .onChange(of: focusedTerritory, initial: true) {
+            .task(id: focusedTerritory) {
                 guard let id = focusedTerritory, rows.contains(where: { $0.id == id }) else { return }
                 viewModel.pricesByCountry.selection = [id]
+                // A table that has just appeared has no rows to scroll to yet.
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { return }
                 proxy.scrollTo(id, anchor: .center)
             }
         }

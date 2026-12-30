@@ -11,6 +11,8 @@ import SwiftUI
 /// localized cell opens the full-size viewer.
 struct ThumbnailCell: View {
     let cell: ScreenshotCell
+    /// Its state in words (`ScreenshotsViewModel.stateTitle(of:)`).
+    let stateTitle: String
     let image: CGImage?
     let isRendering: Bool
     let width: CGFloat
@@ -27,7 +29,7 @@ struct ThumbnailCell: View {
             }
             .buttonStyle(.plain)
             .disabled(onOpen == nil)
-            RenderStateBadge(state: cell.state, isRendering: isRendering)
+            RenderStateBadge(state: cell.state, title: stateTitle, isRendering: isRendering)
                 .frame(maxWidth: width + 18)
         }
         .frame(width: width + 18)
@@ -67,7 +69,7 @@ struct ThumbnailCell: View {
 
     /// "German, slot 3, Overflow, Interface not localized, suggestion waiting".
     private var accessibilityText: String {
-        var parts = [localeName, String(localized: "slot \(cell.key.slot + 1)"), isRendering ? String(localized: "Rendering") : cell.state.title]
+        var parts = [localeName, String(localized: "slot \(cell.key.slot + 1)"), isRendering ? String(localized: "Rendering") : stateTitle]
         if cell.showsPrimaryInterface { parts.append(String(localized: "Interface not localized")) }
         if cell.proposal != nil { parts.append(String(localized: "suggestion waiting")) }
         return parts.joined(separator: ", ")

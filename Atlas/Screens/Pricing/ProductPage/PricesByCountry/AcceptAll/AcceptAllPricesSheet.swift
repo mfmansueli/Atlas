@@ -17,7 +17,7 @@ struct AcceptAllPricesSheet: View {
     /// A subscription; an in-app purchase's prices change on push, and keep
     /// no current price.
     let canSchedule: Bool
-    /// "Europe is in a price test until Dec 23: its 14 suggested prices
+    /// "Europe is in a price test: its 14 suggested prices
     /// are left out." (board 76, `pt-acc`).
     var priceTestLine: String?
     let onCancel: () -> Void

@@ -25,7 +25,10 @@ extension FindingRules {
         let recent = AnalyticsPeriod(ending: through, length: impressionDays)
         let baseline = AnalyticsPeriod(ending: recent.first.adding(-1), length: impressionBaselineDays)
         guard baseline.first >= first else { return [] }
-        let falls = impressionFalls(dataset.engagement, recent: recent, baseline: baseline)
+        // A day whose file never came would read as a fall.
+        let missing = dataset.missingEngagementDays
+        guard missing.isDisjoint(with: recent.days) else { return [] }
+        let falls = impressionFalls(dataset.engagement, recent: recent, baseline: baseline, missing: missing)
         return falls.sorted { $0.lost > $1.lost }.prefix(impressionSourceLimit).map { fall in
             impressionFinding(fall.source, comparison: fall.comparison, recent: recent, now: now)
         }
@@ -34,20 +37,22 @@ extension FindingRules {
     /// Each source's impressions in `recent` against `baseline`, kept when
     /// they surely fell by at least `impressionFall`.
     static func impressionFalls(
-        _ facts: [EngagementFact], recent: AnalyticsPeriod, baseline: AnalyticsPeriod
+        _ facts: [EngagementFact], recent: AnalyticsPeriod, baseline: AnalyticsPeriod, missing: Set<AnalyticsDay> = []
     ) -> [(source: String, comparison: CountComparison, lost: Double)] {
         var daily: [String: [Int: Int]] = [:]
         for fact in facts where fact.day >= baseline.first && fact.day <= recent.last {
             daily[fact.source, default: [:]][fact.day.number, default: 0] += fact.impressions
         }
-        let weeks = Double(baseline.length) / Double(recent.length)
+        let baselineDays = baseline.days.filter { !missing.contains($0) }
+        guard !baselineDays.isEmpty else { return [] }
+        let weeks = Double(baselineDays.count) / Double(recent.length)
         return daily.compactMap { source, days in
-            let before = baseline.days.map { days[$0.number] ?? 0 }
+            let before = baselineDays.map { days[$0.number] ?? 0 }
             let now = recent.days.reduce(0) { $0 + (days[$1.number] ?? 0) }
             let total = before.reduce(0, +)
             guard Double(total) / weeks >= Double(impressionMinimumWeekly) else { return nil }
             let comparison = AnalyticsStatistics.compareCounts(
-                now, exposure: Double(recent.length), previous: total, previousExposure: Double(baseline.length),
+                now, exposure: Double(recent.length), previous: total, previousExposure: Double(baselineDays.count),
                 dispersion: AnalyticsStatistics.dispersion(of: before)
             )
             guard comparison.outcome.isLower, let change = comparison.change, change <= -impressionFall else { return nil }

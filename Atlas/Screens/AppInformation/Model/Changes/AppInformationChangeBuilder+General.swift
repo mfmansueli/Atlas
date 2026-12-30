@@ -137,11 +137,7 @@ extension AppInformationChangeBuilder {
             blockedReason: new.0 == .scheduled && newDate == nil ? String(localized: "Choose the release date.") : nil,
             requests: [Self.patch("appStoreVersions", id: versionID, attributes: Self.releaseAttributes(new.0, date: newDate))],
             restoreRequests: old.0.map { [Self.patch("appStoreVersions", id: versionID, attributes: Self.releaseAttributes($0, date: oldDate))] } ?? [],
-            conflictCheck: Self.attributeCheck(
-                "/v1/appStoreVersions/\(versionID)?fields[appStoreVersions]=releaseType",
-                key: "releaseType",
-                expected: old.0?.rawValue
-            )
+            conflictCheck: Self.releaseCheck("/v1/appStoreVersions/\(versionID)", expected: old.0)
         )
     }
 

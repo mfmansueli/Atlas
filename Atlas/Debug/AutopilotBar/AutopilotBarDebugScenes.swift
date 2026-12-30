@@ -216,6 +216,7 @@ enum AutopilotBarDebugScenes {
                             EmptyView()
                         }
                         .frame(width: width)
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("barWidth.\(Int(width))")
                     }
                 }

@@ -6,14 +6,16 @@
 import SwiftUI
 
 /// Who suggested a value, outlined and neutral: "AL Built-in", "CC Claude
-/// Code", "AP AI provider". Purple is for the "Suggested" pill, not this.
+/// Code", "AP AI provider", "AI Apple, on this Mac". Purple is for the "Suggested" pill, not this.
 struct SuggestionSourceTag: View {
     let source: SuggestionSource
+    /// "Apple" beside a heading, where the whole name doesn't fit.
+    var isShort = false
 
     var body: some View {
         HStack(spacing: Spacing.xxSmall) {
             AssistantMonogram(letters: source.monogram)
-            Text(source.title)
+            Text(title)
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
         }
@@ -24,6 +26,11 @@ struct SuggestionSourceTag: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(source.title))
+    }
+
+    private var title: String {
+        if isShort, let name = source.assistantName, AppleModelSource.isSource(name) { return AppleModelSource.shortTitle }
+        return source.title
     }
 }
 

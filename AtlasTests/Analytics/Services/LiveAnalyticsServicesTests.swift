@@ -39,7 +39,8 @@ struct LiveAnalyticsServicesTests {
     @Test func askingMakesAnOngoingRequestAndASnapshot() async throws {
         let created = CannedHTTPResponse(statusCode: 201, body: #"{"data":{"type":"analyticsReportRequests","id":"new"}}"#)
         let transport = FakeHTTPTransport([Self.requests([]), created, created])
-        try await services(transport).askForReports(appID: "42")
+        let made = try await services(transport).askForReports(appID: "42", snapshotAgain: false)
+        #expect(made == ["new", "new"], "the requests Atlas made, for Stop Reports")
         let posts = transport.requests.filter { $0.httpMethod == "POST" }
         #expect(posts.count == 2)
         #expect(posts.allSatisfy { $0.url?.path == "/v1/analyticsReportRequests" })
@@ -51,21 +52,47 @@ struct LiveAnalyticsServicesTests {
 
     @Test func askingAgainMakesOnlyWhatIsMissing() async throws {
         let transport = FakeHTTPTransport([Self.requests([("r1", "ONGOING", false), ("r2", "ONE_TIME_SNAPSHOT", false)])])
-        try await services(transport).askForReports(appID: "42")
+        let made = try await services(transport).askForReports(appID: "42", snapshotAgain: false)
+        #expect(made.isEmpty)
         #expect(transport.requests.count == 1)
+    }
+
+    /// Apple keeps daily files 35 days: after longer away, another
+    /// one-time snapshot has the days in between.
+    @Test func aNewSnapshotIsAskedForBesideTheOldOne() async throws {
+        let created = CannedHTTPResponse(statusCode: 201, body: #"{"data":{"type":"analyticsReportRequests","id":"new"}}"#)
+        let transport = FakeHTTPTransport([Self.requests([("r1", "ONGOING", false), ("r2", "ONE_TIME_SNAPSHOT", false)]), created])
+        let made = try await services(transport).askForReports(appID: "42", snapshotAgain: true)
+        #expect(made == ["new"])
+        let body = transport.requests.last?.httpBody.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        #expect(body.contains("ONE_TIME_SNAPSHOT"))
+    }
+
+    @Test func aRefusedSnapshotIsntAFailure() async throws {
+        let refused = CannedHTTPResponse(statusCode: 409, body: #"{"errors":[{"code":"STATE_ERROR","detail":"One snapshot a month."}]}"#)
+        #expect(try await services(FakeHTTPTransport([refused])).askForSnapshot(appID: "42") == nil)
     }
 
     @Test func aKeyThatIsntAdminIsRefused() async {
         let transport = FakeHTTPTransport([Self.requests([]), CannedHTTPResponse(statusCode: 403, body: #"{"errors":[{"detail":"Forbidden"}]}"#)])
-        await #expect(throws: AppStoreConnectError.forbidden(detail: "Forbidden")) {
-            try await services(transport).askForReports(appID: "42")
+        let error = await #expect(throws: AppStoreConnectError.self) {
+            _ = try await services(transport).askForReports(appID: "42", snapshotAgain: false)
         }
+        #expect(error == .forbidden(detail: "Forbidden", needs: AppleRoleNeed(roles: [.admin], keyKind: .team)))
     }
 
-    @Test func stoppingDeletesEveryRequest() async throws {
+    @Test func stoppingDeletesOnlyTheRequestsNamed() async throws {
+        let done = CannedHTTPResponse(statusCode: 204, body: "")
+        let transport = FakeHTTPTransport([Self.requests([("ours", "ONGOING", false), ("theirs", "ONGOING", false)]), done])
+        try await services(transport).stopReports(appID: "42", requestIDs: ["ours", "gone"])
+        let deletes = transport.requests.filter { $0.httpMethod == "DELETE" }.compactMap { $0.url?.path }
+        #expect(deletes == ["/v1/analyticsReportRequests/ours"])
+    }
+
+    @Test func stoppingWithoutNamesDeletesEveryRequest() async throws {
         let done = CannedHTTPResponse(statusCode: 204, body: "")
         let transport = FakeHTTPTransport([Self.requests([("r1", "ONGOING", false), ("r2", "ONE_TIME_SNAPSHOT", false)]), done, done])
-        try await services(transport).stopReports(appID: "42")
+        try await services(transport).stopReports(appID: "42", requestIDs: nil)
         let deletes = transport.requests.filter { $0.httpMethod == "DELETE" }.compactMap { $0.url?.path }
         #expect(deletes == ["/v1/analyticsReportRequests/r1", "/v1/analyticsReportRequests/r2"])
     }
@@ -117,15 +144,21 @@ struct LiveAnalyticsServicesTests {
         ("repW", #""name":"App Store Web Preview Engagement Standard","category":"APP_STORE_ENGAGEMENT""#),
     ])
 
-    @Test func anEmptyDetailedReportFallsBackToTheStandardOne() async throws {
+    @Test func bothVariantsAreReadAndTheStandardOneCounts() async throws {
         let sessions = """
         Date,App Apple Identifier,App Version,Device,Source Type,Territory,Sessions,Total Session Duration,Unique Devices
         2026-11-26,42,1.2,iPhone,App Store search,BR,12,2400,6
         """
+        let detailed = """
+        Date,App Apple Identifier,App Version,Device,Source Type,Page Type,Page Title,Territory,Sessions,Total Session Duration,Unique Devices
+        2026-11-26,42,1.2,iPhone,App Store search,Product page,Mood,BR,7,1500,5
+        """
         let transport = FakeHTTPTransport([], routes: [
             (text: "/v1/apps/42/analyticsReportRequests", response: Self.requests([("r1", "ONGOING", false)])),
             (text: "/v1/analyticsReportRequests/r1/reports", response: Self.sessionsReports),
-            (text: "/v1/analyticsReports/repD/instances", response: Self.list("analyticsReportInstances", [])),
+            (text: "/v1/analyticsReports/repD/instances", response: Self.list("analyticsReportInstances", [
+                ("i2", #""granularity":"DAILY","processingDate":"2026-11-27""#),
+            ])),
             (text: "/v1/analyticsReports/repS/instances", response: Self.list("analyticsReportInstances", [
                 ("i1", #""granularity":"DAILY","processingDate":"2026-11-27""#),
             ])),
@@ -133,19 +166,25 @@ struct LiveAnalyticsServicesTests {
             (text: "/v1/analyticsReportInstances/i1/segments", response: Self.list("analyticsReportSegments", [
                 ("s1", #""url":"https://files.example.com/sessions.csv.gz","sizeInBytes":120"#),
             ])),
-            (text: "files.example.com", response: CannedHTTPResponse(body: sessions)),
+            (text: "/v1/analyticsReportInstances/i2/segments", response: Self.list("analyticsReportSegments", [
+                ("s2", #""url":"https://files.example.com/detailed.csv.gz","sizeInBytes":120"#),
+            ])),
+            (text: "files.example.com/detailed", response: CannedHTTPResponse(body: detailed)),
+            (text: "files.example.com/sessions", response: CannedHTTPResponse(body: sessions)),
         ])
         let download = try await services(transport).downloadReports(appID: "42", known: [])
-        let batch = try #require(download.batches.first)
-        #expect(batch.kind == .sessions)
-        #expect(batch.instanceID == "i1")
-        #expect(batch.facts.first?.counts.first == 12)
+        #expect(download.batches.count == 2)
+        let standard = try #require(download.batches.first { !$0.isDetailed })
+        #expect(standard.kind == .sessions)
+        #expect(standard.instanceID == "i1")
+        #expect(standard.facts.first?.counts.first == 12)
+        #expect(download.batches.first(where: \.isDetailed)?.facts.first?.values.contains("Mood") == true)
         #expect(download.listed[.sessions] == 1)
         #expect(download.weeklyOrMonthly[.sessions] == nil)
         // Listed with no instance at all: kept as listed, at 0.
         #expect(download.listed[.webPreview] == 0)
         let paths = transport.requests.compactMap { $0.url?.path }
-        #expect(paths.contains("/v1/analyticsReports/repD/instances"), "The Detailed one is asked first")
+        #expect(paths.contains("/v1/analyticsReports/repD/instances"))
     }
 
     @Test func aReportWithNoDailyInstanceCountsItsWeeklyAndMonthlyOnes() async throws {
@@ -228,7 +267,8 @@ struct LiveAnalyticsServicesTests {
             ("reportDate]=2026-11-10", Self.noSales),
         ])
         let download = try await services(transport).downloadSales(vendorNumber: "85012345", days: [good, bad], activeDays: [])
-        #expect(download.days == [good])
+        // Neither of its reports was there: Apple has no file for it yet.
+        #expect(download.missingDays == [good])
         #expect(download.failedDays == [bad])
         #expect(download.failure?.details?.contains("Unexpected date") == true)
     }
@@ -236,8 +276,9 @@ struct LiveAnalyticsServicesTests {
     @Test func aKeyThatCantReadSalesIsRefused() async throws {
         let day = try #require(AnalyticsDay(iso: "2026-11-09"))
         let transport = FakeHTTPTransport([CannedHTTPResponse(statusCode: 403, body: #"{"errors":[{"detail":"No access"}]}"#)])
-        await #expect(throws: AppStoreConnectError.forbidden(detail: "No access")) {
+        let error = await #expect(throws: AppStoreConnectError.self) {
             _ = try await services(transport).downloadSales(vendorNumber: "85012345", days: [day], activeDays: [])
         }
+        #expect(error == .forbidden(detail: "No access", needs: AppleRoleNeed(roles: [.admin, .finance, .sales], keyKind: .team)))
     }
 }

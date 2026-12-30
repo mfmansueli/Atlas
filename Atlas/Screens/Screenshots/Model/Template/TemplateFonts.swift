@@ -42,9 +42,11 @@ struct TemplateFonts: Codable, Hashable, Sendable {
         try container.encode(raw, forKey: .fallback)
     }
 
-    /// The fallback the template names for `script`, if any.
+    /// The fallback the template names for `script`, if any. The scripts
+    /// the App Store took later always have the system's font, so a
+    /// template saved before draws them, and nothing in it changes.
     func fallback(for script: ScreenshotScript) -> String? {
-        fallback[script]
+        fallback[script] ?? Self.laterFallbacks[script]
     }
 
     /// System fonts for every script but Latin, which the display font
@@ -54,5 +56,11 @@ struct TemplateFonts: Codable, Hashable, Sendable {
         .arabic: "SF Arabic", .hebrew: "SF Hebrew", .japanese: "Hiragino Sans",
         .simplifiedChinese: "PingFang SC", .traditionalChinese: "PingFang TC", .korean: "Apple SD Gothic Neo",
         .thai: "Thonburi", .devanagari: "Kohinoor Devanagari",
+    ]
+
+    /// System fonts for `ScreenshotScript.addedLater`.
+    static let laterFallbacks: [ScreenshotScript: String] = [
+        .bangla: "Kohinoor Bangla", .gujarati: "Kohinoor Gujarati", .gurmukhi: "Gurmukhi Sangam MN", .kannada: "Noto Sans Kannada",
+        .malayalam: "Malayalam Sangam MN", .odia: "Noto Sans Oriya", .tamil: "Tamil Sangam MN", .telugu: "Kohinoor Telugu",
     ]
 }

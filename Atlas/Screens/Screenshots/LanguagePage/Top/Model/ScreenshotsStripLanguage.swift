@@ -15,4 +15,6 @@ struct ScreenshotsStripLanguage: Hashable, Sendable {
     /// No screenshots of its own on the device in view: the App Store shows
     /// the primary language's.
     var usesPrimary = false
+    /// Where its screenshots are when nothing of it waits for a push.
+    var place = ScreenshotsPlace.onAppStore
 }

@@ -52,16 +52,28 @@ struct VersionStatusSummaryTests {
         func summary(_ phase: ReleasePhase) -> VersionStatusSummary { VersionStatusSummary(versionString: "1.4", phase: phase) }
         #expect(summary(.prepare).text == "Not submitted yet")
         #expect(summary(.prepare).accessibilityText == "Version 1.4, Not submitted yet")
-        #expect(summary(.waitingForReview).text == "In review")
-        #expect(summary(.inReview).text == "In review")
+        #expect(summary(.waitingForReview).text == "Waiting for Review")
+        #expect(summary(.inReview).text == "In Review")
+        #expect(summary(.accepted).text == "Accepted, not out yet")
+        #expect(summary(.accepted).action == nil)
         #expect(summary(.inReview).action == nil)
         #expect(summary(.rejected).action == .fix)
         #expect(summary(.rejected).tone == .bad)
-        #expect(summary(.pendingDeveloperRelease).text == "Approved")
+        #expect(summary(.rejected).text == "Rejected by App Review")
+        #expect(summary(.pendingDeveloperRelease).text == "Approved · ready to release")
         #expect(summary(.pendingDeveloperRelease).action == .release)
+        #expect(summary(.pendingAppleRelease).text == "Approved · Apple releases it")
         #expect(summary(.pendingAppleRelease).action == nil)
         #expect(summary(.phased(day: 3, isPaused: false)).text == "Rolling out · day 3 of 7")
         #expect(summary(.phased(day: 3, isPaused: true)).tone == .warning)
         #expect(summary(.live).text == "On the App Store")
+    }
+
+    /// "Ready to release" would be wrong: Apple does it that day.
+    @Test func aVersionApprovedForADaySaysTheDay() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let summary = VersionStatusSummary(versionString: "1.4", phase: .pendingAppleRelease, releaseDate: date)
+        #expect(summary.text == "Approved · out on \(date.formatted(.dateTime.day().month(.abbreviated)))")
+        #expect(VersionStatusSummary(versionString: "1.4", phase: .pendingDeveloperRelease, releaseDate: date).text == "Approved · ready to release")
     }
 }

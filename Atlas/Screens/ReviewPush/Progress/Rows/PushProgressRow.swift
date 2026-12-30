@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// One change in a running push: queued ○, sending (spinner), done ✓, or
-/// failed with Apple's code and detail underneath. A change with an option
+/// failed with why underneath, Apple's own words behind Details. A change with an option
 /// says its step on the right instead of its value: Queued → Sending… →
 /// Publishing… → Published, or Saved as a draft. An event's card or
 /// details page shows its image or video, which a click opens large. One
@@ -74,7 +74,7 @@ struct PushProgressRow: View {
             detail: detail, trailing: trailingText, thumbnailWidth: thumbnailWidth,
             hasChevronColumn: hasChevronColumn, disclosure: disclosure,
             accessibilityText: String(localized: "\(item.change.title) · \(item.change.group), \(statusText), \(trailingText)")
-                + (detail.map { ", \($0)" } ?? ""),
+                + (detail.map { ", \(RefreshProblem.copy(fromText: $0).summary)" } ?? ""),
             identifier: "push.row.\(item.id)", onOpen: onOpen, thumbnail: thumbnail
         )
     }
@@ -96,7 +96,8 @@ struct PushProgressRow: View {
         case .conflict: String(localized: "Changed in App Store Connect since your last fetch. It's back in review.")
         case let .notSent(reason): reason
         case .sending: item.progressNote
-        case .queued, .done: nil
+        case .done: item.doneNote
+        case .queued: nil
         }
     }
 

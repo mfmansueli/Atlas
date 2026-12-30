@@ -10,9 +10,10 @@ import Foundation
 /// after one that created it finds it (`NewAppStoreVersionCreate`). It
 /// restores nothing: a version is deleted in App Store Connect.
 ///
-/// One per platform: queuing another number for the same platform replaces
-/// it. Its texts are edited on the Store Page once it's pushed, since App
-/// Store Connect gives it its own localizations.
+/// One per platform. It's in the queue while something waits to go into the
+/// version (`StoreVersionDraft`), or since someone asked for the version
+/// itself; another number for the same platform takes its place, and what
+/// was written for it comes along.
 struct NewAppVersionChangeBuilder {
     let appID: StoreApp.ID
 
@@ -45,6 +46,22 @@ struct NewAppVersionChangeBuilder {
         return NewAppVersion(versionString: versionString, platform: platform)
     }
 
+    /// The heading its texts wait under with it.
+    static var group: String { String(localized: "Store Page · New version") }
+
+    /// "Create version 1.5".
+    static func title(for version: NewAppVersion) -> String {
+        String(localized: "Create version \(version.versionString)")
+    }
+
+    /// Under that row, before an assistant's reason.
+    static func detail(for version: NewAppVersion) -> String {
+        String(
+            localized: "New \(version.platformTitle) version, in Prepare for Submission. What you write for it goes in with it.",
+            comment: "kind:detail · Create version 1.4 in Review & Push"
+        )
+    }
+
     /// "Create version 1.5", with the platform when the app has several.
     func change(
         for version: NewAppVersion,
@@ -61,7 +78,7 @@ struct NewAppVersionChangeBuilder {
             id: id,
             appID: appID,
             section: .storePage,
-            group: String(localized: "Store Page · New version"),
+            group: Self.group,
             title: name,
             oldValue: "",
             newValue: String(localized: "Prepare for Submission"),
@@ -69,11 +86,10 @@ struct NewAppVersionChangeBuilder {
             requests: [Self.request(for: version, appID: appID)],
             createdAt: date
         )
-        let detail = String(localized: "New \(version.platformTitle) version, in Prepare for Submission. Edit its texts after the push.")
         change.creation = PendingCreation(
             id: id,
-            title: String(localized: "Create version \(version.versionString)"),
-            detail: [detail, reason].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " "),
+            title: Self.title(for: version),
+            detail: [Self.detail(for: version), reason].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " "),
             source: source,
             fields: []
         )

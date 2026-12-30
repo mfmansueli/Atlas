@@ -16,7 +16,7 @@ struct MCPSubscriptionOfferContext {
     let catalog: MCPPriceCatalog
     let subscription: PricingProduct
     let extras: PurchaseExtras
-    let offers: SubscriptionOfferQueue
+    private(set) var offers: SubscriptionOfferQueue
     let source: ChangeSource
     /// The call's details, how sure and gloss, put on the change it queues.
     var layers: SuggestionLayers?
@@ -59,6 +59,13 @@ struct MCPSubscriptionOfferContext {
         ))
     }
 
+    /// Reads the offer IDs the subscription group's other offers use, which
+    /// a new win-back offer can't repeat.
+    mutating func readGroupOffers() async {
+        let reader = OfferNeighboursReader(transport: catalog.workspace.services.push)
+        offers.neighbours = await reader.group(of: subscription, in: catalog.catalog)
+    }
+
     /// Why a proposal that sets a price is refused before it's checked:
     /// an app set to Keep my prices.
     func priceRefusal(for terms: OfferTerms) -> String? {
@@ -95,8 +102,8 @@ struct MCPSubscriptionOfferContext {
     }
 
     /// The change queued for the person; for a new subscription, the
-    /// change it waits for.
-    func queued(_ change: PendingChange, note: String) -> MCPToolOutcome {
+    /// change it waits for. `cautions` are what Apple may refuse of it.
+    func queued(_ change: PendingChange, note: String, cautions: [SubscriptionOfferCaution] = []) -> MCPToolOutcome {
         offers.queue.attach(layers, to: change.id)
         var result: [String: JSONValue] = [
             "status": "queued",
@@ -105,6 +112,7 @@ struct MCPSubscriptionOfferContext {
             "change": .string("\(change.title): \(change.newValue)"),
             "note": .string(note),
         ]
+        if !cautions.isEmpty { result["warnings"] = .array(cautions.map { .string($0.message) }) }
         if let subscriptionChange = change.dependsOn {
             result["waitsFor"] = .string(subscriptionChange)
             result["note"] = .string(String(localized: """

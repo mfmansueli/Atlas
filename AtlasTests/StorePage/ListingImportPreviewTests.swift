@@ -121,21 +121,21 @@ struct ListingImportPreviewTests {
         #expect(preview.changes.isEmpty)
         #expect(preview.problems.map(\.message) == [
             "German keywords: 102 of 100 bytes. Skipped.",
-            "German privacy policy URL isn’t a full https:// address. Skipped.",
+            "German privacy policy URL isn’t a full web address. Skipped.",
         ])
         let allErrors = preview.problems.allSatisfy(\.isError)
         #expect(allErrors)
     }
 
-    @Test func readOnlyVersionsSkipVersionFields() {
+    @Test func theLiveVersionTakesOnlyPromotionalText() {
         var listing = Fixtures.listing(version: Fixtures.liveVersion)
         let preview = listing.importPreview(for: document(
             entry("de-DE", "description", "Neu"),
-            entry("de-DE", "whatsNew", "Neu"),
-            entry("de-DE", "name", "Lumen")
+            entry("de-DE", "name", "Lumen"),
+            entry("de-DE", "promotionalText", "Neu: Wochenrückblicke")
         ))
-        #expect(preview.changes.map(\.key.id) == ["de-DE.name"])
-        #expect(preview.problems.map(\.message) == ["Version 1.9 is read-only. 2 fields skipped."])
+        #expect(preview.changes.map(\.key.id) == ["de-DE.promotionalText"])
+        #expect(preview.problems.map(\.message) == ["Version 1.9 can’t change now. 2 fields skipped."])
         let applied = listing.apply(preview)
         #expect(applied == 1)
     }

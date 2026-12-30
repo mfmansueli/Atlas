@@ -10,12 +10,13 @@ extension ScreenshotPushController {
     var isRunning: Bool { run?.isRunning ?? false }
 
     /// Starts pushing the images of `plans`; `selection` limits it to
-    /// those, nil sends them all. Blocked plans (no version being
-    /// prepared) are skipped.
+    /// those, nil sends them all. Blocked plans (Apple has the version) are
+    /// skipped; images for a version the changes' push creates wait for it.
     func push(_ plans: [ScreenshotPushPlan], selection: Set<ScreenshotPlanItem.ID>? = nil) {
         guard !isRunning, let pushing = workspace?.pushing else { return }
         let environment = ScreenshotPushEnvironment(
             transport: pushing.uploads,
+            library: (pushing as? any ExtrasPushProviding)?.assetLibrary,
             backups: pushing.backups,
             imageData: { [weak self] item in
                 guard let self else { throw ScreenshotPushFailure.image }
@@ -24,7 +25,17 @@ extension ScreenshotPushController {
             liveData: { try await pushing.liveImageData($0) },
             rate: rate,
             now: now,
-            sleep: sleep
+            sleep: sleep,
+            nextVersion: { [weak self] appID, version in
+                guard let self else { throw CancellationError() }
+                return try await nextVersion(appID, version)
+            },
+            nextPage: { [weak self] page in await self?.nextPage(page) ?? false },
+            versionSets: { [weak self] appID, versionID in
+                guard let self else { throw CancellationError() }
+                return try await versionSets(versionID, appID: appID)
+            },
+            versionPacing: versionPacing
         )
         let run = ScreenshotPushRun(plans: plans, selection: selection, environment: environment)
         guard !run.items.isEmpty else { return }
@@ -93,7 +104,10 @@ extension ScreenshotPushController {
                 appName: run.plans.first { $0.appID == appID }?.appName ?? appName(appID),
                 title: summary(of: items, backupID: run.backupID).title,
                 pushed: [],
-                screenshots: summary(of: items, backupID: run.backupID, versionID: run.plans.first { $0.appID == appID }?.version.id)
+                screenshots: summary(
+                    of: items, backupID: run.backupID,
+                    versionID: run.versionIDs[appID] ?? run.plans.first { $0.appID == appID }?.version.id
+                )
             ))
         }
         guard !changed.isEmpty else { return }

@@ -11,6 +11,8 @@ import SwiftUI
 struct AnalyticsTabStrip: View {
     @Bindable var viewModel: AnalyticsViewModel
 
+    @Environment(\.appStoreConnectKeyKind) private var keyKind
+
     var body: some View {
         PageCardStrip(
             items: viewModel.tabs.map(item),
@@ -22,12 +24,14 @@ struct AnalyticsTabStrip: View {
 
     private func item(_ tab: AnalyticsTab) -> PageCardItem<AnalyticsTab> {
         let summary = viewModel.summary(for: tab)
+        // An own key can't read sales: the view stays in its row (board 113).
+        let needsTeamKey = tab == .subscriptions && keyKind == .individual && viewModel.subscriptions == nil
         return PageCardItem(
             id: tab,
             title: tab.title,
             systemImage: tab.systemImage,
-            status: summary.text.isEmpty ? nil : summary.text,
-            tone: summary.tone,
+            status: needsTeamKey ? NeedsTeamKeyCopy.status : summary.text.isEmpty ? nil : summary.text,
+            tone: needsTeamKey ? .neutral : summary.tone,
             identifier: tab.rawValue
         )
     }

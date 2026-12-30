@@ -9,7 +9,9 @@ import Foundation
 /// as "Create version 1.5", the assistant's, like the New Version sheet
 /// queues it. App Store Connect creates it when the person pushes; until
 /// then they can discard it. A later proposal for the same platform
-/// replaces the assistant's own, never the person's.
+/// replaces the assistant's own, never one the person asked for. A next
+/// version already started with texts takes the proposed number and keeps
+/// them.
 struct ProposeAppVersionTool: MCPTool {
     let definition = MCPToolDefinition(
         name: "propose_app_version",
@@ -18,8 +20,10 @@ struct ProposeAppVersionTool: MCPTool {
         Proposes a new App Store version: versionString (one to three whole numbers, higher than the latest, e.g. \
         the project's MARKETING_VERSION), platform (IOS, MAC_OS, VISION_OS or TV_OS; IOS when left out and the app \
         has it), and a reason with evidence. It's queued in Review & Push (status "queued") and App Store Connect \
-        creates it, in Prepare for Submission, when the person pushes. Its texts can be written in the same task, \
-        before it exists: pass its versionString as `version` to get_listing, get_app_information, \
+        creates it, in Prepare for Submission, when the person pushes. You don't need it to write texts: the first \
+        text for the next version starts it with the number after the latest. Propose one when the project says \
+        another number, or for a version without new texts; what's written for the next version already keeps. Its \
+        texts can be written in the same task, before it exists, with get_listing, get_app_information, \
         propose_listing_text and suggest_fields (What's New, description, keywords, App Review notes…). They wait \
         with it, go into it right after it's created, and are discarded with it. "unchanged" means it's already \
         queued; "refused" says why, e.g. a version still in progress on that platform.
@@ -55,14 +59,12 @@ struct ProposeAppVersionTool: MCPTool {
             let result: JSONValue = ["status": "refused", "versionString": .string(version.versionString), "reason": .string(reason)]
             return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: target, outcome: .refused, reason: reason)])
         }
-        if let queued = versions.queued(on: platform) {
-            if queued.version == version {
-                let result: JSONValue = ["status": "unchanged", "changeId": .string(queued.change.id), "versionString": .string(version.versionString)]
+        if let draft = context.workspace.changes.draft(for: app.id, platform: platform), !draft.isCreated {
+            if draft.version == version, draft.isRequested {
+                let result: JSONValue = ["status": "unchanged", "changeId": .string(draft.changeID), "versionString": .string(version.versionString)]
                 return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: target, outcome: .read)])
             }
-            if queued.change.source != context.source {
-                return refuse(String(localized: "\(queued.change.source.title) already queued version \(queued.version.versionString) for \(version.platformTitle) in Review & Push."))
-            }
+            if draft.version != version, let refusal = Self.refusal(over: draft, in: versions, source: context.source) { return refuse(refusal) }
         }
         if let problem = NewAppVersionRules.problem(for: version, in: versions.versions) {
             return refuse(problem.message)
@@ -87,11 +89,27 @@ struct ProposeAppVersionTool: MCPTool {
             "platform": .string(platform),
             "note": .string("""
             It waits in Review & Push until the person pushes; App Store Connect then creates it in Prepare for \
-            Submission. Write its texts now: pass version "\(version.versionString)" to get_listing, \
-            propose_listing_text, get_app_information and suggest_fields, and they go into it right after it's \
-            created.
+            Submission. Write its texts now with get_listing, propose_listing_text, get_app_information and \
+            suggest_fields: they go into it right after it's created.
             """),
         ]
         return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: target, outcome: .proposed)])
+    }
+
+    /// Why `source` can't give a next version that's already there another
+    /// number: someone else asked for it, or gave it a number of their own.
+    /// The number Atlas started it with is nobody's choice.
+    private static func refusal(over draft: StoreVersionDraft, in versions: MCPAppVersions, source: ChangeSource) -> String? {
+        let number = draft.version.versionString
+        let platform = draft.version.platformTitle
+        if draft.isRequested {
+            guard draft.source != source else { return nil }
+            return String(localized: "\(draft.source.title) already queued version \(number) for \(platform) in Review & Push.")
+        }
+        guard number != NewAppVersionRules.suggestedNumber(on: draft.platform, in: versions.versions) else { return nil }
+        return String(
+            localized: "The person already started version \(number) for \(platform) in Atlas. Write for \(number), or ask them to change its number.",
+            comment: "kind:error · an assistant proposed another number for a version the person numbered"
+        )
     }
 }

@@ -185,7 +185,7 @@ struct ScreenshotStudioViewerTests {
         let (artworkOnly, _) = await newSet(StudioDebugWebArtwork.artworkOnly(.choose))
         let only = artworkOnly.studio.revisionScopeNote ?? ""
         #expect(only.hasPrefix("Notes change header and search images: colors, type, layout, content."))
-        #expect(only.contains("Live screenshots stay."))
+        #expect(only.contains("The current screenshots stay."))
     }
 }
 #endif

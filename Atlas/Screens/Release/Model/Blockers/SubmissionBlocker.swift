@@ -38,6 +38,12 @@ enum SubmissionBlocker: Identifiable, Hashable, Sendable {
         case section(AppWorkspaceSection, WorkspaceIntent?)
         /// Review & Push, on the app's changes.
         case reviewPush
+
+        /// The section it's in, when it's in one.
+        var section: AppWorkspaceSection? {
+            guard case let .section(section, _) = self else { return nil }
+            return section
+        }
     }
 
     var id: String {

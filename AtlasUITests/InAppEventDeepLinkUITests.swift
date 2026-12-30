@@ -58,6 +58,7 @@ final class InAppEventDeepLinkUITests: XCTestCase {
         XCTAssertTrue(element("events.details.purpose.accept").exists)
         XCTAssertTrue(app.staticTexts["Suggested · accept it below"].exists)
         attach("ev-link-suggested")
+        accept.bringIntoView(in: app)
         accept.click()
         XCTAssertTrue(element("events.details.deepLink.pending").waitForExistence(timeout: 5))
         XCTAssertTrue(accept.waitForNonExistence(timeout: 5))
@@ -112,7 +113,7 @@ final class InAppEventDeepLinkUITests: XCTestCase {
     func testWithoutAProjectFolderItAsksForOne() {
         app.launch(debugScene: "ev-link-nofolder")
         XCTAssertTrue(element("events.deepLink.chooseFolder").waitForExistence(timeout: 20))
-        XCTAssertTrue(text(of: element("events.deepLink.claim")).contains("choose Lumen Journal’s project folder"))
+        XCTAssertTrue(text(of: element("events.deepLink.claim")).hasPrefix("Choose Lumen Journal’s project folder"))
         attach("ev-link-nofolder")
     }
 

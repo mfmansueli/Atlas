@@ -29,6 +29,13 @@ struct PricingRow: Identifiable, Hashable, Sendable {
     /// The country is in a running price test (board 76): no suggestion
     /// here, and Accept All leaves it out.
     var isInPriceTest = false
+    /// App Store Connect has another price for a later day here: a change
+    /// is on its way, so nothing is suggested until it starts.
+    var scheduled: ScheduledPrice?
+    /// Steps for groups here, which go with a new price.
+    var groupPrices: CountryGroupPrices?
+    /// What people pay each month here, where they can choose to.
+    var monthlyPayment: Decimal?
 
     var id: String { territory.id }
 
@@ -40,9 +47,15 @@ struct PricingRow: Identifiable, Hashable, Sendable {
     /// strategy's price, else the suggestion. The base territory never
     /// moves, and nothing moves on a simulated ladder.
     var target: PricePoint {
-        if isBase || !hasRealGrid || isInPriceTest { return current }
-        if usesCustomStrategy { return calculation.price }
-        return recommendation?.price ?? current
+        if isBase || !hasRealGrid || isInPriceTest || scheduled != nil { return current }
+        let price = usesCustomStrategy ? calculation.price : recommendation?.price ?? current
+        return stop(at: price.customerPrice) == nil ? price : current
+    }
+
+    /// Why a price can't be set here: it would break another way to pay.
+    func stop(at price: Decimal) -> String? {
+        guard Self.differs(price, current.customerPrice) else { return nil }
+        return CountryPriceStop.text(at: price, place: territory.name, currency: currency, groups: groupPrices, monthly: monthlyPayment)
     }
 
     /// A suggestion the price test holds back: what the strategy would

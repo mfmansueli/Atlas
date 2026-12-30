@@ -38,10 +38,10 @@ final class ReviewViewerUITests: XCTestCase {
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(text(of: element("review.viewer.count")).contains("2 of"), "→ steps to the next slot")
 
-        element("review.viewer.side").radioButtons["Live now"].click()
+        element("review.viewer.side").radioButtons["Current"].click()
         let live = text(of: element("review.viewer.subtitle"))
-        XCTAssertTrue(live.contains("Live now") || live.contains("Nothing live"), live)
-        attach("Screenshot, live side")
+        XCTAssertTrue(live.contains("In App Store Connect now") || live.contains("Nothing "), live)
+        attach("Screenshot, current side")
 
         app.typeKey(.downArrow, modifierFlags: [])
         XCTAssertTrue(text(of: element("review.viewer.subtitle")).contains("New"), "↓ flips back to the new side")

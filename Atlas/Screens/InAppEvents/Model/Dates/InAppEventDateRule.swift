@@ -17,13 +17,18 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
     case publishStartTooEarly
     case eventStartPassed
     case publishStartPassed
+    /// Its card already shows: the start can't go more than 14 days after.
+    case eventStartTooLate
+    /// The event has started: its new end has to be ahead.
+    case eventEndPassed
 
     /// The rules `dates` breaks, in this order: how long the event lasts,
     /// when its card shows against its start, then (with `now`) a start or
     /// a card's date that isn't in the future. A card shown more than 14
     /// days early isn't named again when its date has passed, nor a
     /// card's date when the start itself has passed: one fix covers both.
-    static func broken(by dates: InAppEventDates, now: Date?) -> [Self] {
+    /// A date outside `changing` is Apple's already: it may have passed.
+    static func broken(by dates: InAppEventDates, now: Date?, changing: Set<InAppEventDateField> = Set(InAppEventDateField.allCases)) -> [Self] {
         var rules: [Self] = []
         let duration = dates.duration
         if duration <= 0 {
@@ -33,9 +38,15 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
         } else if duration > InAppEventDates.longestDuration {
             rules.append(.eventTooLong)
         }
-        let startPassed = now.map { dates.eventStart <= $0 } ?? false
-        let publishPassed = now.map { dates.publishStart <= $0 } ?? false
-        if dates.publishStart > dates.eventStart {
+        let startPassed = now.map { dates.eventStart <= $0 && changing.contains(.eventStart) } ?? false
+        let publishPassed = now.map { dates.publishStart <= $0 && changing.contains(.publishStart) } ?? false
+        guard changing.contains(.eventStart) else {
+            if let now, dates.eventEnd <= now, duration > 0 { rules.append(.eventEndPassed) }
+            return rules
+        }
+        if !changing.contains(.publishStart), dates.leadTime > InAppEventDates.longestLeadTime {
+            rules.append(.eventStartTooLate)
+        } else if dates.publishStart > dates.eventStart {
             rules.append(.publishStartAfterEventStart)
         } else if dates.leadTime > InAppEventDates.longestLeadTime, !publishPassed {
             rules.append(.publishStartTooEarly)
@@ -52,8 +63,8 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
     var field: InAppEventDateField {
         switch self {
         case .publishStartAfterEventStart, .publishStartTooEarly, .publishStartPassed: .publishStart
-        case .eventStartPassed: .eventStart
-        case .eventEndBeforeStart, .eventTooShort, .eventTooLong: .eventEnd
+        case .eventStartPassed, .eventStartTooLate: .eventStart
+        case .eventEndBeforeStart, .eventTooShort, .eventTooLong, .eventEndPassed: .eventEnd
         }
     }
 
@@ -67,6 +78,9 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
         case .publishStartTooEarly: String(localized: "The card shows more than 14 days before the event starts.")
         case .eventStartPassed: String(localized: "The event’s start has passed: App Store Connect only takes dates in the future.")
         case .publishStartPassed: String(localized: "The card’s date has passed: App Store Connect only takes dates in the future.")
+        case .eventStartTooLate:
+            String(localized: "The event starts more than 14 days after its card began to show.", comment: "kind:error · an In-App Event’s dates")
+        case .eventEndPassed: String(localized: "The event’s end has passed.", comment: "kind:error · an In-App Event’s dates")
         }
     }
 
@@ -100,6 +114,14 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
             The card was set to show from \(format.date(dates.publishStart)), which has passed. App Store Connect only takes dates in the \
             future.
             """)
+        case .eventStartTooLate:
+            let days = Int((dates.leadTime / 86400).rounded(.up))
+            return String(
+                localized: "The event would start \(days) days after its card began to show. Apple allows 14 days at most.",
+                comment: "kind:error · an In-App Event’s dates"
+            )
+        case .eventEndPassed:
+            return String(localized: "The new end, \(format.date(dates.eventEnd)), has passed.", comment: "kind:error · an In-App Event’s dates")
         }
     }
 
@@ -117,6 +139,10 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
         case .publishStartTooEarly, .publishStartPassed:
             guard let suggestion else { return String(localized: "Move “Shows from” later, and the event with it if it starts too soon.") }
             return String(localized: "Move “Shows from” later, e.g. to \(format.date(suggestion)).")
+        case .eventStartTooLate:
+            return String(localized: "Set “Starts” to 14 days or less after “Shows from”.", comment: "kind:hint · an In-App Event’s dates")
+        case .eventEndPassed:
+            return String(localized: "Set “Ends” to a time still ahead.", comment: "kind:hint · an In-App Event’s dates")
         }
     }
 
@@ -130,6 +156,7 @@ enum InAppEventDateRule: String, CaseIterable, Hashable, Sendable {
         case .publishStartTooEarly: String(localized: "The card can show at most 14 days before the event starts. Show it from later.")
         case .eventStartPassed: String(localized: "The event has to start in the future. Move its dates later.")
         case .publishStartPassed: String(localized: "The card has to start showing in the future. Show it from later.")
+        case .eventStartTooLate, .eventEndPassed: title
         }
     }
 

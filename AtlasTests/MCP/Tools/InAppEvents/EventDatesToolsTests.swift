@@ -200,6 +200,43 @@ struct EventDatesToolsTests {
         #expect(changes.changes.isEmpty)
     }
 
+    // MARK: - After App Review
+
+    private static func approved(_ state: InAppEventState, publish: Double, start: Double, end: Double) -> InAppEvent {
+        var event = event(publish: publish, start: start, end: end)
+        event.state = state
+        return event
+    }
+
+    /// App Store Connect Help, "Manage events": an approved event's dates
+    /// and priority, one on the App Store its start and end, one that has
+    /// started only its end.
+    @Test(arguments: [
+        (InAppEventState.approved, 2.0, 4.0, ["priority", "publishStart", "eventStart", "eventEnd"]),
+        (.published, -2, 4, ["eventStart", "eventEnd"]), (.published, -6, -1, ["eventEnd"]), (.inReview, 2, 4, []),
+    ])
+    func canChangeSaysWhatAppleStillTakes(state: InAppEventState, publish: Double, start: Double, names: [String]) async throws {
+        let (_, event) = try await read([Self.approved(state, publish: publish, start: start, end: 10)])
+        #expect(Set(event["canChange"]?.arrayValue?.compactMap(\.stringValue) ?? ["?"]) == Set(names))
+    }
+
+    @Test func aLiveEventsEndMoves() async throws {
+        let live = Self.approved(.published, publish: -6, start: -1, end: 10)
+        let outcome = try await propose(["eventEnd": "2026-11-30T00:00:00Z"], events: [live])
+        #expect(outcome.result["status"] == "queued")
+        let change = try #require(changes.changes.first)
+        #expect(change.requests.first?.path == "/v1/appEvents/winter")
+        #expect(InAppEventChangeBuilder.datesValue(in: change)?.eventEnd == AppStoreConnectDate.date("2026-11-30T00:00:00Z"))
+    }
+
+    @Test func aLiveEventsStartStays() async throws {
+        let live = Self.approved(.published, publish: -6, start: -1, end: 10)
+        let outcome = try await propose(["eventStart": "2026-11-20T00:00:00Z"], events: [live])
+        #expect(outcome.result["status"] == "refused")
+        #expect(Self.reasons(outcome).first?.contains("only eventEnd") == true)
+        #expect(changes.changes.isEmpty)
+    }
+
     @Test func theToolsSayWhatTheyTake() {
         let details = ProposeEventDetailsTool().definition
         #expect(details.description.contains("publishStart"))

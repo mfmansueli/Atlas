@@ -54,6 +54,24 @@ final class ScreenshotPushController {
     @ObservationIgnored var liveSets: [StoreApp.ID: LiveScreenshots] = [:]
     @ObservationIgnored var renderQueues: [String: ScreenshotRenderQueue] = [:]
     @ObservationIgnored private var refreshCount: Int?
+    /// Where "Create version 1.4" waits while images need it
+    /// (`+NextVersion`).
+    @ObservationIgnored weak var queue: ChangeQueue?
+    /// A version the changes' push makes, once it's there.
+    @ObservationIgnored var nextVersion: @MainActor (StoreApp.ID, NewAppVersion) async throws -> MadeAppStoreVersion = { _, version in
+        throw QueuedVersionPlaceholder.NotCreated(versionString: version.versionString)
+    }
+
+    /// Waits for a new language's page the changes' push makes; false when
+    /// it isn't in it, or wasn't made.
+    @ObservationIgnored var nextPage: @MainActor (PendingChange.ID) async -> Bool = { _ in false }
+
+    /// The versions pushes made, by app, until App Store Connect lists
+    /// them: what was read before is the version on the App Store.
+    @ObservationIgnored var madeVersionIDs: [StoreApp.ID: String] = [:]
+    /// How long a new version's screenshots are waited for (tests:
+    /// `.immediate`).
+    @ObservationIgnored var versionPacing = QueuedVersionPacing.standard
 
     let rate: RequestRateTracker
     let history: PushHistory
@@ -76,6 +94,7 @@ final class ScreenshotPushController {
             apps = [:]
             contexts = [:]
             liveSets = [:]
+            madeVersionIDs = [:]
             renderQueues = [:]
             backupThumbnails = [:]
             extras.removeAll()
@@ -117,6 +136,7 @@ final class ScreenshotPushController {
             self.refreshCount = refreshCount
             contexts = [:]
             liveSets = [:]
+            madeVersionIDs = [:]
         }
         let library = await (try? workspace.apps()) ?? []
         for app in library {
@@ -160,14 +180,16 @@ final class ScreenshotPushController {
             // app without one can still have extras waiting.
             let hasSet = document.template != nil || !state.restores.isEmpty || document.hasHandSets
             guard hasSet || document.extras != nil else {
-                plans[app.id] = nil
+                setPlan(nil, for: app.id)
                 extras.setPlan(nil, for: app.id)
                 return
             }
             let context = try await context(for: app, pushing: pushing)
             planExtras(for: app, document: document, context: context)
-            guard hasSet else {
-                plans[app.id] = nil
+            // The version a push made isn't listed yet: there's nothing to
+            // compare the images with until it is.
+            guard hasSet, isCurrent(context, for: app.id) else {
+                setPlan(nil, for: app.id)
                 loadErrors[app.id] = nil
                 return
             }
@@ -178,11 +200,11 @@ final class ScreenshotPushController {
             let ratings = countries.isEmpty ? StoreRatings.unchecked : await screenshots.storeRatings(for: app, countries: countries)
             let input = ScreenshotPlanInput(
                 appID: app.id, appName: app.name, document: document, live: live, context: context, fonts: screenshots.fonts,
-                ratings: ratings, state: state
+                ratings: ratings, nextVersion: nextVersion(for: app.id, in: context), nextPages: nextPages(for: app.id, in: context), state: state
             )
             let plan = await Task.detached(priority: .userInitiated) { ScreenshotPushPlanner().plan(input) }.value
             prepareThumbnails(for: plan, app: app)
-            plans[app.id] = plan.isEmpty ? nil : plan
+            setPlan(plan, for: app.id)
             loadErrors[app.id] = nil
         } catch {
             loadErrors[app.id] = AppleErrorCopy(String(localized: "Screenshots didn’t load.", comment: "kind:error"), error: error).text
@@ -190,9 +212,10 @@ final class ScreenshotPushController {
     }
 
     private func context(for app: StoreApp, pushing: any ScreenshotPushServices) async throws -> ScreenshotsContext {
-        if let context = contexts[app.id] { return context }
+        if let context = contexts[app.id], isCurrent(context, for: app.id) { return context }
         let context = try await pushing.context(for: app)
         contexts[app.id] = context
+        liveSets[app.id] = nil
         return context
     }
 
@@ -206,6 +229,7 @@ final class ScreenshotPushController {
     /// Replaces an app's plan after a local change (a discard, Undo).
     func setPlan(_ plan: ScreenshotPushPlan?, for appID: StoreApp.ID) {
         plans[appID] = plan.flatMap { $0.isEmpty ? nil : $0 }
+        keepNextVersionInStep(for: appID)
     }
 
     /// Forgets what's live for `appID`, so the next plan reads it again.

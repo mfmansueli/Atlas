@@ -75,6 +75,6 @@ struct GuidedDoneStepView: View {
         if let version = run.templateVersion, run.plan.makesScreenshots {
             text += " " + String(localized: "Template v\(version) saved in the set’s history.")
         }
-        return text + " " + String(localized: "Apple processes them; live within minutes.")
+        return text + " " + String(localized: "Apple processes them; people see them within minutes.", comment: "kind:description · Autopilot, after a push")
     }
 }

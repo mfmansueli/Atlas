@@ -23,14 +23,12 @@ extension ProductPagesViewModel {
             .files
     }
 
-    /// Reads the videos at `urls` (size, length) and adds them, or says
-    /// why not.
+    /// Reads the videos at `urls` and adds them, or says why not.
     func chooseVideos(_ urls: [URL], for page: ProductPage, locale: String, folder: ProductPageFilesFolder = .shared) async {
         var videos: [ProductPageChosenVideo] = []
         for url in urls {
             let data = (try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data()
-            let facts = await Self.videoFacts(of: url)
-            videos.append(ProductPageChosenVideo(fileName: url.lastPathComponent, data: data, pixelSize: facts.size, seconds: facts.seconds))
+            await videos.append(ProductPageChosenVideo(fileName: url.lastPathComponent, data: data, facts: AppPreviewInspector.facts(of: url)))
         }
         addChosenVideos(videos, for: page, locale: locale, folder: folder)
     }

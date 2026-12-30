@@ -12,26 +12,20 @@ import Foundation
 // (never made twice), and a product's App Review screenshot: each is one
 // queued request the push turns into the reads and writes it needs.
 extension PushController {
+    /// Every territory App Store Connect has, read on first use in a push.
+    func everyTerritory(transport: any PushTransport) async throws -> [String] {
+        try await subscriptionSetup.everyTerritory(via: transport) { noteRequest($0) }
+    }
+
     /// Sends `request` when it's one of these steps; false for any other.
     func sendPurchaseSetupStep(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> Bool {
-        if let availability = SubscriptionAvailabilityEverywhere(request) {
-            let territories = try await everyTerritory(transport: transport)
-            let response = try await transport.send(availability.request(territoryIDs: territories))
-            noteRequest(response.rateLimit)
-            return true
-        }
+        if try await sendAvailabilityStep(request, transport: transport) { return true }
         if let create = NewInAppPurchaseCreate(request) {
             let id = try await create.send(via: transport) { noteRequest($0) }
             update(index) { item in
                 item.createdID = id
                 item.createdIDs[NewInAppPurchaseChangeBuilder.type] = id
             }
-            return true
-        }
-        if let availability = InAppPurchaseAvailabilityEverywhere(request) {
-            let territories = try await everyTerritory(transport: transport)
-            let response = try await transport.send(availability.request(territoryIDs: territories))
-            noteRequest(response.rateLimit)
             return true
         }
         if let price = InAppPurchaseStartingPrice(request) {
@@ -69,6 +63,25 @@ extension PushController {
             note: { noteRequest($0) },
             progress: { note in update(index) { $0.progressNote = note } }
         )
+        return true
+    }
+
+    /// Where something is offered: a subscription, its monthly payments or
+    /// an in-app purchase; false for any other request.
+    private func sendAvailabilityStep(_ request: PushRequest, transport: any PushTransport) async throws -> Bool {
+        if let availability = MonthlyPlanAvailability(request) {
+            try await availability.send(via: transport) { noteRequest($0) }
+            return true
+        }
+        if let availability = SubscriptionAvailabilityEverywhere(request) {
+            let territories = try await everyTerritory(transport: transport)
+            try await availability.send(territoryIDs: territories, via: transport) { noteRequest($0) }
+            return true
+        }
+        guard let availability = InAppPurchaseAvailabilityEverywhere(request) else { return false }
+        let territories = try await everyTerritory(transport: transport)
+        let response = try await transport.send(availability.request(territoryIDs: territories))
+        noteRequest(response.rateLimit)
         return true
     }
 

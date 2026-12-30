@@ -128,6 +128,24 @@ struct EventArtworkStudioTests {
         #expect(studio.readyRuns.isEmpty)
     }
 
+    /// Started on the event's page, which is left before Claude is done:
+    /// the menu bar says when the concepts are in; coming back sees them.
+    @Test func leavingThePageWhileItsMadeWaitsToBeSeen() throws {
+        let studio = EventArtworkStudio()
+        studio.watch(Test.key)
+        var run = Test.run()
+        run.expectedCount = 1
+        studio.begin(run)
+        studio.watch(nil)
+        #expect(studio.readyRuns.isEmpty, "Nothing is in yet")
+        try studio.add(Test.concept("a", in: directory), to: Test.key)
+        #expect(studio.readyRuns.count == 1)
+        studio.watch(Test.key)
+        #expect(studio.readyRuns.isEmpty)
+        studio.watch(nil)
+        #expect(studio.readyRuns.isEmpty)
+    }
+
     /// Ask for Changes: the new pair takes the concept's place, marked
     /// changed, and is shown.
     @Test func aChangedConceptKeepsItsPlace() throws {

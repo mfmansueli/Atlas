@@ -8,8 +8,8 @@ import SwiftUI
 /// The top of a nomination's page: ‹ Nominations, its name, its state and
 /// "Not pushed", and its actions. A draft: Submit… and Add to Review &
 /// Push (or Remove, Cancel Submit, Open Review & Push once queued). A
-/// submitted one: Archive…. An assistant's nomination: Dismiss and
-/// Accept.
+/// submitted one: Archive…, and Add to Review & Push once it has changes.
+/// An assistant's nomination: Dismiss and Accept.
 struct NominationPageHeader: View {
     @Bindable var viewModel: NominationsViewModel
     let title: String
@@ -31,6 +31,7 @@ struct NominationPageHeader: View {
                         .font(.body)
                 }
                 .foregroundStyle(Palette.accentText)
+                .fixedSize()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -44,7 +45,8 @@ struct NominationPageHeader: View {
             if proposal != nil {
                 Pill(text: String(localized: "Suggested", comment: "kind:pill"), style: .machineTranslated).fixedSize()
             } else if let nomination {
-                NominationStatePill(nomination: nomination)
+                // The first line under it says when it was submitted.
+                if !isCompact || nomination.state != .submitted { NominationStatePill(nomination: nomination) }
                 if !viewModel.queued(nomination.id).isEmpty, nomination.state != .archived {
                     Pill(text: String(localized: "Not pushed", comment: "kind:pill"), style: .accent)
                         .fixedSize()
@@ -96,11 +98,9 @@ struct NominationPageHeader: View {
                 openReviewPush
             } else if viewModel.canAddToReviewPush(nomination) {
                 submitButton(nomination, blocked: blocked, prominent: false)
-                Button("Add to Review & Push") { viewModel.addToReviewPush(nomination.id) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(blocked != nil)
-                    .help(blocked ?? String(localized: "Saves the draft in App Store Connect when you push", comment: "kind:tooltip"))
-                    .accessibilityIdentifier("nominations.page.add")
+                addButton(
+                    nomination, blocked: blocked, help: String(localized: "Saves the draft in App Store Connect when you push", comment: "kind:tooltip")
+                )
             } else {
                 submitButton(nomination, blocked: blocked, prominent: true)
             }
@@ -110,16 +110,37 @@ struct NominationPageHeader: View {
                 Button("Cancel Archive") { viewModel.removeFromReviewPush(nomination.id, kinds: [.archive]) }
                     .accessibilityIdentifier("nominations.page.cancelArchive")
             } else {
+                if queued[.update] != nil, !isCompact {
+                    Button("Remove") { viewModel.removeFromReviewPush(nomination.id, kinds: [.update]) }
+                        .help(String(localized: "Take it out of Review & Push", comment: "kind:tooltip"))
+                        .accessibilityIdentifier("nominations.page.remove")
+                }
                 Button("Archive…") { viewModel.sheet = .archive(nomination.id) }
                     .disabled(viewModel.keyCannotWrite)
                     .help(viewModel.keyCannotWrite
                         ? String(localized: "This key can’t change nominations", comment: "kind:tooltip")
                         : String(localized: "Asks before anything is sent", comment: "kind:tooltip"))
                     .accessibilityIdentifier("nominations.page.archive")
+                if queued[.update] != nil {
+                    openReviewPush
+                } else if viewModel.canAddToReviewPush(nomination) {
+                    addButton(
+                        nomination, blocked: blocked,
+                        help: String(localized: "Updates what Apple’s editors have when you push", comment: "kind:tooltip · a submitted nomination")
+                    )
+                }
             }
         case .archived:
             EmptyView()
         }
+    }
+
+    private func addButton(_ nomination: Nomination, blocked: String?, help: String) -> some View {
+        Button("Add to Review & Push") { viewModel.addToReviewPush(nomination.id) }
+            .buttonStyle(.borderedProminent)
+            .disabled(blocked != nil)
+            .help(blocked ?? help)
+            .accessibilityIdentifier("nominations.page.add")
     }
 
     @ViewBuilder

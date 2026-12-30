@@ -14,6 +14,7 @@ import Foundation
 struct WorkspaceSectionWarmer: SectionWarming {
     let services: WorkspaceServices
     let queue: ChangeQueue
+    let versions: StoreVersionStore?
     let summaries: AppSummaryStore
     let push: PushController
     let suggestions: FieldSuggestionStore
@@ -52,11 +53,11 @@ struct WorkspaceSectionWarmer: SectionWarming {
     func warm(_ section: AppWorkspaceSection, of app: StoreApp, kept: AppSectionModels, refreshCount: Int) async {
         switch section {
         case .overview:
-            _ = await OverviewSectionView.readContent(for: app, services: services.storePage, into: kept, refreshCount: refreshCount)
+            _ = await OverviewSectionView.readContent(for: app, services: services.storePage, versions: versions, into: kept, refreshCount: refreshCount)
         case .storePage:
             await warmStorePage(app, kept: kept, refreshCount: refreshCount)
         case .screenshots:
-            let model = kept.screenshots ?? ScreenshotsSectionModel(app: app, services: services.storePage, push: push)
+            let model = kept.screenshots ?? ScreenshotsSectionModel(app: app, services: services.storePage, versions: versions)
             model.takeIcon(app.icon)
             kept.screenshots = model
             await ScreenshotsSectionView.read(model, into: kept, refreshCount: refreshCount, includingSets: true)
@@ -71,7 +72,7 @@ struct WorkspaceSectionWarmer: SectionWarming {
             model.pushHistory = history
             let force = model.state.value != nil
             await InAppEventsSectionView.read(model, into: kept, refreshCount: refreshCount, force: force)
-            await InAppEventsSectionView.loadResults(model, services: services.inAppEvents)
+            await InAppEventsSectionView.loadResults(model, services: services.inAppEvents, analytics: analytics)
         case .appInformation:
             await warmAppInformation(app, kept: kept, refreshCount: refreshCount)
         case .subscriptionPricing:
@@ -89,7 +90,7 @@ struct WorkspaceSectionWarmer: SectionWarming {
             // Apple's reports download when Analytics opens, or each
             // morning when the person chose so; only the context is read
             // ahead.
-            await AnalyticsSectionView.readContext(model, services: services, into: kept, refreshCount: refreshCount)
+            await AnalyticsSectionView.readContext(model, services: services, versions: versions, into: kept, refreshCount: refreshCount)
         case .nominations:
             break
         }
@@ -102,7 +103,9 @@ struct WorkspaceSectionWarmer: SectionWarming {
         if let loaded = kept.storePage, loaded.isLoaded {
             model = loaded
         } else {
-            model = StorePageViewModel(app: app, services: services.storePage, queue: queue, suggestions: suggestions, summaries: summaries, push: push)
+            model = StorePageViewModel(
+                app: app, services: services.storePage, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries
+            )
             model.checksRepeatedWords = preferences.checksRepeatedWords
             kept.storePage = model
         }
@@ -115,7 +118,7 @@ struct WorkspaceSectionWarmer: SectionWarming {
             model = loaded
         } else {
             model = AppInformationViewModel(
-                app: app, services: services.appInformation, queue: queue, suggestions: suggestions, summaries: summaries, push: push
+                app: app, services: services.appInformation, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries, push: push
             )
             model.sellerName = sellerName
             kept.appInformation = model

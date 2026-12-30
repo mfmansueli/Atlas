@@ -11,10 +11,10 @@ enum ReviewViewerSide: String, CaseIterable, Hashable, Sendable {
     case live
     case new
 
-    /// "Live Now", "New".
+    /// "Current", "New".
     var title: String {
         switch self {
-        case .live: String(localized: "Live now")
+        case .live: String(localized: "Current", comment: "kind:tab · Review & Push's viewer, what App Store Connect has now")
         case .new: String(localized: "New")
         }
     }

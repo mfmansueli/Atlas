@@ -33,6 +33,8 @@ import SwiftUI
 ///   URL waiting.
 /// - `info-age`: Claude Code's seven answers, two confirmed. `info-age-override`:
 ///   all confirmed, rated 13+ over the calculated rating, with a reason.
+///   `info-age-due`: only the two answers Apple wants by a day are open.
+///   `info-age-countries`: Apple shows another rating in Brazil and France.
 /// - `a11y-empty`, `a11y-loading`, `a11y-error`: never declared; the
 ///   declarations never finish loading; a 500 from App Store Connect.
 /// - `a11y-editor`: declaring iPhone (never declared). `a11y-editor-watch`:
@@ -46,18 +48,25 @@ import SwiftUI
 /// - `priv-*` and `info-privacy-draft`: App Privacy, in
 ///   `AppInformationDebugScenes+Privacy.swift`.
 /// - `info-accept-all`: every page done but for its suggestions, so
-///   Accept All Pages leaves every card Ready (board 88), in
+///   Accept All Pages leaves every card that asks something Ready (board 88), in
 ///   `AppInformationDebugScenes+AcceptAll.swift`.
+/// - `tg-*`: App Tags (board 108), in `AppInformationDebugScenes+AppTags.swift`.
+/// - `info-comp-offsale`: where Apple keeps Lumen off sale, in
+///   `AppInformationDebugScenes+OffSale.swift`.
+/// - `info-files*`: App Review's files for the reviewer, in
+///   `AppInformationDebugScenes+ReviewerFiles.swift`.
 enum AppInformationDebugScenes {
     static let ids = [
-        "info-general", "info-age", "info-age-override", "info-review", "info-export", "info-signin-suggested", "info-choices-suggested",
+        "info-general", "info-age", "info-age-override", "info-age-due", "info-age-countries",
+        "info-review", "info-export", "info-signin-suggested", "info-choices-suggested",
         "info-comp", "info-comp-edit", "info-comp-icp", "info-comp-done", "info-comp-china", "info-comp-suggested",
         "info-comp-outside-china", "a11y-empty", "a11y-loading", "a11y-error", "a11y-editor", "a11y-editor-watch", "a11y-draft", "a11y-published",
         "a11y-pending", "a11y-nolive", "a11y-url", "a11y-review", "a11y-pushing",
-    ] + privacyIDs + encryptionKeyIDs + acceptAllIDs
+    ] + privacyIDs + encryptionKeyIDs + acceptAllIDs + appTagsIDs + offSaleIDs + reviewerFileIDs
 
     @MainActor
     static func view(for id: String) -> AnyView? {
+        if id.hasPrefix("tg-") { return appTagsScene(id) }
         if id.hasPrefix("info-") { return encryptionKeyScene(id) ?? infoScene(id) }
         switch id {
         case "a11y-empty": return accessibilityScene(.neverDeclared)
@@ -91,6 +100,10 @@ enum AppInformationDebugScenes {
                 model.setOverrideReason("Weekly reflections can touch on grief, loss and self-harm.")
                 model.setOverride(.thirteenPlus)
             }
+        case "info-age-due":
+            return scene(lumenContent: DebugAppInformationContent.ageRatingDue) { $0.page = .ageRating }
+        case "info-age-countries":
+            return scene(lumenContent: DebugAppInformationContent.ageRatingOfficial) { $0.page = .ageRating }
         case "info-review":
             return scene { model in
                 model.page = .appReview
@@ -129,13 +142,13 @@ enum AppInformationDebugScenes {
         case "info-accept-all":
             return acceptAllScene()
         default:
-            return privacyScene(id)
+            return offSaleScene(id) ?? reviewerFilesScene(id) ?? privacyScene(id)
         }
     }
 
     /// Claude Code's suggestion for `target`, waiting under its field.
     @MainActor
-    private static func suggest(_ value: String, for target: SuggestionTarget, on model: AppInformationViewModel, reason: String) {
+    static func suggest(_ value: String, for target: SuggestionTarget, on model: AppInformationViewModel, reason: String) {
         _ = model.suggestions.add(
             appID: model.app.id, target: target, value: value, reason: reason, source: .assistant(client: "Claude Code"),
             evidence: [SuggestionEvidence(kind: "code", ref: "README.md:42")]
@@ -234,13 +247,17 @@ enum AppInformationDebugScenes {
 
     /// An `info-*` scene: the sample workspace plus `pending`.
     @MainActor
-    private static func scene(
+    static func scene(
         pending: [PendingChange?] = [],
         lumenCompliance: ComplianceContent? = nil,
+        lumenContent: AppInformationContent? = nil,
+        reviewerFiles: [ReviewerFile] = [],
         opening: @escaping @MainActor (AppInformationViewModel) async -> Void
     ) -> AnyView {
         var appInformation = DebugAppInformationServices()
         appInformation.lumenCompliance = lumenCompliance
+        appInformation.lumenContent = lumenContent
+        appInformation.lumenReviewerFiles = reviewerFiles
         appInformation.opening = DebugAppInformationServices.Opening(opening)
         var services = WorkspaceServices.debug
         services.appInformation = appInformation

@@ -6,11 +6,12 @@
 import SwiftUI
 
 /// Edit… for a win-back offer App Store Connect has: who's eligible, when
-/// it runs, its priority and promotion (its terms and prices can't change).
-/// The push changes only what's different.
+/// it runs, its priority and promotion (its terms and prices can't change),
+/// or its priority alone once it's live. The push changes only what's
+/// different.
 struct WinBackSettingsSheet: View {
     let offer: ExistingWinBackOffer
-    let startIsFixed: Bool
+    let isLive: Bool
     let problems: (WinBackOfferSettings) -> [SubscriptionOfferProblem]
     let onCancel: () -> Void
     let onAdd: (WinBackOfferSettings) -> Void
@@ -21,11 +22,11 @@ struct WinBackSettingsSheet: View {
     private static let id = "pricing.winBackSettings"
 
     init(
-        offer: ExistingWinBackOffer, startIsFixed: Bool, problems: @escaping (WinBackOfferSettings) -> [SubscriptionOfferProblem],
+        offer: ExistingWinBackOffer, isLive: Bool, problems: @escaping (WinBackOfferSettings) -> [SubscriptionOfferProblem],
         onCancel: @escaping () -> Void, onAdd: @escaping (WinBackOfferSettings) -> Void
     ) {
         self.offer = offer
-        self.startIsFixed = startIsFixed
+        self.isLive = isLive
         self.problems = problems
         self.onCancel = onCancel
         self.onAdd = onAdd
@@ -43,7 +44,7 @@ struct WinBackSettingsSheet: View {
             onCancel: onCancel,
             onAdd: { onAdd(settings) },
             content: {
-                WinBackSettingsFields(settings: $settings, identifier: Self.id, startIsFixed: startIsFixed)
+                WinBackSettingsFields(settings: $settings, identifier: Self.id, isLive: isLive)
             }
         )
     }

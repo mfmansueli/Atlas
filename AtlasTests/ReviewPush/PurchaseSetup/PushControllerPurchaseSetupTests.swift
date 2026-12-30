@@ -118,15 +118,13 @@ struct PushControllerPurchaseSetupTests {
                 SubscriptionAvailabilityEverywhere.territoriesPath: Data(#"{"data":[{"id":"USA"},{"id":"BRA"},{"id":"GBR"}]}"#.utf8),
                 "/v1/subscriptions/sub9/pricePoints?filter%5Bterritory%5D=USA&fields%5BsubscriptionPricePoints%5D=customerPrice&limit=8000":
                     Data(#"{"data":[{"id":"p2","attributes":{"customerPrice":"9.99"}}]}"#.utf8),
-                offer.availabilityPath: Data(#"{"data":{"id":"av1"}}"#.utf8),
-                IntroductoryOfferEverywhere.availableTerritoriesPath(availabilityID: "av1"): Data(#"{"data":[{"id":"USA"},{"id":"BRA"},{"id":"GBR"}]}"#.utf8),
                 offer.offersPath: Data(#"{"data":[\#(Self.inTerritory("o1", "GBR"))]}"#.utf8),
-            ],
+            ].merging(SubscriptionPlanFixtures.remote(subscriptionID: sub, territories: ["USA", "BRA", "GBR"])) { first, _ in first },
             responses: [
                 "/v1/subscriptionGroups": Self.created("subscriptionGroups", "grp9"),
                 "/v1/subscriptions": Self.created("subscriptions", sub),
                 "/v1/subscriptionGroupVersions": Self.created("subscriptionGroupVersions", "gv1"),
-                "/v1/subscriptionAvailabilities": Self.created("subscriptionAvailabilities", "av1"),
+                "/v1/subscriptionPlanAvailabilities": Self.created("subscriptionPlanAvailabilities", "av1"),
             ]
         )
         let created = NewSubscriptionChangeBuilder(app: Self.app).change(for: NewSubscriptionChangeBuilderTests.monthly())
@@ -171,7 +169,7 @@ struct PushControllerPurchaseSetupTests {
         #expect(sent.count == 2)
         #expect(sent.allSatisfy { (data($0)["attributes"] as? [String: Any])?["numberOfPeriods"] as? Int == 3 })
         // Chosen territories: the subscription's availability isn't read.
-        #expect(!transport.fetched.contains(step.availabilityPath))
+        #expect(!transport.fetched.contains(SubscriptionAvailabilityReader(subscriptionID: product.id).plansPath))
     }
 
     @Test func aPaidOfferAtAPriceAppleDoesntHaveIsNotSent() async throws {
@@ -191,7 +189,9 @@ struct PushControllerPurchaseSetupTests {
     @Test func aSubscriptionThatIsntSoldAnywhereGetsNoOffer() async {
         let product = IntroductoryOfferChangeBuilderTests.monthly
         let step = IntroductoryOfferEverywhere(subscriptionID: product.id, offer: NewIntroductoryOffer(mode: .freeTrial, duration: .oneWeek))
-        let transport = FakePushTransport(remote: [step.availabilityPath: Data(#"{"data":null}"#.utf8)])
+        let transport = FakePushTransport(remote: [
+            SubscriptionAvailabilityReader(subscriptionID: product.id).deprecatedPath: Data(#"{"data":null}"#.utf8),
+        ])
         await #expect(throws: IntroductoryOfferPushError.self) {
             try await step.send(via: transport, slots: PushSlots(), report: { _ in }, note: { _ in })
         }

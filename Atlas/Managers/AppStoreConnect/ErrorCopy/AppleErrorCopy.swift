@@ -67,21 +67,35 @@ struct AppleErrorCopy: Equatable, Hashable, Sendable {
             String(localized: "Choose the AuthKey .p8 file from App Store Connect.", comment: "kind:error")
         case .unauthorized:
             String(localized: "Apple refused this key. Check it in Settings → Accounts.", comment: "kind:error")
+        case .forbidden where error.isAgreementRefusal:
+            String(
+                localized: "Apple has an agreement to sign. The Account Holder signs it in App Store Connect → Business.",
+                comment: "kind:error · Apple refuses requests until the team’s agreement is signed"
+            )
+        case let .forbidden(_, _, needs?):
+            needs.step
         case .forbidden:
             String(localized: "This key can’t do that. Use an Admin or App Manager key.", comment: "kind:error")
         case .notFound:
             String(localized: "Apple can’t find it anymore. Refresh and try again.", comment: "kind:error")
         case .rateLimited:
             String(localized: "Apple’s hourly limit was reached. Try again in a few minutes.", comment: "kind:error")
-        case .rejected:
-            String(localized: "Apple refused the change. See Details.", comment: "kind:error")
-        case let .server(statusCode, _, _) where statusCode >= 500:
+        case let .server(statusCode, _, _, _) where statusCode >= 500:
             String(localized: "Apple didn’t answer. Try again in a minute.", comment: "kind:error")
-        case .server:
-            String(localized: "Apple refused the request. See Details.", comment: "kind:error")
+        case let .rejected(_, _, _, fields):
+            fieldStep(for: fields) ?? String(localized: "Apple refused the change. See Details.", comment: "kind:error")
+        case let .server(_, _, _, fields):
+            fieldStep(for: fields) ?? String(localized: "Apple refused the request. See Details.", comment: "kind:error")
         case .invalidResponse, .unexpectedPayload:
             String(localized: "Apple’s answer couldn’t be read. Try again in a minute.", comment: "kind:error")
         }
+    }
+
+    /// The fields Apple refused, in Atlas's words; nil when it has none for
+    /// them.
+    private static func fieldStep(for fields: [String]) -> String? {
+        guard let names = RefusedFieldName.list(of: fields) else { return nil }
+        return String(localized: "Apple refused \(names). See Details.", comment: "kind:error · the fields Apple refused, “Notes and Phone”")
     }
 
     static func networkStep(for error: URLError) -> String {

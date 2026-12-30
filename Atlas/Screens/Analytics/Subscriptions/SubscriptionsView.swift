@@ -165,7 +165,10 @@ struct SubscriptionsView: View {
                     localized: "\(AnalyticsText.count(report.earlyCancellations)) of \(AnalyticsText.count(report.cancellations)) came before the first renewal."
                 )
                 HStack(spacing: Spacing.small) {
-                    Text(liveRetentionMessages == 0 ? early + " " + String(localized: "No retention message is live.") : early)
+                    Text(liveRetentionMessages == 0 ? early + " " + String(
+                        localized: "No retention message is in use.",
+                        comment: "kind:description · Analytics → Subscriptions"
+                    ) : early)
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: Spacing.small)

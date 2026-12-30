@@ -15,16 +15,21 @@ extension AppStoreConnectClient {
         ])
     }
 
-    /// Asks Apple to make reports for the app. Only an Admin key may; any
-    /// other role gets 403.
-    func createAnalyticsReportRequest(appID: String, accessType: String) async throws {
+    /// Asks Apple to make reports for the app, and returns the request's id.
+    /// Only an Admin key may; any other role gets 403.
+    @discardableResult
+    func createAnalyticsReportRequest(appID: String, accessType: String) async throws -> String? {
         let body: [String: Any] = ["data": [
             "type": "analyticsReportRequests",
             "attributes": ["accessType": accessType],
             "relationships": ["app": ["data": ["type": "apps", "id": appID]]],
         ]]
         let data = try JSONSerialization.data(withJSONObject: body)
-        _ = try await send(PushRequest(method: .post, path: "/v1/analyticsReportRequests", body: data))
+        let response = try await send(PushRequest(method: .post, path: "/v1/analyticsReportRequests", body: data))
+        // Made, whatever the answer looks like: an id that can't be read
+        // isn't a failure.
+        let answer = try? JSONSerialization.jsonObject(with: response.data) as? [String: Any]
+        return (answer?["data"] as? [String: Any])?["id"] as? String
     }
 
     func deleteAnalyticsReportRequest(id: String) async throws {
@@ -56,9 +61,11 @@ extension AppStoreConnectClient {
     /// One segment's file. The URL is signed already, so it goes without
     /// the API key.
     func downloadAnalyticsSegment(_ url: URL) async throws -> Data {
-        let (data, response) = try await transport.send(URLRequest(url: url))
-        guard let http = response as? HTTPURLResponse else { throw AppStoreConnectError.invalidResponse }
-        guard (200..<300).contains(http.statusCode) else { throw AppStoreConnectError(statusCode: http.statusCode, body: data) }
-        return data
+        try await readRetry.run {
+            let (data, response) = try await transport.send(URLRequest(url: url))
+            guard let http = response as? HTTPURLResponse else { throw AppStoreConnectError.invalidResponse }
+            guard (200..<300).contains(http.statusCode) else { throw AppStoreConnectError(statusCode: http.statusCode, body: data) }
+            return data
+        }
     }
 }

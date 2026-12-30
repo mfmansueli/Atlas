@@ -5,43 +5,40 @@
 
 import SwiftUI
 
-/// The Store Page editor: the language bar, then one card per field with
-/// its suggestion inside it and, when there's room, the language's App Store
-/// page beside them. Languages the app supports and the App Store doesn't
-/// have show as a banner on the App Store's languages, a card on their own
-/// tab until added, and a note once added.
+/// One language of the version in view: its texts and, when there's room,
+/// its App Store page beside them. A version to read (the one on the App
+/// Store, or the next while Apple has it) is one card of texts; the one
+/// being written has a card per field with its suggestion inside. Languages
+/// the app supports and the App Store doesn't have show as a banner on the
+/// App Store's languages, a card on their own tab until added, and a note
+/// once added.
 struct LocaleEditorView: View {
     @Bindable var viewModel: StorePageViewModel
-
-    /// The window is too narrow for the preview under this.
-    private static let previewMinimumWidth: CGFloat = 800
 
     /// The banners above the fields wrap their text (`fixedSize` vertically)
     /// outside the scroll view, so the window's minimum height is measured
     /// with them. Without a minimum width they're measured nearly 0 wide,
     /// one word a line, and the page grows past the window. The widest
     /// sidebar (360) and this fit the smallest window (860).
-    private static let minimumWidth: CGFloat = 500
+    static let minimumWidth: CGFloat = 500
 
-    @Environment(AppPreferences.self) private var preferences
-    /// Nil in previews and scenes without the app's gate.
-    @Environment(ProGate.self) private var pro: ProGate?
     @Environment(\.undoManager) private var undoManager
     @State private var width: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let model = viewModel.languageBarModel(acceptsRightAway: preferences.acceptsAllWithoutAsking) {
-                languageBar(model)
-            }
+        VStack(alignment: .leading, spacing: Metrics.storePageBlockSpacing) {
             if let locale = viewModel.editorLocale {
-                panel(in: locale)
-                if viewModel.showsEmptyLocale(locale) {
+                if !viewModel.isReading { panel(in: locale) }
+                if !viewModel.isReading, viewModel.showsEmptyLocale(locale) {
                     EmptyLocaleView(viewModel: viewModel, locale: locale)
                 } else {
                     HStack(alignment: .top, spacing: Spacing.large) {
-                        fields(in: locale)
-                        if width >= Self.previewMinimumWidth {
+                        if viewModel.isReading {
+                            StorePageReadCard(viewModel: viewModel, locale: locale)
+                        } else {
+                            fields(in: locale)
+                        }
+                        if width >= Metrics.storePreviewMinPageWidth {
                             StorePagePreviewPane(viewModel: viewModel, locale: locale)
                         }
                     }
@@ -59,55 +56,20 @@ struct LocaleEditorView: View {
         .accessibilityIdentifier("storePage.editor")
     }
 
-    private func languageBar(_ model: LanguageBarModel) -> some View {
-        LanguageBar(model: model, showsProChip: pro.isFree && model.withSuggestions.count > 1) { locale in
-            viewModel.editorLocale = locale
-            viewModel.editorFocus = nil
-        } onAcceptAll: {
-            // One language's suggestions are free with Accept Here too.
-            let languages = model.withSuggestions.count
-            let accept = { viewModel.acceptAllLanguages(withoutAsking: preferences.acceptsAllWithoutAsking) }
-            if languages > 1 {
-                pro.require(.acceptAllLanguages(suggestions: model.totalCount, languages: languages), then: accept)
-            } else {
-                accept()
-            }
-        } onAcceptHere: {
-            viewModel.acceptAllSuggestions(in: model.current)
-        } onAskFirst: {
-            preferences.acceptsAllWithoutAsking = false
-            viewModel.toast = ToastMessage(text: String(localized: "Accept All Languages shows the suggestions first again."))
-        } trailing: {
-            if model.currentEntry?.isNewPage == true {
-                Pill(text: String(localized: "New page"), style: .accent)
-                    .fixedSize()
-                    .accessibilityLabel(Text("New, not on the App Store yet"))
-                    .accessibilityIdentifier("storePage.editorLocale.new")
-            }
-            if !viewModel.machineTranslatedFields(in: model.current).isEmpty {
-                Button {
-                    viewModel.markAllReviewed(in: model.current)
-                } label: {
-                    Label("Mark All Reviewed", systemImage: "checkmark")
-                }
-                .accessibilityIdentifier("storePage.markAllReviewed")
-            }
-        }
-    }
-
+    /// No stack of its own: with nothing to say it takes no space, and the
+    /// texts start where they do on the other tab.
+    @ViewBuilder
     private func panel(in locale: StoreLocale) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            if viewModel.tracksSuggestions {
-                SuggestionsPanel(
-                    appID: viewModel.app.id,
-                    area: .storePage,
-                    scopes: [.storePage(locale)],
-                    hidesCTA: $viewModel.hidesAssistantCTA,
-                    appName: viewModel.app.name
-                )
-            }
-            newLanguages(in: locale)
+        if viewModel.tracksSuggestions {
+            SuggestionsPanel(
+                appID: viewModel.app.id,
+                area: .storePage,
+                scopes: [.storePage(locale)],
+                hidesCTA: $viewModel.hidesAssistantCTA,
+                appName: viewModel.app.name
+            )
         }
+        newLanguages(in: locale)
     }
 
     /// The project's languages: on an App Store language, the ones to add;

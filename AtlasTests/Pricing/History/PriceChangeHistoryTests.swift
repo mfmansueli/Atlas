@@ -121,6 +121,42 @@ struct PriceChangeHistoryTests {
         #expect(history.records.count == 1)
     }
 
+    /// Pushed on October 26 for the 27th, read a few hours into that day:
+    /// the same change, and no second one when Apple starts it.
+    @Test func aPushedPriceSeenOnceItStartsIsTheSameChange() throws {
+        var history = PriceChangeHistory()
+        history.noteRead(productID: Data.annual.id, prices: reading(PricingFixtures.money("219.9")), at: Self.pushDate.addingTimeInterval(-60))
+        try history.add(pushed: PriceChangeHistory.records(in: push(schedule: PriceSchedule(startDay: "2026-10-27"))))
+        let nextDay = PricingSampleData.date("2026-10-27")
+        history.noteRead(productID: Data.annual.id, prices: reading(PricingFixtures.money("219.9")), at: nextDay.addingTimeInterval(3600))
+        let started = reading(PricingFixtures.money("109.9"), startDay: "2026-10-27")
+        history.noteRead(productID: Data.annual.id, prices: started, at: nextDay.addingTimeInterval(8 * 3600))
+        #expect(history.records.count == 1)
+        #expect(history.records.first?.origin == .pushed)
+    }
+
+    // MARK: - Scheduled prices taken away
+
+    /// A push that takes a scheduled price away sets none.
+    @Test func aCancelledPriceIsNoRecord() throws {
+        var push = try push()
+        push.pushed[0].requests = [ScheduledPriceRemoval(price: SubscriptionPricesFixtures.scheduled(territoryID: "BRA").resource).request]
+        #expect(PriceChangeHistory.records(in: push).isEmpty)
+        #expect(PriceChangeHistory.rescheduled(in: push) == [Data.annual.id: ["BRA"]])
+    }
+
+    @Test func onlyChangesThatHadntStartedAreDropped() throws {
+        var history = PriceChangeHistory()
+        try history.add(pushed: PriceChangeHistory.records(in: push(schedule: PriceSchedule(startDay: "2026-12-01"))))
+        var kept = history
+        kept.dropUnstarted(["BRA"], productID: Data.annual.id, at: PricingSampleData.date("2026-12-02"))
+        #expect(kept.records.count == 1, "It had started")
+        kept.dropUnstarted(["JPN"], productID: Data.annual.id, at: PricingSampleData.date("2026-11-02"))
+        #expect(kept.records.count == 1, "Another territory's")
+        history.dropUnstarted(["BRA"], productID: Data.annual.id, at: PricingSampleData.date("2026-11-02"))
+        #expect(history.records.isEmpty)
+    }
+
     // MARK: - Windows
 
     @Test func windowsAreKeptOnceTheReportsCoverBothSides() {

@@ -30,6 +30,9 @@ struct ArtworkWebRequest: Sendable {
     /// WebKit's page process again and again (Alba, 2026-11-18); drawn at
     /// the video's 1920 × 1080 it has a quarter of the pixels.
     var drawingScale: Double = 1
+    /// A canvas other than the kind's, e.g. a promoted purchase's 1024 ×
+    /// 1024 picture.
+    var canvas: PixelSize?
     /// The run's primary language: a page's phrases are written in it.
     /// Nil takes every phrase as written for this language.
     var primaryLocale: String?
@@ -37,7 +40,7 @@ struct ArtworkWebRequest: Sendable {
     /// words in the primary language (`ArtworkTextBook.phraseTexts`).
     var phrases: [String: String] = [:]
 
-    var pixelSize: PixelSize { kind.pixelSize }
+    var pixelSize: PixelSize { canvas ?? kind.pixelSize }
 
     /// `pixelWidth`, at most the canvas's width.
     var outputWidth: Int { min(pixelWidth ?? pixelSize.width, pixelSize.width) }

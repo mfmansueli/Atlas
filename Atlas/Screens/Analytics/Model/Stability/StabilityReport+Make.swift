@@ -9,6 +9,9 @@ extension StabilityReport {
     /// Days compared, at most.
     static let comparedDays = 14
 
+    /// The version on the App Store against the one before it: one that isn't
+    /// out yet is left out (`ReportsArchive.released`).
+    ///
     /// nil without crash or session rows for a version. Crashes without
     /// sessions still make a report: the counts, with no rate (README-An2).
     static func make(_ reports: ReportsArchive, now: AnalyticsDay) -> StabilityReport? {
@@ -17,7 +20,8 @@ extension StabilityReport {
         // The days and versions come from sessions; without them, from crashes.
         let base = sessions.isEmpty ? crashes : sessions
         guard !base.isEmpty else { return nil }
-        let versions = Set(base.map { $0[.appVersion] }).filter { !$0.isEmpty }.sorted(by: AppVersionOrder.isBefore)
+        let versions = Set(base.map { $0[.appVersion] }).filter { !$0.isEmpty && reports.released.isOut($0) }
+            .sorted(by: AppVersionOrder.isBefore)
         guard let newest = versions.last else { return nil }
         let older = versions.dropLast().last
         let through = min(now.adding(-AppleReportKind.crashes.completeAfterDays), base.map(\.day).max() ?? now)

@@ -44,6 +44,19 @@ struct ScreenshotMatrixTests {
         #expect(ScreenshotRowSummary(cells: row, restoredOn: nil).text == "5 not pushed · Interface not localized")
     }
 
+    /// While Apple has the version, what it was sent comes first.
+    @Test func whatWasSentComesBeforeWhatIsntPushed() {
+        let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
+        let german = matrix.row(locale: "de-DE", displayType: .iPhone)
+        let text = ScreenshotRowSummary(cells: german, restoredOn: nil, live: "Sent", leadsWithLive: true).text
+        #expect(text == "Sent · 1 check failed")
+        // Nothing of Arabic was sent.
+        let arabic = matrix.row(locale: "ar-SA", displayType: .iPhone)
+        #expect(ScreenshotRowSummary(cells: arabic, restoredOn: nil, live: "Sent", leadsWithLive: true).text.hasPrefix("5 not pushed"))
+        let english = matrix.row(locale: "en-US", displayType: .iPhone)
+        #expect(ScreenshotRowSummary(cells: english, restoredOn: nil, live: "Sent", leadsWithLive: true).text == "Sent")
+    }
+
     @Test func fallbackLocalesShowThePrimarySet() throws {
         let matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.standard)
         let cell = try #require(matrix.cell(locale: "da", displayType: .iPhone, slot: 0))

@@ -74,7 +74,8 @@ struct LivePricingServices: PricingServices {
     func priceSheet(for product: PricingProduct, commission: Commission) async throws -> ProductPriceSheet {
         guard !product.isInAppPurchase else { return try await inAppPurchaseSheet(for: product, commission: commission) }
         let prices = try await client.subscriptionPrices(subscriptionID: product.id)
-        let current = LivePricingMapper.currentPrices(prices, commission: commission, today: dayString(today()))
+        let day = dayString(today())
+        let current = LivePricingMapper.currentPrices(prices, commission: commission, today: day)
         guard let basePointID = current[baseTerritoryID]?.appStoreConnectID else {
             throw PricingSheetError.noStartingPrice(productName: product.name)
         }
@@ -90,7 +91,10 @@ struct LivePricingServices: PricingServices {
             throw AppStoreConnectError.unexpectedPayload
         }
         await sheet.merge(cache.ladders(for: product.id, commission: commission, territoryIDs: sheet.prices.keys))
-        sales.fill(&sheet, product: product, startDays: LivePricingMapper.currentStartDays(prices, today: dayString(today())))
+        sheet.scheduled = LivePricingMapper.scheduledPrices(prices, subscriptionID: product.id, commission: commission, today: day)
+        sheet.monthlyPlan = await monthlyPlan(in: prices, subscriptionID: product.id, commission: commission, today: day)
+        sheet.groupPrices = await groupPrices(in: prices, subscriptionID: product.id, today: day)
+        sales.fill(&sheet, product: product, startDays: LivePricingMapper.currentStartDays(prices, today: day))
         return sheet
     }
 

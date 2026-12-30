@@ -5,16 +5,20 @@
 
 import Foundation
 
-/// One of the four numbers at the top of Analytics → Overview (board 92)
-/// that the funnel doesn't show: Rating, Proceeds, Active subscribers and
-/// Crashes on the newest version. Each has a blue line saying where it
-/// goes ("Reviews ›"), and without data says the same case as its card in
-/// the strip ("None sold yet", "1.4 too new to tell").
+/// One of the numbers at the top of Analytics → Overview (board 92) that the
+/// funnel doesn't show: Rating, Proceeds, Active subscribers, Crashes on
+/// the newest version, and Purchases for an app that sells something once.
+/// Each but Purchases has a blue line saying where it goes ("Reviews ›"),
+/// and without data says the same case as its card in the strip ("None
+/// sold yet", "1.4 too new to tell").
 struct AnalyticsKPI: Hashable, Sendable, Identifiable {
     enum Kind: String, Hashable, Sendable, CaseIterable {
         case rating
         case proceeds
         case subscribers
+        /// One-time purchases and the app's own price, only for an app
+        /// that sold one.
+        case purchases
         case crashes
     }
 

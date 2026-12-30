@@ -30,7 +30,7 @@ enum StorePageContentFixtures {
         return content(version: liveVersion, ids: ids)
     }
 
-    /// Only the live version: "No version to edit".
+    /// Only the live version: nothing is started after it.
     static var liveOnly: StorePageContent {
         var content = live
         content.versions = [liveVersion]

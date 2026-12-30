@@ -5,7 +5,9 @@
 
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 @testable import Atlas
 
 /// Choose Files…: screenshots the person has become a page's own set in
@@ -40,6 +42,31 @@ struct ProductPageChosenFilesTests {
             "“notes.txt” isn’t a PNG or JPEG image Atlas can read.",
         ])
         #expect(ProductPageFileCheck.problems([file("ipad-on-iphone.png", 2064, 2752)], device: .iPhone).count == 1)
+    }
+
+    /// Apple refuses a PNG with an alpha channel only after the upload.
+    @Test func aTransparentPNGIsRefusedBeforeItsUploaded() throws {
+        let png = { (alpha: CGImageAlphaInfo) throws -> Data in
+            let context = try #require(CGContext(
+                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: alpha.rawValue
+            ))
+            let destinationData = NSMutableData()
+            let destination = try #require(CGImageDestinationCreateWithData(destinationData, UTType.png.identifier as CFString, 1, nil))
+            try CGImageDestinationAddImage(destination, #require(context.makeImage()), nil)
+            #expect(CGImageDestinationFinalize(destination))
+            return destinationData as Data
+        }
+        let size = PixelSize(width: 1320, height: 2868)
+        let clear = try ProductPageChosenFile(fileName: "clear.png", data: png(.premultipliedLast), pixelSize: size)
+        let opaque = try ProductPageChosenFile(fileName: "opaque.png", data: png(.noneSkipLast), pixelSize: size)
+        let jpeg = ProductPageChosenFile(fileName: "photo.jpg", data: Data([0xFF, 0xD8, 0xFF, 0xE0]), pixelSize: size)
+        #expect(clear.hasTransparency)
+        #expect(!opaque.hasTransparency)
+        #expect(!jpeg.hasTransparency)
+        #expect(ProductPageFileCheck.problems([opaque, jpeg], device: .iPhone).isEmpty)
+        #expect(ProductPageFileCheck.problems([clear], device: .iPhone) == [
+            "“clear.png” has transparency, which App Store Connect refuses. Save it without an alpha channel.",
+        ])
     }
 
     @Test func aSetHasUpToTenScreenshots() {

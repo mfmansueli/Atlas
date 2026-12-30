@@ -65,7 +65,7 @@ struct ExistingWinBackOffer: Identifiable, Hashable, Sendable {
         OfferTerms(mode: mode, duration: duration, numberOfPeriods: periodCount, price: prices.usPrice, territories: .chosen(prices.territoryIDs))
     }
 
-    /// Whether it has started (its start date stays).
+    /// Whether it's live: only its priority changes then.
     func hasStarted(today: Date) -> Bool {
         Calendar.current.startOfDay(for: settings.startDate) <= Calendar.current.startOfDay(for: today)
     }

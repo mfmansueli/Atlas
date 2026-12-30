@@ -27,16 +27,16 @@ final class StorePreviewUITests: XCTestCase {
         app.launch(debugScene: "sp-preview")
         XCTAssertTrue(element("workspace.storePage").waitForExistence(timeout: 15))
         XCTAssertTrue(label(of: element("storePreview.shots"), becomes: "App Preview and 5 screenshots", timeout: 20))
-        XCTAssertFalse(element("storePreview.event").exists)
+        XCTAssertFalse(element("storePreview.part.event").exists)
     }
 
     func testTheStorePageShowsTheLiveEventAndOpensInAppEvents() {
         app.launch(debugScene: "sp-event")
-        let event = element("storePreview.event")
+        let event = element("storePreview.part.event")
         XCTAssertTrue(event.waitForExistence(timeout: 20))
         XCTAssertTrue(event.label.hasPrefix("In-App Event happening now: Mood Calendar"), event.label)
         XCTAssertTrue(label(of: element("storePreview.shots"), becomes: "App Preview and 5 screenshots", timeout: 20))
-        element("storePreview.part.event").click()
+        event.click()
         XCTAssertTrue(element("events.editor").waitForExistence(timeout: 15))
     }
 
@@ -45,9 +45,9 @@ final class StorePreviewUITests: XCTestCase {
         let shots = element("storePreview.shots")
         XCTAssertTrue(shots.waitForExistence(timeout: 20))
         XCTAssertTrue(label(of: shots, becomes: "5 screenshots", timeout: 20))
-        XCTAssertFalse(element("storePreview.event").exists)
+        XCTAssertFalse(element("storePreview.part.event").exists)
         element("storePreview.part.Screenshots").click()
-        XCTAssertTrue(element("screenshots.root").waitForExistence(timeout: 15))
+        XCTAssertTrue(element("workspace.screenshots").waitForExistence(timeout: 15))
     }
 
     // MARK: - Helpers

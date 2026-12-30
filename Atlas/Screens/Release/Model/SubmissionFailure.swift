@@ -5,45 +5,67 @@
 
 import Foundation
 
-/// Where a Submit stopped, and what it left in App Store Connect: the
-/// step App Store Connect refused (attaching the build, adding an In-App
-/// Event to the review submission, sending it…), and the review submission
-/// it made or reused, which stays a draft (`READY_FOR_REVIEW`) with what
-/// was added. Submit again sends that same draft.
+/// Where a Submit stopped and why. When App Store Connect refuses
+/// something, what this try had added is taken out again, so no
+/// half-filled draft is left behind; when the connection fails, the draft
+/// stays and the next try goes on from it.
 struct SubmissionFailure: LocalizedError, Sendable {
     enum Step: Hashable, Sendable {
         case attachBuild
         case encryption
         case release
         case phasedRelease
+        case readSubmissions
         case createSubmission
-        case addVersion
-        case addEvent(String)
-        case removeEvent(String)
-        /// Submitting a subscription or in-app purchase with the version.
-        case addProduct(String)
+        case add(ReviewItemPart)
+        case remove(ReviewItemPart)
         case send
+        /// Apple already has a submission with a version (or one without)
+        /// for the platform, and takes one of each.
+        case placeTaken(withVersion: Bool)
+        /// The version went meanwhile.
+        case alreadySent
+        /// Somebody put these in the draft since the sheet read it.
+        case someoneAdded([String])
+        /// More than Apple takes at once.
+        case tooMany
     }
 
     var step: Step
-    /// App Store Connect's words.
+    /// App Store Connect's words, as the error template gives them.
     var message: String
-    /// The draft submission left behind; nil when it stopped before one.
-    var submissionID: String?
-    /// Whether that draft carries the version.
-    var hasVersion = false
-    /// The events in that draft.
-    var eventIDs: [String] = []
+    /// A draft still in App Store Connect with what was added before.
+    var leavesDraft = false
     var underlying: AppStoreConnectError?
 
     var errorDescription: String? { message }
 
-    /// Runs one step, turning a refusal into a failure at that step.
-    static func at<T>(
-        _ step: Step, submissionID: String? = nil, hasVersion: Bool = false, eventIDs: [String] = [],
-        isolation _: isolated (any Actor)? = #isolation,
-        _ work: () async throws -> T
-    ) async throws -> T {
+    /// App Store Connect said no, so trying the same again changes
+    /// nothing. A lost connection, a full hour or Apple's own failure
+    /// isn't one.
+    var isRefusal: Bool {
+        switch underlying {
+        case .rejected, .forbidden, .notFound: true
+        case let .server(statusCode, _, _, _): statusCode < 500
+        case .invalidPrivateKey, .unauthorized, .rateLimited, .invalidResponse, .unexpectedPayload, nil: false
+        }
+    }
+
+    /// The things it's about, among `parts`: the one the step added, else
+    /// the ones App Store Connect's reasons name.
+    func refusedParts(among parts: [ReviewItemPart]) -> [ReviewItemPart] {
+        guard isRefusal else { return [] }
+        switch step {
+        case let .add(part): return [part]
+        case .send: return parts.filter { AppStoreConnectError.names($0.resourceID, in: message) }
+        case .attachBuild, .encryption, .release, .phasedRelease, .readSubmissions, .createSubmission, .remove, .placeTaken, .alreadySent, .someoneAdded,
+             .tooMany:
+            return []
+        }
+    }
+
+    /// Runs one step, turning an error into a failure at that step.
+    static func at<T>(_ step: Step, isolation _: isolated (any Actor)? = #isolation, _ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
         } catch {
@@ -53,10 +75,7 @@ struct SubmissionFailure: LocalizedError, Sendable {
             let message = error is AppStoreConnectError
                 ? error.localizedDescription
                 : AppleErrorCopy(String(localized: "This step didn’t go through.", comment: "kind:error"), error: error).text
-            throw SubmissionFailure(
-                step: step, message: message, submissionID: submissionID, hasVersion: hasVersion, eventIDs: eventIDs,
-                underlying: error as? AppStoreConnectError
-            )
+            throw SubmissionFailure(step: step, message: message, underlying: error as? AppStoreConnectError)
         }
     }
 }

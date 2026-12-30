@@ -34,7 +34,6 @@ final class ProductPagesViewModel {
     /// What New Page… starts with; nil starts with the primary language.
     var newPageTemplate: NewProductPage?
     var isPushPresented = false
-    var isSubmitPresented = false
     var confirmation: ProductPageConfirmation?
     /// Why Choose Files… didn't add the screenshots, while it's said.
     var filesProblem: ProductPageFilesProblem?
@@ -53,14 +52,18 @@ final class ProductPagesViewModel {
     var pageCoverage: ProductPageCoverage?
     /// Screenshot sets by localization ID.
     var screenshotSets: [String: LoadState<[LiveScreenshotSet]>] = [:]
-    var isSubmitting = false
-    var submitError: AppleErrorCopy?
-    /// Push and Submit… pressed: once that page's changes are pushed,
-    /// Submit for Review opens on it. By name, since a draft's ID changes
-    /// when it's made.
+    /// Submit for Review… pressed on a page App Store Connect doesn't have
+    /// yet: once it's pushed, the Submit sheet opens on it. By name, since
+    /// a draft's ID changes when it's made.
     var submitsAfterPushPageName: String?
-    /// Cancel Submission is under way.
-    var isCancellingSubmission = false
+    /// Cancel Submission… is looking for the review the page is in.
+    var isFindingSubmission = false
+    /// Opens the Submit sheet; set by the section.
+    @ObservationIgnored var openSubmit: @MainActor (SubmitIntent) -> Void = { _ in }
+    /// Asks Cancel Submission's one question about the review a page is
+    /// in; false when it isn't in one that can be taken back. Set by the
+    /// section.
+    @ObservationIgnored var askCancel: @MainActor (ReviewItemPart) async -> Bool = { _ in false }
     /// For DEBUG scenes and tests: Suggest Pages and Ask for Another.
     var onAskAssistant: ((String) -> Void)?
     /// Make Screenshots for This Page… of the page last asked (board 52).
@@ -269,9 +272,9 @@ final class ProductPagesViewModel {
     /// "Visible", "Hidden", "Not on the App Store yet", "Not on the App Store".
     func visibilityText(of page: ProductPage) -> String? {
         switch page.state {
-        case .approved, .accepted, .replacedWithNewVersion:
+        case .approved, .replacedWithNewVersion:
             if isVisible(page) { String(localized: "Visible") } else { String(localized: "Hidden") }
-        case .prepareForSubmission, .readyForReview: String(localized: "Not on the App Store yet")
+        case .prepareForSubmission, .readyForReview, .accepted: String(localized: "Not on the App Store yet")
         case .rejected: String(localized: "Not on the App Store")
         case .waitingForReview, .inReview: nil
         }
@@ -304,7 +307,6 @@ final class ProductPagesViewModel {
     func back() {
         selectedPageID = nil
         isPushPresented = false
-        isSubmitPresented = false
     }
 
     // MARK: - Undo

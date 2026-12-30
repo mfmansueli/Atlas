@@ -33,6 +33,8 @@ struct BackgroundAppFacts: Hashable, Sendable {
     var crashHeadline: String?
     /// Events whose artwork concepts are ready behind a hidden sheet.
     var readyArtwork: [ReadyArtwork] = []
+    /// Make the Picture… runs that ended while the person was elsewhere.
+    var purchasePictures: [PurchasePictures] = []
     /// Release actions an assistant proposed, waiting on the version card.
     var releaseProposals: [ReleaseProposalFact] = []
     /// "1.4" when App Review sent that version back.
@@ -49,6 +51,13 @@ struct BackgroundAppFacts: Hashable, Sendable {
     struct ReadyArtwork: Hashable, Sendable {
         var eventID: InAppEvent.ID
         var eventName: String
+        var count: Int
+    }
+
+    struct PurchasePictures: Hashable, Sendable {
+        var owner: PromotedPurchaseOwner
+        var purchaseName: String
+        /// 0 when none arrived.
         var count: Int
     }
 

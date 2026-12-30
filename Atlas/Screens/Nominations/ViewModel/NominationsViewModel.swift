@@ -17,6 +17,8 @@ final class NominationsViewModel {
     let services: any NominationsServices
     let store: NominationsStore
     let queue: ChangeQueue
+    /// Every page's versions; nil in previews without the main window.
+    let versions: StoreVersionStore?
 
     private(set) var state: LoadState<[Nomination]> = .idle
     /// The read's problem, shown as the section's one banner; the drafts on
@@ -40,11 +42,12 @@ final class NominationsViewModel {
         case proposal(String)
     }
 
-    init(app: StoreApp, services: any NominationsServices, store: NominationsStore, queue: ChangeQueue) {
+    init(app: StoreApp, services: any NominationsServices, store: NominationsStore, queue: ChangeQueue, versions: StoreVersionStore? = nil) {
         self.app = app
         self.services = services
         self.store = store
         self.queue = queue
+        self.versions = versions
     }
 
     var builder: NominationChangeBuilder { NominationChangeBuilder(appID: app.id) }
@@ -70,6 +73,8 @@ final class NominationsViewModel {
             }
         }
         context = await services.context(for: app)
+        if let page = context.storePage { versions?.note(page, for: app.id) }
+        followVersions()
         return state.value != nil
     }
 
@@ -84,11 +89,11 @@ final class NominationsViewModel {
     // MARK: - Nominations
 
     /// App Store Connect's nominations that include the app, with this
-    /// Mac's edits on its drafts, and the drafts only on this Mac.
+    /// Mac's edits on them, and the drafts only on this Mac.
     var nominations: [Nomination] {
         let remote = (state.value ?? []).map { nomination -> Nomination in
             var nomination = nomination
-            if nomination.state == .draft, let edit = store.edit(for: app.id, nominationID: nomination.id) { nomination.content = edit }
+            if nomination.isEditable, let edit = store.edit(for: app.id, nominationID: nomination.id) { nomination.content = edit }
             return nomination
         }
         let ids = Set(remote.map(\.id))
@@ -151,6 +156,7 @@ final class NominationsViewModel {
             queued: Set(queued(nomination.id).keys),
             isRefused: refusal(for: nomination.id) != nil,
             actionRequest: store.actionRequests(for: app.id, nominationID: nomination.id).first,
+            isEdited: isEdited(nomination),
             now: now()
         ))
     }
@@ -186,15 +192,20 @@ final class NominationsViewModel {
 
     // MARK: - Editing
 
-    /// Changes a draft: on this Mac it's saved as is; one in App Store
-    /// Connect keeps the change as an edit until it's pushed. A row already
-    /// in Review & Push follows the change.
+    /// Changes a nomination: a draft on this Mac is saved as is; one in App
+    /// Store Connect keeps the change as an edit until it's pushed, and a
+    /// submitted one keeps the type and apps Apple has. A row already in
+    /// Review & Push follows the change.
     func update(_ id: String, _ change: (inout NominationContent) -> Void) {
         guard var nomination = nomination(id), nomination.isEditable else { return }
         change(&nomination.content)
         if !nomination.content.appIDs.contains(app.id) { nomination.content.appIDs.insert(app.id, at: 0) }
         if nomination.isInAppStoreConnect {
             let original = remote(id)?.content
+            if nomination.state == .submitted, let original {
+                nomination.content.type = original.type
+                nomination.content.appIDs = original.appIDs
+            }
             store.setEdit(nomination.content == original ? nil : nomination.content, nominationID: id, for: app.id)
         } else {
             nomination.lastModifiedDate = now()
@@ -211,14 +222,23 @@ final class NominationsViewModel {
         store.add(proposal, for: app.id)
     }
 
-    /// Whether a draft in App Store Connect has changes on this Mac.
+    private func submittedText(_ nomination: Nomination) -> String {
+        let date = nomination.submittedDate?.formatted(date: .abbreviated, time: .omitted) ?? "—"
+        let sent = nomination.submittedBy.map { String(localized: "Submitted on \(date) by \($0)", comment: "kind:description · a nomination’s page") }
+            ?? String(localized: "Submitted on \(date)", comment: "kind:description · a nomination’s page")
+        return isEdited(nomination) ? String(localized: "\(sent) · changed on this Mac", comment: "kind:description · a nomination’s page") : sent
+    }
+
+    /// Whether a nomination in App Store Connect has changes on this Mac.
     func isEdited(_ nomination: Nomination) -> Bool {
         nomination.isInAppStoreConnect && store.edit(for: app.id, nominationID: nomination.id) != nil
     }
 
     /// "Draft on this Mac · not in App Store Connect yet", or "Draft in App
-    /// Store Connect · changed on this Mac".
+    /// Store Connect · changed on this Mac"; once submitted, "Submitted on
+    /// Nov 20 by Mateus".
     func whereText(_ nomination: Nomination) -> String {
+        if nomination.state == .submitted { return submittedText(nomination) }
         if !nomination.isInAppStoreConnect {
             return String(localized: "Draft on this Mac · not in App Store Connect yet", comment: "kind:description")
         }
@@ -236,7 +256,7 @@ final class NominationsViewModel {
         for record in history.records(for: app.id).sorted(by: { $0.date > $1.date }) where record.date > queuedAt {
             for (changeID, text) in record.failures {
                 guard let parsed = NominationChangeBuilder.parse(changeID), parsed.nominationID == id else { continue }
-                return NominationRefusal(kind: parsed.kind.rawValue, details: text, date: record.date)
+                return NominationRefusal(kind: parsed.kind.rawValue, details: RefreshProblem.copy(fromText: text).details ?? text, date: record.date)
             }
             if record.pushed.contains(where: { NominationChangeBuilder.parse($0.id)?.nominationID == id }) { return nil }
         }

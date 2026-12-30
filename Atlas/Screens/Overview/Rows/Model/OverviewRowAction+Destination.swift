@@ -12,7 +12,7 @@ extension OverviewRowAction {
         switch self {
         case let .effect(effect): effect.destination(appID: appID)
         case let .destination(destination): Self.effect(for: destination).destination(appID: appID)
-        case .submitAgain: .version(appID: appID)
+        case .submitAgain, .submit: .version(appID: appID)
         case .answerQuestions, .editLink, .planStep, .restore, .showChange, .appStoreConnect: .section(.overview, appID: appID)
         }
     }

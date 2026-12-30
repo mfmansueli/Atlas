@@ -38,6 +38,13 @@ struct LifecycleReport: Hashable, Sendable {
         var id: String { name }
     }
 
+    /// People, never a rate: "3 of 12".
+    struct RenewalOff: Hashable, Sendable {
+        var count: Int
+        var active: Int
+        var day: AnalyticsDay
+    }
+
     var period: AnalyticsPeriod
     var offers: [Offer]
     /// Every offer's paid-afterwards rate together.
@@ -53,6 +60,9 @@ struct LifecycleReport: Hashable, Sendable {
     /// From the newest Subscription State day; nil without one.
     var inGracePeriod: Int?
     var inBillingRetry: Int?
+    /// Active subscribers on that day who turned renewal off, of those Apple
+    /// says it for; nil when its files don't say.
+    var renewalOff: RenewalOff?
     var planChanges: [Count]
     var cancelReasons: [Count]
 

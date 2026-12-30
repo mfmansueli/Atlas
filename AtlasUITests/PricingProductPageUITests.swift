@@ -41,12 +41,6 @@ final class PricingProductPageUITests: XCTestCase {
         element("pricing.product.back").click()
         XCTAssertTrue(element("pricing.products").waitForExistence(timeout: 5))
         XCTAssertFalse(element("pricing.product").exists)
-
-        // ⌘[.
-        openAnnual()
-        app.typeKey("[", modifierFlags: .command)
-        XCTAssertTrue(element("pricing.products").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("pricing.product").exists)
     }
 
     func testShowCountriesOpensTheProductsPage() {

@@ -98,7 +98,7 @@ extension ReviewRiskFactsLoader {
     /// localized: they carry the primary locale.
     static func reviewNotes(_ information: AppInformationContent, changes: [PendingChange], appID: StoreApp.ID, primaryLocale: String) -> [ReviewRiskText] {
         let builder = AppInformationChangeBuilder(appID: appID, ids: information.ids, versionString: information.version?.versionString)
-        let notes = builder.review(information.review, with: changes, password: { nil }).notes
+        let notes = builder.review(information.review, with: changes, password: { _ in nil }).notes
         guard !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
         return [ReviewRiskText(
             place: .reviewNotes,

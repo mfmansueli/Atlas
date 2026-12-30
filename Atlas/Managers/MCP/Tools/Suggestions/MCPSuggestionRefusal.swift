@@ -11,8 +11,8 @@ enum MCPSuggestionRefusal: Error, Hashable, Sendable {
     case overLimit(count: Int, limit: ListingTextLimit)
     case unknownField(String, known: [String])
     case unknownLocale(String)
-    /// The version is in review or live.
-    case locked(version: String)
+    /// Apple has the version, or it's on the App Store.
+    case locked(ListingVersion?)
     case notPermitted(MCPProposalKind)
     /// Empty, not an https URL, or not one of a picked field's choices.
     case invalidValue(String)
@@ -47,7 +47,7 @@ enum MCPSuggestionRefusal: Error, Hashable, Sendable {
         case let .unknownLocale(message):
             message
         case let .locked(version):
-            String(localized: "Version \(version) is in review or live, so this field can’t change.")
+            ListingProposalRefusal.lockReason(version)
         case let .notPermitted(kind):
             kind.refusal
         case let .invalidValue(message), let .invalidAnswer(message):

@@ -15,6 +15,14 @@ extension PricingViewModel {
         InAppPurchaseOfferCodeQueue(app: app, queue: queue, today: today())
     }
 
+    /// The queue for a new code of `purchase`, with what the app's other
+    /// products hold: its in-app purchases share ten active codes.
+    func inAppPurchaseOfferQueue(for purchase: PricingProduct) -> InAppPurchaseOfferCodeQueue {
+        var offers = inAppPurchaseOfferQueue
+        offers.neighbours = offerNeighbours(of: purchase)
+        return offers
+    }
+
     /// Whether New Offer Code… works for `product`: an in-app purchase App
     /// Store Connect has, whose offer codes Atlas could read (so it knows
     /// the names taken).
@@ -54,20 +62,20 @@ extension PricingViewModel {
     }
 
     func problems(for code: NewInAppPurchaseOfferCode, purchase: PricingProduct) -> [SubscriptionOfferProblem] {
-        inAppPurchaseOfferQueue.problems(for: code, purchase: purchase, extras: offerExtras(for: purchase))
+        inAppPurchaseOfferQueue(for: purchase).problems(for: code, purchase: purchase, extras: offerExtras(for: purchase))
     }
 
     func queueInAppPurchaseOfferCode(_ code: NewInAppPurchaseOfferCode, for purchase: PricingProduct) {
-        inAppPurchaseOfferQueue.queue(code, for: purchase, extras: offerExtras(for: purchase), source: .you)
+        inAppPurchaseOfferQueue(for: purchase).queue(code, for: purchase, extras: offerExtras(for: purchase), source: .you)
         closeInAppPurchaseOfferSheet()
     }
 
     func problems(for custom: NewCustomCode, code: ExistingInAppPurchaseOfferCode, purchase: PricingProduct) -> [SubscriptionOfferProblem] {
-        inAppPurchaseOfferQueue.problems(for: custom, code: code, purchase: purchase, extras: offerExtras(for: purchase))
+        inAppPurchaseOfferQueue(for: purchase).problems(for: custom, code: code, purchase: purchase, extras: offerExtras(for: purchase))
     }
 
     func queueCustomCode(_ custom: NewCustomCode, for code: ExistingInAppPurchaseOfferCode, purchase: PricingProduct) {
-        inAppPurchaseOfferQueue.queue(custom, for: code, purchase: purchase, extras: offerExtras(for: purchase), source: .you)
+        inAppPurchaseOfferQueue(for: purchase).queue(custom, for: code, purchase: purchase, extras: offerExtras(for: purchase), source: .you)
         closeInAppPurchaseOfferSheet()
     }
 

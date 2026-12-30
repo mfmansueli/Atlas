@@ -43,7 +43,9 @@ struct BreakdownTableView: View {
                         }
                         Divider()
                     }
-                    ForEach(table.leftOut) { row in
+                    // An identity of its own: with the territory's, the lazy
+                    // stack keeps drawing the row it was before.
+                    ForEach(table.leftOut, id: \.leftOutID) { row in
                         BreakdownLeftOutRowView(row: row, layout: layout) { viewModel.includeAgain(row.id) }
                         Divider()
                     }

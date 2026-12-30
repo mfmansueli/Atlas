@@ -21,7 +21,14 @@ enum ReportsTestData {
         download.listed = listed
         for (kind, list) in facts {
             download.listed[kind] = max(download.listed[kind] ?? 0, 1)
-            download.batches.append(ReportBatch(instanceID: "test-\(kind.rawValue)", kind: kind, processing: last, facts: ReportFact.merged(list)))
+            // As Apple sends them: the Standard file counts everyone without
+            // naming pages, the Detailed one names them.
+            let standard = kind.namesPages ? list.map { $0.withoutDetails(kind) } : list
+            download.batches.append(ReportBatch(instanceID: "test-\(kind.rawValue)", kind: kind, processing: last, facts: ReportFact.merged(standard)))
+            guard kind.namesPages else { continue }
+            download.batches.append(ReportBatch(
+                instanceID: "test-\(kind.rawValue)-detailed", kind: kind, isDetailed: true, processing: last, facts: ReportFact.merged(list)
+            ))
         }
         var archive = ReportsArchive()
         archive.apply(download, now: Date(timeIntervalSince1970: 1_790_000_000))

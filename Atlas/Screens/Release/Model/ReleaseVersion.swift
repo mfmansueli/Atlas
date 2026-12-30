@@ -15,4 +15,7 @@ struct ReleaseVersion: Identifiable, Hashable, Sendable {
     /// App Store Connect's state, e.g. `PREPARE_FOR_SUBMISSION`.
     var state: String
     var timing: ReleaseTiming
+
+    /// On the App Store.
+    static let liveStates: Set<String> = ["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"]
 }

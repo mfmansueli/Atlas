@@ -51,7 +51,7 @@ struct ReviewFullSizeViewer: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .help(Text("What’s live now, or what the push sends (↑ ↓)"))
+        .help(Text("What’s there now, or what the push sends (↑ ↓)", comment: "kind:tooltip · Review & Push's viewer, Current | New"))
         .accessibilityIdentifier("review.viewer.side")
     }
 

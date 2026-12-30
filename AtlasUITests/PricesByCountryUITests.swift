@@ -24,6 +24,19 @@ final class PricesByCountryUITests: XCTestCase {
         app.descendants(matching: .any)[id]
     }
 
+    /// A text's words: macOS gives them as its value or its label.
+    private func text(of element: XCUIElement) -> String {
+        let value = element.value as? String ?? ""
+        return value.isEmpty ? element.label : value
+    }
+
+    /// Whether anything on screen reads `words`.
+    private func says(_ words: String) -> Bool {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", words, words))
+            .firstMatch.waitForExistence(timeout: 5)
+    }
+
     func testThePricePopoverOpensFromThePrice() {
         app.launch(debugScene: "pr-prod-find")
         let price = element("countries.price.DEU")
@@ -46,7 +59,7 @@ final class PricesByCountryUITests: XCTestCase {
 
         let undo = element("countries.undo.BRA")
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Not pushed"].firstMatch.exists)
+        XCTAssertTrue(says("Not pushed"))
         undo.click()
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("countries.accept.BRA").waitForExistence(timeout: 5))
@@ -56,7 +69,7 @@ final class PricesByCountryUITests: XCTestCase {
         app.launch(debugScene: "pr-prod-set")
         let undoInRow = element("countries.undo.BRA")
         XCTAssertTrue(undoInRow.waitForExistence(timeout: 15))
-        XCTAssertTrue(element("toast.text").label.hasPrefix("Brazil: "))
+        XCTAssertTrue(text(of: element("toast.text")).hasPrefix("Brazil: "))
         let toastUndo = element("toast.undo")
         XCTAssertTrue(toastUndo.exists)
         toastUndo.click()
@@ -67,10 +80,36 @@ final class PricesByCountryUITests: XCTestCase {
         app.launch(debugScene: "pr-prod-sel")
         let bar = element("countries.bulk")
         XCTAssertTrue(bar.waitForExistence(timeout: 15))
-        XCTAssertEqual(element("countries.bulk.count").label, "3 selected")
+        XCTAssertEqual(text(of: element("countries.bulk.count")), "3 selected")
         XCTAssertTrue(element("countries.bulk.accept").exists)
         element("countries.bulk.deselect").click()
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+    }
+
+    /// Japan has a price for a later day: Cancel takes it away with the
+    /// next push, and the row's Undo keeps it.
+    func testAScheduledPriceIsTakenAwayAndKept() {
+        app.launch(debugScene: "pr-prod-later")
+        let cancel = element("countries.cancelScheduled.JPN")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 15))
+        cancel.click()
+
+        let undo = element("countries.undo.JPN")
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(says("Not pushed"))
+        undo.click()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+    }
+
+    /// Review & Push says who the waiting prices raise or lower, from
+    /// Apple's preview (simulated in the scene).
+    func testReviewSaysWhatThePricesDo() {
+        app.launch(debugScene: "pr-prod-rp")
+        let line = element("review.pricePreview")
+        XCTAssertTrue(line.waitForExistence(timeout: 20))
+        let text = [line.label, line.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(text.contains("Existing subscribers"), text)
     }
 
     /// Find that matches nothing says so, and Clear Search brings the
@@ -89,7 +128,7 @@ final class PricesByCountryUITests: XCTestCase {
         app.launch(debugScene: "pr-prod-none")
         let empty = element("countries.empty")
         XCTAssertTrue(empty.waitForExistence(timeout: 15))
-        XCTAssertTrue(empty.label.contains("No suggested prices left"), empty.label)
+        XCTAssertTrue(says("No suggested prices left"))
         XCTAssertTrue(element("countries.footer.totals").exists)
     }
 }

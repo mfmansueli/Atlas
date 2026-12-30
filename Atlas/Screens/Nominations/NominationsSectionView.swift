@@ -18,6 +18,8 @@ struct NominationsSectionView: View {
     @Environment(WorkspaceNavigator.self) private var navigator
     @Environment(NominationsStore.self) private var injectedStore: NominationsStore?
     @Environment(PushHistory.self) private var history: PushHistory?
+    /// Every page's versions; nil in previews without the main window.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -38,6 +40,7 @@ struct NominationsSectionView: View {
             Task { await viewModel?.load(force: true) }
         }
         .onChange(of: navigator.intent) { handleIntent() }
+        .onChange(of: versions?.context(for: app.id)) { viewModel?.followVersions() }
     }
 
     /// New Nomination… in the toolbar, for this app's nominations.
@@ -89,8 +92,8 @@ struct NominationsSectionView: View {
 
     private func start() async {
         let model = viewModel?.app.id == app.id
-            ? viewModel ?? NominationsViewModel(app: app, services: services.nominations, store: store, queue: queue)
-            : NominationsViewModel(app: app, services: services.nominations, store: store, queue: queue)
+            ? viewModel ?? NominationsViewModel(app: app, services: services.nominations, store: store, queue: queue, versions: versions)
+            : NominationsViewModel(app: app, services: services.nominations, store: store, queue: queue, versions: versions)
         model.pushHistory = history
         #if DEBUG
         let launch = NominationsDebugLaunch.pending
@@ -98,7 +101,7 @@ struct NominationsSectionView: View {
         launch?.prepare(model)
         #endif
         viewModel = model
-        await model.load()
+        if await !model.load() { model.followVersions() }
         #if DEBUG
         launch?.apply(to: model)
         #endif

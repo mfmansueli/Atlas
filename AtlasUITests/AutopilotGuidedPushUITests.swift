@@ -72,7 +72,7 @@ final class AutopilotGuidedPushUITests: XCTestCase {
         let title = element("autopilot.guided.done.title")
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         XCTAssertEqual(text(of: title), "Waiting in Review & Push")
-        XCTAssertTrue(text(of: element("autopilot.guided.done.text")).contains("Push it from there"))
+        XCTAssertTrue(text(of: element("autopilot.guided.done.text")).contains("Push from there"))
         let open = element("autopilot.guided.done.openReview")
         XCTAssertTrue(open.exists)
         XCTAssertEqual(open.label, "Open Review & Push…")
@@ -91,7 +91,7 @@ final class AutopilotGuidedPushUITests: XCTestCase {
         let title = element("autopilot.guided.done.title")
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         XCTAssertEqual(text(of: title), "Sent from this Mac")
-        XCTAssertTrue(text(of: element("autopilot.guided.done.text")).contains("can’t tell how it ended"))
+        XCTAssertTrue(text(of: element("autopilot.guided.done.text")).contains("the outcome is unknown"))
         XCTAssertFalse(element("autopilot.guided.approveAll").exists, "No footer once it's sent")
         attachScreenshot("Sent")
     }

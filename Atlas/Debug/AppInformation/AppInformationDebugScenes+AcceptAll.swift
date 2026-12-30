@@ -7,7 +7,7 @@
 import SwiftUI
 
 /// `info-accept-all` (board 88): Lumen with every page done but for its
-/// suggestions, so Accept All Pages leaves all seven cards Ready. The
+/// suggestions, so Accept All Pages leaves every card but App Tags', which asks nothing, Ready. The
 /// built-in suggestions (copyright, the 1.3 contact phone) and Claude
 /// Code's (categories, release, notes, six age answers, accessibility
 /// features) wait; the seventh age question is answered, App Compliance's

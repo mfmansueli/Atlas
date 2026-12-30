@@ -130,8 +130,9 @@ final class FirstRunLoopUITests: XCTestCase {
         app.descendants(matching: .any)[identifier].firstMatch
     }
 
+    /// Any kind of button: one that looks like a link is a link to XCUITest.
     private func button(_ identifier: String) -> XCUIElement {
-        app.buttons[identifier].firstMatch
+        element(identifier)
     }
 
     private func waitForText(_ text: String, in element: XCUIElement, timeout: TimeInterval = 5) -> Bool {

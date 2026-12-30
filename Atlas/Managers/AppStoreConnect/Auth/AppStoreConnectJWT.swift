@@ -7,11 +7,14 @@ import CryptoKit
 import Foundation
 
 /// The bearer token every App Store Connect API request carries: a JWT
-/// signed with the team key's P-256 private key (ES256), as described in
-/// "Generating Tokens for API Requests". Signing is cheap, so the client signs
-/// a fresh token per request instead of caching one.
+/// signed with the key's P-256 private key (ES256), as described in
+/// "Generating Tokens for API Requests". A team key's token names its
+/// issuer (`iss`); an individual key's says `sub: "user"` and no issuer.
+/// `AppStoreConnectTokenCache` keeps the token for the requests after it.
 enum AppStoreConnectJWT {
     static let audience = "appstoreconnect-v1"
+    /// The subject of every individual key's token, as Apple words it.
+    static let individualSubject = "user"
     /// Apple rejects tokens whose `exp` is more than 20 minutes after `iat`.
     static let lifetime: TimeInterval = 15 * 60
 
@@ -26,7 +29,8 @@ enum AppStoreConnectJWT {
         let issuedAtSeconds = Int(issuedAt.timeIntervalSince1970)
         let header = Header(kid: credentials.keyID)
         let claims = Claims(
-            iss: credentials.issuerID,
+            iss: credentials.kind == .team ? credentials.issuerID : nil,
+            sub: credentials.kind == .individual ? individualSubject : nil,
             iat: issuedAtSeconds,
             exp: issuedAtSeconds + Int(lifetime),
             aud: audience
@@ -48,9 +52,11 @@ enum AppStoreConnectJWT {
         var typ = "JWT"
     }
 
-    /// The registered JWT claim names Apple requires.
+    /// The registered JWT claim names Apple requires; the ones a kind of
+    /// key doesn't have are left out.
     private struct Claims: Encodable {
-        var iss: String
+        var iss: String?
+        var sub: String?
         var iat: Int
         var exp: Int
         var aud: String

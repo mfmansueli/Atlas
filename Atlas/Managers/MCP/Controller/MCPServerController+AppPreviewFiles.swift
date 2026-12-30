@@ -29,10 +29,11 @@ extension MCPServerController {
             let name = Self.queryValue("name", in: request.target) ?? "preview.mov"
             let chosen = ProductPageChosenVideo(fileName: name, data: request.body, pixelSize: nil, seconds: nil)
             guard let file = try folder.save([chosen], appID: app.id).first else { throw CocoaError(.fileWriteUnknown) }
-            let facts = await ProductPagesViewModel.videoFacts(of: URL(fileURLWithPath: file.path))
+            let facts = await AppPreviewInspector.facts(of: URL(fileURLWithPath: file.path))
+            let seconds = facts.flatMap { $0.seconds.isFinite ? $0.seconds : nil }
             let id = "apf-" + UUID().uuidString.prefix(8).lowercased()
-            uploads.add(AppPreviewUploads.Upload(id: id, appID: app.id, file: file, pixelSize: facts.size, seconds: facts.seconds))
-            return .json(Self.appPreviewUploadResult(id: id, fileName: name, size: facts.size, seconds: facts.seconds))
+            uploads.add(AppPreviewUploads.Upload(id: id, appID: app.id, file: file, pixelSize: facts?.pixelSize, seconds: seconds, facts: facts))
+            return .json(Self.appPreviewUploadResult(id: id, fileName: name, size: facts?.pixelSize, seconds: seconds))
         } catch {
             return .json(["error": .string(error.localizedDescription)] as JSONValue, status: 422)
         }

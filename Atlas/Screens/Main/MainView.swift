@@ -45,6 +45,8 @@ struct MainView: View {
     private let startsTourOnFirstRun: Bool
 
     @Environment(ChangeQueue.self) private var changes
+    /// Every page's versions; nil in previews without the app's.
+    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
     @Environment(PushController.self) private var push
     @Environment(AppPreferences.self) private var preferences
     @Environment(PricingModeStore.self) private var pricingModes
@@ -55,6 +57,7 @@ struct MainView: View {
     @Environment(ClaudeCodeLauncher.self) private var launcher
     /// Nil in previews and scenes without the app's gate.
     @Environment(ProGate.self) private var pro: ProGate?
+    @Environment(AppSession.self) private var session: AppSession?
     @Environment(AnalyticsStore.self) private var analytics
     @Environment(ReviewsStore.self) private var reviews
     @Environment(EventArtworkStudio.self) private var artwork
@@ -168,10 +171,12 @@ struct MainView: View {
                 ClaudeCodeRunOutputSheet(runID: run.id)
                     .pageControlSize()
             }
-            // Submit for Review, from the version card or the sidebar's footer.
+            // Submit for Review, from everywhere that offers it.
             .sheet(isPresented: $navigator.isSubmitPresented) {
+                navigator.submitDidClose()
+            } content: {
                 if let release = selectedRelease {
-                    SubmitForReviewSheet(viewModel: release)
+                    SubmitSheet(viewModel: release, intent: navigator.submitIntent ?? .version) { navigator.submitExit = $0 }
                         .pageControlSize()
                 }
             }
@@ -187,6 +192,7 @@ struct MainView: View {
                 viewModel.selectedAppID = old
                 pro.require(.secondApp) { viewModel.selectedAppID = new }
             }
+            .onAppear { summaries.versions = versions }
             .task { configurePush() }
             .task { configureRefresh() }
             .task { attachAssistants() }
@@ -288,7 +294,9 @@ struct MainView: View {
             appID: app.id,
             suggestions: suggestions,
             screenshots: services.screenshots.documentCenter,
+            captionsWait: versions?.captionsWait(for: app.id) ?? false,
             pricing: SectionBadgeCounts.pricingCount(appID: app.id, summaries: summaries, modes: pricingModes, changes: changes, retention: .shared),
+            checking: sectionModels.keptModels(for: app.id)?.storePage?.isCheckingSuggestions == true ? [.storePage] : [],
             extras: SectionBadgeCounts.Extras(
                 newFindings: navigator.section == .analytics ? 0 : analytics.findingsBadgeCount(for: app.id),
                 // Suggested replies are Pro: in Free there are none to accept.
@@ -301,7 +309,9 @@ struct MainView: View {
                 releaseProposals: ReleaseProposalStore.shared.pending(for: app.id).count,
                 nominations: NominationsStore.shared.count(for: app.id),
                 needsYou: SectionBadgeCounts.needsYou(appID: app.id, repliesArePro: !pro.isFree),
-                blockers: SubmissionBlocker.sectionCounts(of: sectionModels.models(for: app.id).release)
+                blockers: SubmissionBlocker.sectionCounts(of: sectionModels.models(for: app.id).release),
+                oldPricesMissing: SectionBadgeCounts.oldPricesMissing(appID: app.id, changes: changes),
+                due: sectionModels.models(for: app.id).release?.phase == .prepare ? nil : ageRatingDeadlines.deadline(for: app.id)
             )
         )
     }
@@ -313,10 +323,14 @@ struct MainView: View {
         guard let app = viewModel.selectedApp else { return nil }
         let kept = sectionModels.models(for: app.id)
         if let model = kept.release { return model }
-        let model = ReleaseViewModel(app: app, services: services, store: releases, queue: changes, suggestions: suggestions, push: push, events: events)
-        model.storePageModel = { [sectionModels, services, changes, suggestions, summaries, push] in
+        let model = ReleaseViewModel(
+            app: app, services: services, store: releases, queue: changes, suggestions: suggestions, push: push, versions: versions, events: events
+        )
+        model.storePageModel = { [sectionModels, services, changes, versions, suggestions, summaries] in
             await sectionModels.models(for: app.id).loadedStorePage {
-                StorePageViewModel(app: app, services: services.storePage, queue: changes, suggestions: suggestions, summaries: summaries, push: push)
+                StorePageViewModel(
+                    app: app, services: services.storePage, queue: changes, versions: versions, suggestions: suggestions, summaries: summaries
+                )
             }
         }
         let refreshCount: @MainActor () -> Int = { [navigator] in navigator.refreshCount }
@@ -336,12 +350,7 @@ struct MainView: View {
         #if DEBUG
         ReleaseDebugLaunch.applyPending(to: release, navigator: navigator)
         #endif
-    }
-
-    /// The sidebar's footer: the one thing the version waits for.
-    private func openVersion() {
-        guard let app = viewModel.selectedApp else { return }
-        navigator.openVersion(selectedRelease?.status == nil ? nil : versionSummary(app)?.action)
+        await release.readReview(refreshCount: navigator.refreshCount)
     }
 
     /// Review & Push for the selected app, or for every app's proposals
@@ -404,12 +413,26 @@ struct MainView: View {
             apps: loadedApps,
             glossary: { [translation] in translation.glossary },
             commission: { [preferences] in Commission(preferenceRate: preferences.commissionRate) },
-            suggestions: suggestions,
+            suggestions: suggestions, versions: versions,
             push: { [push] in MCPPushSnapshot(push) }, selectedApp: { [viewModel] in viewModel.selectedApp },
             pushHistory: { [pushHistory] in pushHistory?.records ?? [] },
             translationSource: { [translation] in translation.sourceLocaleCode },
-            isPro: { [pro] in pro.map { !$0.isFree } }
+            isPro: { [pro] in pro.map { !$0.isFree } },
+            linkAccount: { [session] in session?.campaignLinkAccount }
         )
+    }
+}
+
+// MARK: - The library and background work
+
+extension MainView {
+    /// The run Show Output shows, as the sheet's item.
+    private var shownRun: Binding<ShownRun?> {
+        Binding { launcher.shownRunID.map(ShownRun.init) } set: { launcher.shownRunID = $0?.id }
+    }
+
+    private struct ShownRun: Identifiable {
+        let id: ClaudeCodeRun.ID
     }
 
     private var teamName: String {
@@ -425,23 +448,30 @@ struct MainView: View {
         }
     }
 
-    /// The run Show Output shows, as the sheet's item.
-    private var shownRun: Binding<ShownRun?> {
-        Binding { launcher.shownRunID.map(ShownRun.init) } set: { launcher.shownRunID = $0?.id }
-    }
-
-    private struct ShownRun: Identifiable {
-        let id: ClaudeCodeRun.ID
-    }
-}
-
-// MARK: - The library and background work
-
-extension MainView {
     /// "Version 1.4 · Not submitted yet": the status once read, else what
-    /// the Store Page's summary knows.
+    /// the Store Page's summary knows; the next version once it's written
+    /// for, though only Atlas has it.
     private func versionSummary(_ app: StoreApp) -> VersionStatusSummary? {
-        releases.summary(for: app.id, model: sectionModels.models(for: app.id).release, storePage: summaries.storePage[app.id]?.value)
+        let release = sectionModels.models(for: app.id).release
+        return releases.summary(for: app.id, model: release, storePage: summaries.storePage[app.id]?.value, versions: versions)
+    }
+
+    /// The sidebar's footer: the one thing the version waits for.
+    private func openVersion() {
+        guard let app = viewModel.selectedApp else { return }
+        navigator.openVersion(selectedRelease?.status == nil ? nil : versionSummary(app)?.action)
+    }
+
+    /// The age rating answers Apple wants from every app by a day.
+    private var ageRatingDeadlines: AgeRatingDeadlineReader {
+        AgeRatingDeadlineReader(summaries: summaries, queue: changes, now: releases.now) { [sectionModels] in
+            sectionModels.models(for: $0).appInformation
+        }
+    }
+
+    /// Where Apple keeps an app off sale.
+    private var offSale: OffSaleReader {
+        OffSaleReader(summaries: summaries) { [sectionModels] in sectionModels.models(for: $0).appInformation }
     }
 
     /// Lets the menu bar check this account and open its places, while
@@ -458,6 +488,7 @@ extension MainView {
                 keptModels: { [sectionModels] in sectionModels.keptModels(for: $0) },
                 suggestions: suggestions,
                 changes: changes,
+                versions: versions,
                 quota: { [currentAccountID] in currentAccountID.flatMap { AppStoreConnectQuota.shared.rateLimit(keyID: $0) } }
             ),
             pushRecords: { [pushHistory] in pushHistory?.records ?? [] }
@@ -467,6 +498,8 @@ extension MainView {
         background.library = viewModel.apps
         background.isFree = { [pro] in pro.isFree }
         background.freeAppID = { [pro] in pro?.freeAppID }
+        background.ageRatingDeadline = { [ageRatingDeadlines] in ageRatingDeadlines.deadline(for: $0) }
+        background.offSale = { [offSale] in offSale.notices(for: $0) }
         background.checkHandler = { await handlers.check() }
         background.tickHandler = { await handlers.sendDueReplies() }
         background.openHandler = { handlers.open($0) }
@@ -503,9 +536,7 @@ extension MainView {
             RefreshRun.readOnlyRole(accounts.first { $0.id == currentAccountID }?.role)
         }
         navigator.pendingReviewCount = { [changes, push] in
-            PushQueueSnapshot(
-                changes: changes.changes, imageCount: push.screenshots.imageCount, extras: push.screenshots.extras.orderedPlans.flatMap(\.items)
-            ).count
+            PushQueueSnapshot(queue: changes, screenshots: push.screenshots).count
         }
     }
 

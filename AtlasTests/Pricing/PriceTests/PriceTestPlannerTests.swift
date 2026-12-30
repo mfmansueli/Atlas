@@ -69,6 +69,32 @@ struct PriceTestPlannerTests {
         #expect(plan.test(id: "pt", createdAt: Fixtures.today, suggestedBy: nil).keepsTestPrice == false)
     }
 
+    /// Group prices follow the country's price: a test price would move them.
+    @Test func countriesWithGroupPricesStayOut() throws {
+        var candidates = try world()
+        candidates[1].hold = .groupPrices
+        let plan = try #require(planner(candidates).plan(PriceTestSetup(productID: "annual", region: .europe, step: .percent(-20))))
+        #expect(plan.countries.map(\.territoryID) == ["DEU"])
+        #expect(plan.canContinue)
+    }
+
+    /// Apple keeps one scheduled price per country.
+    @Test func aScheduledPriceRefusesTheTest() throws {
+        var candidates = try world()
+        candidates[0].hold = .scheduledPrice
+        let plan = try #require(planner(candidates).plan(PriceTestSetup(productID: "annual", region: .europe, step: .percent(-20))))
+        #expect(plan.refusal?.contains("have a scheduled price") == true)
+        #expect(!plan.canContinue)
+    }
+
+    @Test func aQueuedPriceRefusesTheTest() throws {
+        var candidates = try world()
+        candidates[0].hold = .queuedPrice
+        let plan = try #require(planner(candidates).plan(PriceTestSetup(productID: "annual", region: .europe, step: .percent(-20))))
+        #expect(plan.refusal?.contains("in Review & Push") == true)
+        #expect(!plan.canContinue)
+    }
+
     @Test func roundingNeverFlipsTheDirection() throws {
         let tiny = try Fixtures.candidate("DEU", price: "20.00", recent: Fixtures.signal(1200, 60))
         // −10% of €20 is €18, under the ladder's lowest point: nothing changes.

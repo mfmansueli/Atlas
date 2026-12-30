@@ -15,6 +15,9 @@ struct ScreenshotPlanExclusion: Identifiable, Hashable, Sendable {
     var localeName: String
     /// "Overflow", or nil when the locale isn't on the version.
     var failedCheck: String?
+    /// The language isn't on the version, but goes in the one the push
+    /// creates: writing its page in Store Page brings the image along.
+    var goesWithPage = false
 
     var id: String { "\(appID)|\(cell)" }
 

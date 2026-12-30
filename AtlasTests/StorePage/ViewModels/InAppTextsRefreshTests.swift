@@ -18,7 +18,7 @@ struct InAppTextsRefreshTests {
         InAppTextsContent(
             products: [product],
             texts: [.englishUS: ["lumen.monthly.name": "Lumen Plus Monthly"]],
-            groupID: "grp",
+            groups: [.only("grp")],
             groupLocalizations: [:],
             productResourceIDs: ["lumen.monthly": "sub1"],
             productLocalizations: ["lumen.monthly": [.englishUS: "sl-en"]],

@@ -66,7 +66,7 @@ extension AppStoreConnectClient {
         return try await AssetLibraryRequests.placement(in: send(request).data)
     }
 
-    /// Sends the test to App Review; it runs once approved.
+    /// Starts an approved test, or one Apple does not have to review.
     func startProductPageExperiment(id: String) async throws {
         _ = try await send(ProductPageExperimentRequests.startExperiment(id: id))
     }

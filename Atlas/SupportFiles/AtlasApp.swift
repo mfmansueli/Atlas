@@ -12,6 +12,7 @@ struct AtlasApp: App {
     @NSApplicationDelegateAdaptor(AtlasAppDelegate.self) private var appDelegate
     @State private var session = AppSession(store: Self.credentialsStore, defaults: Self.defaults)
     @State private var changes: ChangeQueue
+    @State private var versions: StoreVersionStore
     @State private var history: PushHistory
     @State private var push: PushController
     @State private var pricingModes = PricingModeStore(defaults: Self.defaults)
@@ -24,11 +25,14 @@ struct AtlasApp: App {
     @State private var pro = Self.makeProGate()
     @State private var background: BackgroundWork
     @State private var loginItem = Self.makeLoginItem()
+    @State private var appleAds = Self.makeAppleAds()
 
     init() {
-        let changes = ChangeQueue(persistence: Self.changePersistence)
+        let changes = ChangeQueue(persistence: Self.changePersistence, drafts: Self.draftPersistence)
+        let versions = StoreVersionStore(queue: changes)
         let history = PushHistory(fileURL: Self.historyURL)
         _changes = State(initialValue: changes)
+        _versions = State(initialValue: versions)
         _history = State(initialValue: history)
         let preferences = AppPreferences(defaults: Self.defaults)
         _preferences = State(initialValue: preferences)
@@ -36,6 +40,8 @@ struct AtlasApp: App {
         if Self.watchesConnection { push.watchConnection(Self.networkWatcher) }
         _push = State(initialValue: push)
         let suggestions = FieldSuggestionStore(persistence: Self.suggestionPersistence)
+        suggestions.follow(versions)
+        AnalyticsStore.shared.follow(versions)
         _suggestions = State(initialValue: suggestions)
         let background = BackgroundWork(
             push: push, changes: changes, suggestions: suggestions, preferences: preferences, defaults: Self.defaults
@@ -43,6 +49,7 @@ struct AtlasApp: App {
         _background = State(initialValue: background)
         AtlasLifecycle.shared.configure(work: background, preferences: preferences, push: push, isActive: Self.keepsRunning)
         let translation = TranslationPreferences(defaults: Self.defaults, secrets: Self.secretStore)
+        translation.appleModel = .shared
         let keyAssistant = KeyAssistantController(
             service: Self.keyAssistantService,
             secrets: Self.secretStore,
@@ -77,12 +84,15 @@ struct AtlasApp: App {
         if Self.continuesAutopilot {
             push.onFinished = { landed, failed in AtlasNotifications.pushFinished(landed: landed, failed: failed) }
             EventArtworkStudio.shared.onConceptArrived = { run in AtlasNotifications.conceptsArrived(run) }
+            PromotedPictureStudio.shared.onReady = { run in AtlasNotifications.picturesArrived(run) }
         }
+        PromotedPictureStudio.shared.isWindowShown = { !AtlasLifecycle.shared.windows.isHidden }
         let endsAutopilotSession = launcher.onRunEnded
         launcher.onRunEnded = { session in
             endsAutopilotSession?(session)
             EventArtworkStudio.shared.claudeRunEnded(session)
             PageShotsStudio.shared.claudeRunEnded(session)
+            PromotedPictureStudio.shared.claudeRunEnded(session)
             AssistantAskCenter.shared.runEnded(session)
             ChangeAppStore.shared.runEnded(session)
             AssistantChatCenter.shared.runEnded(
@@ -102,6 +112,7 @@ struct AtlasApp: App {
             RootView()
                 .environment(session)
                 .environment(changes)
+                .environment(versions)
                 .environment(history)
                 .environment(push)
                 .environment(pricingModes)
@@ -121,6 +132,7 @@ struct AtlasApp: App {
                 .environment(ReleaseStore.shared)
                 .environment(background)
                 .environment(loginItem)
+                .environment(appleAds)
                 .environment(\.keyChecker, Self.keyChecker)
                 .environment(\.teamNameLookup, Self.teamNameLookup)
                 // What the person owns of Pro, and every change to it.
@@ -170,6 +182,7 @@ struct AtlasApp: App {
             .environment(launcher)
             .environment(background)
             .environment(loginItem)
+            .environment(appleAds)
             .environment(\.keyChecker, Self.keyChecker)
             .environment(\.teamNameLookup, Self.teamNameLookup)
             .environment(\.aiProviderKeyChecker, Self.aiProviderKeyChecker)
@@ -226,6 +239,16 @@ struct AtlasApp: App {
         if UnitTestHost.isRunning { return .inMemory() }
         #endif
         return LoginItem()
+    }
+
+    /// Apple Ads, for Check Words: DEBUG scenes and the unit tests' host
+    /// keep its key in memory and ask canned answers, never Apple.
+    private static func makeAppleAds() -> AppleAdsStore {
+        #if DEBUG
+        if let id = DebugScene.requestedID { return KeywordsDebugScenes.appleAds(for: id) }
+        if UnitTestHost.isRunning { return AppleAdsStore(secrets: InMemorySecretStore(), service: NoAppleAdsService()) }
+        #endif
+        return AppleAdsStore(secrets: secretStore, service: LiveAppleAdsService())
     }
 
     /// Atlas Pro: the App Store's purchases. DEBUG builds are Pro
@@ -390,6 +413,12 @@ struct AtlasApp: App {
 
     private static var changePersistence: (any ChangeQueuePersistence)? {
         isDebugScene ? nil : FileChangeQueuePersistence()
+    }
+
+    /// The next versions started here go with the queue. The unit tests'
+    /// host keeps them in memory too.
+    private static var draftPersistence: (any StoreVersionDraftPersistence)? {
+        isDebugScene || UnitTestHost.isRunning ? nil : FileStoreVersionDraftPersistence()
     }
 
     private static var suggestionPersistence: (any FieldSuggestionPersistence)? {

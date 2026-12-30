@@ -6,14 +6,16 @@
 import Foundation
 
 /// An app's App Store versions as the version tools see them: the Store
-/// Page's list (newest first, the live one per platform), the new
-/// versions waiting in Review & Push, and, for `get_app_versions`, each
-/// version's builds and the one attached to it.
+/// Page's list (newest first, the live one per platform), each platform's
+/// next version, the new versions waiting in Review & Push, and, for
+/// `get_app_versions`, each version's builds and the one attached to it.
 @MainActor
 struct MCPAppVersions {
     let app: StoreApp
     let versions: [StorePageVersion]
     let queued: [PendingChange]
+    /// One per platform: its live version and its next one, started or not.
+    var contexts: [StoreVersionContext] = []
     /// Each version's builds, by version id, once `loadingBuilds` read them.
     var builds: [StorePageVersion.ID: ReleaseVersionBuilds] = [:]
     /// Why a version's builds couldn't be read, by version id.
@@ -21,8 +23,10 @@ struct MCPAppVersions {
 
     static func load(_ app: StoreApp, in context: MCPToolContext) async throws -> MCPAppVersions {
         let content = try await context.workspace.services.storePage.content(for: app, versionID: nil)
+        context.workspace.versions?.note(content, for: app.id)
         let queued = NewAppVersionChangeBuilder(appID: app.id).queued(in: context.workspace.changes)
-        return MCPAppVersions(app: app, versions: content.versions, queued: queued)
+        let contexts = StoreVersionStore.contexts(for: app.id, versions: content.versions, queue: context.workspace.changes)
+        return MCPAppVersions(app: app, versions: content.versions, queued: queued, contexts: contexts)
     }
 
     /// The same, with every version's builds read as the Submit sheet reads
@@ -76,6 +80,7 @@ struct MCPAppVersions {
             "suggestedNext": .string(NewAppVersionRules.suggestedNumber(on: platform, in: versions)),
             "queued": queued(on: platform).map { .string($0.version.versionString) } ?? .null,
         ]
+        if let context = contexts.first(where: { $0.platform == platform }) { object["next"] = nextJSON(context) }
         if let inProgress {
             object["canCreate"] = false
             object["whyNot"] = .string(NewAppVersionProblem.inProgress(versionString: inProgress.versionString, state: inProgress.state).message)
@@ -83,6 +88,21 @@ struct MCPAppVersions {
             object["canCreate"] = true
         }
         return .object(object)
+    }
+
+    /// The next version, the one texts and suggestions are for, wherever it
+    /// is by now.
+    private func nextJSON(_ context: StoreVersionContext) -> JSONValue {
+        let state = switch context.next {
+        case .suggested: MCPVersionTarget.LocalState.notStarted.rawValue
+        case .draft: (queued(on: context.platform) == nil ? MCPVersionTarget.LocalState.started : .queued).rawValue
+        case let .apple(version): version.state.title
+        }
+        var json: [String: JSONValue] = [
+            "versionString": .string(context.nextNumber), "state": .string(state), "editable": .bool(context.canEditTexts),
+        ]
+        if let reason = context.lockReason { json["note"] = .string(reason) }
+        return .object(json)
     }
 
     /// One version: its number and state, and when its builds were read,

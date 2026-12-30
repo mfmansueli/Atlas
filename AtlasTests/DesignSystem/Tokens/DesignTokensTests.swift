@@ -191,7 +191,7 @@ struct DesignTokensTests {
     @Test func radiiMatch() throws {
         let radius = try section("radius")
         let swift: [String: CGFloat] = [
-            "flag": Radius.flag, "badge": Radius.badge, "menuRow": Radius.menuRow, "field": Radius.field,
+            "flag": Radius.flag, "badge": Radius.badge, "checkbox": Radius.checkbox, "menuRow": Radius.menuRow, "field": Radius.field,
             "banner": Radius.banner, "card": Radius.card, "popover": Radius.popover, "sheet": Radius.sheet,
         ]
         #expect(Set(radius.keys) == Set(swift.keys))

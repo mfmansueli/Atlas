@@ -89,20 +89,20 @@ extension AnalyticsEmptyContent {
         )
     }
 
-    /// "Version" · "1.0 · live since Nov 1", or "Live since" · "Nov 1"
-    /// without a version in the reports.
+    /// "Version" · "1.0 · on the App Store since Nov 1", or "On the App
+    /// Store since" · "Nov 1" without a version in the reports.
     private static func versionFact(_ soFar: CrashesSoFar) -> AnalyticsEmptyFact? {
         let since = soFar.isNewApp ? soFar.firstDay.map { AnalyticsText.day($0.date) } : nil
         switch (soFar.newest, since) {
         case let (version?, since?):
             return AnalyticsEmptyFact(
                 label: String(localized: "Version", comment: "kind:label · Analytics empty state fact"),
-                value: String(localized: "\(version) · live since \(since)", comment: "kind:label · Analytics empty state fact")
+                value: String(localized: "\(version) · on the App Store since \(since)", comment: "kind:label · Analytics empty state fact")
             )
         case let (version?, nil):
             return AnalyticsEmptyFact(label: String(localized: "Version", comment: "kind:label · Analytics empty state fact"), value: version)
         case let (nil, since?):
-            return AnalyticsEmptyFact(label: String(localized: "Live since", comment: "kind:label · Analytics empty state fact"), value: since)
+            return AnalyticsEmptyFact(label: String(localized: "On the App Store since", comment: "kind:label · Analytics empty state fact"), value: since)
         case (nil, nil):
             return nil
         }

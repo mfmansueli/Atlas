@@ -21,6 +21,37 @@ enum NominationField: String, CaseIterable, Hashable, Codable, Sendable {
     case notes
     case apps
 
+    /// Apple keeps the type and the apps as they were submitted.
+    func isLocked(in state: NominationState) -> Bool {
+        switch state {
+        case .draft: false
+        case .submitted: self == .type || self == .apps
+        case .archived: true
+        }
+    }
+
+    /// The longest text Apple takes (App Store Connect Help, "Nominations
+    /// template"); nil for what isn't a text.
+    var limit: ListingTextLimit? {
+        switch self {
+        case .name: ListingTextLimit(60)
+        case .description: ListingTextLimit(1000)
+        case .notes: ListingTextLimit(500)
+        default: nil
+        }
+    }
+
+    /// The most Apple takes of it: 10 apps with the open one, 25 In-App
+    /// Events, 5 links; nil for the rest.
+    var maximumCount: Int? {
+        switch self {
+        case .apps: 10
+        case .events: 25
+        case .materials: 5
+        default: nil
+        }
+    }
+
     var title: String {
         switch self {
         case .type: String(localized: "Type", comment: "kind:field-label")

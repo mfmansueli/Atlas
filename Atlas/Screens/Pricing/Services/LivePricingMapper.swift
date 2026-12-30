@@ -24,7 +24,8 @@ enum LivePricingMapper {
                     productID: attributes.productId ?? identifier.id,
                     period: attributes.subscriptionPeriod.flatMap(SubscriptionPeriod.init(rawValue:)),
                     isInAppPurchase: false,
-                    reviewState: stateTitle(attributes.state)
+                    reviewState: stateTitle(attributes.state),
+                    stateCode: attributes.state
                 )
             }
             return PricingProductGroup(id: group.id, name: group.attributes.referenceName, isInAppPurchases: false, products: products)
@@ -37,7 +38,8 @@ enum LivePricingMapper {
                     productID: purchase.attributes.productId,
                     isInAppPurchase: true,
                     inAppPurchaseType: purchaseTypeTitle(purchase.attributes.inAppPurchaseType),
-                    reviewState: stateTitle(purchase.attributes.state)
+                    reviewState: stateTitle(purchase.attributes.state),
+                    stateCode: purchase.attributes.state
                 )
             }
             result.append(PricingProductGroup(id: "inAppPurchases", name: String(localized: "In-App Purchases"), isInAppPurchases: true, products: products))
@@ -72,28 +74,6 @@ enum LivePricingMapper {
 
     // MARK: - Prices
 
-    /// Today's price per territory: of each territory's prices, the latest
-    /// that has already started (no start date means since the beginning).
-    static func currentPrices(
-        _ document: PricingAPIDocument<SubscriptionPriceAttributes>,
-        commission: Commission,
-        today: String
-    ) -> [String: PricePoint] {
-        let included = document.includedByKey()
-        var best: [String: (start: String, point: PricePoint)] = [:]
-        for price in document.data {
-            let start = price.attributes.startDate ?? ""
-            guard start <= today,
-                  let territoryID = price.related("territory")?.id,
-                  let pointID = price.related("subscriptionPricePoint"),
-                  let point = pricePoint(id: pointID.id, attributes: included[pointID]?.attributes, commission: commission)
-            else { continue }
-            if let existing = best[territoryID], existing.start > start { continue }
-            best[territoryID] = (start, point)
-        }
-        return best.mapValues(\.point)
-    }
-
     /// Price points grouped by territory, from a price point or equalization response.
     static func pointsByTerritory(
         _ document: PricingAPIDocument<SubscriptionPricePointAttributes>,
@@ -116,18 +96,6 @@ enum LivePricingMapper {
         let standard = decimal(attributes?.proceeds) ?? 0
         let reduced = decimal(attributes?.proceedsYear2) ?? standard
         return PricePoint(customerPrice: price, proceeds: commission == .smallBusiness ? reduced : standard, appStoreConnectID: id)
-    }
-
-    private static func pricePoint(id: String, attributes: PricingAPIIncluded.Attributes?, commission: Commission) -> PricePoint? {
-        pricePoint(
-            id: id,
-            attributes: SubscriptionPricePointAttributes(
-                customerPrice: attributes?.customerPrice,
-                proceeds: attributes?.proceeds,
-                proceedsYear2: attributes?.proceedsYear2
-            ),
-            commission: commission
-        )
     }
 
     static func decimal(_ text: String?) -> Decimal? {

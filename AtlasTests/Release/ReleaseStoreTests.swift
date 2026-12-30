@@ -79,15 +79,6 @@ struct ReleaseStoreTests {
         #expect(store.appsInFlight == ["2"])
     }
 
-    @Test func theEventsTickedForTheVersionAreKept() {
-        let store = makeStore()
-        #expect(store.eventIDs(for: "1").isEmpty)
-        store.setEventIDs(["event-mood"], for: "1")
-        #expect(store.eventIDs(for: "1") == ["event-mood"])
-        store.setEventIDs([], for: "1")
-        #expect(store.archive.eventsWithVersion["1"] == nil)
-    }
-
     @Test func itAllSurvivesARelaunch() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "ReleaseStoreTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -95,11 +86,9 @@ struct ReleaseStoreTests {
         store.now = { Self.now }
         store.note(status("PENDING_DEVELOPER_RELEASE"), for: "1")
         store.note(status("READY_FOR_DISTRIBUTION", phased: PhasedRelease(id: "p", state: .paused, day: 4)), for: "1")
-        store.setEventIDs(["event-mood"], for: "1")
 
         let reopened = ReleaseStore(directory: directory)
         #expect(reopened.snapshot(for: "1")?.phase == .phased(day: 4, isPaused: true))
         #expect(reopened.date(of: "phased", versionID: "v14") == Self.now)
-        #expect(reopened.eventIDs(for: "1") == ["event-mood"])
     }
 }

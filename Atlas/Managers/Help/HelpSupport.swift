@@ -7,14 +7,18 @@ import AppKit
 
 /// Help → Contact Support… and Send Feedback…: an email with Atlas's
 /// version and nothing else, to the address in the Info.plist's
-/// `ALSupportEmail` (left for the person to fill in until it's set); and
-/// Apple's system status page.
+/// `ALSupportEmail`; Atlas's support page; and Apple's system status page.
 @MainActor
 enum HelpSupport {
     static let systemStatusURL = URL(string: "https://developer.apple.com/system-status/")
 
     static var supportEmail: String? {
         Bundle.main.object(forInfoDictionaryKey: "ALSupportEmail") as? String
+    }
+
+    /// Atlas's support page, from the Info.plist's `ALSupportURL`.
+    static var supportPage: URL? {
+        (Bundle.main.object(forInfoDictionaryKey: "ALSupportURL") as? String).flatMap(URL.init(string:))
     }
 
     /// "Atlas 1.0 (42)".

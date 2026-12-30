@@ -50,14 +50,16 @@ final class AnalyticsOwnTrafficUITests: XCTestCase {
         XCTAssertTrue(element("quietFilter.line").waitForExistence(timeout: 15))
         XCTAssertTrue(element("analytics.periodStatus").exists)
         element("quietFilter.include").click()
-        XCTAssertFalse(element("quietFilter.line").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("quietFilter.line").waitForNonExistence(timeout: 5))
     }
 
     func testBreakItDownGreysItaly() {
         app.launch(debugScene: "an-own-bd")
         XCTAssertTrue(element("analytics.breakdown.leftOut.IT").waitForExistence(timeout: 15))
-        element("analytics.breakdown.includeAgain.IT").click()
-        XCTAssertFalse(element("analytics.breakdown.leftOut.IT").waitForExistence(timeout: 3))
+        let includeAgain = element("analytics.breakdown.includeAgain.IT")
+        includeAgain.bringIntoView(in: app)
+        includeAgain.click()
+        XCTAssertTrue(element("analytics.breakdown.leftOut.IT").waitForNonExistence(timeout: 5))
     }
 
     func testRealTrafficIsNotAskedAgain() {

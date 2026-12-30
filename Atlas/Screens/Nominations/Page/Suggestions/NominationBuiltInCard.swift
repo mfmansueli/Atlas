@@ -31,7 +31,7 @@ struct NominationBuiltInCard: View {
                     .font(.body)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(NominationTextField.count(suggestion.text, isRequired: false))
+                Text(NominationTextField.count(suggestion.text, field: .description, isRequired: false))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
             }

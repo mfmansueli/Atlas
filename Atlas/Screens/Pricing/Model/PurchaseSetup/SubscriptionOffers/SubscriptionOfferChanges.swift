@@ -50,11 +50,26 @@ enum SubscriptionOfferChanges {
         return change
     }
 
-    /// A creation's fields, then what the assistant based it on.
-    static func fields(_ fields: [(id: String, title: String, value: String)], source: ChangeSource, evidence: [String]) -> [PendingChangePart] {
+    /// A creation's fields, then what Apple may refuse of it and what the
+    /// assistant based it on.
+    static func fields(
+        _ fields: [(id: String, title: String, value: String)], cautions: [SubscriptionOfferCaution] = [],
+        source: ChangeSource, evidence: [String]
+    ) -> [PendingChangePart] {
         var fields = fields
+        if !cautions.isEmpty {
+            let title = String(localized: "Apple may refuse", comment: "kind:field-label · A new offer code in Review & Push, above why")
+            fields.append(("cautions", title, cautions.map(\.message).joined(separator: "\n")))
+        }
         if !evidence.isEmpty { fields.append(("evidence", String(localized: "Found in"), evidence.joined(separator: "\n"))) }
         return fields.map { PendingChangePart(id: $0.id, title: $0.title, oldValue: "", newValue: $0.value, source: source) }
+    }
+
+    /// The line above a change that adds codes: what Apple may refuse of
+    /// them, then what the assistant based it on.
+    static func note(cautions: [SubscriptionOfferCaution], evidence: [String]) -> String? {
+        let parts = cautions.map(\.message) + evidence
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// The terms' fields: type, duration, price and where.
@@ -73,6 +88,15 @@ enum SubscriptionOfferChanges {
     static func owns(_ change: PendingChange) -> Bool {
         PromotionalOfferChangeBuilder.owns(change) || WinBackOfferChangeBuilder.owns(change) || OfferCodeChangeBuilder.owns(change)
             || InAppPurchaseOfferCodeChangeBuilder.owns(change)
+    }
+
+    /// The custom codes every offer code change of the app waiting in
+    /// Review & Push makes (one offer of the app has each), but `id`'s.
+    @MainActor
+    static func queuedCustomCodes(in queue: ChangeQueue, appID: StoreApp.ID, except id: PendingChange.ID) -> Set<String> {
+        let changes = queue.changes(for: appID, section: .subscriptionPricing).filter { $0.id != id }
+        let codes = changes.flatMap { InAppPurchaseOfferCodeChangeBuilder.customCodes(in: $0) + OfferCodeChangeBuilder.customCodes(in: $0) }
+        return Set(codes.map { SubscriptionOfferRules.customCode($0.code) })
     }
 
     /// The offer changes for a subscription waiting in Review & Push.

@@ -70,12 +70,13 @@ struct PushRequestRun: Hashable, Sendable {
     }
 
     private static func part(of request: PushRequest) -> (family: Family, id: String?)? {
+        if let removal = ScheduledPriceRemoval(request) {
+            return (Family(kind: .countries, key: removal.price.subscriptionID), removal.price.territoryID)
+        }
         switch request.path {
-        case "/v1/subscriptionPrices":
-            guard request.method == .post, SubscriptionStartingPrices(request) == nil, let body = request.body,
-                  let price = try? JSONDecoder().decode(SubscriptionPriceCreateRequest.self, from: body).data.relationships
-            else { return nil }
-            return (Family(kind: .countries, key: price.subscription.data.id), price.territory.data.id)
+        case SubscriptionPriceCreateRequest.path:
+            guard SubscriptionStartingPrices(request) == nil, let price = SubscriptionPriceCreateRequest(request) else { return nil }
+            return (Family(kind: .countries, key: price.subscriptionID), price.territoryID)
         case "/v1/\(InAppEventWriteDocument.type)" where request.method == .post:
             return (Family(kind: .languages, key: InAppEventWriteDocument.type), locale(of: request))
         case let path where path == RetentionRequests.localizationsPath || path.hasPrefix(RetentionRequests.localizationsPath + "/"):

@@ -7,8 +7,8 @@ import SwiftUI
 
 /// The top of an event's page (board 40): ‹ Events back to the gallery,
 /// the event's name as a menu of the others, its status, Ask Claude
-/// Code…, and the event's one action: Submit Event…, Open Submission or
-/// Duplicate Event.
+/// Code…, and the event's one action: Submit for Review…, See What’s
+/// Inside or Duplicate Event.
 struct InAppEventPageHeader: View {
     @Bindable var viewModel: InAppEventsViewModel
     let event: InAppEvent
@@ -41,10 +41,6 @@ struct InAppEventPageHeader: View {
                 .accessibilityIdentifier("events.status")
             Spacer(minLength: Spacing.small)
             HStack(spacing: Spacing.small) {
-                if viewModel.isSubmitting {
-                    ProgressView()
-                        .controlSize(.small)
-                }
                 if let button = viewModel.footerButton {
                     Button(button.title, action: onAction)
                         .buttonStyle(.borderedProminent)

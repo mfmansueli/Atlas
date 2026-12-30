@@ -26,7 +26,8 @@ struct BeginSuggestionsTool: MCPTool {
         last item. App Compliance and Export Compliance are part of the plan too: {area: info, page: \
         appCompliance, field: <rule>} per regulation get_compliance lists as proposable, and {area: info, page: \
         exportCompliance, field: encryption}; propose_compliance_answers and propose_export_compliance with the \
-        run settle them.
+        run settle them. A tag of Apple's that says something the app doesn't do is {area: info, page: appTags, field: \
+        <tag>} from get_app_tags, sent with propose_app_tag and the run: plan only the ones to change.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -42,7 +43,7 @@ struct BeginSuggestionsTool: MCPTool {
         [
             "area": MCPToolDefinition.string("store or info."),
             "locale": MCPToolDefinition.string("For store: an App Store Connect locale code, e.g. en-US."),
-            "page": MCPToolDefinition.string("For info: general, ageRating, accessibility, review, appCompliance or exportCompliance."),
+            "page": MCPToolDefinition.string("For info: general, appTags, ageRating, accessibility, review, appCompliance or exportCompliance."),
             "device": MCPToolDefinition.string("For accessibility: iphone, ipad, watch, vision, mac or tv."),
             "field": MCPToolDefinition.string("The field, question or feature, e.g. whatsNew, notes, wellness or voiceOver."),
         ],

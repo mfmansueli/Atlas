@@ -81,7 +81,7 @@ final class ScreenshotStudioUITests: XCTestCase {
         XCTAssertTrue(review.exists)
         XCTAssertEqual(review.title.isEmpty ? review.label : review.title, "Review…", "Guided: the review comes before the push")
         app.buttons["studio.set.live"].click()
-        XCTAssertTrue(waitForText(of: title, toBe: "Live set"))
+        XCTAssertTrue(waitForText(of: title, toBe: "Current set"))
         app.buttons["studio.set.new"].click()
         XCTAssertTrue(waitForText(of: title, toBe: "New set"))
     }

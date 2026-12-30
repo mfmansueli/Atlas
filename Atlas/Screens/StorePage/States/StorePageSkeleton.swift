@@ -5,27 +5,25 @@
 
 import SwiftUI
 
-/// The first load: a placeholder context bar and coverage rows.
+/// The first load: the version bar and the texts to read, as grey blocks
+/// where they'll come. `showsHeader` adds the tabs, before the page has
+/// its header.
 struct StorePageSkeleton: View {
-    var showsContextBar = true
+    var showsHeader = true
 
     var body: some View {
-        VStack(spacing: 0) {
-            if showsContextBar {
-                SectionBar {
-                    HStack(spacing: Spacing.small) {
-                        SkeletonBlock(width: 28, height: 28, cornerRadius: Radius.menuRow)
-                        VStack(alignment: .leading, spacing: 5) {
-                            SkeletonBlock(width: 220, height: 11)
-                            SkeletonBlock(width: 320, height: 8)
-                        }
-                    }
-                } trailing: {
-                    SkeletonBlock(width: 320, height: 22, cornerRadius: Radius.banner)
-                }
+        VStack(alignment: .leading, spacing: Metrics.storePageBlockSpacing) {
+            if showsHeader {
+                StorePageTabsSkeleton()
             }
-            StorePageTableSkeleton()
+            SkeletonBlock(height: Metrics.versionBarMinHeight, cornerRadius: Radius.popover)
+            SkeletonRows(count: 9, tile: nil, rowHeight: Metrics.readTextSkeletonHeight, showsDividers: true)
+                .padding(.horizontal, Spacing.small)
         }
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.top, showsHeader ? Spacing.small : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .clipped()
         .loadingSkeleton(LoadingCopy.storePage, identifier: "storePage.skeleton")
     }
 }

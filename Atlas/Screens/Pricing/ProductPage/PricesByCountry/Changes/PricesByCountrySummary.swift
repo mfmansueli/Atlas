@@ -14,6 +14,8 @@ enum PricesByCountrySummary {
         var isAutomatic: Bool
         /// The new price, as the territory writes it.
         var price: String
+        /// Its scheduled price goes, so today's stays.
+        var staysToday = false
     }
 
     /// How many countries the line names before "and N more".
@@ -31,7 +33,8 @@ enum PricesByCountrySummary {
     }
 
     private static func part(_ item: Item) -> String {
-        item.isAutomatic
+        if item.staysToday { return String(localized: "\(item.name) keeps today’s price", comment: "kind:label") }
+        return item.isAutomatic
             ? String(localized: "\(item.name) back to automatic", comment: "kind:label")
             : "\(item.name) \(item.price)"
     }

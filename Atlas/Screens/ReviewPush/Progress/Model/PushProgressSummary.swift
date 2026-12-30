@@ -20,24 +20,27 @@ struct PushProgressSummary: Hashable, Sendable {
     /// While App Store Connect's hourly request limit is used up.
     var pausedUntil: Date?
 
-    var totalCount: Int { entries.count }
-    var finishedCount: Int { entries.count { $0.state.isFinished } }
-    var doneCount: Int { entries.count { $0.state == .done } }
-    var failedCount: Int { entries.count { $0.state.failureReason != nil } }
-    var notSentCount: Int { entries.count { $0.state == .notSent } }
+    /// The rows the counts are of.
+    private var counted: [PushProgressEntry] { entries.filter { !$0.isVersionStep } }
+
+    var totalCount: Int { counted.count }
+    var finishedCount: Int { counted.count { $0.state.isFinished } }
+    var doneCount: Int { counted.count { $0.state == .done } }
+    var failedCount: Int { counted.count { $0.state.failureReason != nil } }
+    var notSentCount: Int { counted.count { $0.state == .notSent } }
     var inFlightCount: Int { entries.count { $0.state == .sending } }
     /// What didn't go once nothing runs: not sent, and any row left waiting.
     var unsentCount: Int { totalCount - doneCount - failedCount }
     /// The bar: the rows that ended, and what went of the ones on their way.
     var progress: Double {
         guard !entries.isEmpty else { return 0 }
-        return entries.reduce(0) { $0 + ($1.state.isFinished ? 1 : $1.fraction) } / Double(totalCount)
+        return entries.reduce(0) { $0 + ($1.state.isFinished ? 1 : $1.fraction) } / Double(entries.count)
     }
 
     /// "12 changes, 40 images and 3 videos".
     var contentsTitle: String {
         let parts = PushProgressKind.allCases.compactMap { kind -> String? in
-            let count = entries.count { $0.kind == kind }
+            let count = counted.count { $0.kind == kind }
             return count > 0 ? kind.countTitle(count) : nil
         }
         return parts.formatted(.list(type: .and))

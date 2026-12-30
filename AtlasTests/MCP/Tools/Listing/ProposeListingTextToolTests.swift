@@ -29,7 +29,7 @@ struct ProposeListingTextToolTests {
         #expect(change.source == .assistant(client: "Claude Code"))
         #expect(change.newValue == "Wöchentliche Rückblicke sind da.")
         #expect(change.oldValue == "")
-        #expect(outcome.logLines == [.init(target: "Lumen Journal · de-DE · Promotional text", outcome: .proposed)])
+        #expect(outcome.logLines == [.init(target: "Lumen Journal · de-DE · Promotional Text", outcome: .proposed)])
     }
 
     @Test func textOverTheLimitIsRefusedWithTheCount() async throws {
@@ -85,14 +85,26 @@ struct ProposeListingTextToolTests {
         #expect(changes.changes.isEmpty)
     }
 
-    @Test func aReadOnlyVersionTakesOnlyAppFields() async throws {
+    @Test func theLiveVersionTakesOnlyPromotionalText() async throws {
         let services = FakeStorePageServices(contents: [StorePageContentFixtures.liveOnly])
-        let description = try await call(["locale": "de-DE", "field": "description", "text": "Neu."], services: services)
-        #expect(description.result["status"] == "refused")
-        #expect(description.result["reason"] == "Version 1.9 is read-only and there’s no editable version.")
+        for (field, text) in [("description", "Neu."), ("subtitle", "Deine privaten Notizen")] {
+            let outcome = try await call(["version": "1.9", "locale": "de-DE", "field": .string(field), "text": .string(text)], services: services)
+            #expect(outcome.result["status"] == "refused")
+            #expect(outcome.result["reason"] == "1.9 is on the App Store, where only its Promotional Text changes.")
+        }
+        let promotional = try await call(
+            ["version": "1.9", "locale": "de-DE", "field": "promotionalText", "text": "Wöchentliche Rückblicke sind da."], services: services
+        )
+        #expect(promotional.result["changeId"] == .string(StorePageContentFixtures.changeID(.german, .promotionalText, versionID: "v19")))
+        #expect(changes.changes.count == 1)
+    }
 
-        let subtitle = try await call(["locale": "de-DE", "field": "subtitle", "text": "Deine privaten Notizen"], services: services)
-        #expect(subtitle.result["changeId"] == .string(StorePageContentFixtures.changeID(.german, .subtitle)))
+    @Test func withoutAVersionItWritesForTheNextOne() async throws {
+        let services = FakeStorePageServices(contents: [StorePageContentFixtures.liveOnly])
+        let outcome = try await call(["locale": "de-DE", "field": "description", "text": "Neu."], services: services)
+        #expect(outcome.result["status"] == "queued")
+        #expect(changes.changes.map(\.title).first == "Version 1.10")
+        #expect(changes.changes.count == 2)
     }
 
     @Test func aBatchReportsEachProposal() async throws {

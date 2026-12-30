@@ -37,7 +37,7 @@ struct ScreenshotsHandViewModelTests {
         model.selectHand(items(model)[1])
         let selected = try #require(model.selectedHandItem)
         #expect(selected.position == 1)
-        #expect(model.handOrigin(of: selected.cell) == "Made by Atlas from the template and its caption · live")
+        #expect(model.handOrigin(of: selected.cell) == "Made by Atlas from the template and its caption · In 1.4")
         model.selectHand(selected)
         #expect(model.handSelection == nil)
     }

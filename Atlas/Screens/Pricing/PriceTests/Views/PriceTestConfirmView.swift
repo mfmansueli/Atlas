@@ -6,8 +6,8 @@
 import SwiftUI
 
 /// The test's one level-3 confirmation (board 76, `pt-confirm`): What,
-/// When, Who, Compared with and To undo, then Add to Review & Push. Both
-/// price changes wait as one item; nothing changes until the push.
+/// When, Who, Compared with and To undo, then Add to Review & Push. The
+/// old prices are a second push, once the test price has started.
 struct PriceTestConfirmView: View {
     let plan: PriceTestPlan
     let today: Date
@@ -19,7 +19,7 @@ struct PriceTestConfirmView: View {
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text("Start the \(plan.region.title) Price Test?", comment: "kind:sheet-title")
                     .atlasTextStyle(.title2)
-                Text("Both price changes go in one push. Nothing changes on the App Store until you push.", comment: "kind:sheet-body")
+                Text("Two pushes: the test price now, the old prices once it has started. Nothing changes until you push.", comment: "kind:sheet-body")
                     .atlasTextStyle(.callout)
                     .foregroundStyle(Palette.label2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -61,14 +61,16 @@ struct PriceTestConfirmView: View {
         return line + " " + PriceTestText.examples(plan.examples) + "."
     }
 
-    /// "From when you push (about Nov 25) to Dec 23, 2026. Then the old
-    /// prices come back on their own."
+    /// "Pushed today, about Nov 26 to Dec 24, 2026. Atlas adds the old
+    /// prices to Review & Push once the test price starts."
     private var when: String {
-        let ends = Calendar.gmtGregorian.date(byAdding: .day, value: PriceTest.days, to: today) ?? today
+        let calendar = Calendar.gmtGregorian
+        let starts = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        let ends = calendar.date(byAdding: .day, value: PriceTest.days, to: starts) ?? starts
         return String(
             localized: """
-            From when you push (about \(PriceTestText.shortDate(today))) to \(PricingText.date(ends)). \
-            Then the old prices come back on their own.
+            Pushed today, about \(PriceTestText.shortDate(starts)) to \(PricingText.date(ends)). \
+            Atlas adds the old prices to Review & Push once the test price starts.
             """,
             comment: "kind:sheet-body"
         )

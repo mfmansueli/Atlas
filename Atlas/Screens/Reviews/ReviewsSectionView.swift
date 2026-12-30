@@ -32,12 +32,17 @@ struct ReviewsSectionView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace.reviews")
-        .task(id: app.id) { await start() }
+        .task(id: app.id) {
+            await start()
+            await viewModel?.readMissingRatings()
+        }
         .onChange(of: navigator.refreshCount) {
             Task { await viewModel?.load(force: true) }
         }
         .onChange(of: navigator.intent) { handleIntent() }
         .onChange(of: pro.isFree) { viewModel?.isPro = !pro.isFree }
+        // Apple's model drafts as soon as it's chosen and ready.
+        .task(id: viewModel?.appleWork) { await viewModel?.writeWithAppleModel() }
     }
 
     private func content(_ viewModel: ReviewsViewModel) -> some View {

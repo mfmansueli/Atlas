@@ -15,8 +15,12 @@ enum PriceTestDebugState: Hashable {
     case setup(TerritoryRegion, PriceTestStep, control: PriceTestControlChoice = .automatic, confirming: Bool = false)
     /// Europe −20% waits in Review & Push.
     case queued
-    /// Europe −20% on day 9 of 28.
+    /// Europe −20% pushed: Apple starts it tomorrow.
+    case starting
+    /// Europe −20% on day 9 of 28, the old prices set for day 28.
     case running
+    /// Running, the old prices waiting in Review & Push, or gone from it.
+    case returning(isDiscarded: Bool)
     /// Running, End Test and Set… for Germany.
     case conflict
     /// Running, End Test Early….

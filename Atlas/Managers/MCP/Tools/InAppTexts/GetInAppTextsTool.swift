@@ -12,10 +12,11 @@ struct GetInAppTextsTool: MCPTool {
         name: "get_in_app_texts",
         title: "Get In-App Texts",
         description: """
-        Reads an app's In-App Texts in Atlas: the subscription group's display name and each \
+        Reads an app's In-App Texts in Atlas: each subscription group's display name and each \
         subscription's and in-app purchase's display name and description, per locale, shown on the purchase \
         sheet and in Settings → Subscriptions. `columns` lists each text's id (group.name, <productId>.name, \
-        <productId>.description) and its limit. Per locale, `texts` has the current text (App Store Connect's \
+        <productId>.description) and its limit; an app with several subscription groups has one name column per group, \
+        group:<id>.name, and `groups` says which is which. Per locale, `texts` has the current text (App Store Connect's \
         with anything queued on top), `live` App Store Connect's where a queued change differs, `missing` \
         the columns still empty, and `states` what App Review would reject in a text, per column: propose a \
         version without it. `textRules` lists App Review's rules for these texts. App Store Connect needs at least one group name localization before a \

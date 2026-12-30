@@ -67,10 +67,10 @@ final class PushController {
     private var isCancelling = false
     /// In-App Texts drafts found or made during this push, by
     /// `InAppDraftWrite.ownerKey`, so every locale's change goes into one.
-    private var inAppDrafts: [String: String] = [:]
+    var inAppDrafts: [String: String] = [:]
     /// Owners App Store Connect wouldn't make a draft for in this push, so
     /// their other locales fail with the same reason without asking again.
-    private var inAppDraftRefusals: [String: InAppDraftRefusal] = [:]
+    var inAppDraftRefusals: [String: InAppDraftRefusal] = [:]
     /// Custom product pages' versions and new pages' IDs, found or made
     /// earlier in this push.
     let productPages = ProductPagePushState()
@@ -122,6 +122,7 @@ final class PushController {
         screenshots = ScreenshotPushController(history: history, rate: rateTracker, now: now)
         screenshots.appName = { [weak self] id in self?.appName(id) ?? id }
         screenshots.onPushed = { [weak self] appIDs in self?.onPushed(appIDs) }
+        waitForVersions()
     }
 
     /// Requests used this hour: Apple's own count when a response reported
@@ -131,12 +132,15 @@ final class PushController {
     // MARK: - Running
 
     /// Starts pushing `changes` in order, except that retention offers wait
-    /// for their app's retention messages. Blocked ones are left in review.
+    /// for their app's retention messages, and a new order of promoted
+    /// purchases for those added. Blocked ones are left in review.
     func push(_ changes: [PendingChange]) {
         guard phase != .running else { return }
         rememberUnfinished()
-        let ordered = InAppEventPushOrder.sorted(RetentionPushOrder.sorted(changes.filter { !$0.isBlocked }))
-        items = QueuedVersionPushOrder.sorted(ProductPageScreenshotsPushOrder.sorted(ordered)).map(resumed)
+        let brought = AppTagPushOrder.sorted(bringingVersions(changes.filter { !$0.isBlocked }))
+        let ordered = InAppEventPushOrder.sorted(RetentionPushOrder.sorted(brought))
+        let settled = PromotedPurchasePushOrder.sorted(ProductPageScreenshotsPushOrder.sorted(ordered))
+        items = QueuedVersionPushOrder.sorted(settled).map(resumed)
         notice = nil
         inAppDrafts = [:]
         inAppDraftRefusals = [:]
@@ -159,8 +163,9 @@ final class PushController {
     func retryFailed() {
         guard phase == .finished else { return }
         var retried = false
-        for index in items.indices where items[index].status.isFailure {
-            if let current = queue.change(id: items[index].id) {
+        for index in items.indices where items[index].status.isFailure || waitsForRetriedVersion(index) {
+            // Its version may have its number or its IDs since.
+            if let current = queue.change(id: queue.currentID(of: items[index].id)) {
                 // Edited before the retry: what was sent no longer lines up.
                 if !Self.sentTheSameRequests(items[index], as: current) { items[index].forgetProgress() }
                 items[index].change = current
@@ -200,6 +205,7 @@ final class PushController {
 
     private func run() {
         phase = .running
+        queue.isPushing = true
         startedAt = now()
         priceStarts.reset()
         isCancelling = false
@@ -232,6 +238,7 @@ final class PushController {
                 for (index, outcome) in outcomes {
                     waitingOnApple.remove(index)
                     tally.add(outcome, for: items[index].id)
+                    queuedVersions.wakeWaiting()
                 }
             case let .waitingOnApple(index):
                 waitingOnApple.insert(index)
@@ -242,6 +249,8 @@ final class PushController {
         record(failures: tally.failures)
         phase = .finished
         isCancelling = false
+        queue.isPushing = false
+        queuedVersions.wakeWaiting()
         if failedCount > 0, notice == nil {
             notice = .partialFailure(failed: failedCount, total: totalCount)
         }
@@ -279,6 +288,7 @@ final class PushController {
         let change = items[index].change
         do {
             try await send(index)
+            settlePrices(at: index)
             items[index].status = .done
             removePushed(index)
             return .pushed(change.appID)
@@ -287,7 +297,7 @@ final class PushController {
             queue.markRemoteConflict(id: change.id, conflict.conflict)
             return .skipped
         } catch {
-            let (handled, stop) = handle(error)
+            let (handled, stop) = handle(error, requests: items[index].change.requests)
             let status = ProductPageStepFailure.status(handled, stop: stop, error: error, item: items[index])
             items[index].status = status
             return Self.outcome(status, stop: stop)
@@ -321,7 +331,7 @@ final class PushController {
             try await sendMerged(sending, transport: transport)
             outcomes += sending.map { ($0, .pushed(items[$0].change.appID)) }
         } catch {
-            let (status, stop) = handle(error)
+            let (status, stop) = handle(error, requests: sending.flatMap { items[$0].change.requests })
             for index in sending where items[index].status == .sending {
                 items[index].status = status
                 outcomes.append((index, Self.outcome(status, stop: stop)))
@@ -341,6 +351,10 @@ final class PushController {
             items[index].status = change.needsDecision ? .conflict : .notSent(change.blockingMessage ?? "")
             return false
         }
+        if let reason = versionNotMade(for: change) {
+            items[index].status = .notSent(reason)
+            return false
+        }
         items[index].change = change
         items[index].status = .sending
         return true
@@ -352,7 +366,7 @@ final class PushController {
         var fetched: [String: Data] = [:]
         var conflicted: [Int] = []
         for index in indices {
-            guard let check = items[index].change.conflictCheck else { continue }
+            guard let check = try await conflictCheck(at: index, transport: transport) else { continue }
             if fetched[check.path] == nil {
                 let response = try await transport.fetch(check.path)
                 noteRequest(response.rateLimit)
@@ -375,7 +389,9 @@ final class PushController {
         guard let request = PushRequest.merged(indices.map { items[$0].change.pushRequests[0] }) else {
             throw AppStoreConnectError.invalidResponse
         }
-        let resolved = try request.resolved(createdID: nil) { try secrets.secret(named: $0) }
+        // A next version's age rating names its declaration with a placeholder.
+        let queued = try await resolvingQueuedVersion(request, at: indices[0], transport: transport).request
+        let resolved = try queued.resolved(createdID: nil) { try secrets.secret(named: $0) }
         let response = try await transport.send(resolved)
         noteRequest(response.rateLimit)
         for index in indices {
@@ -388,11 +404,9 @@ final class PushController {
     /// Checks for a conflict, then sends the item's remaining requests.
     private func send(_ index: Int) async throws {
         guard let transport else { throw AppStoreConnectError.invalidResponse }
-        let change = items[index].change
-        if !items[index].hasSentAny, let check = change.conflictCheck {
-            let response = try await transport.fetch(check.path)
-            noteRequest(response.rateLimit)
-            let actual = check.value(in: response.data)
+        let isTag = try await checksAppTag(at: index, transport: transport)
+        if !isTag, !items[index].hasSentAny, let check = try await conflictCheck(at: index, transport: transport) {
+            let actual = try await remoteValue(of: check, at: index, transport: transport)
             if check.differs(from: actual) {
                 throw ConflictFound(conflict: RemoteConflict(remoteRawValue: actual, remoteDisplayValue: check.format.display(actual)))
             }
@@ -410,8 +424,9 @@ final class PushController {
     }
 
     /// The row status for an error, and why the rest stop, if they do.
-    private func handle(_ error: any Error) -> (PushItemStatus, stop: String?) {
+    private func handle(_ error: any Error, requests: [PushRequest]) -> (PushItemStatus, stop: String?) {
         if let status = Self.waitingStatus(error) { return (status, nil) }
+        if let refusal = AgeRatingAnswerRefusal(error, requests: requests) { return (.failed(refusal.copy.text), nil) }
         // A write that timed out or that Apple's server failed on may have
         // been made anyway: never "Not sent", and it says to refresh before
         // a retry makes it twice.
@@ -419,13 +434,13 @@ final class PushController {
         if let error = error as? AppStoreConnectError {
             switch error {
             case .rateLimited:
-                notice = .rateLimited(resumeAt: rateTracker.nextHour())
+                notice = .rateLimited
                 return (.notSent(String(localized: "Rate limited")), String(localized: "Rate limited"))
             case .unauthorized, .invalidPrivateKey:
-                notice = .apiError(error.errorDescription ?? "")
-                return (.failed(error.pushFailureText), String(localized: "Stopped"))
+                notice = .apiError(AppleErrorCopy.appStoreConnectStep(for: error))
+                return (.failed(Self.refusalText(error)), String(localized: "Stopped"))
             default:
-                return (.failed(error.pushFailureText), nil)
+                return (.failed(Self.refusalText(error)), nil)
             }
         }
         if let error = error as? URLError, Self.offlineCodes.contains(error.code) {
@@ -517,8 +532,7 @@ extension PushController {
     /// language created earlier in the push (`{eventLocalization:…}`), a retention
     /// image and placement group, and `{createdID:<type>}` filled in.
     private func resolvingSetupPlaceholders(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> PushRequest {
-        // A price test's old prices come back on day 28 from today.
-        var request = PriceTestReturnDay.resolving(request)
+        var request = request
         if let event = NewInAppEventEverywhere(request) {
             request = try await event.request(territoryIDs: everyTerritory(transport: transport))
         }
@@ -545,8 +559,8 @@ extension PushController {
     /// Sends a request that's more than one write: a new subscription or
     /// App Store version (found when a push before created it), an In-App Texts write into a
     /// version, an event's card or details page upload, availability
-    /// everywhere, or a subscription's starting prices, a retention step,
-    /// or the app's price or first availability. False for any other
+    /// everywhere, or a subscription's starting prices, a retention step, a
+    /// promoted purchase, or the app's price or first availability. False for any other
     /// request.
     private func sendSetupStep(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> Bool {
         let retention = try await RetentionPushSteps.sendSetupStep(request, via: transport) { noteRequest($0) } created: { type, id in
@@ -555,20 +569,16 @@ extension PushController {
         }
         // The app's price or first availability: one POST, its refusal explained.
         let appSale = try await sendAppSaleStep(request, transport: transport)
-        if retention || appSale { return true }
-        if try await sendPurchaseSetupStep(request, at: index, transport: transport) { return true }
+        let promoted = try await sendPromotedPurchaseStep(request, at: index, transport: transport)
+        if retention || appSale || promoted { return true }
+        if try await sendPurchaseOrReviewerFile(request, at: index, transport: transport) { return true }
         if let create = NewSubscriptionCreate(request) {
             let id = try await create.send(via: transport) { noteRequest($0) }
             items[index].createdID = id
             items[index].createdIDs["subscriptions"] = id
             return true
         }
-        if let create = NewAppStoreVersionCreate(request) {
-            let id = try await create.send(via: transport) { noteRequest($0) }
-            items[index].createdID = id
-            items[index].createdIDs["appStoreVersions"] = id
-            return true
-        }
+        if try await sendNewVersion(request, at: index, transport: transport) { return true }
         if let write = InAppDraftWrite(request) {
             items[index].createdID = try await send(write, transport: transport)
             return true
@@ -579,18 +589,7 @@ extension PushController {
             if let localizationID = sent.localizationID { items[index].createdIDs[ProductPageLocaleWrite.localizationType] = localizationID }
             return true
         }
-        if try await sendMediaSet(request, at: index, transport: transport) { return true }
-        if let artwork = InAppEventArtworkPush(request) {
-            defer { items[index].progressNote = nil }
-            items[index].createdID = try await artwork.send(
-                via: transport,
-                note: { noteRequest($0) },
-                progress: { items[index].progressNote = $0 },
-                processing: { wakeLoop?.yield(.waitingOnApple(index)) },
-                pollInterval: { PushSchedule.pollInterval(waitingOnApple: waitingOnApple.count) }
-            )
-            return true
-        }
+        if try await sendMedia(request, at: index, transport: transport) { return true }
         guard let prices = SubscriptionStartingPrices(request) else { return false }
         defer { items[index].progressNote = nil }
         let step = items[index].sentRequestCount
@@ -610,11 +609,6 @@ extension PushController {
         eventLocalizations[language.eventID] = ids
         guard let id = ids[language.locale] else { throw EventLocalizationPlaceholder.Missing(locale: language.locale) }
         return id
-    }
-
-    /// Every territory App Store Connect has, read on first use in a push.
-    func everyTerritory(transport: any PushTransport) async throws -> [String] {
-        try await subscriptionSetup.everyTerritory(via: transport) { noteRequest($0) }
     }
 
     /// An In-App Texts write into the owner's editable version, the one

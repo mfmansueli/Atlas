@@ -56,6 +56,12 @@ struct ProductPagesSectionView: View {
         }
         .onChange(of: navigator.intent) { handleIntent() }
         .onChange(of: history.records(for: app.id).count) { didPush() }
+        // Cancel Submission… on a page asks about the whole review it's in.
+        .background {
+            if let release = sectionModels?.keptModels(for: app.id)?.release {
+                Color.clear.modifier(ReleaseConfirmation(viewModel: release))
+            }
+        }
     }
 
     private func content(_ viewModel: ProductPagesViewModel) -> some View {
@@ -78,11 +84,6 @@ struct ProductPagesSectionView: View {
                 )
             }
         )
-        .sheet(isPresented: Binding { viewModel.isSubmitPresented } set: { viewModel.isSubmitPresented = $0 }) {
-            if let page = viewModel.selectedPage {
-                ProductPageSubmitSheet(viewModel: viewModel, page: page)
-            }
-        }
         .sheet(isPresented: pageShotsPresented(viewModel)) {
             if let flow = viewModel.pageShots {
                 PageShotsSheet(flow: flow, defaultSet: { locale, device in
@@ -100,7 +101,7 @@ struct ProductPagesSectionView: View {
                 viewModel.confirm(confirmation)
             }
             .accessibilityIdentifier("pages.confirm")
-            Button("Cancel", role: .cancel) { viewModel.confirmation = nil }
+            Button(String(localized: "Cancel"), role: .cancel) { viewModel.confirmation = nil }
         } message: { confirmation in
             Text(viewModel.confirmationMessage(confirmation))
         }
@@ -173,6 +174,16 @@ struct ProductPagesSectionView: View {
         }
     }
 
+    /// Submit for Review… goes to the main window's one Submit sheet, and
+    /// Cancel Submission… to the one question, which this page shows
+    /// (`ReleaseConfirmation`).
+    private func setUpSubmitting(_ model: ProductPagesViewModel) {
+        model.openSubmit = { [weak navigator] intent in navigator?.openSubmit(intent) }
+        model.askCancel = { [weak sectionModels, appID = app.id] part in
+            await sectionModels?.models(for: appID).release?.askCancel(containing: part) ?? false
+        }
+    }
+
     /// New Page… in the toolbar, for this app's pages.
     private var pageActionState: WorkspacePageActionState {
         guard let model = shownModel, model.app.id == app.id else { return .disabled(reason: nil) }
@@ -196,6 +207,7 @@ struct ProductPagesSectionView: View {
         kept?.productPages = model
         viewModel = model
         setUpPageShots(model)
+        setUpSubmitting(model)
         setNumbers(model)
         #if DEBUG
         let launch = ProductPagesDebugLaunch.pending

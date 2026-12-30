@@ -23,9 +23,13 @@ struct ReleaseBuild: Identifiable, Hashable, Sendable {
     /// The encryption answer the build carries (from its Info.plist or an
     /// earlier answer); nil when nobody answered.
     var usesNonExemptEncryption: Bool?
+    /// Uploaded for TestFlight's internal testers only: App Review never
+    /// takes it.
+    var isTestFlightOnly = false
 
-    /// Processed by Apple and still valid: it can go to App Review.
-    var isSelectable: Bool { processing == .valid && !isExpired }
+    /// Processed by Apple, still valid and made for the App Store: it can
+    /// go to App Review.
+    var isSelectable: Bool { processing == .valid && !isExpired && !isTestFlightOnly }
 
     /// "1.4 (212)".
     func title(version: String) -> String {
@@ -36,6 +40,9 @@ struct ReleaseBuild: Identifiable, Hashable, Sendable {
     /// apart), or why it can't be chosen.
     var detail: String {
         if isExpired { return String(localized: "Expired") }
+        if isTestFlightOnly {
+            return String(localized: "TestFlight only. It can’t go to the App Store.", comment: "kind:description · a build that can’t be chosen")
+        }
         switch processing {
         case .processing:
             return String(localized: "Apple is still processing it")

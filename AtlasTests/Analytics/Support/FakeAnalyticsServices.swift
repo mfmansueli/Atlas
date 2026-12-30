@@ -15,21 +15,55 @@ final class FakeAnalyticsServices: AnalyticsServices {
     var salesError: (any Error)?
     var batches: [EngagementBatch] = []
     var sales = SalesDownload()
+    var reports = ReportsDownload()
+    var periods = PeriodDownload()
+    /// What Apple answers when asked for reports: the new requests' IDs.
+    var made = ["r1"]
+    /// The one-time snapshot's request; nil when Apple refuses it.
+    var snapshot: String?
     private(set) var asked: [StoreApp.ID] = []
+    /// Whether each ask wanted another one-time snapshot.
+    private(set) var askedAgain: [Bool] = []
+    private(set) var snapshotAsks = 0
     private(set) var stopped: [StoreApp.ID] = []
+    /// The requests each stop removed; nil for all of them.
+    private(set) var stoppedRequests: [[String]?] = []
+    /// The weekly or monthly files each check looked for.
+    private(set) var periodLooks: [[ReportGranularity]] = []
     private(set) var knownInstances: [Set<String>] = []
     private(set) var salesDays: [[AnalyticsDay]] = []
     private(set) var activeDays: [[AnalyticsDay]] = []
 
     func requestStatus(appID _: StoreApp.ID) async throws -> AnalyticsRequestStatus { status }
 
-    func askForReports(appID: StoreApp.ID) async throws {
+    func askForReports(appID: StoreApp.ID, snapshotAgain: Bool) async throws -> [String] {
         if let askError { throw askError }
         asked.append(appID)
+        askedAgain.append(snapshotAgain)
+        return made
     }
 
-    func stopReports(appID: StoreApp.ID) async throws {
+    func askForSnapshot(appID _: StoreApp.ID) async throws -> String? {
+        snapshotAsks += 1
+        return snapshot
+    }
+
+    func stopReports(appID: StoreApp.ID, requestIDs: [String]?) async throws {
         stopped.append(appID)
+        stoppedRequests.append(requestIDs)
+    }
+
+    func downloadReports(appID _: StoreApp.ID, known: Set<String>) async throws -> ReportsDownload {
+        var download = reports
+        download.batches.removeAll { known.contains($0.instanceID) }
+        return download
+    }
+
+    func downloadPeriods(appID _: StoreApp.ID, granularities: [ReportGranularity], known: Set<String>) async throws -> PeriodDownload {
+        periodLooks.append(granularities)
+        var download = periods
+        download.batches.removeAll { known.contains($0.instanceID) }
+        return download
     }
 
     func downloadEngagement(appID _: StoreApp.ID, known: Set<String>) async throws -> [EngagementBatch] {

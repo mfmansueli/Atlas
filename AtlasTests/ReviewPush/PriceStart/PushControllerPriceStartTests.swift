@@ -91,7 +91,7 @@ struct PushControllerPriceStartTests {
         let transport = PriceStartTransport(approved: ["monthly"], earliest: "2026-12-31")
         let push = try await push([price("BRA", schedule: PriceSchedule(startDay: "2026-12-30"))], transport)
 
-        #expect(push.title == "1 failed")
+        #expect(push.title == "0 pushed · 1 failed")
         #expect(transport.sent.count == 1)
         #expect(queue.changes.count == 1)
     }
@@ -121,26 +121,50 @@ struct PushControllerPriceStartTests {
         await push.waitUntilFinished()
 
         #expect(transport.sent.count == 1)
-        #expect(push.title == "1 failed")
+        #expect(push.title == "0 pushed · 1 failed")
     }
 
-    /// The test price would go in with nothing to bring the old one back.
-    @Test func aPriceTestOfAnApprovedSubscriptionChangesNothing() async throws {
+    /// The way back is offered once the test price has started: Apple takes
+    /// one scheduled price per territory.
+    @Test func aPriceTestOfAnApprovedSubscriptionStartsOnTheFirstDay() async {
         let test = PriceTestFixtures.test(state: .queued, startedOn: nil)
         let transport = PriceStartTransport(approved: [test.productID], earliest: "2026-12-30")
         let push = await push([PriceTestChanges.start(test, appID: "alba", source: .you)], transport)
 
-        #expect(transport.taken.isEmpty)
-        let text = try #require(PriceTestNeedsTwoDates().errorDescription)
-        #expect(push.items.first?.status == .failed(text))
+        #expect(push.title == "1 pushed")
+        #expect(transport.taken.map(\.pricePointID) == ["pp-test-DEU"])
+        #expect(days(transport.taken) == ["2026-12-30"])
     }
 
-    @Test func aPriceTestDoesntBorrowAnotherPricesDay() async throws {
-        let test = PriceTestFixtures.test(state: .queued, startedOn: nil)
-        let transport = PriceStartTransport(approved: [test.productID], earliest: "2026-12-30")
-        _ = try await push([price("BRA", subscription: test.productID), PriceTestChanges.start(test, appID: "alba", source: .you)], transport)
+    /// Queued before the way back was its own change.
+    @Test func anEarlierAtlassReturnDayIsNeverSent() async throws {
+        var start = try price("BRA")
+        let back = SubscriptionPriceCreateRequest(
+            subscriptionID: "monthly", territoryID: "BRA", pricePointID: "old-BRA", startDate: PriceTestReturnDay.token
+        )
+        start.requests.append(back.request)
+        let transport = PriceStartTransport(approved: ["monthly"], earliest: "2026-12-30")
+        let push = await push([start], transport)
 
-        #expect(transport.taken.map(\.data.relationships.territory.data.id) == ["BRA"])
+        #expect(push.title == "1 pushed")
+        #expect(transport.sent.allSatisfy { $0.pricePointID == "new-BRA" })
+    }
+
+    @Test func pricesSayTheyArePaidUpFront() async throws {
+        let transport = PriceStartTransport(approved: ["monthly"], earliest: "2026-12-30")
+        _ = try await push([price("BRA")], transport)
+
+        #expect(transport.taken.map(\.data.attributes.planType) == [.upfront])
+    }
+
+    @Test func aRefusedPlanIsLeftOutOnce() async throws {
+        let transport = PriceStartTransport(approved: [], earliest: "2026-12-30", refusesPlan: true)
+        let push = try await push(countries.map { try price($0) }, transport)
+
+        #expect(push.title == "12 pushed")
+        #expect(transport.taken.allSatisfy { $0.data.attributes.planType == nil })
+        // Only the ones already on their way named it.
+        #expect(transport.sent.count { $0.data.attributes.planType != nil } <= 8)
     }
 }
 #endif

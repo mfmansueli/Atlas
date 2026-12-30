@@ -6,7 +6,8 @@
 import Foundation
 
 // Board 55: what Hide, Delete, Discard and moving a keyword say before
-// they happen, and doing it once the person agrees.
+// they happen, and doing it once the person agrees. Cancel Submission… asks
+// the one question every review has (`ReleaseConfirmation`).
 extension ProductPagesViewModel {
     func confirmationTitle(_ confirmation: ProductPageConfirmation) -> String {
         switch confirmation {

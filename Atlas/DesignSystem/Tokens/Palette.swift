@@ -51,6 +51,8 @@ enum Palette {
     static let fill1 = Color(.fill1)
     static let fill2 = Color(.fill2)
     static let fill3 = Color(.fill3)
+    /// The chosen part of a track drawn in `fill2`: the version tab in view.
+    static let knob = Color(.knob)
     /// Placeholder blocks while something loads.
     static let skeleton = Color(.skeleton)
 

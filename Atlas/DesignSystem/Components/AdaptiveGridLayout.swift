@@ -14,11 +14,17 @@ struct AdaptiveGridLayout: Layout {
     var spacing: CGFloat
 
     /// How many columns of at least `minimumWidth` fit in `width`; one at
-    /// least.
+    /// least, and `mostColumns` when SwiftUI asks how wide it could get
+    /// with a width that has no end.
     static func columnCount(width: CGFloat, minimumWidth: CGFloat, spacing: CGFloat) -> Int {
         guard minimumWidth + spacing > 0 else { return 1 }
-        return max(1, Int(((width + spacing) / (minimumWidth + spacing)).rounded(.down)))
+        let fitting = ((width + spacing) / (minimumWidth + spacing)).rounded(.down)
+        guard fitting < CGFloat(mostColumns) else { return mostColumns }
+        return max(1, Int(fitting))
     }
+
+    /// More cards than any page has, and few enough to count with.
+    static let mostColumns = 1000
 
     /// Each column's share of `width`.
     static func columnWidth(width: CGFloat, columns: Int, spacing: CGFloat) -> CGFloat {

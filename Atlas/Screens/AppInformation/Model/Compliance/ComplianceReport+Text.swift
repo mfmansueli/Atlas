@@ -15,12 +15,21 @@ extension ComplianceReport {
             return needCount == 1 ? String(localized: "1 needs you") : String(localized: "\(needCount) need you")
         }
         if toEnterCount > 0 { return String(localized: "\(toEnterCount) to finish at Apple") }
+        if canRecover { return offSaleLine }
         return String(localized: "Up to date")
+    }
+
+    /// "Not on sale in 1 country".
+    private var offSaleLine: String {
+        offSaleCount == 1
+            ? String(localized: "Not on sale in 1 country", comment: "kind:status · App Compliance, where Apple keeps the app off sale")
+            : String(localized: "Not on sale in \(offSaleCount) countries", comment: "kind:status · App Compliance, where Apple keeps the app off sale")
     }
 
     /// The start of the line at the top of the page.
     var headline: String {
         var parts: [String] = []
+        if offSaleCount > 0 { parts.append(offSaleLine) }
         if needCount > 0 {
             parts.append(needCount == 1 ? String(localized: "1 needs your answer") : String(localized: "\(needCount) need your answer"))
         }
@@ -116,6 +125,8 @@ extension ComplianceReport {
             String(localized: "Checked once \(appName) has countries and regions in App Store Connect.")
         case .notSoldInChina:
             String(localized: "\(appName) isn’t sold in China mainland, so it needs no ICP Filing Number.")
+        case .noProblem where chinaGameNumber != nil:
+            String(localized: "Apple shows no problem with the ICP Filing Number.", comment: "kind:description · App Compliance, China mainland")
         case .noProblem:
             String(localized: "\(appName) is sold in China mainland and Apple shows nothing missing there.")
         case .missing:

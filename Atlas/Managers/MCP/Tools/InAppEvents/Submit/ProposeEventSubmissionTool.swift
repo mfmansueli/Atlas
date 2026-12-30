@@ -7,10 +7,9 @@ import Foundation
 
 /// `propose_event_submission`: suggests sending a ready In-App Event to
 /// App Review on its own, without a new version. Checked like the event
-/// page's Submit Event…: a draft or rejected event with everything App
-/// Review needs and none of its changes still waiting in Review & Push.
-/// It waits on the event's page; only the person submits, after the
-/// confirmation.
+/// page's Submit for Review…: a draft or rejected event with everything App
+/// Review needs. Its changes waiting in Review & Push are sent first, by
+/// the Submit sheet. It waits on the event's page; only the person submits.
 struct ProposeEventSubmissionTool: MCPTool {
     var suggestions = InAppEventSubmitSuggestionStore.shared
     /// The clock the dates are checked against; tests pin it.
@@ -22,10 +21,11 @@ struct ProposeEventSubmissionTool: MCPTool {
         description: """
         Suggests sending an In-App Event to App Review on its own, without a new version: for a draft or rejected \
         event (get_in_app_events' state) whose card, details page, texts, deep link and dates are ready \
-        (missingForReview empty) and whose changes in Review & Push are pushed. why says why now in one sentence (e.g. \
+        (missingForReview empty); its changes in Review & Push are sent first. why says why now in one sentence (e.g. \
         “It starts in 5 days; App Review takes up to 2.”). Refused with what's missing otherwise, so propose those \
-        first. It waits on the event's page; only the person submits it, after confirming. To send an event with the \
-        next version instead, use propose_release_action's eventIds. withdraw: true takes it back.
+        first. It waits on the event's page; Submit for Review… there opens the one Submit sheet with everything that's \
+        ready, this event checked, and only the person submits. To propose what goes with the next version, use \
+        propose_release_action's itemIds. withdraw: true takes it back.
         """,
         inputSchema: MCPToolDefinition.schema(
             MCPToolDefinition.withLayers([
@@ -57,12 +57,13 @@ struct ProposeEventSubmissionTool: MCPTool {
         let pending = Self.pendingCount(of: event, app: app, queue: context.workspace.changes)
         if let reason = Self.refusal(for: event, pending: pending, now: now()) { return .refused(reason, target: target) }
         suggestions.suggest(InAppEventSubmitSuggestion(appID: app.id, eventID: event.id, why: why, client: context.clientName, layers: layers))
-        let result: JSONValue = [
+        var result: [String: JSONValue] = [
             "status": "suggested",
             "eventId": .string(event.id),
-            "note": "It waits on the event's page; the person submits it with Submit Event… after confirming.",
+            "note": "It waits on the event's page; the person sends it with Submit for Review…, in the Submit sheet.",
         ]
-        return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: target, outcome: .proposed)])
+        if pending > 0 { result["pushesFirst"] = .int(pending) }
+        return MCPToolOutcome(result: .object(result), isError: false, logLines: [.init(target: target, outcome: .proposed)])
     }
 
     /// The event's changes still waiting in Review & Push.
@@ -83,14 +84,18 @@ struct ProposeEventSubmissionTool: MCPTool {
             return String(localized: "“\(name)” has ended. Propose a new event with propose_in_app_event.", comment: "kind:error")
         }
         let missing = event.missing(now: now)
+        // What's missing may be what waits in Review & Push.
+        if !missing.isEmpty, pending > 0 {
+            return String(
+                localized: "“\(name)” isn’t ready yet, and \(pending) of its changes wait in Review & Push. Suggest it once they’re pushed.",
+                comment: "kind:error"
+            )
+        }
         if !missing.isEmpty {
             return String(localized: """
             “\(name)” isn’t ready for App Review: \(missing.formatted(.list(type: .and))). Propose those first \
             (get_in_app_events’ missingForReview says how).
             """, comment: "kind:error")
-        }
-        if pending > 0 {
-            return String(localized: "\(pending) changes to “\(name)” wait in Review & Push. The person pushes them first; suggest it after.", comment: "kind:error")
         }
         return nil
     }

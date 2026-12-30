@@ -93,6 +93,14 @@ struct BillingView: View {
             Text("Right now: \(AnalyticsText.count(grace)) in a grace period, \(AnalyticsText.count(retry)) in billing retry.")
                 .font(.callout).foregroundStyle(Palette.label2)
         }
+        if let renewal = report.renewalOff {
+            Text(
+                "\(AnalyticsText.count(renewal.count)) of \(AnalyticsText.count(renewal.active)) active subscribers turned renewal off.",
+                comment: "kind:description · Billing and Plans, the newest day Apple counted"
+            )
+            .font(.callout).foregroundStyle(Palette.label2)
+            .accessibilityIdentifier("analytics.billing.renewalOff")
+        }
         Text("From Apple’s subscription event and state reports: every subscriber. Apple retries a failed charge for up to 60 days.")
             .font(.subheadline).foregroundStyle(Palette.label2).lineLimit(2)
     }

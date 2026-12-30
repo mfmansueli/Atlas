@@ -35,11 +35,12 @@ struct MenuBarGlyphTests {
         #expect(images.count == 84)
         let templates = images.allSatisfy(\.isTemplate)
         #expect(templates)
-        // The stretch moves every frame, so no two neighbours are alike.
+        // The stretch moves every frame; two neighbours are only alike while
+        // the globe hides all of it, on the back half.
         let pictures = images.map(\.tiffRepresentation)
-        for index in pictures.indices {
-            #expect(pictures[index] != pictures[(index + 1) % pictures.count])
-        }
+        let still = pictures.indices.filter { pictures[$0] == pictures[($0 + 1) % pictures.count] }
+        #expect(still.count < MenuBarWorkingLoop.frameCount / 6)
+        #expect(still.allSatisfy { MenuBarWorkingLoop.position(at: MenuBarWorkingLoop.time(ofFrame: $0)) > 50 })
     }
 
     @Test func theStillWorkingGlyphIsTheLoopAtTwoTenths() {

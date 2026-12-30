@@ -46,6 +46,7 @@ struct ExtrasReviewPlanner {
             ))
         }
         items += removals(extras, appID: appID, localizations: localizations, primary: context.primaryLocale.code)
+        let versionBlock = Self.blockedReason(context)
         for preview in extras.previews.sorted(by: Self.previewOrder(primary: context.primaryLocale.code)) {
             guard pushed[preview.id] != preview.fileID else {
                 pushedCount += 1
@@ -59,14 +60,14 @@ struct ExtrasReviewPlanner {
                 id: preview.id, appID: appID, content: .appPreview(preview.displayType, posterTimeCode: preview.posterTimeCode),
                 locale: preview.locale, localeName: Self.name(of: preview.locale), fileID: preview.fileID,
                 fileURL: fileURL(preview.fileID, "mov"), fileName: preview.fileName, pixelSize: preview.pixelSize, problems: preview.problems,
-                localizationID: localizations[preview.locale], preview: preview
+                versionBlock: versionBlock, localizationID: localizations[preview.locale], preview: preview
             ))
         }
         return ExtrasReviewPlan(
             appID: appID, appName: appName, directionName: extras.directionName, items: items, pushedCount: pushedCount,
             artwork: extras.artwork, primaryLocale: context.primaryLocale.code, variant: extras.variant, discardedCount: discardedCount,
             musicTitle: extras.hasPreviews ? extras.previewMusic?.title : nil,
-            blockedReason: Self.blockedReason(context), testProposals: extras.openTestProposals
+            blockedReason: items.lazy.compactMap(\.versionBlock).first, testProposals: extras.openTestProposals
         )
     }
 
@@ -88,10 +89,16 @@ struct ExtrasReviewPlanner {
             }
     }
 
+    /// Why App Previews can't go: they're pushed on their own, so they need
+    /// a version App Store Connect has and that takes images now.
     private static func blockedReason(_ context: ScreenshotsContext) -> String? {
-        guard !context.version.isEditable else { return nil }
-        let version = context.version.versionString
-        return String(localized: "Version \(version) is live. Header, search artwork and App Previews need a new version to change.")
+        if let reason = context.versionBlock { return reason }
+        guard context.startsNextVersion else { return nil }
+        let version = context.suggestedNextVersion.versionString
+        return String(
+            localized: "They go in version \(version), which App Store Connect doesn’t have yet. Push something for it first.",
+            comment: "kind:error · Review & Push, why Autopilot's App Previews can't be pushed yet"
+        )
     }
 
     static func name(of code: String) -> String {

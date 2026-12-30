@@ -304,7 +304,10 @@ extension ScreenshotStudioModel {
         if run.usesConcepts { return Self.conceptScopeNote(run) }
         let scope = plan.makesScreenshots
             ? String(localized: "Notes change screenshots, header and search images: colors, type, layout, content.")
-            : String(localized: "Notes change header and search images: colors, type, layout, content. Live screenshots stay.")
+            : String(
+                localized: "Notes change header and search images: colors, type, layout, content. The current screenshots stay.",
+                comment: "kind:hint · Autopilot, notes on header and search images"
+            )
         guard extras.makesMotion else { return scope }
         let motion = String(localized: "Loops use Atlas’s motion: slow light, twinkling stars, a gentle float. It can’t change yet.")
         return scope + " " + motion

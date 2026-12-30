@@ -44,10 +44,27 @@ struct ListMissingTranslationsToolTests {
         #expect(result["missingCount"] == 5)
     }
 
-    @Test func aReadOnlyVersionOffersOnlyAppFields() async throws {
+    /// With only the live version, the next one's: What's New starts empty,
+    /// so there's nothing to translate it from yet.
+    @Test func theNextVersionIsMissingWhatTheLiveOneIs() async throws {
         let result = try await call(FakeStorePageServices(contents: [StorePageContentFixtures.liveOnly]))
-        #expect(result["missingCount"] == 1)
-        #expect(result["locales"]?.arrayValue?.first?["fields"]?.arrayValue?.first?["field"] == "privacyPolicyUrl")
-        #expect(result["note"]?.stringValue?.hasPrefix("Version 1.9 is read-only") == true)
+        #expect(result["version"]?["versionString"] == "1.10")
+        #expect(result["missingCount"] == 5)
+        let fields = try #require(result["locales"]?.arrayValue?.first?["fields"]?.arrayValue)
+        #expect(!fields.contains { $0["field"] == "whatsNew" })
+        #expect(result["note"] == nil)
+    }
+
+    @Test func aVersionAppleHasSaysItsTextsWait() async throws {
+        let inReview = StorePageVersion(id: "v2", listingVersion: ListingVersion("2.0", state: .inReview), platform: "IOS")
+        var next = StorePageContentFixtures.content(version: inReview, ids: StorePageContentFixtures.ids)
+        next.versions = [inReview, StorePageContentFixtures.liveVersion]
+        var live = StorePageContentFixtures.live
+        live.versions = next.versions
+        let result = try await call(FakeStorePageServices(contents: [next, live]))
+        #expect(result["version"]?["versionString"] == "2.0")
+        #expect(result["note"] == "Apple has version 2.0. To change it, cancel the submission first.")
+        let fields = result["locales"]?.arrayValue?.first?["fields"]?.arrayValue ?? []
+        #expect(!fields.contains { $0["field"] == "keywords" })
     }
 }

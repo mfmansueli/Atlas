@@ -31,7 +31,8 @@ struct ScreenshotFontCatalog: Hashable, Sendable {
     /// suggests for a script.
     static let knownFonts = [
         "SF Pro Display", "SF Pro Text", "New York", "SF Arabic", "Geeza Pro", "SF Hebrew", "Hiragino Sans",
-        "PingFang SC", "PingFang TC", "Apple SD Gothic Neo", "Thonburi", "Kohinoor Devanagari",
+        "PingFang SC", "PingFang TC", "Apple SD Gothic Neo", "Thonburi", "Kohinoor Devanagari", "Kohinoor Bangla", "Kohinoor Gujarati",
+        "Gurmukhi Sangam MN", "Noto Sans Kannada", "Malayalam Sangam MN", "Noto Sans Oriya", "Tamil Sangam MN", "Kohinoor Telugu",
     ] + BundledFonts.names
 
     private static let systemFamilies: Set = ["SF Pro", "SF Pro Display", "SF Pro Text"]

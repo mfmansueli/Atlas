@@ -6,8 +6,9 @@
 import SwiftUI
 
 /// Prices by Country while a test runs (board 76, `pt-run-prices`): "Europe
-/// price test · day 9 of 28 · ends Dec 23, then the old prices come back",
-/// with Show Test. A line, not a banner; no motion.
+/// price test · day 9 of 28 · ends Dec 23, then the old prices come back"
+/// (`PriceTestText.statusLine`), with Show Test. A line, not a banner; no
+/// motion.
 struct PriceTestStatusLine: View {
     let text: String
     let onShow: () -> Void

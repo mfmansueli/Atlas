@@ -90,9 +90,11 @@ struct AppStoreConnectClientTests {
     @Test func forbiddenKeepsApplesDetail() async {
         let body = #"{"errors":[{"status":"403","code":"FORBIDDEN_ERROR","title":"Forbidden","detail":"This request is forbidden for security reasons"}]}"#
         let transport = FakeHTTPTransport([.init(statusCode: 403, body: body)])
-        await #expect(throws: AppStoreConnectError.forbidden(detail: "This request is forbidden for security reasons")) {
+        let error = await #expect(throws: AppStoreConnectError.self) {
             try await client(transport).apps()
         }
+        let need = AppleRoleNeed(method: "GET", path: "/v1/apps", keyKind: .team)
+        #expect(error == .forbidden(code: "FORBIDDEN_ERROR", detail: "This request is forbidden for security reasons", needs: need))
     }
 
     @Test func nonHTTPResponseIsInvalid() async {

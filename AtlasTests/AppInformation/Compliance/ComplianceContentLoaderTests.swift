@@ -24,8 +24,10 @@ struct ComplianceContentLoaderTests {
     }
 
     private func services(_ transport: FakeHTTPTransport) -> LiveAppInformationServices {
-        LiveAppInformationServices(
-            client: AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport),
+        var client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        client.readRetry = .never
+        return LiveAppInformationServices(
+            client: client,
             notes: InMemoryAppInformationNotesStore(),
             privacy: InMemoryPrivacyWorksheetStore(),
             secrets: InMemorySecretStore()

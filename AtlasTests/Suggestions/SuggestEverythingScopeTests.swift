@@ -16,9 +16,13 @@ struct SuggestEverythingScopeTests {
     private let information = DebugAppInformationContent.lumen(versionID: nil)
     private let inReview = StorePageVersion(id: "v2", listingVersion: ListingVersion("1.4", state: .waitingForReview), platform: "IOS")
 
-    private func slots(_ content: AppInformationContent, accessibility: AccessibilityContent? = nil) -> AppInformationSlotValues {
+    private func slots(
+        _ content: AppInformationContent, accessibility: AccessibilityContent? = nil, tags: [AppTag]? = nil
+    ) -> AppInformationSlotValues {
         let builder = AppInformationChangeBuilder(appID: DebugFixtures.AppID.lumen, ids: content.ids, versionString: content.version?.versionString)
-        return AppInformationSlotValues(content: content, accessibility: accessibility, builder: builder, changes: [])
+        return AppInformationSlotValues(
+            content: content, accessibility: accessibility, builder: builder, changes: [], tags: tags.map(DebugAppInformationContent.tagsContent)
+        )
     }
 
     /// Subscriptions and in-app purchases: What It Covers lists their texts
@@ -67,15 +71,43 @@ struct SuggestEverythingScopeTests {
 
         // Accessibility couldn't be read, so it isn't listed.
         #expect(scope.rows.map(\.page) == [.storePage, .general, .ageRating, .appReview])
-        #expect(scope.rows[0].detail == "Name, Subtitle, and Privacy Policy URL only, in 2 languages. The rest is locked while 1.4 is in review.")
-        #expect(scope.rows[1].detail == "Categories and content rights only. The rest is locked while 1.4 is in review.")
-        #expect(scope.rows[3].detail == "Locked while 1.4 is in review")
-        #expect(scope.rows[3].isLocked)
+        // The name and subtitle are the version's app info, which Apple has too.
+        #expect(scope.rows[0].detail == "Locked while 1.4 is in review")
+        #expect(scope.rows[0].isLocked)
+        #expect(scope.rows[1].detail == "Copyright and categories only. The rest is locked while 1.4 is in review.")
+        #expect(scope.rows[3].detail == "Contact, sign-in and notes")
+        #expect(!scope.rows[3].isLocked, "Apple takes the reviewer's details until the review ends")
         #expect(scope.prompt == """
-        Suggest everything Atlas can still change for Lumen Journal 1.4 while it’s in review: Name, Subtitle, \
-        and Privacy Policy URL in every language, categories and content rights, and Age Rating. Read the project first. Skip fields I’ve \
-        already changed.
+        Suggest everything Atlas can still change for Lumen Journal 1.4 while it’s in review: copyright and categories, Age Rating, \
+        and App Review. Read the project first. Skip fields I’ve already changed.
         """)
+    }
+
+    /// Apple's tags belong to no version: asked for whenever there are
+    /// enough to do without one.
+    @Test func appTagsAreCoveredWhenAppleMadeSome() {
+        let listing = StorePageContentFixtures.content(version: inReview, ids: StorePageContentFixtures.ids).listing()
+        var content = information
+        content.version = inReview
+        let scope = SuggestEverythingScope(appName: "Lumen Journal", listing: listing, information: slots(content, tags: DebugAppInformationContent.tags))
+        #expect(scope.rows.map(\.page) == [.storePage, .general, .appTags, .ageRating, .appReview])
+        #expect(scope.rows[2].detail == "Tags that say something the app doesn’t do")
+        #expect(!scope.rows[2].isLocked)
+        #expect(scope.prompt.contains("App Tags that don’t fit the app"))
+
+        let editable = SuggestEverythingScope(
+            appName: "Lumen Journal", listing: StorePageContentFixtures.editable.listing(),
+            information: slots(information, tags: DebugAppInformationContent.tags)
+        )
+        #expect(editable.prompt.hasSuffix(SuggestEverythingScope.appTagsRequest))
+
+        for tags in [[], [AppTag(id: "1", name: "Journaling", isShown: true)]] {
+            let none = SuggestEverythingScope(
+                appName: "Lumen Journal", listing: StorePageContentFixtures.editable.listing(), information: slots(information, tags: tags)
+            )
+            #expect(!none.rows.map(\.page).contains(.appTags))
+            #expect(!none.prompt.contains("propose_app_tag"))
+        }
     }
 
     @Test func aLiveVersionIsLockedWhileItsOnTheAppStore() {

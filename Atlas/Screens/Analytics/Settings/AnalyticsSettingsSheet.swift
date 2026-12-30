@@ -137,7 +137,7 @@ struct AnalyticsSettingsSheet: View {
     /// Inline, so it says what happens before anything does.
     private func confirmation(for app: (id: StoreApp.ID, name: String)) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("Apple stops new reports for \(app.name) from tomorrow. Downloaded ones stay here. Restarting takes 1 to 2 days.")
+            Text(Self.stopText(store.record(for: app.id).madeRequestIDs, appName: app.name))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -158,6 +158,27 @@ struct AnalyticsSettingsSheet: View {
         }
         .padding(10)
         .background(Palette.warnTint, in: RoundedRectangle(cornerRadius: Radius.field))
+    }
+
+    /// What Stop removes: the requests Atlas made; nothing, when it only
+    /// reads one made elsewhere; every one, when it can't tell.
+    static func stopText(_ made: [String]?, appName: String) -> String {
+        guard let made else {
+            return String(
+                localized: "Removes every report request for \(appName), also ones other tools read. Downloaded reports stay here.",
+                comment: "kind:sheet-body · stopping Apple's reports when Atlas can't tell which requests are its own"
+            )
+        }
+        guard !made.isEmpty else {
+            return String(
+                localized: "Atlas stops reading \(appName)’s reports. Their request was made outside Atlas, so it stays at Apple.",
+                comment: "kind:sheet-body · stopping when the request was made by another tool"
+            )
+        }
+        return String(
+            localized: "Apple stops the reports Atlas asked for, from tomorrow. Downloaded ones stay. Restarting takes 1 to 2 days.",
+            comment: "kind:sheet-body · stopping Apple's reports for one app"
+        )
     }
 
     /// "Asked Nov 10 at 15:04 · Last checked today at 08:12", for apps

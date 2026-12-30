@@ -35,7 +35,18 @@ extension ProductPagesViewModel {
         case .inReview:
             return ProductPageStatusNote(
                 tone: .waiting, title: String(localized: "In Review."),
-                message: String(localized: "Locked until App Review answers. You can’t cancel.") + visibleLater
+                message: String(
+                    localized: "Apple is looking at it. The page is locked until it answers.", comment: "kind:banner · a custom product page"
+                ) + visibleLater,
+                action: canCancelSubmission(of: page) ? .cancelSubmission : nil
+            )
+        case .accepted:
+            return ProductPageStatusNote(
+                tone: .waiting, title: String(localized: "Accepted by App Review.", comment: "kind:banner · a custom product page, accepted but not approved"),
+                message: String(
+                    localized: "It isn’t out yet: something else you sent with it still needs a change.",
+                    comment: "kind:banner · a custom product page, accepted but not approved"
+                ) + visibleLater
             )
         case .rejected:
             return ProductPageStatusNote(
@@ -45,7 +56,7 @@ extension ProductPagesViewModel {
                 """),
                 action: .openAppStoreConnect
             )
-        case .prepareForSubmission, .readyForReview, .accepted, .approved, .replacedWithNewVersion:
+        case .prepareForSubmission, .readyForReview, .approved, .replacedWithNewVersion:
             return approvedNote(page)
         }
     }
@@ -63,7 +74,10 @@ extension ProductPagesViewModel {
         if isVisible(page) {
             return ProductPageStatusNote(
                 tone: .fine, title: String(localized: "On the App Store, and visible."),
-                message: String(localized: "Editing makes a new version; this one shows until that’s approved."),
+                message: String(
+                    localized: "New screenshots or a new link need App Review. This one shows until then.",
+                    comment: "kind:description · an approved product page"
+                ),
                 action: canChange ? .edit : nil
             )
         }

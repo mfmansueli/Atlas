@@ -68,7 +68,7 @@ final class AnalyticsViewModel {
     private(set) var lifecycle: LifecycleReport?
     private(set) var stability: StabilityReport?
     private(set) var afterDownload: AfterDownloadNumbers?
-    private(set) var webPreview: WebPreviewReport?
+    private(set) var purchases: PurchasesReport?
     /// The two paths to a download (board 95).
     private(set) var twoPath: TwoPathReport?
     /// "Is this you?" (board 96); nil when no territory looks like the
@@ -86,11 +86,19 @@ final class AnalyticsViewModel {
     var recalculation = LeftOutRecalculation.idle
     /// "How these two numbers are made" and "Why?" open (DEBUG scenes).
     var opensLoopDetails = false
+    /// Links (board 109): the campaign links, their provider number and
+    /// the New Link sheet.
+    let links: CampaignLinksModel
+    /// Break It Down by campaign for the days shown, for the links' numbers.
+    private(set) var campaigns: BreakdownTable?
+    /// What the provider number's field starts with (DEBUG scenes).
+    var providerDraft = ""
 
-    init(app: StoreApp, store: AnalyticsStore, services: any AnalyticsServices) {
+    init(app: StoreApp, store: AnalyticsStore, services: any AnalyticsServices, campaignLinks: CampaignLinkStore = .shared) {
         self.app = app
         self.store = store
         self.services = services
+        links = CampaignLinksModel(app: app, store: campaignLinks)
         dataset = store.dataset(for: app, sellsSubscriptions: true)
         recompute()
     }
@@ -284,13 +292,14 @@ final class AnalyticsViewModel {
         if let funnel, funnel.step(stage) == nil || stage == .impressions, !isQuiet { stage = .pageViews }
         recomputeChart()
         recomputeTable()
+        campaigns = funnel.map { BreakdownTable.make(dataset, dimension: .campaign, period: $0.period, context: context) }
         subscriptions = funnel.flatMap { SubscriptionsReport.make(dataset, period: $0.period) }
         let period = period
         retention = RetentionReport.make(dataset.reports, days: days)
         lifecycle = period.flatMap { LifecycleReport.make(dataset.reports, period: $0) }
         stability = StabilityReport.make(dataset.reports, now: AnalyticsDay(store.now()))
         afterDownload = period.map { AfterDownloadNumbers.make(dataset.reports, period: $0) }.flatMap { $0.isEmpty ? nil : $0 }
-        webPreview = period.flatMap { WebPreviewReport.make(dataset.reports, period: $0) }
+        purchases = period.flatMap { PurchasesReport.make(dataset.reports, period: $0, products: context.products) }
         if !tabs.contains(tab) { tab = .overview }
         results = Dictionary(
             changes.compactMap { change in ChangeResult.make(change, dataset: dataset, context: context).map { (change.id, $0) } },

@@ -38,6 +38,31 @@ struct PriceChangeHistoryStoreTests {
         #expect(reread.records == [record])
     }
 
+    /// Scheduled for December 1, then cancelled before that day.
+    @Test func aCancelledScheduleLeavesTheHistory() throws {
+        let territory = try #require(TerritoryCatalog.standard.territory(alpha3: "BRA"))
+        let factory = PriceChangeFactory(appID: Data.appID, product: Data.annual, schedule: PriceSchedule(startDay: "2026-12-01"))
+        let old = PricePoint(customerPrice: PricingFixtures.money("219.9"), proceeds: 150, appStoreConnectID: "old")
+        let new = PricePoint(customerPrice: PricingFixtures.money("109.9"), proceeds: 75, appStoreConnectID: "new")
+        let planned = ScheduledPrice(
+            resource: ScheduledSubscriptionPrice(
+                id: "s1", subscriptionID: Data.annual.id, territoryID: "BRA", pricePointID: "new", startDay: "2026-12-01"
+            ),
+            point: new
+        )
+        let store = PriceChangeHistoryStore()
+        let scheduling = factory.change(for: territory, from: old, to: new, source: .you)
+        store.record(push: push([scheduling], on: "2026-11-02"))
+        #expect(store.history(for: Data.appID).records.count == 1)
+        let cancelling = factory.cancellation(of: planned, in: territory, keeping: old, source: .you)
+        store.record(push: push([cancelling], on: "2026-11-03"))
+        #expect(store.history(for: Data.appID).records.isEmpty)
+    }
+
+    private func push(_ changes: [PendingChange], on day: String) -> PushRecord {
+        PushRecord(date: PricingSampleData.date(day), appID: Data.appID, appName: "Lumen", title: "Prices", pushed: changes)
+    }
+
     @Test func recordsAPushsPriceChanges() throws {
         let territory = try #require(TerritoryCatalog.standard.territory(alpha3: "BRA"))
         let change = PriceChangeFactory(appID: Data.appID, product: Data.annual).change(

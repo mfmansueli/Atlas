@@ -41,6 +41,18 @@ struct StorePageNewVersionIntentTests {
         #expect(model.sheet == .newVersion)
     }
 
+    /// The Overview's Edit for 1.10: the next version starts on this Mac,
+    /// with nothing to fill in and nothing in Review & Push.
+    @Test func editingTheNextVersionStartsItAndOpensItsTab() async {
+        #expect(StorePageViewModel.handles(.editNextVersion))
+        let model = await makeModel()
+        model.handle(.editNextVersion)
+        #expect(model.sheet == nil)
+        #expect(model.tab == .next)
+        #expect(model.context?.isNextStarted == true)
+        #expect(queue.changes.isEmpty)
+    }
+
     @Test func aVersionInProgressOpensNothing() async {
         let model = await makeModel([StorePageContentFixtures.editable, StorePageContentFixtures.live])
         model.handle(.newVersion)

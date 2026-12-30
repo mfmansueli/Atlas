@@ -18,12 +18,35 @@ struct WorkspaceSectionStatusTests {
         #expect(WorkspaceSectionStatus(section: .storePage, waiting: 1, facts: .init(languages: 1)).stateText == "1 suggestion in 1 language")
     }
 
+    /// While Apple has the version its texts can't change, so what matters is
+    /// where they are.
+    @Test func storePageSaysTheVersionAppleHas() {
+        let status = WorkspaceSectionStatus(section: .storePage, notPushed: 1, facts: .init(sentWith: "1.4"))
+        #expect(status.leadingText == "Sent to Apple with 1.4")
+        #expect(status.text == "Sent to Apple with 1.4 · 1 not pushed")
+    }
+
+    /// Before its own checks ran, a count would be another one in a moment.
+    @Test func storePageSaysItsReadingTheFirstTime() {
+        let status = WorkspaceSectionStatus(section: .storePage, waiting: 5, facts: .init(languages: 2, reading: "Reading Lumen Journal from Apple…"))
+        #expect(status.leadingText == "Reading Lumen Journal from Apple…")
+    }
+
     @Test func eachSectionNamesWhatWaitsInIt() {
         #expect(WorkspaceSectionStatus(section: .screenshots, waiting: 12).stateText == "12 captions suggested")
         #expect(WorkspaceSectionStatus(section: .appInformation, waiting: 7).stateText == "7 answers suggested")
         #expect(WorkspaceSectionStatus(section: .appInformation, waiting: 1).stateText == "1 answer suggested")
         #expect(WorkspaceSectionStatus(section: .subscriptionPricing, waiting: 3, notPushed: 2).text == "3 suggestions · 2 not pushed")
         #expect(WorkspaceSectionStatus(section: .nominations, waiting: 2).stateText == "2 suggestions")
+    }
+
+    /// A price test without its old prices needs the person: it's said
+    /// before what AI brought.
+    @Test func pricingLeadsWithAPriceTestWithoutItsOldPrices() {
+        let one = WorkspaceSectionStatus(section: .subscriptionPricing, waiting: 2, facts: .init(oldPricesMissing: 1))
+        #expect(one.stateText == "1 price test needs its old prices · 2 suggestions")
+        #expect(WorkspaceSectionStatus(section: .subscriptionPricing, facts: .init(oldPricesMissing: 3)).stateText == "3 price tests need their old prices")
+        #expect(WorkspaceSectionStatus(section: .storePage, facts: .init(oldPricesMissing: 1)).stateText == "Every language reviewed")
     }
 
     @Test func nothingWaitingSaysWhatIsReviewed() {

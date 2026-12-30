@@ -56,7 +56,7 @@ final class ChangeAppUITests: XCTestCase {
         XCTAssertTrue(waitForText("3 Files Changed on atlas/free-week", in: element("changeApp.title")))
         XCTAssertTrue(element("diff.summary").exists)
         XCTAssertTrue(waitForText("14 tests passed", in: element("changeApp.checks")))
-        XCTAssertTrue(app.staticTexts["Next: upload a build in Xcode"].exists)
+        XCTAssertTrue(waitForText("Next: upload a build in Xcode", in: element("changeApp.sheet")))
         XCTAssertTrue(button("changeApp.openInXcode").exists)
         attach("f-diff")
         button("changeApp.close").click()
@@ -82,8 +82,8 @@ final class ChangeAppUITests: XCTestCase {
     func testTheBuildWithTheFixArrived() {
         app.launch(debugScene: "change-app-ready")
         XCTAssertTrue(element("changeApp.sheet").waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Build 45 includes the fix"].exists)
-        XCTAssertTrue(app.staticTexts["Submit 1.4 for Review…"].exists)
+        XCTAssertTrue(waitForText("Build 45 includes the fix", in: element("changeApp.sheet")))
+        XCTAssertTrue(waitForText("Submit 1.4 for Review…", in: element("changeApp.sheet")))
         attach("f-ready")
     }
 
@@ -93,7 +93,7 @@ final class ChangeAppUITests: XCTestCase {
         XCTAssertTrue(element("changeApp.sheet").waitForExistence(timeout: 15))
         XCTAssertTrue(waitForText("Link Lumen Journal’s Xcode Project", in: element("changeApp.title")))
         XCTAssertTrue(waitForText("Lumen.xcodeproj", in: element("changeApp.facts")))
-        XCTAssertTrue(button("changeApp.chooseFolder").exists)
+        XCTAssertTrue(element("changeApp.chooseFolder").exists)
         attach("f-unlinked")
         button("changeApp.useProject").click()
         XCTAssertTrue(button("changeApp.start").waitForExistence(timeout: 5), "Linked, the sheet offers Start on a Branch")
@@ -121,7 +121,7 @@ final class ChangeAppUITests: XCTestCase {
     private func waitForText(_ text: String, in element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
         let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
         if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed { return true }
-        return element.staticTexts.containing(predicate).firstMatch.exists
+        return element.descendants(matching: .any).matching(predicate).firstMatch.exists
     }
 
     private func attach(_ name: String) {

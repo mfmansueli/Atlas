@@ -36,7 +36,13 @@ final class FieldSuggestionStore {
     /// Open suggestions their section can't show, as it last worked out:
     /// the field already holds the value, or can't change now. Saved, so
     /// the counts are right before the section opens again.
-    private var hiddenIDs: Set<FieldSuggestion.ID> = []
+    private(set) var hiddenIDs: Set<FieldSuggestion.ID> = []
+    /// The sections whose own checks ran at least once for an app: until
+    /// then a count of what's suggested there isn't the whole one. Saved.
+    private(set) var checkedAreas: [StoreApp.ID: Set<SuggestionArea>] = [:]
+    /// Whether a suggestion waits for its version to be editable again
+    /// (`StoreVersionStore.waits`): it isn't left to review until then.
+    @ObservationIgnored var waits: ((FieldSuggestion) -> Bool)?
     /// Runs stopped with Stop Receiving: their calls are refused.
     private var stoppedRunIDs: Set<SuggestionRun.ID> = []
     private let persistence: (any FieldSuggestionPersistence)?
@@ -53,6 +59,7 @@ final class FieldSuggestionStore {
                 review = archive.review
                 nextNumber = archive.nextNumber
                 hiddenIDs = archive.hiddenIDs ?? []
+                checkedAreas = archive.checkedAreas ?? [:]
             } catch {
                 persistenceError = error.localizedDescription
             }
@@ -88,9 +95,19 @@ final class FieldSuggestionStore {
     }
 
     /// What's left to review, as the sections show it: open suggestions
-    /// their section doesn't hide, one per field (the newest). The toolbar's
-    /// badges and the overview count these.
+    /// their section doesn't hide, one per field (the newest), without those
+    /// that wait while Apple has the version. The toolbar's badges and the
+    /// overview count these.
     func toReview(for appID: StoreApp.ID, area: SuggestionArea? = nil) -> [FieldSuggestion] {
+        newestPerField(for: appID, area: area).filter { waits?($0) != true }
+    }
+
+    /// What waits until the version can change again, one per field.
+    func waiting(for appID: StoreApp.ID, area: SuggestionArea? = nil) -> [FieldSuggestion] {
+        newestPerField(for: appID, area: area).filter { waits?($0) == true }
+    }
+
+    private func newestPerField(for appID: StoreApp.ID, area: SuggestionArea?) -> [FieldSuggestion] {
         let showing = open(for: appID, area: area).filter { !hiddenIDs.contains($0.id) }
         var newest: [SuggestionTarget: FieldSuggestion] = [:]
         for suggestion in showing where newest[suggestion.target].map({ $0.createdAt <= suggestion.createdAt }) ?? true {
@@ -100,11 +117,29 @@ final class FieldSuggestionStore {
     }
 
     /// The suggestion a field shows: the newest open one `filter` lets
-    /// through whose value isn't what the field already holds.
+    /// through whose value isn't what the field already holds; none while
+    /// they wait for the version.
     func shown(for target: SuggestionTarget, appID: StoreApp.ID, currentValue: String, filter: SuggestionSourceFilter = .all) -> FieldSuggestion? {
+        newest(for: target, appID: appID, currentValue: currentValue, filter: filter).flatMap { waits?($0) == true ? nil : $0 }
+    }
+
+    /// The one `shown` will give the field once its version can change
+    /// again; nil when none waits.
+    func heldBack(for target: SuggestionTarget, appID: StoreApp.ID, currentValue: String) -> FieldSuggestion? {
+        newest(for: target, appID: appID, currentValue: currentValue, filter: .all).flatMap { waits?($0) == true ? $0 : nil }
+    }
+
+    private func newest(
+        for target: SuggestionTarget, appID: StoreApp.ID, currentValue: String, filter: SuggestionSourceFilter
+    ) -> FieldSuggestion? {
         suggestions
             .filter { $0.appID == appID && $0.target == target && isOpen($0) && filter.includes($0.source) && $0.value != currentValue }
             .max { $0.createdAt < $1.createdAt }
+    }
+
+    /// Whether a section's own checks ran for the app, now or before.
+    func hasChecked(_ area: SuggestionArea, for appID: StoreApp.ID) -> Bool {
+        checkedAreas[appID]?.contains(area) == true
     }
 
     func suggestion(id: FieldSuggestion.ID) -> FieldSuggestion? {
@@ -131,8 +166,10 @@ final class FieldSuggestionStore {
             return suggestion
         }
         let updated = kept + found
-        guard updated != suggestions else { return }
+        let checked = checkedAreas[appID, default: []].union(scopes.map(\.area))
+        guard updated != suggestions || checked != checkedAreas[appID, default: []] else { return }
         suggestions = updated
+        checkedAreas[appID] = checked
         save()
     }
 
@@ -415,7 +452,7 @@ final class FieldSuggestionStore {
     /// What the run brought that the person hasn't accepted or dismissed:
     /// the card's Accept All (n).
     func toReview(in run: SuggestionRun) -> [FieldSuggestion] {
-        run.suggestionIDs.compactMap(suggestion(id:)).filter(isOpen)
+        run.suggestionIDs.compactMap(suggestion(id:)).filter { isOpen($0) && waits?($0) != true }
     }
 
     /// A field the run's assistant settled without a suggestion, because it
@@ -453,7 +490,9 @@ final class FieldSuggestionStore {
     private func save() {
         guard let persistence else { return }
         do {
-            try persistence.save(FieldSuggestionArchive(suggestions: suggestions, review: review, nextNumber: nextNumber, hiddenIDs: hiddenIDs))
+            try persistence.save(FieldSuggestionArchive(
+                suggestions: suggestions, review: review, nextNumber: nextNumber, hiddenIDs: hiddenIDs, checkedAreas: checkedAreas
+            ))
             persistenceError = nil
         } catch {
             persistenceError = error.localizedDescription

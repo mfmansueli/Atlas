@@ -53,7 +53,7 @@ struct ChangeOptionTests {
 
     @Test func anOptionThatIsOffOrDisabledSendsOnlyTheChangesOwnRequests() {
         #expect(Self.change(option: Self.option(isOn: false)).pushRequests.count == 1)
-        let disabled = Self.option(isOn: true, disabledReason: "No live version.")
+        let disabled = Self.option(isOn: true, disabledReason: "Not on the App Store yet.")
         #expect(!disabled.isEffective)
         #expect(Self.change(option: disabled).pushRequests.count == 1)
         #expect(Self.change(option: nil).pushRequests.count == 1)
@@ -64,8 +64,8 @@ struct ChangeOptionTests {
         #expect(Self.option().finishedTitle == "Published")
         #expect(Self.option(isOn: false).note == "Saved as a draft.")
         #expect(Self.option(isOn: false).finishedTitle == "Saved as a draft")
-        let disabled = Self.option(disabledReason: "No live version.")
-        #expect(disabled.note == "No live version.")
+        let disabled = Self.option(disabledReason: "Not on the App Store yet.")
+        #expect(disabled.note == "Not on the App Store yet.")
         #expect(disabled.finishedTitle == "Saved as a draft")
     }
 
@@ -78,7 +78,7 @@ struct ChangeOptionTests {
     @Test func theQueueKeepsTheSwitchButNeverTurnsOnADisabledOne() {
         let queue = ChangeQueue(changes: [
             Self.change(id: "on", option: Self.option()),
-            Self.change(id: "disabled", option: Self.option(isOn: false, disabledReason: "No live version.")),
+            Self.change(id: "disabled", option: Self.option(isOn: false, disabledReason: "Not on the App Store yet.")),
             Self.change(id: "none", option: nil),
         ])
 

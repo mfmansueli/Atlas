@@ -17,8 +17,9 @@ struct GetListingTool: MCPTool {
         name: "get_listing",
         title: "Get store listing",
         description: """
-        Reads an app's store listing in Atlas: the newest editable version (else the live one, which is \
-        read-only), its primary locale, and each locale's texts with anything waiting in review laid on top. \
+        Reads an app's store listing in Atlas: the next version (being prepared or with Apple; when App Store \
+        Connect has none, the one Atlas starts with its first text, which has the App Store's texts and an empty \
+        whatsNew), its primary locale, and each locale's texts with anything waiting in review laid on top. \
         `states` says which fields are missing, over the limit, machine-translated, already proposed or would be \
         rejected by App Review (rewrite those). `storeTextRules` lists App Review's rules to follow in every text. \
         `fields` gives each field's level and limit: name, subtitle and privacyPolicyUrl belong to the app; \
@@ -31,19 +32,18 @@ struct GetListingTool: MCPTool {
         `fieldsNotInThisVersion` names the ones asked for that this version doesn't have (a first version has no \
         whatsNew). `languagesNotOnAppStore` lists \
         the languages the app's project supports and its App Store page doesn't have yet: suggest their texts \
-        with suggest_fields; only the person adds their pages. Pass `version` with a new version queued with \
-        propose_app_version (get_app_versions' `queued`) to read it before it's in App Store Connect: its fields \
-        start from the version before it and are editable, `version.queued` is true, and texts proposed for it with \
-        propose_listing_text or suggest_fields (with the same `version`) wait with it in Review & Push. \
-        `version` may also name an older version App Store Connect has (read-only, e.g. to see what a past \
-        release said); `versions` lists them all. `platform` (ios, macos, visionos, tvos) reads another platform's \
-        version: an app's iOS and macOS pages have their own texts.
+        with suggest_fields; only the person adds their pages. `version.state` says where the next version is \
+        while App Store Connect doesn't have it (Not started, Started in Atlas, Queued in Review & Push): it's \
+        editable, and texts proposed for it wait with it in Review & Push. `version` may name the one on the App \
+        Store (only its promotionalText can change, and people see it right after the push) or an older one App \
+        Store Connect has (read-only, e.g. to see what a past release said); `versions` lists them all. `platform` \
+        (ios, macos, visionos, tvos) reads another platform's version: an app's iOS and macOS pages have their own texts.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "version": MCPToolDefinition.string(
-                    "A version, e.g. 1.2: the one being prepared (when left out), or a new one queued with propose_app_version."
+                    "A version, e.g. 1.2. Leave it out for the next one."
                 ),
                 "platform": MCPStorePlatform.schema,
                 "locales": [
@@ -67,7 +67,7 @@ struct GetListingTool: MCPTool {
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         let draft = try await MCPListingDraft.load(
             app: arguments.string("appId"), version: arguments.optionalString("version"), platform: arguments.optionalString("platform"),
-            readsOlder: true, in: context.workspace
+            reach: .any, in: context.workspace
         )
         let listing = draft.listing
         let locales = try draft.locales(arguments.optionalStrings("locales"))

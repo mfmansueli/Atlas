@@ -36,7 +36,7 @@ struct ScreenshotPushDeliveryTests {
         let run = await Fixtures.push([Self.replacingFirst()], environment: Fixtures.environment(transport))
 
         let failed = try #require(run.items.first)
-        #expect(failed.status.failureText == "Apple couldn’t process the image (IMAGE_TOOL_FAILURE). The live screenshot stays.")
+        #expect(failed.status.failureText == "Apple couldn’t process the image. The current screenshot stays.\nDetails: IMAGE_TOOL_FAILURE")
         #expect(transport.log.contains("delete shot-1"))
         #expect(!transport.log.contains("delete live-de-DE-0"))
     }
@@ -60,7 +60,7 @@ struct ScreenshotPushDeliveryTests {
         let failed = try #require(run.items.first)
         #expect(failed.status.isFailure)
         #expect(failed.isOldDeleted)
-        #expect(failed.note == "The live screenshot was removed to make room in the full set. Restore it from Activity.")
+        #expect(failed.note == "The current screenshot was removed to make room in the full set. Restore it from Activity.")
         #expect(run.replacedSomething)
     }
 

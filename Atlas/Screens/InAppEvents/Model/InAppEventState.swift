@@ -23,7 +23,8 @@ enum InAppEventState: String, Hashable, Sendable {
         self = apiValue.flatMap(InAppEventState.init(rawValue:)) ?? .draft
     }
 
-    /// Its texts can still be changed without a new review.
+    /// Its texts, art and every detail can still change. What else changes
+    /// later is `InAppEventEditing`'s.
     var isEditable: Bool {
         switch self {
         case .draft, .readyForReview, .rejected: true
@@ -40,6 +41,10 @@ enum InAppEventState: String, Hashable, Sendable {
     }
 
     var isOver: Bool { self == .past || self == .archived }
+
+    /// Its card is or was on the App Store. An archived one counts: it may
+    /// have run, and sharing its days is the careful reading.
+    var wasOnTheStore: Bool { self == .published || isOver }
 
     /// Not approved yet: its dates still have to be ahead when App Review
     /// takes it.

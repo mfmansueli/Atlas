@@ -22,6 +22,8 @@ struct AddOfferCodesSheet: View {
         var termsSummary: String
         /// "LUMENPOD · 500 one-time codes".
         var codesSummary: String
+        /// The custom codes that redeem now: typed again, they last longer.
+        var customCodes: [String] = []
     }
 
     let kind: Kind
@@ -65,7 +67,8 @@ struct AddOfferCodesSheet: View {
         onAddBatch: @escaping (NewOneTimeCodes) -> Void
     ) {
         self.init(
-            kind: kind, offer: Offer(name: code.name, termsSummary: code.terms.summary, codesSummary: code.codesSummary),
+            kind: kind, offer: Offer(name: code.name, termsSummary: code.terms.summary, codesSummary: code.codesSummary,
+                                     customCodes: code.customCodes.filter(\.isActive).map(\.code)),
             customProblems: customProblems, batchProblems: batchProblems,
             onCancel: onCancel, onAddCustom: onAddCustom, onAddBatch: onAddBatch
         )
@@ -93,7 +96,8 @@ struct AddOfferCodesSheet: View {
             content: {
                 OfferCodesFields(
                     customCode: $customCode, oneTimeCodes: $oneTimeCodes, identifier: id,
-                    showsCustomCode: kind == .custom, showsOneTimeCodes: kind == .oneTime, canTurnOff: false
+                    showsCustomCode: kind == .custom, showsOneTimeCodes: kind == .oneTime, canTurnOff: false,
+                    existingCodes: offer.customCodes
                 )
             }
         )

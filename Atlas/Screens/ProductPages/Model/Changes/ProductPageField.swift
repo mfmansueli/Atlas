@@ -29,7 +29,7 @@ enum ProductPageField: String, Codable, Hashable, Sendable, CaseIterable {
 
     var title: String {
         switch self {
-        case .promotionalText: String(localized: "Promotional text")
+        case .promotionalText: String(localized: "Promotional Text")
         case .keywords: String(localized: "Search keywords")
         case .deepLink: String(localized: "Deep link")
         case .name: String(localized: "Name")

@@ -48,7 +48,8 @@ final class EverythingUITests: XCTestCase {
 
     func testThePromptIsCopiedAndWaitsUntilCancelled() {
         app.launch(debugScene: "ev-wait")
-        let popover = element("everything.popover")
+        // What waits is all there is in the popover: its identifier wins.
+        let popover = element("everything.waiting")
         XCTAssertTrue(popover.waitForExistence(timeout: 10))
         let prompt = text(of: element("everything.prompt"))
         XCTAssertTrue(prompt.contains("Lumen Journal"))
@@ -59,7 +60,6 @@ final class EverythingUITests: XCTestCase {
 
         app.buttons["everything.cancel"].click()
         XCTAssertTrue(popover.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(element("everything.waiting").exists)
         XCTAssertFalse(element("everything.card").exists)
     }
 
@@ -83,7 +83,7 @@ final class EverythingUITests: XCTestCase {
         app.buttons["everything.stop"].click()
         XCTAssertTrue(app.buttons["everything.done"].waitForExistence(timeout: 5))
         XCTAssertTrue(header.label.contains("Stopped receiving"))
-        XCTAssertTrue(text(of: element("everything.card.footer")).contains("is refused"))
+        XCTAssertTrue(text(of: element("everything.card.footer")).contains("are refused"))
 
         app.buttons["everything.done"].click()
         XCTAssertTrue(element("everything.card").waitForNonExistence(timeout: 5))
@@ -145,10 +145,11 @@ final class EverythingUITests: XCTestCase {
         // Accepting queues the changes: Review & Push counts them.
         let count = element("workspace.reviewPushButton")
         let before = text(of: count)
+        acceptAll.bringIntoView(in: app)
         acceptAll.click()
 
         XCTAssertTrue(waitFor(text(of: toast).hasPrefix("Accepted ")))
-        XCTAssertTrue(text(of: toast).hasSuffix("waiting in Review & Push, top right."))
+        XCTAssertTrue(text(of: toast).hasSuffix("In Review & Push."))
         XCTAssertTrue(element("everything.card").waitForNonExistence(timeout: 5))
         XCTAssertNotEqual(text(of: count), before)
 

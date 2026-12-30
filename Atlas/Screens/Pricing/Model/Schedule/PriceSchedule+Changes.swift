@@ -9,10 +9,11 @@ import Foundation
 /// them.
 extension PriceSchedule {
     /// The schedule a queued price change was written with, or nil when its
-    /// first request isn't a `POST /v1/subscriptionPrices` Atlas built.
+    /// first request isn't a `POST /v1/subscriptionPrices` Atlas built (it
+    /// only takes a scheduled price away).
     init?(change: PendingChange) {
-        guard let request = change.requests.first.flatMap(Self.priceRequest) else { return nil }
-        self.init(startDay: request.data.attributes.startDate, preservesCurrentPrice: request.data.attributes.preserveCurrentPrice)
+        guard let price = change.requests.first.flatMap(SubscriptionPriceCreateRequest.init) else { return nil }
+        self.init(startDay: price.startDay, preservesCurrentPrice: price.atlas?.schedulePreserves ?? price.data.attributes.preserveCurrentPrice)
     }
 
     /// The schedule of a subscription's queued price changes: the first one
@@ -43,11 +44,13 @@ extension PriceSchedule {
 
     /// The change with this schedule: its price writes (and an assistant's
     /// alternative's) carry the start day and the subscriber choice, and the
-    /// review group's note says so. Restore writes stay immediate.
+    /// review group's note says so. Restore writes stay immediate, and so
+    /// does a scheduled price taken away.
     func applied(to change: PendingChange) -> PendingChange {
         var change = change
+        guard PriceSchedule(change: change) != nil else { return change }
         change.requests = change.requests.map(applied)
-        change.groupNote = note
+        change.groupNote = note(for: [change])
         if var alternative = change.alternative {
             alternative.requests = alternative.requests.map(applied)
             change.alternative = alternative
@@ -55,27 +58,41 @@ extension PriceSchedule {
         return change
     }
 
-    /// The request body for these attributes, as `PriceChangeFactory` builds it.
-    func request(subscriptionID: String, territoryID: String, pricePointID: String) -> SubscriptionPriceCreateRequest {
-        SubscriptionPriceCreateRequest(
+    /// The request body for these attributes, as `PriceChangeFactory` builds
+    /// it. `replaced` is the price the territory has scheduled, if any, and
+    /// `steps` its prices for groups. With steps, Apple keeps people's price
+    /// only when the new one `goesUp`.
+    func request(
+        subscriptionID: String, territoryID: String, pricePointID: String, replacing replaced: ScheduledSubscriptionPrice? = nil,
+        steps: [GroupPriceStep] = [], goesUp: Bool = true
+    ) -> SubscriptionPriceCreateRequest {
+        let reachesEveryone = !steps.isEmpty && !goesUp
+        var note = replaced.map { SubscriptionPriceCreateRequest.PushNote(replaces: $0) }
+        if reachesEveryone {
+            note = note ?? .init()
+            note?.schedulePreserves = preservesCurrentPrice
+        }
+        return SubscriptionPriceCreateRequest(
             subscriptionID: subscriptionID,
             territoryID: territoryID,
             pricePointID: pricePointID,
-            preserveCurrentPrice: preservesCurrentPrice,
-            startDate: startDay
+            preserveCurrentPrice: preservesCurrentPrice && !reachesEveryone,
+            startDate: startDay,
+            steps: steps,
+            note: note
         )
     }
 
     // MARK: - Private
 
     private func applied(_ request: PushRequest) -> PushRequest {
-        guard var body = Self.priceRequest(request) else { return request }
-        body.data.attributes = SubscriptionPriceCreateRequest.Attributes(preserveCurrentPrice: preservesCurrentPrice, startDate: startDay)
-        return (try? PushRequest.json(request.method, request.path, body)) ?? request
-    }
-
-    private static func priceRequest(_ request: PushRequest) -> SubscriptionPriceCreateRequest? {
-        guard request.path == "/v1/subscriptionPrices", let body = request.body else { return nil }
-        return try? JSONDecoder().decode(SubscriptionPriceCreateRequest.self, from: body)
+        guard var price = SubscriptionPriceCreateRequest(request) else { return request }
+        if price.atlas?.schedulePreserves == nil {
+            price.data.attributes.preserveCurrentPrice = preservesCurrentPrice
+        } else {
+            price.atlas?.schedulePreserves = preservesCurrentPrice
+        }
+        price.data.attributes.startDate = startDay
+        return price.request
     }
 }

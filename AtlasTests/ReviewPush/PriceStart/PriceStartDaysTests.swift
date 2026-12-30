@@ -37,13 +37,24 @@ struct PriceStartDaysTests {
         #expect(PriceStartDays.next(after: refusal, tried: "2026-12-30", today: today) == nil)
     }
 
+    private func price(_ subscriptionID: String, plan: SubscriptionPlanType = .upfront) -> SubscriptionPriceCreateRequest {
+        SubscriptionPriceCreateRequest(subscriptionID: subscriptionID, territoryID: "JPN", pricePointID: "p", plan: plan)
+    }
+
     @Test func theLatestDayIsKeptPerSubscription() {
         let days = PriceStartDays()
-        days.use("2026-12-31", for: "monthly")
-        days.use("2026-12-30", for: "monthly")
-        #expect(days.day(for: "monthly") == "2026-12-31")
-        #expect(days.day(for: "yearly") == nil)
+        days.use("2026-12-31", for: price("monthly"))
+        days.use("2026-12-30", for: price("monthly"))
+        #expect(days.day(for: price("monthly")) == "2026-12-31")
+        #expect(days.day(for: price("yearly")) == nil)
         days.reset()
-        #expect(days.day(for: "monthly") == nil)
+        #expect(days.day(for: price("monthly")) == nil)
+    }
+
+    /// A year paid monthly has its own prices, and its own day.
+    @Test func eachWayToPayHasItsOwnDay() {
+        let days = PriceStartDays()
+        days.use("2026-12-31", for: price("yearly"))
+        #expect(days.day(for: price("yearly", plan: .monthly)) == nil)
     }
 }

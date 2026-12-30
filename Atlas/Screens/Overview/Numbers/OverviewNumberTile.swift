@@ -12,7 +12,6 @@ struct OverviewNumberTile: View {
     let onOpen: () -> Void
 
     @State private var isHovered = false
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Button(action: onOpen) {
@@ -31,10 +30,7 @@ struct OverviewNumberTile: View {
             .background(isHovered ? Palette.fill1 : .clear)
             .background(Palette.raised)
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(contrast == .increased ? Palette.separator2 : Palette.separator, lineWidth: contrast == .increased ? 1 : 0.5)
-            }
+            .cardOutline()
             .depth(.card)
             .contentShape(Rectangle())
         }

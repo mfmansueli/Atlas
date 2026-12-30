@@ -13,4 +13,8 @@ struct StorePageSuggestionUndo: Hashable, Sendable {
     var drafts: [ListingFieldKey: ListingFieldDraft]
     var review: SuggestionReviewState
     var addedLocales: [StoreLocale] = []
+    /// The tab the batch was accepted from, when it started the next
+    /// version: undoing it leaves the version unstarted again. Nil when the
+    /// version was already being written.
+    var startedFrom: StoreVersionTab?
 }

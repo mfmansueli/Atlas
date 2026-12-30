@@ -55,7 +55,7 @@ extension NewSubscription {
         let id = Self.trimmed(productID)
         var problems = Self.textProblems(id, field: .productID)
         guard !id.isEmpty else { return problems }
-        if !id.allSatisfy({ ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "." || $0 == "_" }) {
+        if !id.allSatisfy({ ($0.isASCII && ($0.isLetter || $0.isNumber)) || ".-_".contains($0) }) {
             problems.append(.invalidProductID)
         }
         if taken.contains(where: { $0.compare(id, options: .caseInsensitive) == .orderedSame }) {

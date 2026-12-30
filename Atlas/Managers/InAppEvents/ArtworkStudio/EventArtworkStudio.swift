@@ -70,8 +70,10 @@ final class EventArtworkStudio {
             .sorted { $0.eventName < $1.eventName }
     }
 
-    /// The event's page shows the run: what's in is seen.
+    /// The event's page shows the run: what's in is seen. Leaving it while
+    /// Claude still draws hides the run, so what arrives then is news.
     func watch(_ key: EventArtworkRun.Key?) {
+        if let left = watchedKey, left != key, runs[left]?.step == .making { update(left) { $0.isHidden = true } }
         watchedKey = key
         guard let key, let run = runs[key], run.isHidden, run.step != .making else { return }
         update(key) { $0.isHidden = false }

@@ -6,7 +6,8 @@
 import Foundation
 
 /// What asks first (board 55): hiding a page, deleting it, discarding its
-/// changes, and moving a keyword another page has.
+/// changes, moving a keyword another page has, and taking a page back from
+/// App Review, like the Overview does with a version (board 103).
 enum ProductPageConfirmation: Identifiable, Hashable, Sendable {
     case hide(pageID: ProductPage.ID)
     case delete(pageID: ProductPage.ID)

@@ -63,6 +63,9 @@ struct NewSubscriptionChangeBuilderTests {
         #expect(taken == [.productIDTaken("com.lima.bruma.premium.monthly")])
         subscription.productID = "com.lima.bruma/premium monthly"
         #expect(subscription.problems(takenProductIDs: [], groupNames: []) == [.invalidProductID])
+        // Apple's Help: letters, digits, periods, underscores and hyphens.
+        subscription.productID = "com.lima.bruma-premium_monthly"
+        #expect(subscription.problems(takenProductIDs: [], groupNames: []).isEmpty)
     }
 
     @Test func overTheLimitTextsAreCounted() {
@@ -97,7 +100,7 @@ struct NewSubscriptionChangeBuilderTests {
         let group = SubscriptionGroupPlaceholder.placeholder(appID: "app1", referenceName: "Bruma Premium")
         #expect(change.requests.map(\.path) == [
             "/v1/subscriptions", "/v2/subscriptionGroupLocalizations", "/v2/subscriptionLocalizations",
-            "/v1/subscriptionAvailabilities", "/v1/subscriptionPrices",
+            "/v1/subscriptionPlanAvailabilities", "/v1/subscriptionPrices",
         ])
 
         let create = try data(change.requests[0])
@@ -132,7 +135,7 @@ struct NewSubscriptionChangeBuilderTests {
     @Test func anExistingGroupIsNamedByIDAndKeepsItsTexts() throws {
         let change = NewSubscriptionChangeBuilder(app: Self.app).change(for: Self.monthly(group: .existing(id: "grp1", referenceName: "Bruma Premium")))
         #expect(change.requests.map(\.path) == [
-            "/v1/subscriptions", "/v2/subscriptionLocalizations", "/v1/subscriptionAvailabilities", "/v1/subscriptionPrices",
+            "/v1/subscriptions", "/v2/subscriptionLocalizations", "/v1/subscriptionPlanAvailabilities", "/v1/subscriptionPrices",
         ])
         let group = try (data(change.requests[0])["relationships"] as? [String: Any])?["group"] as? [String: Any]
         #expect((group?["data"] as? [String: Any])?["id"] as? String == "grp1")

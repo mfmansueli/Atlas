@@ -17,7 +17,7 @@ enum GuidedPreviewLocales {
     /// to show a problem.
     private static let groups: [[String]] = [
         ["de", "fi", "nl", "ru", "pl", "hu", "el"],
-        ["ja", "zh", "ko", "th", "hi", "vi"],
+        ["ja", "zh", "ko", "th", "hi", "ta", "te", "bn", "ml", "kn", "gu", "pa", "or", "mr", "vi"],
         ["ar", "he", "fa", "ur"],
     ]
 

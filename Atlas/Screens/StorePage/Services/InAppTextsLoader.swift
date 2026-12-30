@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// Reads the In-App Texts: the first subscription group's name, each of its
+/// Reads the In-App Texts: every subscription group's name, each of their
 /// subscriptions and every in-app purchase, with their localizations.
 ///
 /// Since App Store Connect API 4.4.1 each one's texts live in numbered
@@ -37,35 +37,10 @@ struct InAppTextsLoader: Sendable {
     /// Connect's order.
     func content(for app: StoreApp) async throws -> InAppTextsContent {
         var content = InAppTextsContent.empty
-        if let group = try await client.subscriptionGroups(appID: app.id).first {
-            content.groupID = group.id
-            let texts = try await versioned(
-                versions: { try await client.subscriptionGroupVersions(groupID: group.id) },
-                ofVersion: { try await client.subscriptionGroupVersionLocalizations(versionID: $0) },
-                current: { try await client.subscriptionGroupLocalizations(groupID: group.id) }
-            )
-            texts.note(InAppTextsContent.groupKey, in: &content)
-            for localization in texts.localizations {
-                guard let locale = StoreLocaleCatalog.locale(code: localization.attributes.locale) else { continue }
-                content.groupLocalizations[locale] = localization.id
-                content.set(localization.attributes.name, column: InAppTextColumn.groupName.id, in: locale)
-            }
-            let subscriptions = try await client.subscriptions(groupID: group.id)
-            let subscriptionTexts = try await ConcurrentReads.map(subscriptions) { subscription in
-                try await versioned(
-                    versions: { try await client.subscriptionVersions(subscriptionID: subscription.id) },
-                    ofVersion: { try await client.subscriptionVersionLocalizations(versionID: $0) },
-                    current: { try await client.subscriptionLocalizations(subscriptionID: subscription.id) }
-                )
-            }
-            for (subscription, texts) in zip(subscriptions, subscriptionTexts) {
-                let product = InAppTextProduct(id: subscription.attributes.productId, referenceName: subscription.attributes.name, kind: .subscription)
-                texts.note(product.id, in: &content)
-                content.add(product, resourceID: subscription.id, localizations: texts.localizations.map {
-                    .init(id: $0.id, locale: $0.attributes.locale, name: $0.attributes.name, description: $0.attributes.description)
-                })
-                content.note(product, reviewNote: subscription.attributes.reviewNote, state: subscription.attributes.state)
-            }
+        let groups = try await client.subscriptionGroups(appID: app.id)
+        content.groups = InAppTextGroup.all(groups.map { (resourceID: $0.id, name: $0.attributes.referenceName) })
+        for group in content.groups {
+            try await add(group, to: &content)
         }
         let purchases = try await client.inAppPurchases(appID: app.id)
         let purchaseTexts = try await ConcurrentReads.map(purchases) { purchase in
@@ -84,6 +59,39 @@ struct InAppTextsLoader: Sendable {
             content.note(product, reviewNote: purchase.attributes.reviewNote, state: purchase.attributes.state)
         }
         return content
+    }
+
+    /// One group's name and its subscriptions.
+    private func add(_ group: InAppTextGroup, to content: inout InAppTextsContent) async throws {
+        let groupID = group.resourceID
+        let texts = try await versioned(
+            versions: { try await client.subscriptionGroupVersions(groupID: groupID) },
+            ofVersion: { try await client.subscriptionGroupVersionLocalizations(versionID: $0) },
+            current: { try await client.subscriptionGroupLocalizations(groupID: groupID) }
+        )
+        texts.note(group.id, in: &content)
+        for localization in texts.localizations {
+            guard let locale = StoreLocaleCatalog.locale(code: localization.attributes.locale) else { continue }
+            content.groupLocalizations[group.id, default: [:]][locale] = localization.id
+            content.set(localization.attributes.name, column: "\(group.id).name", in: locale)
+        }
+        let subscriptions = try await client.subscriptions(groupID: groupID)
+        let subscriptionTexts = try await ConcurrentReads.map(subscriptions) { subscription in
+            try await versioned(
+                versions: { try await client.subscriptionVersions(subscriptionID: subscription.id) },
+                ofVersion: { try await client.subscriptionVersionLocalizations(versionID: $0) },
+                current: { try await client.subscriptionLocalizations(subscriptionID: subscription.id) }
+            )
+        }
+        for (subscription, texts) in zip(subscriptions, subscriptionTexts) {
+            let attributes = subscription.attributes
+            let product = InAppTextProduct(id: attributes.productId, referenceName: attributes.name, kind: .subscription, groupID: group.id)
+            texts.note(product.id, in: &content)
+            content.add(product, resourceID: subscription.id, localizations: texts.localizations.map {
+                .init(id: $0.id, locale: $0.attributes.locale, name: $0.attributes.name, description: $0.attributes.description)
+            })
+            content.note(product, reviewNote: attributes.reviewNote, state: attributes.state)
+        }
     }
 
     /// One owner's localizations: its editable version's, else the current

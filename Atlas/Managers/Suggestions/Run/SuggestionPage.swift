@@ -7,13 +7,14 @@ import Foundation
 
 /// The places suggestions show, as Overview counts them and Suggest
 /// Everything lists them: the Store Page, then App Information's General,
-/// Age Rating, Accessibility, App Privacy (its User Privacy Choices URLs)
+/// App Tags, Age Rating, Accessibility, App Privacy (its User Privacy Choices URLs)
 /// and App Review (`fieldPages`), then App Compliance and Export
 /// Compliance, whose answers a run plans and counts but which wait on their
 /// own pages rather than as field suggestions.
 enum SuggestionPage: String, CaseIterable, Identifiable, Hashable, Sendable {
     case storePage
     case general
+    case appTags
     case ageRating
     case accessibility
     case appPrivacy
@@ -23,7 +24,7 @@ enum SuggestionPage: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     /// The pages field suggestions show on, as Overview's Suggestions card
     /// counts them.
-    static let fieldPages: [SuggestionPage] = [.storePage, .general, .ageRating, .accessibility, .appPrivacy, .appReview]
+    static let fieldPages: [SuggestionPage] = [.storePage, .general, .appTags, .ageRating, .accessibility, .appPrivacy, .appReview]
 
     var id: String { rawValue }
 
@@ -41,7 +42,8 @@ enum SuggestionPage: String, CaseIterable, Identifiable, Hashable, Sendable {
     var title: String {
         switch self {
         case .storePage: String(localized: "Store Page")
-        case .general, .ageRating, .accessibility, .appPrivacy, .appReview, .appCompliance, .exportCompliance: appInformationPage?.title ?? rawValue
+        case .general, .appTags, .ageRating, .accessibility, .appPrivacy, .appReview, .appCompliance, .exportCompliance:
+            appInformationPage?.title ?? rawValue
         }
     }
 
@@ -50,6 +52,7 @@ enum SuggestionPage: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .storePage: nil
         case .general: .general
+        case .appTags: .appTags
         case .ageRating: .ageRating
         case .accessibility: .accessibility
         case .appPrivacy: .appPrivacy

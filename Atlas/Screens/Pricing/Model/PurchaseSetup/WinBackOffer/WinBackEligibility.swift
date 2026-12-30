@@ -54,11 +54,9 @@ struct WinBackEligibility: Hashable, Sendable {
     }
 
     var problems: [SubscriptionOfferProblem] {
-        let months = SubscriptionOfferRules.eligibilityMonths
+        let months = SubscriptionOfferRules.sinceMonths
         var problems: [SubscriptionOfferProblem] = []
-        if !months.contains(paidMonths) {
-            problems.append(.invalidEligibilityMonths(String(localized: "How long they paid"), range: months))
-        }
+        if !SubscriptionOfferRules.paidMonths.contains(paidMonths) { problems.append(.invalidPaidMonths) }
         if !months.contains(sinceLastSubscribed.lowerBound) || !months.contains(sinceLastSubscribed.upperBound) {
             problems.append(.invalidEligibilityMonths(String(localized: "The time since they last subscribed"), range: months))
         }

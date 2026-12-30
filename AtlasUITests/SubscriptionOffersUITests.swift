@@ -154,10 +154,10 @@ final class SubscriptionOffersUITests: XCTestCase {
         XCTAssertTrue(plan.waitForExistence(timeout: 5))
         XCTAssertEqual(plan.value as? String, "Every plan")
         plan.click()
-        let monthly = app.menuItems["Paid monthly"]
+        let monthly = app.menuItems["Monthly for 12 months"]
         XCTAssertTrue(monthly.waitForExistence(timeout: 5))
         monthly.click()
-        XCTAssertEqual(plan.value as? String, "Paid monthly")
+        XCTAssertEqual(plan.value as? String, "Monthly for 12 months")
         app.buttons["pricing.winBackOffer.add"].click()
         XCTAssertTrue(element("pricing.winBackOffer").waitForNonExistence(timeout: 5))
         XCTAssertEqual(reviewCount(), before + 1)

@@ -112,7 +112,7 @@ struct RetentionLoader {
             assetID: id,
             name: RetentionJSON.string("referenceName", of: resource) ?? RetentionJSON.string("fileName", of: resource) ?? id,
             fileName: RetentionJSON.string("fileName", of: resource),
-            pixelWidth: (asset?["width"] as? NSNumber)?.intValue ?? RetentionLimits.imageWidth,
+            pixelWidth: (asset?["width"] as? NSNumber)?.intValue ?? RetentionLimits.imageSize.width,
             pixelHeight: (asset?["height"] as? NSNumber)?.intValue ?? 0,
             thumbnailTemplate: asset?["templateUrl"] as? String
         )

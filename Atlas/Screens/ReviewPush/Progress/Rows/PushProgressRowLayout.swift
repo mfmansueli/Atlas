@@ -16,7 +16,8 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
     let state: PushProgressState
     var isConflict = false
     let title: Text
-    /// What it's doing, or why it didn't go (red when it failed).
+    /// What it's doing, or why it didn't go: red, with Apple's own words
+    /// behind Details.
     let detail: String?
     let trailing: String
     /// The upload's share sent, for the bar under the step.
@@ -33,6 +34,13 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
     var onOpen: (() -> Void)?
     @ViewBuilder let thumbnail: () -> Thumbnail
 
+    @State private var showsDetails = false
+
+    /// Why it failed, Apple's own words apart; nil unless it did.
+    private var failure: AppleErrorCopy? {
+        state.failureReason == nil ? nil : detail.map(RefreshProblem.copy(fromText:))
+    }
+
     var body: some View {
         HStack(spacing: Metrics.pushRowSpacing) {
             PushStatusIcon(state: state, isConflict: isConflict)
@@ -46,11 +54,15 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if let detail {
-                        Text(detail)
+                        Text(failure?.summary ?? detail)
                             .font(.subheadline)
-                            .foregroundStyle(state.failureReason != nil ? Palette.err : Palette.label2)
+                            .foregroundStyle(failure != nil ? Palette.err : Palette.label2)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let details = failure?.details {
+                        ErrorCopyDetailsButton(details: details, isPresented: $showsDetails)
+                            .font(.subheadline)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,6 +83,11 @@ struct PushProgressRowLayout<Thumbnail: View>: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilityText))
+            .accessibilityActions {
+                if failure?.details != nil {
+                    Button(String(localized: "Details", comment: "kind:button")) { showsDetails = true }
+                }
+            }
             .accessibilityIdentifier(identifier)
             if hasChevronColumn {
                 // A ZStack, not a Group: without a chevron the column stays.

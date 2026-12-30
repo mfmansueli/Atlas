@@ -15,7 +15,7 @@ extension StorePageViewModel: KeyAssistantGenerating {
     static let generatedReviewLimit = 200
 
     func keyAssistantPlan(using keyAssistant: KeyAssistantController) async -> KeyAssistantPlan? {
-        guard tracksSuggestions, let listing, let configuration = keyAssistant.configuration else { return nil }
+        guard tracksSuggestions, let listing = nextListing, let configuration = keyAssistant.configuration else { return nil }
         let folder = await keyAssistant.readProjectFolder(version: listing.version.versionString)
         var reviews: [CustomerReview]?
         var notes: [String] = []
@@ -35,7 +35,7 @@ extension StorePageViewModel: KeyAssistantGenerating {
     }
 
     func addGeneratedSuggestions(_ items: [KeyAssistantSuggestionItem], client: String) -> Int {
-        guard tracksSuggestions, let listing else { return 0 }
+        guard tracksSuggestions, let listing = nextListing else { return 0 }
         var added = 0
         for item in items {
             guard let field = ListingField.matching(item.field), KeyAssistantStorePrompt.fields.contains(field),
@@ -43,11 +43,13 @@ extension StorePageViewModel: KeyAssistantGenerating {
                   ListingFieldValidator.validate(item.value, for: field) == .valid, listing.value(field, in: locale) != item.value,
                   StoreTextGuidelineCheck.issues(in: item.value, for: field).isEmpty
             else { continue }
+            // A keyword's reason that judges it isn't shown (README-DS §25).
+            let isRefused = field == .keywords && KeywordReasonCheck.refusal([item.reason]) != nil
             let outcome = suggestions.add(
                 appID: app.id,
                 target: .storePage(locale, field),
                 value: item.value,
-                reason: item.reason ?? "",
+                reason: isRefused ? "" : item.reason ?? "",
                 source: .assistant(client: client)
             ).outcome
             if outcome != .unchanged { added += 1 }

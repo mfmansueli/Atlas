@@ -39,7 +39,21 @@ struct DebugReleaseServices: ReleaseServices {
             status.builds = []
             status.attachedBuildID = nil
         }
+        if let review = state.versionReview { status.submission = review }
         return status
+    }
+
+    func review(for app: StoreApp, platform: String?) async throws -> ReviewSnapshot {
+        if let error { throw error }
+        if neverAnswers { try await Task.sleep(for: .seconds(3600)) }
+        guard app.id == DebugFixtures.AppID.lumen else {
+            return ReviewSnapshot(platform: platform, liveVersion: DebugReleaseData.released(app).version.versionString)
+        }
+        if let review = state.review { return review }
+        let own = DebugReleaseData.status(state.phase).submission
+        return ReviewSnapshot(
+            platform: platform, submissions: [own].compactMap(\.self), liveVersion: state.phase == .first ? nil : DebugReviewSnapshots.liveVersion
+        )
     }
 
     func submit(_ plan: SubmissionPlan) async throws {
@@ -47,18 +61,19 @@ struct DebugReleaseServices: ReleaseServices {
         state.note(plan)
     }
 
-    func submitEvents(_: [String], for _: StoreApp, platform _: String?) async throws {
+    func takeOut(_ itemID: ReviewSubmissionItem.ID) async throws {
         try check()
+        state.takeOut(itemID)
     }
 
-    func cancelSubmission(_: VersionSubmission.ID) async throws {
+    func cancelSubmission(_ id: VersionSubmission.ID) async throws {
         try check()
-        state.phase = .prepare
+        state.cancel(id)
     }
 
-    func resubmit(_: VersionSubmission.ID) async throws {
+    func resubmit(_ id: VersionSubmission.ID, fixed _: [ReviewSubmissionItem.ID]) async throws {
         try check()
-        state.phase = .waiting
+        state.sendAgain(id)
     }
 
     func release(versionID _: String) async throws {

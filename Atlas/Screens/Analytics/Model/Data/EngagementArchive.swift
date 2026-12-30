@@ -12,14 +12,22 @@ struct EngagementArchive: Hashable, Sendable, Codable {
     /// Days kept: enough for 90 days against the 90 before.
     static let keptDays = 200
     /// How much of each file Atlas reads: 2 added Get taps, media views,
-    /// unique counts and downloads without a page.
-    static let currentReader = 2
+    /// unique counts and downloads without a page; 3 the in-app event pages.
+    static let currentReader = 3
 
     /// By territory, source and device (the Standard reports).
     var facts: [EngagementFact] = []
     /// By product page, source, referrer and campaign (the Detailed
     /// reports).
     var pageFacts: [EngagementFact] = []
+    /// In-app event pages, all events of a day together (the Standard
+    /// reports). Nil in archives saved before they were read.
+    var eventFacts: [InAppEventFact]?
+    /// In-app event pages by event (the Detailed reports).
+    var eventPageFacts: [InAppEventFact]?
+    /// The `processed` keys whose event rows were read. Without its key a
+    /// day has no event numbers, which isn't zero.
+    var eventKeys: Set<String>?
     /// "kind|detailed|day" → the processing day its numbers came from.
     var processed: [String: Int] = [:]
     /// Instances already read, so they aren't downloaded again.
@@ -48,9 +56,12 @@ struct EngagementArchive: Hashable, Sendable, Codable {
     /// read again replaces its days' numbers, never adds to them, and the
     /// facts stay until then. Returns whether it forgot.
     mutating func rereadForNewerReader() -> Bool {
-        guard (reader ?? 1) < Self.currentReader else { return false }
+        let older = reader ?? 1
+        guard older < Self.currentReader else { return false }
         reader = Self.currentReader
         instanceIDs = []
+        // Reader 2 already read the taps; only the event pages are new.
+        guard older < 2 else { return true }
         let days = Set(facts.map(\.day))
         olderReaderKeys = Set(days.flatMap { day in EngagementReportKind.allCases.map { Self.inputKey($0, day) } })
         return true
@@ -65,9 +76,31 @@ struct EngagementArchive: Hashable, Sendable, Codable {
         let cutoff = last.adding(-Self.keptDays)
         facts.removeAll { $0.day < cutoff }
         pageFacts.removeAll { $0.day < cutoff }
+        eventFacts?.removeAll { $0.day < cutoff }
+        eventPageFacts?.removeAll { $0.day < cutoff }
+        eventKeys = eventKeys?.filter { processed[$0] != nil && (Self.dayNumber($0) ?? 0) >= cutoff.number }
         olderReaderKeys = olderReaderKeys?.filter { key in
             key.split(separator: "|").last.flatMap { Int($0) }.map { $0 >= cutoff.number } ?? false
         }
+    }
+
+    /// Whether `day`'s event-page rows were read: its store-page file came,
+    /// and none of its files was read by an Atlas that skipped them. (A day
+    /// without a download has no row in the Downloads report at all.)
+    func hasReadEvents(on day: AnalyticsDay) -> Bool {
+        guard processed[Self.key(.engagement, day, isDetailed: false)] != nil else { return false }
+        return EngagementReportKind.allCases.allSatisfy { kind in
+            let key = Self.key(kind, day, isDetailed: false)
+            return processed[key] == nil || eventKeys?.contains(key) == true
+        }
+    }
+
+    private static func key(_ kind: EngagementReportKind, _ day: AnalyticsDay, isDetailed: Bool) -> String {
+        "\(kind.rawValue)|\(isDetailed)|\(day.number)"
+    }
+
+    private static func dayNumber(_ key: String) -> Int? {
+        key.split(separator: "|").last.flatMap { Int($0) }
     }
 
     private static func inputKey(_ kind: EngagementReportKind, _ day: AnalyticsDay) -> String {
@@ -78,13 +111,14 @@ struct EngagementArchive: Hashable, Sendable, Codable {
         instanceIDs.insert(batch.instanceID)
         let incoming = Dictionary(grouping: batch.facts, by: \.day)
         var replaced: Set<AnalyticsDay> = []
-        for day in incoming.keys {
-            let key = "\(batch.kind.rawValue)|\(batch.isDetailed)|\(day.number)"
+        for day in Set(incoming.keys).union(batch.eventFacts.map(\.day)) {
+            let key = Self.key(batch.kind, day, isDetailed: batch.isDetailed)
             if let known = processed[key], known > batch.processing.number { continue }
             processed[key] = batch.processing.number
             replaced.insert(day)
         }
         guard !replaced.isEmpty else { return }
+        applyEvents(batch, on: replaced)
         let fresh = replaced.flatMap { incoming[$0] ?? [] }
         if batch.isDetailed {
             // The page, and where people came from; the Standard report
@@ -100,6 +134,14 @@ struct EngagementArchive: Hashable, Sendable, Codable {
             facts = Self.replacing(batch.kind, on: replaced, in: facts, with: fresh)
             olderReaderKeys?.subtract(replaced.map { Self.inputKey(batch.kind, $0) })
         }
+    }
+
+    private mutating func applyEvents(_ batch: EngagementBatch, on days: Set<AnalyticsDay>) {
+        let existing = (batch.isDetailed ? eventPageFacts : eventFacts) ?? []
+        let cleared = existing.map { days.contains($0.day) ? $0.cleared(batch.kind) : $0 }
+        let merged = InAppEventFact.merged(cleared + batch.eventFacts.filter { days.contains($0.day) })
+        if batch.isDetailed { eventPageFacts = merged } else { eventFacts = merged }
+        eventKeys = (eventKeys ?? []).union(days.map { Self.key(batch.kind, $0, isDetailed: batch.isDetailed) })
     }
 
     /// `existing` with `kind`'s counts on `days` cleared, then `fresh` added.

@@ -16,18 +16,21 @@ enum CountBadgeTone: Sendable, CaseIterable {
     /// Wins over the purple count when a place has both.
     case blocker
 
-    var foreground: Color {
+    /// `onSelection`: on an accent-filled row, where grey turns to white on
+    /// 20% white like `Pill`. Purple and amber keep their meaning there and
+    /// get a `SelectionRing`.
+    func foreground(onSelection: Bool = false) -> Color {
         switch self {
         case .suggestions: Palette.aiFillLabel
-        case .neutral: Palette.label
+        case .neutral: onSelection ? .white : Palette.label
         case .blocker: Palette.warnMarkLabel
         }
     }
 
-    var background: Color {
+    func background(onSelection: Bool = false) -> Color {
         switch self {
         case .suggestions: Palette.aiFill
-        case .neutral: Palette.fill3
+        case .neutral: onSelection ? .white.opacity(0.2) : Palette.fill3
         case .blocker: Palette.warnMark
         }
     }

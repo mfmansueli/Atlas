@@ -62,6 +62,18 @@ struct ComplianceToolsTests {
         #expect(outcome.result["summary"]?.stringValue?.hasPrefix("5 need your answer") == true)
     }
 
+    @Test func getComplianceSaysWhereAppleKeepsTheAppOffSale() async throws {
+        var offSale = DebugAppInformationServices()
+        offSale.lumenCompliance = DebugAppInformationContent.complianceOffSale
+        let context = MCPToolContext(workspace: MCPTestFixtures.workspace(changes: changes, appInformation: offSale), clientName: "Claude Code")
+        let outcome = try await GetComplianceTool().call(MCPToolArguments(["appId": "Lumen"]), in: context)
+        let rows = try #require(outcome.result["offSale"]?.arrayValue)
+        #expect(rows.map { $0["reason"] } == ["gameNumberMissing", "brazilTaxForm", "ageRating"])
+        #expect(rows.map { $0["personCanFix"] } == [true, true, false])
+        #expect(rows[0]["territories"] == ["CHN"])
+        #expect(rows[1]["why"]?.stringValue?.contains("Brazilian tax information") == true)
+    }
+
     @Test func getComplianceShowsAnOpenSuggestion() async throws {
         _ = try await propose([["rule": "medicalDevice", "answer": "notRegulated", "why": "A journal."]])
         let outcome = try await GetComplianceTool().call(MCPToolArguments(["appId": "Lumen"]), in: context())

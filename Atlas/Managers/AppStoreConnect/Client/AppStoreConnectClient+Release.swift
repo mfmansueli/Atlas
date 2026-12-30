@@ -18,7 +18,7 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "filter[app]", value: appID),
             URLQueryItem(name: "filter[preReleaseVersion.version]", value: versionString),
             URLQueryItem(name: "sort", value: "-uploadedDate"),
-            URLQueryItem(name: "fields[builds]", value: "version,uploadedDate,processingState,expired,usesNonExemptEncryption"),
+            URLQueryItem(name: "fields[builds]", value: "version,uploadedDate,processingState,expired,usesNonExemptEncryption,buildAudienceType"),
             URLQueryItem(name: "limit", value: String(limit)),
         ]
         if let platform { query.append(URLQueryItem(name: "filter[preReleaseVersion.platform]", value: platform)) }
@@ -42,8 +42,20 @@ extension AppStoreConnectClient {
     /// The app's submissions that aren't finished, each with the version
     /// it's for (`GET /v1/apps/{id}/reviewSubmissions`).
     func openReviewSubmissions(appID: String, platform: String?) async throws -> [AppInformationResourceDocument<ReviewSubmissionAttributes>.Resource] {
+        try await reviewSubmissions(appID: appID, platform: platform, states: "READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES,CANCELING")
+    }
+
+    /// The ones App Review finished with: what an approved version went
+    /// with.
+    func completeReviewSubmissions(appID: String, platform: String?) async throws -> [AppInformationResourceDocument<ReviewSubmissionAttributes>.Resource] {
+        try await reviewSubmissions(appID: appID, platform: platform, states: "COMPLETE")
+    }
+
+    private func reviewSubmissions(
+        appID: String, platform: String?, states: String
+    ) async throws -> [AppInformationResourceDocument<ReviewSubmissionAttributes>.Resource] {
         var query = [
-            URLQueryItem(name: "filter[state]", value: "READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES,CANCELING"),
+            URLQueryItem(name: "filter[state]", value: states),
             URLQueryItem(name: "include", value: "appStoreVersionForReview"),
             URLQueryItem(name: "fields[reviewSubmissions]", value: "platform,submittedDate,state,appStoreVersionForReview"),
             URLQueryItem(name: "fields[appStoreVersions]", value: "versionString"),
@@ -61,30 +73,6 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "fields[reviewSubmissions]", value: "state"),
         ]))
         return document.data?.attributes.state
-    }
-
-    /// The In-App Events in a submission
-    /// (`GET /v1/reviewSubmissions/{id}/items?include=appEvent`).
-    func reviewSubmissionEventIDs(submissionID: String) async throws -> [String] {
-        try await reviewSubmissionEventItems(submissionID: submissionID).map(\.eventID)
-    }
-
-    /// The In-App Event items of a submission, with each item's id, to take
-    /// one out.
-    func reviewSubmissionEventItems(submissionID: String) async throws -> [(itemID: String, eventID: String)] {
-        let page: AppStoreConnectLinkedPage<ReviewSubmissionItemAttributes> = try await get(url("/v1/reviewSubmissions/\(submissionID)/items", query: [
-            URLQueryItem(name: "include", value: "appEvent"),
-            URLQueryItem(name: "fields[reviewSubmissionItems]", value: "state,appEvent"),
-            URLQueryItem(name: "fields[appEvents]", value: "referenceName"),
-            URLQueryItem(name: "limit", value: "50"),
-        ]))
-        return page.data.compactMap { item in item.relationshipID("appEvent").map { (itemID: item.id, eventID: $0) } }
-    }
-
-    /// Takes an item out of a submission that isn't sent yet
-    /// (`DELETE /v1/reviewSubmissionItems/{id}`).
-    func deleteReviewSubmissionItem(id: String) async throws {
-        _ = try await send(PushRequest(method: .delete, path: "/v1/reviewSubmissionItems/\(id)", body: nil))
     }
 
     // MARK: - Writing
@@ -152,21 +140,6 @@ extension AppStoreConnectClient {
               let created = object["data"] as? [String: Any], let id = created["id"] as? String
         else { throw AppStoreConnectError.unexpectedPayload }
         return id
-    }
-
-    /// Adds a version (`appStoreVersion`, `appStoreVersions`) or an In-App
-    /// Event (`appEvent`, `appEvents`) to a submission
-    /// (`POST /v1/reviewSubmissionItems`).
-    func addReviewSubmissionItem(submissionID: String, relationship: String, type: String, id: String) async throws {
-        try await write(.post, "/v1/reviewSubmissionItems", [
-            "data": [
-                "type": "reviewSubmissionItems",
-                "relationships": [
-                    "reviewSubmission": ["data": ["type": "reviewSubmissions", "id": submissionID]],
-                    relationship: ["data": ["type": type, "id": id]],
-                ],
-            ],
-        ])
     }
 
     /// Sends a submission to App Review (`submitted`) or takes it back

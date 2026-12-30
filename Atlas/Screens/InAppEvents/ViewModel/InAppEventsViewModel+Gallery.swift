@@ -56,14 +56,14 @@ extension InAppEventsViewModel {
         case let .goesWithVersion(version):
             let line = event.state.isSubmitted
                 ? String(localized: "Submitted with \(app.name) \(version)")
-                : String(localized: "Goes to App Review with \(app.name) \(version)")
+                : String(localized: "Goes to Apple with \(app.name) \(version)", comment: "kind:status · an event's card, e.g. “Goes to Apple with Lumen 1.4”")
             return InAppEventTileNote(text: "\(line) · \(languages)", tone: .secondary)
         case .ended, .archived:
             if let downloads = results[event.id]?.downloads {
                 return InAppEventTileNote(text: String(localized: "\(downloads.formatted()) downloads from the event"), tone: .secondary)
             }
             return InAppEventTileNote(text: languages, tone: .secondary)
-        case .waitingForReview, .inReview, .approved, .live:
+        case .waitingForReview, .inReview, .accepted, .approved, .live:
             return InAppEventTileNote(text: languages, tone: .secondary)
         case .draft, .rejected:
             return InAppEventTileNote.make(draftParts(of: event), done: String(localized: "Ready to submit"))

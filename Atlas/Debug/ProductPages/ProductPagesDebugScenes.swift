@@ -22,7 +22,7 @@ import SwiftUI
 /// - `cp-submit` (Private diary pushed), `cp-waiting`, `cp-inreview`,
 ///   `cp-approved` (Prompts), `cp-hidden` (Therapists), `cp-rejected`
 ///   (Year in review), `cp-liveedit` (Prompts, version 2 with 3 changes),
-///   `cp-submit-brief` (pushed with a brief and no screenshots of its own).
+///   `cp-submit-brief` (pushed, with the brief an assistant left).
 /// - `cp-hide`, `cp-delete`, `cp-discard`: the confirmations.
 /// - `cp-s`, `cp-edit-s`, `cp-edit-ar-s`: the sidebar hidden, for 860 × 560.
 /// - `cp-analytics`: Analytics' Product Page breakdown with Open Page.
@@ -194,6 +194,29 @@ enum ProductPagesDebugScenes {
         return store
     }
 
+    /// Kept: a scene's view is made again with every render, and the pages
+    /// and the release have to share one.
+    @MainActor private static var reviews: [ProductPageState: DebugReleaseState] = [:]
+
+    /// Private diary ready to go without a version, or with App Review.
+    @MainActor
+    private static func review(of state: ProductPageState) -> DebugReleaseState {
+        if let kept = reviews[state] { return kept }
+        let page = Data.pushedPrivateDiary(state)
+        let part = ReviewItemPart(kind: .productPage, resourceID: page.versions[0].id)
+        let ready = ReviewPage(id: page.id, name: page.name, versionID: part.resourceID, languages: page.versions[0].localizations.count, screenshots: 20)
+        let sent = VersionSubmission(
+            id: DebugReviewSnapshots.withoutVersionID, state: state == .inReview ? "IN_REVIEW" : "WAITING_FOR_REVIEW", submitted: DebugReleaseData.today,
+            versionID: nil, items: [ReviewSubmissionItem(id: "sent-page", part: part, state: .readyForReview)]
+        )
+        let review = DebugReleaseState(.prepare, review: ReviewSnapshot(
+            platform: "IOS", submissions: state == .prepareForSubmission ? [] : [sent], liveVersion: DebugReviewSnapshots.liveVersion,
+            pages: state == .prepareForSubmission ? [ready] : [], names: [part: page.name]
+        ))
+        reviews[state] = review
+        return review
+    }
+
     @MainActor
     private static func scene(
         _ launch: Launch = Launch(),
@@ -203,6 +226,12 @@ enum ProductPagesDebugScenes {
         screenshots: (any ScreenshotsServices)? = nil
     ) -> AnyView {
         var services = WorkspaceServices.debug
+        var pages = pages
+        if let state = launch.pushedPrivateDiary {
+            let review = review(of: state)
+            pages.review = review
+            services.release = DebugReleaseServices(state: review)
+        }
         services.productPages = pages
         if let screenshots {
             var storePage = DebugStorePageServices()

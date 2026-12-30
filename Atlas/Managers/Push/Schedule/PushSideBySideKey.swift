@@ -10,7 +10,8 @@ import Foundation
 /// Two changes with the same key still go one after the other; different
 /// keys never touch the same resource:
 /// - one territory's subscription price (`POST /v1/subscriptionPrices`,
-///   `PriceChangeFactory`): by subscription and territory;
+///   `PriceChangeFactory`), or a scheduled one taken away
+///   (`ScheduledPriceRemoval`): by subscription and territory;
 /// - a new Store Page language (`POST /v1/appStoreVersionLocalizations` or
 ///   `/v1/appInfoLocalizations` with no placeholder): by app and locale, so
 ///   a language's app and version pages keep their order;
@@ -38,6 +39,9 @@ enum PushSideBySideKey {
 
     /// One request's key, or nil when it isn't such a create.
     static func key(of request: PushRequest, appID: StoreApp.ID) -> String? {
+        if let removal = ScheduledPriceRemoval(request) {
+            return priceKey(subscriptionID: removal.price.subscriptionID, territoryID: removal.price.territoryID)
+        }
         guard request.method == .post else { return nil }
         if let prices = SubscriptionStartingPrices(request), !prices.subscriptionID.contains("{") {
             return "startingPrices:\(prices.subscriptionID)"
@@ -46,11 +50,8 @@ enum PushSideBySideKey {
             return "\(write.localizationType):\(write.ownerKey):\(write.locale)"
         }
         guard !PushSchedule.hasPlaceholder(request), let body = request.body else { return nil }
-        if request.path == "/v1/subscriptionPrices",
-           let price = try? JSONDecoder().decode(SubscriptionPriceCreateRequest.self, from: body)
-        {
-            let relationships = price.data.relationships
-            return "subscriptionPrices:\(relationships.subscription.data.id):\(relationships.territory.data.id)"
+        if let price = SubscriptionPriceCreateRequest(request) {
+            return priceKey(subscriptionID: price.subscriptionID, territoryID: price.territoryID)
         }
         if storeLocalizationPaths.contains(request.path),
            let document = StorePageWriteDocument.decode(body), let locale = document.attribute("locale")
@@ -58,6 +59,10 @@ enum PushSideBySideKey {
             return "storeLocale:\(appID):\(locale)"
         }
         return nil
+    }
+
+    private static func priceKey(subscriptionID: String, territoryID: String) -> String {
+        "subscriptionPrices:\(subscriptionID):\(territoryID)"
     }
 
     private static let storeLocalizationPaths: Set<String> = [

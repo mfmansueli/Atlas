@@ -53,7 +53,7 @@ struct ReportAppChangeToolTests {
 
     @Test func anUnknownLinkIsRefused() async throws {
         let outcome = try await call(["linkId": "change-nope", "status": "changed"])
-        #expect(outcome.isError)
+        #expect(outcome.result["status"]?.stringValue == "refused")
     }
 
     @Test func aChangeWithoutFilesOrWithBannedWordsIsRefused() {

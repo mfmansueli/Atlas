@@ -56,7 +56,9 @@ struct CountryPriceChoice: Hashable, Sendable {
     /// What the primary button sets, or nil when it would change nothing
     /// (it's then disabled). A subscription's automatic price is the
     /// equalized one, so choosing that same price changes nothing either.
+    /// Nothing is set where it would break another way to pay.
     func edit(for row: CountryPriceRow) -> CountryPriceEdit? {
+        guard stop(for: row) == nil else { return nil }
         switch effectiveMode(for: row) {
         case .automatic:
             return row.source == .automatic ? nil : .automatic
@@ -68,6 +70,11 @@ struct CountryPriceChoice: Hashable, Sendable {
             if isSame, row.source != .automatic || !row.isInAppPurchase { return nil }
             return .price(price)
         }
+    }
+
+    /// Why the chosen price can't be set, in one sentence.
+    func stop(for row: CountryPriceRow) -> String? {
+        row.stop(at: effectiveMode(for: row) == .automatic ? row.automatic.customerPrice : price)
     }
 
     /// Who the change is from: a suggestion (stepped or not) stays the

@@ -17,7 +17,7 @@ struct RetentionPlacementGroup: Hashable, Sendable {
         self.height = height
     }
 
-    /// From the placeholder's `3840x1000`.
+    /// From the placeholder's `3840x2160`.
     init(size: String) {
         let parts = size.split(separator: "x").compactMap { Int($0) }
         width = parts.first ?? 0

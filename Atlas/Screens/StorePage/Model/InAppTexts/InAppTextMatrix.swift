@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// The In-App Texts view: locales × (group name, each product's name and
-/// description), with the same counters, edit rules and pending changes as
+/// The In-App Texts view: locales × (each group's name, each product's name
+/// and description), with the same counters, edit rules and pending changes as
 /// the listing (`ListingFieldDraft`).
 struct InAppTextMatrix: Hashable, Sendable {
     let columns: [InAppTextColumn]
@@ -15,8 +15,11 @@ struct InAppTextMatrix: Hashable, Sendable {
     private var drafts: [CellKey: ListingFieldDraft]
 
     /// `remote` is keyed by locale, then by column ID.
-    init(products: [InAppTextProduct], primaryLocale: StoreLocale, locales: [StoreLocale], remote: [StoreLocale: [String: String]]) {
-        columns = InAppTextColumn.columns(for: products)
+    init(
+        groups: [InAppTextGroup], products: [InAppTextProduct], primaryLocale: StoreLocale, locales: [StoreLocale],
+        remote: [StoreLocale: [String: String]]
+    ) {
+        columns = InAppTextColumn.columns(groups: groups, products: products)
         self.primaryLocale = primaryLocale
         self.locales = locales.contains(primaryLocale) ? locales : [primaryLocale] + locales
         drafts = [:]

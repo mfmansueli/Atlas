@@ -36,9 +36,13 @@ struct LiveScreenshotsServices: ScreenshotsServices {
         try store.save(document, appID: app.id)
     }
 
-    func liveScreenshots(for _: StoreApp, localizations: [StoreLocale: String]) async throws -> LiveScreenshots {
+    /// Each language's sets, then iPhone Duo's from the App Asset Library.
+    /// When the library can't be read, the old type's sets stand; a push
+    /// reads the library again before it changes anything.
+    func liveScreenshots(for app: StoreApp, localizations: [StoreLocale: String]) async throws -> LiveScreenshots {
         var live = LiveScreenshots()
         let client = client
+        async let library = client.libraryScreenshotSets(appID: app.id, displayType: .iPhoneDuo, localizations: localizations)
         let sets = try await ConcurrentReads.map(localizations.sorted { $0.key.code < $1.key.code }) { locale, id in
             try await (
                 screenshots: client.liveScreenshotSets(localizationID: id, locale: locale.code),
@@ -47,6 +51,8 @@ struct LiveScreenshotsServices: ScreenshotsServices {
         }
         live.screenshotSets = sets.flatMap(\.screenshots)
         live.previewSets = sets.flatMap(\.previews)
+        await live.useLibrarySets((try? library) ?? [])
+        try Task.checkCancellation()
         return live
     }
 

@@ -53,6 +53,8 @@ struct OverviewRatingTests {
         #expect(number.detail == "2 ratings")
         #expect(number.accessibilityText.hasPrefix("Rating \(ReviewText.rating(5)) stars from 2 ratings"))
         #expect(OverviewRating(average: 4, ratingCount: 1).countText == "1 rating")
+        #expect(OverviewRating(average: 4, ratingCount: 1, missingCount: 3).countText == "1 rating so far")
+        #expect(OverviewRating(average: 4, ratingCount: 12, missingCount: 3).countText == "12 ratings so far")
         #expect(OverviewRating(average: 4).detailText == nil)
     }
 

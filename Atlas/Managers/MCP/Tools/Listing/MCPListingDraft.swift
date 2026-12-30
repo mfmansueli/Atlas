@@ -5,9 +5,10 @@
 
 import Foundation
 
-/// One app's store listing as an assistant sees it: App Store Connect's texts
-/// for the newest editable version (else the live one) with everything
-/// already queued laid on top, exactly as the Store Page shows it.
+/// One app's store listing as an assistant sees it: the next version's texts
+/// (`MCPVersionTarget`) with everything already queued laid on top, exactly
+/// as the Store Page shows them. One App Store Connect doesn't have yet
+/// starts from the texts on the App Store.
 /// Proposals change the draft; `commit(to:)` queues them the way the Store
 /// Page does, so an open Store Page picks them up from the queue.
 ///
@@ -33,55 +34,48 @@ struct MCPListingDraft {
     var languageSource: String?
     /// Fields a proposal changed since loading.
     private var touched: [ListingFieldKey] = []
-    /// A new version waiting in Review & Push whose texts these are: what's
-    /// written is queued tied to it.
-    var queuedVersion: QueuedAppVersion?
+    /// Which version these texts are.
+    private(set) var versionTarget = MCPVersionTarget()
+    /// The next version, while App Store Connect doesn't have it: what's
+    /// written is queued tied to it, and starts it.
+    var queuedVersion: QueuedAppVersion? { versionTarget.local }
 
-    /// The version being prepared, or with `version` a new one waiting in
-    /// Review & Push (`MCPVersionTarget`).
+    /// The next version, or the one `version` names (`MCPVersionTarget`);
+    /// `reach` says which it may name besides a next one.
     ///
-    /// `platform` picks another platform's version (`MCPStorePlatform`);
-    /// with `readsOlder`, `version` may also name an older version App
-    /// Store Connect has, read-only.
+    /// `platform` picks another platform's version (`MCPStorePlatform`).
     static func load(
         app identifier: String,
         version: String? = nil,
         platform: String? = nil,
-        readsOlder: Bool = false,
+        reach: MCPVersionTarget.Reach = .next,
         in workspace: MCPWorkspace
     ) async throws -> MCPListingDraft {
         let app = try await workspace.app(matching: identifier)
         let services = workspace.services.storePage
         var content: StorePageContent
+        let target: MCPVersionTarget
         do {
             content = try await services.content(for: app, versionID: nil)
-            let older = readsOlder ? version : nil
-            if let picked = try MCPStorePlatform.version(platform: platform, version: older, in: content, app: app), picked.id != content.version.id {
-                content = try await services.content(for: app, versionID: picked.id)
-            }
+            workspace.versions?.note(content, for: app.id)
+            let versions = content.versions.isEmpty ? [content.version] : content.versions
+            target = try MCPVersionTarget.resolve(
+                version, platform: MCPStorePlatform.code(platform, among: versions, app: app), reach: reach, among: versions, app: app,
+                in: workspace.changes
+            )
+            if let id = target.versionID, id != content.version.id { content = try await services.content(for: app, versionID: id) }
         } catch let error as MCPToolError {
             throw error
         } catch {
             throw MCPToolError.unavailable(String(localized: "Couldn’t read \(app.name)’s store listing: \(error.localizedDescription)"))
         }
-        let queued = try MCPVersionTarget.queued(
-            version, app: app, shown: content.version.versionString, versions: content.versions, in: workspace
-        )
-        if let queued {
-            if let base = queued.baseVersionID(among: content.versions), base != content.version.id {
-                do {
-                    content = try await services.content(for: app, versionID: base)
-                } catch {
-                    throw MCPToolError.unavailable(String(localized: "Couldn’t read \(app.name)’s store listing: \(error.localizedDescription)"))
-                }
-            }
-            content = queued.storePageContent(from: content)
-        }
+        if let local = target.local { content = local.storePageContent(from: content) }
         let support = services.appSupport
         let storeCodes = content.locales.map(\.code)
         let missing = support?.missingLanguages(for: app.id, storeLocales: storeCodes) ?? []
         var builder = ListingChangeBuilder(appID: app.id, ids: content.ids, versionString: content.version.versionString)
         builder.platformTitle = content.version.otherPlatformTitle
+        builder.isLive = content.version.state.isLive
         builder.newPages = Set(missing.compactMap(\.storeLocale))
         let tags = MachineTranslationScope.tags(in: services.machineTranslations, appID: app.id, ids: content.ids)
         var listing = content.listing(machineTranslated: tags)
@@ -90,7 +84,7 @@ struct MCPListingDraft {
         // what's there; the texts laid on the listing stay the same.
         builder.replaceStaleCreations(in: workspace.changes, listing: listing)
         var draft = MCPListingDraft(app: app, content: content, builder: builder, listing: listing)
-        draft.queuedVersion = queued
+        draft.versionTarget = target
         draft.missingLanguages = missing
         if let support, listing.version.isEditable {
             draft.newLanguages = support.pendingLanguages(for: app.id, storeLocales: storeCodes).filter { language in
@@ -109,30 +103,18 @@ struct MCPListingDraft {
     /// The version these texts belong to, for tool results.
     var versionJSON: JSONValue {
         let version = listing.version
-        guard queuedVersion == nil else { return Self.queuedVersionJSON(version.versionString) }
+        if let local = versionTarget.localJSON { return local }
         var json: [String: JSONValue] = [
             "versionString": .string(version.versionString),
             "state": .string(version.state.title),
             "editable": .bool(version.isEditable),
         ]
-        if let platform = content.version.platform, let name = MCPStorePlatform.codes.first(where: { $0.value == platform })?.key {
+        if let platform = content.version.platform, let name = MCPStorePlatform.name(of: platform) {
             json["platform"] = .string(name)
         }
+        // Apple has it, or it's on the App Store: what the person can do.
+        if let reason = version.lockReason { json["note"] = .string(reason) }
         return .object(json)
-    }
-
-    /// A new version that waits in Review & Push.
-    static func queuedVersionJSON(_ versionString: String) -> JSONValue {
-        [
-            "versionString": .string(versionString),
-            "state": "Queued in Review & Push",
-            "editable": true,
-            "queued": true,
-            "note": """
-            Not in App Store Connect yet: its texts start from the version before it. What you write for it waits with \
-            it in Review & Push; when the person pushes, Atlas creates the version, then writes the texts into it.
-            """,
-        ]
     }
 
     /// The locales an assistant asked for, by code; every locale when nil,
@@ -224,9 +206,7 @@ struct MCPListingDraft {
     mutating func addLanguages(_ codes: [String]) throws {
         guard !codes.isEmpty else { return }
         guard listing.version.isEditable else {
-            throw MCPToolError.unavailable(String(localized: """
-            \(app.name)’s version \(listing.version.versionString) can’t change, so no language can be added. Propose a new version with propose_app_version first.
-            """, comment: "kind:error"))
+            throw MCPToolError.unavailable(listing.version.lockReason ?? "")
         }
         for code in codes {
             guard let locale = StoreLocaleCatalog.locale(code: code) else {
@@ -296,7 +276,7 @@ struct MCPListingDraft {
                 queue.discard(id: builder.changeID(for: key))
             }
         }
-        queue.upsert(contentsOf: upserts.map { queuedVersion?.tie($0) ?? $0 })
+        queue.upsert(contentsOf: upserts, waitingFor: queuedVersion, showsPlatform: versionTarget.showsPlatform)
         return ids
     }
 }

@@ -13,18 +13,15 @@ extension PushController {
     Apple didn’t answer; it may have gone through. Refresh before you retry.
     """)
 
-    /// After Apple's own error for a server failure (5xx): Apple's servers
-    /// sometimes give up on a slow write they still finish (a 14-language
-    /// custom product page answered `UNEXPECTED_ERROR` after 30 s).
-    static let serverFailureText = String(localized: "It may still have gone through: refresh to see before you retry.")
-
-    /// Failed with `timedOutText` for a timeout, or Apple's error and
-    /// `serverFailureText` for a server failure (5xx); nil for any other
-    /// error, a 400 among them: that one was refused.
+    /// Failed with `timedOutText` for a timeout and for a server failure
+    /// (5xx), with Apple's error in its details: Apple's servers sometimes
+    /// give up on a slow write they still finish (a 14-language custom
+    /// product page answered `UNEXPECTED_ERROR` after 30 s). Nil for any
+    /// other error, a 400 among them: that one was refused.
     static func timedOutStatus(_ error: any Error) -> PushItemStatus? {
         if let error = error as? URLError, error.code == .timedOut { return .failed(timedOutText) }
         if let error = error as? AppStoreConnectError, error.isServerFailure {
-            return .failed(error.pushFailureText + " " + serverFailureText)
+            return .failed(AppleErrorCopy(summary: timedOutText, details: AppleErrorCopy.details(for: error)).text)
         }
         return nil
     }

@@ -45,7 +45,7 @@ struct TourStepTests {
         #expect(TourStep.apps.title == "Your apps are here")
         #expect(TourStep.sections.title == "Each section is a part of your App Store page")
         #expect(TourStep.autopilot.title == "Autopilot can do a section for you")
-        #expect(TourStep.reviewPush.title == "Nothing changes until you push")
+        #expect(TourStep.reviewPush.title == "Your changes wait here")
         #expect(TourStep.settings.title == "Settings are always here")
         #expect(TourStep.settings.text.contains("⌘,"))
         #expect(TourStep.autopilot.text.hasSuffix("Or do it by hand."))

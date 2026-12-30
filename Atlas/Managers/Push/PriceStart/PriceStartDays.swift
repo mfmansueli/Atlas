@@ -5,28 +5,43 @@
 
 import Foundation
 
-/// The day this push's undated price changes start, by subscription. Apple
-/// doesn't say up front whether it wants one or which is the first it
-/// takes, so its refusals tell: the first country finds out, and the
-/// others go with the same day.
+/// The day this push's undated price changes start, by subscription and way
+/// to pay. Apple doesn't say up front whether it wants one or which is the
+/// first it takes, so its refusals tell: the first country finds out, and
+/// the others go with the same day.
 @MainActor
 final class PriceStartDays {
     private var days: [String: String] = [:]
     /// The latest day Apple took, for the progress sheet's line.
     private(set) var accepted: String?
+    /// Prices say they're the ones paid all at once (`planType`), until Apple
+    /// refuses that once in the push.
+    private(set) var namesPlan = true
 
     func reset() {
         days = [:]
         accepted = nil
+        namesPlan = true
     }
 
-    func day(for subscriptionID: String) -> String? {
-        days[subscriptionID]
+    func stopNamingPlan() {
+        namesPlan = false
+    }
+
+    func day(for price: SubscriptionPriceCreateRequest) -> String? {
+        days[Self.key(price)]
     }
 
     /// Keeps the later one: several countries find out at once.
-    func use(_ day: String, for subscriptionID: String) {
-        days[subscriptionID] = max(day, days[subscriptionID] ?? day)
+    func use(_ day: String, for price: SubscriptionPriceCreateRequest) {
+        let key = Self.key(price)
+        days[key] = max(day, days[key] ?? day)
+    }
+
+    /// A subscription's first monthly price may start at once while its
+    /// other price can't.
+    private static func key(_ price: SubscriptionPriceCreateRequest) -> String {
+        "\(price.subscriptionID).\(price.plan.rawValue)"
     }
 
     func noteAccepted(_ day: String) {

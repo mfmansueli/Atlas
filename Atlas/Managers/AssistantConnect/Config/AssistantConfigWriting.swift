@@ -18,4 +18,7 @@ protocol AssistantConfigWriting: AnyObject {
     /// Takes Atlas's entry out, when Atlas may still write there. Never
     /// asks.
     func removeAtlas(from assistant: ConnectableAssistant)
+
+    /// Whether `removeAtlas` can write there without asking.
+    func mayRemoveAtlas(from assistant: ConnectableAssistant) -> Bool
 }

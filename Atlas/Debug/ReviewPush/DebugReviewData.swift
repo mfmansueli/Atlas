@@ -116,6 +116,11 @@ enum DebugReviewData {
         ] + DebugWorkspace.pendingChanges
     }
 
+    /// Four of those prices and the two machine translations.
+    static var sixChanges: [PendingChange] {
+        annualPriceChanges.prefix(4) + reviewChanges.filter { $0.source == .machineTranslation }
+    }
+
     /// The conflict scene: Brazil changed in App Store Connect since the
     /// last fetch; three more prices wait.
     static var conflictChanges: [PendingChange] {

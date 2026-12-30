@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// Writes store texts from the Overview the way typing them would: they
-/// wait in Review & Push, and Undo puts the queue back.
+/// Writes the next version's texts from the Overview the way typing them
+/// would: they wait in Review & Push, and Undo puts the queue back.
 @MainActor
 struct OverviewListingEditor {
     var app: StoreApp
@@ -21,7 +21,7 @@ struct OverviewListingEditor {
     func write(
         _ field: ListingField, in codes: [String], value: (StoreListing, String) -> String?
     ) async -> (count: Int, undo: SuggestionRunAcceptance.Undo)? {
-        guard let model = await storePage(), var listing = model.listing, listing.canEdit(field) else { return nil }
+        guard let model = await storePage(), var listing = model.nextListing, model.isVersionEditable, listing.canEdit(field) else { return nil }
         let before = Dictionary(uniqueKeysWithValues: changes.changes(for: app.id).map { ($0.id, $0) })
         var count = 0
         for locale in codes.compactMap({ code in listing.locales.first { $0.code == code } }) {

@@ -14,4 +14,6 @@ struct BuildAttributes: Decodable, Sendable {
     var processingState: String?
     var expired: Bool?
     var usesNonExemptEncryption: Bool?
+    /// `INTERNAL_ONLY` (TestFlight's own testers) or `APP_STORE_ELIGIBLE`.
+    var buildAudienceType: String?
 }

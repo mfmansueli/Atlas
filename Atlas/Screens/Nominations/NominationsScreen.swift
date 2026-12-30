@@ -6,8 +6,8 @@
 import SwiftUI
 
 /// Nominations (board 70): the gallery, or one nomination's page in its
-/// place (a draft to edit, an assistant's nomination to review, or a
-/// submitted one to read), under the section's one banner.
+/// place (one to edit, an assistant's nomination to review, or an archived
+/// one to read), under the section's one banner.
 struct NominationsScreen: View {
     @Bindable var viewModel: NominationsViewModel
     let actions: Actions

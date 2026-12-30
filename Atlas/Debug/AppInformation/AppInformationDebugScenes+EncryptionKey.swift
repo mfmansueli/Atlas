@@ -61,6 +61,7 @@ extension AppInformationDebugScenes {
         }
         var services = WorkspaceServices.debug
         services.appInformation = appInformation
+        if id == "info-export-first" { services.release = DebugReleaseServices(state: DebugReleaseState(.first)) }
         let scene = DebugMainScene(services: services, section: .appInformation, pendingChanges: [])
         return id == "info-key-running" ? AnyView(scene.modifier(KeyRunGoing())) : AnyView(scene)
     }
@@ -87,9 +88,7 @@ extension AppInformationDebugScenes {
     /// build 3 attached, which only says exempt.
     static var firstVersion: AppInformationContent {
         var content = DebugAppInformationContent.lumen(versionID: nil)
-        let version = StorePageVersion(
-            id: "lumen-v10", listingVersion: ListingVersion("1.0", state: .prepareForSubmission, isFirstVersion: true), platform: "IOS"
-        )
+        let version = DebugStorePageContent.firstVersion
         content.versions = [version]
         content.version = version
         content.ids.versionID = version.id

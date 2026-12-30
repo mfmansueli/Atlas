@@ -18,6 +18,7 @@ struct WorkspaceSectionWarmerTests {
         return WorkspaceSectionWarmer(
             services: services,
             queue: queue,
+            versions: StoreVersionStore(queue: queue),
             summaries: AppSummaryStore(services: services),
             push: PushController(queue: queue, history: history, transport: services.push, secrets: services.appInformation.secrets),
             suggestions: FieldSuggestionStore(),

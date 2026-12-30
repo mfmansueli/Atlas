@@ -49,13 +49,24 @@ struct GetNominationsTool: MCPTool {
             "suggestions": .array(suggestions(model)),
             "note": """
             Nothing reaches App Store Connect until the person pushes. A draft on this Mac (where thisMac) is created \
-            when its Create row is pushed; submitting is a separate row the person adds after a confirmation, and after \
-            it a nomination can only be archived.
+            when its Create row is pushed; submitting is a separate row the person adds after a confirmation. Apple \
+            keeps a submitted nomination's type and apps (`locked`); the rest can change with propose_nomination.
             """,
+            "limits": Self.limits,
         ]
         if let problem = MCPNominations.readProblem(model) { result["readProblem"] = .string(problem) }
         return .read(.object(result), target: String(localized: "\(app.name) · Nominations", comment: "kind:other"))
     }
+
+    /// Apple's limits, by propose_nomination's argument names.
+    static let limits: JSONValue = [
+        "nameCharacters": .int(NominationField.name.limit?.maximum ?? 0),
+        "descriptionCharacters": .int(NominationField.description.limit?.maximum ?? 0),
+        "notesCharacters": .int(NominationField.notes.limit?.maximum ?? 0),
+        "supplementalMaterialsUris": .int(NominationField.materials.maximumCount ?? 0),
+        "inAppEventIds": .int(NominationField.events.maximumCount ?? 0),
+        "otherAppIds": .int((NominationField.apps.maximumCount ?? 1) - 1),
+    ]
 
     private func suggestions(_ model: NominationsViewModel) -> [JSONValue] {
         let proposals: [JSONValue] = store.proposals(for: model.app.id).map { proposal in

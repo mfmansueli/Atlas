@@ -24,7 +24,7 @@ struct StudioPreviewBuilderNewSetTests {
         builder.matrix = ScreenshotsTestFixtures.matrix(ScreenshotsDebugDocuments.document(for: .noTemplate))
         #expect(!builder.hasNewSet)
         #expect(builder.effectiveChoice == .live)
-        #expect(builder.preview().note.hasPrefix("Live now"))
+        #expect(builder.preview().note.hasPrefix("On the App Store · "))
     }
 
     @Test func withEverythingPushedNewShowsLive() {

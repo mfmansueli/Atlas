@@ -13,7 +13,8 @@ struct ProposeInAppTextsTool: MCPTool {
         name: "propose_in_app_texts",
         title: "Propose In-App Texts",
         description: """
-        Proposes an app's In-App Texts: the subscription group's display name (column group.name) and each \
+        Proposes an app's In-App Texts: each subscription group's display name (column group.name, or \
+        group:<id>.name in an app with several groups) and each \
         subscription's and in-app purchase's display name and description (<productId>.name, \
         <productId>.description), from get_in_app_texts. Send one with locale, column and text, or several with \
         proposals: [{locale, column, text}]. Each is checked like a manual edit: over the limit, empty, an unknown \

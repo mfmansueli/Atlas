@@ -11,6 +11,9 @@ import Foundation
 /// purchases, and the new subscriptions and in-app purchases waiting in
 /// Review & Push, so an assistant proposes only what's missing.
 struct GetSubscriptionsTool: MCPTool {
+    var suggestions: @MainActor () -> WaysToPaySuggestionStore = { .shared }
+    var waysReader: @MainActor (any PushTransport) -> any WaysToPayReading = { WaysToPayReader(transport: $0) }
+
     let definition = MCPToolDefinition(
         name: "get_subscriptions",
         title: "Get subscriptions",
@@ -27,10 +30,15 @@ struct GetSubscriptionsTool: MCPTool {
         propose_end_introductory_offer, propose_promotional_offer, propose_win_back_offer, propose_offer_code, \
         propose_in_app_purchase_offer_code and \
         propose_purchase_review_screenshot; reviewScreenshotUploadURL is where review screenshots go first, \
-        offerDurations lists the durations each offer mode takes and offerRules the offers' limits.
+        offerDurations lists the durations each offer mode takes and offerRules the offers' limits. waysToPay: true adds \
+        how people can pay each subscription (paying a year monthly, lower prices for groups: on, off, scheduled, queued \
+        or suggested; unknown when it couldn't be read), before propose_ways_to_pay.
         """,
         inputSchema: MCPToolDefinition.schema(
-            ["appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps.")],
+            [
+                "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
+                "waysToPay": ["type": "boolean", "description": "true: also how people can pay each subscription. It reads more, so ask only when needed."],
+            ],
             required: ["appId"]
         )
     )
@@ -47,9 +55,18 @@ struct GetSubscriptionsTool: MCPTool {
         } arrived: { product, read in
             extras[product.id] = read
         }
+        let asksWays = try arguments.optionalBool("waysToPay") == true
+        let subscriptions = catalog.catalog.groups.filter { !$0.isInAppPurchases }.flatMap(\.products)
+        let ways = asksWays ? await MCPWaysToPayJSON.read(subscriptions, reader: waysReader(context.workspace.services.push)) : [:]
         var groups: [JSONValue] = []
         for group in catalog.catalog.groups where !group.isInAppPurchases {
-            let subscriptions = group.products.map { Self.product($0, extras: extras[$0.id], setup: setup) }
+            let subscriptions = group.products.map { product -> JSONValue in
+                guard asksWays, case var .object(json) = Self.product(product, extras: extras[product.id], setup: setup) else {
+                    return Self.product(product, extras: extras[product.id], setup: setup)
+                }
+                json["waysToPay"] = MCPWaysToPayJSON.json(ways[product.id], product: product, app: app, queue: queue, suggestions: suggestions())
+                return .object(json)
+            }
             groups.append(["id": .string(group.id), "referenceName": .string(group.name), "subscriptions": .array(subscriptions)])
         }
         let purchases = catalog.catalog.inAppPurchases.map { Self.product($0, extras: extras[$0.id], setup: setup) }
@@ -96,22 +113,33 @@ struct GetSubscriptionsTool: MCPTool {
             "identifierCharacters": "letters, digits, _ and ., up to 64",
             "activePromotionalOffersPerSubscription": .int(SubscriptionOfferRules.activePerSubscription),
             "activeOfferCodesPerSubscription": .int(SubscriptionOfferRules.activePerSubscription),
-            "activeOfferCodesPerInAppPurchase": .int(NewInAppPurchaseOfferCode.activePerPurchase),
+            "activeInAppPurchaseOfferCodesPerApp": .int(SubscriptionOfferRules.activeInAppPurchaseCodesPerApp),
             "inAppPurchaseCustomerEligibilities": .array(InAppPurchaseOfferCodeEligibility.allCases.map { .string($0.rawValue) }),
-            "eligibilityMonths": [
-                "minimum": .int(SubscriptionOfferRules.eligibilityMonths.lowerBound),
-                "maximum": .int(SubscriptionOfferRules.eligibilityMonths.upperBound),
+            "winBackOffer": [
+                "paidMonths": .array(SubscriptionOfferRules.paidMonths.map { .int($0) }),
+                "sinceLastSubscribedMonths": bounds(SubscriptionOfferRules.sinceMonths),
+                "waitMonths": bounds(SubscriptionOfferRules.waitMonths),
+                "minimumDays": .int(SubscriptionOfferRules.winBackDays),
+                "startDate": "tomorrow or later",
+                "subscription": "approved by App Review",
             ],
-            "numberOfCodes": [
-                "minimum": .int(SubscriptionOfferRules.numberOfCodes.lowerBound),
-                "maximum": .int(SubscriptionOfferRules.numberOfCodes.upperBound),
+            "numberOfCodes": bounds(SubscriptionOfferRules.numberOfCodes),
+            "codesByAppleHelp": [
+                "oneTimeCodesPerBatch": bounds(OfferCodeEnvironment.production.usualBatch),
+                "sandboxOneTimeCodesPerBatch": bounds(OfferCodeEnvironment.sandbox.usualBatch),
+                "customCodeRedemptionsAtATime": .int(SubscriptionOfferRules.customCodeRedemptions),
+                "monthsAtMost": .int(SubscriptionOfferRules.codeMonths),
             ],
-            "customCode": "letters and digits, up to 64, unique for the app; customers see it",
+            "customCode": "letters and digits, up to 64; one offer of the app has it while it redeems; customers see it",
             "textRules": .string("""
             Reference names, identifiers and offer code names are only seen by the developer. A custom code is typed by \
             customers: no other platforms, betas or placeholders.
             """),
         ]
+    }
+
+    private static func bounds(_ range: ClosedRange<Int>) -> JSONValue {
+        ["minimum": .int(range.lowerBound), "maximum": .int(range.upperBound)]
     }
 
     private static func product(_ product: PricingProduct, extras: PurchaseExtras?, setup: PurchaseSetupQueue) -> JSONValue {
