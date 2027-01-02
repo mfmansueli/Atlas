@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// A product page's Details tab (board 73): type, product ID, subscription
-/// group, base price, where it's available and Family Sharing. A value
+/// group, its level there with Change Levels…, base price, where it's available and Family Sharing. A value
 /// still being read is a grey line; a read that failed says so once under
 /// the list, with Try Again.
 struct PricingProductDetailsTab: View {
@@ -26,7 +26,8 @@ struct PricingProductDetailsTab: View {
                     }
                     .atlasTextStyle(.callout)
                     .padding(.vertical, Spacing.medium)
-                    .accessibilityElement(children: .combine)
+                    // The level's row has a button of its own.
+                    .accessibilityElement(children: row.kind == .level ? .contain : .combine)
                     .accessibilityIdentifier("pricing.product.details.\(row.id)")
                     if row.id != rows.last?.id {
                         Divider()
@@ -55,12 +56,40 @@ struct PricingProductDetailsTab: View {
 
     @ViewBuilder
     private func value(_ row: PricingProductDetails.Row) -> some View {
-        if let value = row.value {
+        if row.kind == .level, let value = row.value {
+            level(value, isNotPushed: row.isNotPushed)
+        } else if let value = row.value {
             Text(value)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             SkeletonBlock(width: 140)
+        }
+    }
+
+    /// "Level 2 · below Lumen Plus Annual", Not pushed, and the order of the
+    /// whole group when there's more than one plan to put in order.
+    private func level(_ value: String, isNotPushed: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+            Text(value)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("pricing.product.details.level.value")
+            if isNotPushed {
+                Pill(text: String(localized: "Not pushed"), style: .accent)
+                    .fixedSize()
+                    .accessibilityIdentifier("pricing.product.details.level.notPushed")
+            }
+            Spacer(minLength: Spacing.small)
+            if viewModel.subscriptionLevels(containing: product)?.canOrder == true {
+                Button(String(localized: "Change Levels…", comment: "kind:button · the order of plans in a subscription group")) {
+                    viewModel.openLevels(of: product)
+                }
+                .secondaryButton()
+                .controlSize(.small)
+                .fixedSize()
+                .accessibilityIdentifier("pricing.product.details.level.change")
+            }
         }
     }
 

@@ -53,8 +53,11 @@ final class AppStoreConnectReads: Sendable {
 
         /// Not when the clock went back since.
         func isFresh(at date: Date) -> Bool {
-            let age = date.timeIntervalSince(readAt)
-            return age >= 0 && age < AppStoreConnectReads.lifetime
+            date >= readAt && !isOld(at: date)
+        }
+
+        func isOld(at date: Date) -> Bool {
+            date.timeIntervalSince(readAt) >= AppStoreConnectReads.lifetime
         }
     }
 
@@ -112,6 +115,9 @@ final class AppStoreConnectReads: Sendable {
     /// Something changed, or may have: nothing read until now answers a
     /// read from now on. Who already waits still gets their answer.
     func forget() {
+        #if DEBUG
+        AppStoreConnectRequestLog.noteForgotten()
+        #endif
         state.withLock { state in
             state.current = [:]
             state.kept = [:]
@@ -172,7 +178,9 @@ final class AppStoreConnectReads: Sendable {
             if state.current[run.key] == id {
                 state.current[run.key] = nil
                 if run.key.kind == .shared, case let .success(answer) = result {
-                    state.kept = state.kept.filter { $0.value.isFresh(at: run.startedAt) }
+                    // Only the old ones go: reads run side by side, and one
+                    // asked after this one may have answered before it.
+                    state.kept = state.kept.filter { !$0.value.isOld(at: run.startedAt) }
                     state.kept[run.key] = Kept(answer: answer, readAt: run.startedAt)
                 }
             }

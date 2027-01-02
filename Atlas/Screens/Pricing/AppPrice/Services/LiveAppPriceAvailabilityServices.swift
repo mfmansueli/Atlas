@@ -27,7 +27,7 @@ final class LiveAppPriceAvailabilityServices: AppPriceAvailabilityServices {
             today: AppAvailabilityRules.day(today(), calendar: Self.gmt)
         )
         // A schedule with no price in effect anywhere sells nothing yet.
-        return current.point == nil && current.otherManualTerritoryIDs.isEmpty && current.laterChangeCount == 0 ? .notSet : .set(current)
+        return current.point == nil && current.otherManualTerritoryIDs.isEmpty && current.scheduled.isEmpty ? .notSet : .set(current)
     }
 
     func pricePoints(for app: StoreApp, territoryID: String) async throws -> PricePointLadder {

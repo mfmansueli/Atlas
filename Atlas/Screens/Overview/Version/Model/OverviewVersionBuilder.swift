@@ -115,21 +115,6 @@ struct OverviewVersionBuilder {
         )
     }
 
-    private var needsBuild: OverviewVersionContent {
-        OverviewVersionContent(
-            steps: OverviewVersionStep.steps(.preparing),
-            title: String(localized: "Upload a build to start \(version)", comment: "kind:title · version card, no build yet"),
-            sentence: String(
-                localized: "In Xcode: Product → Archive, then Distribute App. Atlas shows it here when it arrives.",
-                comment: "kind:description · version card, no build yet"
-            ),
-            buttons: [OverviewVersionButton(
-                id: "xcode", title: String(localized: "Open Xcode", comment: "kind:button · version card"), action: .openXcode, isPrimary: true
-            )],
-            groups: [needsGroup, secondReviewGroup, aloneGroup].compactMap(\.self)
-        )
-    }
-
     private var risky: OverviewVersionContent {
         let count = facts.risks.count
         return OverviewVersionContent(

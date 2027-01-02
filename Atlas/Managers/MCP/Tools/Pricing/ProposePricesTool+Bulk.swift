@@ -20,6 +20,7 @@ extension ProposePricesTool {
     ) async throws -> MCPToolOutcome {
         let layers = try arguments.layers()
         let evidence = try MCPPriceEvidence.read(arguments.values["evidence"])
+        let start = try MCPPriceStart.read(arguments, today: now())
         let catalog = try await MCPPriceCatalog.load(app: appID, in: context.workspace)
         let target = "\(catalog.app.name) · \(productID)"
         if let refusal = Self.refusal(for: productID, in: catalog), request.action != .withdraw || catalog.product(matching: productID) == nil {
@@ -36,10 +37,12 @@ extension ProposePricesTool {
         if case .price = request.action, let refusal = MCPPriceBulkAction.currencyRefusal(resolution.rows) {
             return .refused(refusal, target: sheet.target)
         }
-        let problems = request.action == .withdraw ? [] : MCPPriceEvidence.problems(evidence, sales: sheet.sheet.sales, productName: product.name)
-        guard problems.isEmpty else { return .refused(problems.joined(separator: " "), target: sheet.target) }
+        if request.action != .withdraw, let refusal = evidenceOrDayRefusal(product, sales: sheet.sheet.sales, evidence: evidence, start: start) {
+            return .refused(refusal, target: sheet.target)
+        }
 
         var run = MCPPriceRun()
+        run.start = request.action == .withdraw ? .asQueued : start
         run.reportsWithdrawals = request.action == .withdraw
         for unknown in resolution.unknown {
             let proposal = MCPPriceProposal(territory: unknown, price: 0)
@@ -77,7 +80,9 @@ extension ProposePricesTool {
             if row.isBase {
                 return MCPPriceRun.Item(proposal: proposal, territory: row.territory, preset: .unchanged(note: baseNote(row), withdrew: false))
             }
-            if row.source == .automatic, row.queued == nil || row.queued?.isAutomatic == true {
+            // An in-app purchase's price for a later day goes instead.
+            let hasLaterPrice = row.isInAppPurchase && row.scheduled != nil
+            if row.source == .automatic, !hasLaterPrice, row.queued == nil || row.queued?.isAutomatic == true {
                 let note = MCPPriceBulkAction.alreadyAutomaticNote(row)
                 return MCPPriceRun.Item(proposal: proposal, territory: row.territory, preset: .unchanged(note: note, withdrew: false))
             }

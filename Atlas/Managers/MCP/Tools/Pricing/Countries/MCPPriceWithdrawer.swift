@@ -61,11 +61,7 @@ struct MCPPriceWithdrawer {
         }
         let builder = InAppPurchaseCountryPrices(appID: sheet.app.id, product: sheet.product, sheet: sheet.sheet)
         let ladder = { (territoryID: String) in sheet.territories.territory(alpha3: territoryID).map(sheet.ladder(for:)) }
-        if let change = builder.change(edits: edits, ladder: ladder, source: source) {
-            queue.upsert(change)
-        } else {
-            queue.discard(id: id)
-        }
+        builder.write(edits, startDay: InAppPurchaseCountryPrices.startDay(of: existing), ladder: ladder, source: source, in: queue)
         return outcomes
     }
 }

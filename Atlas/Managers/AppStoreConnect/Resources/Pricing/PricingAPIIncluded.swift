@@ -18,6 +18,7 @@ struct PricingAPIIncluded: Decodable, Sendable {
         var productId: String?
         var state: String?
         var subscriptionPeriod: String?
+        var groupLevel: Int?
         var customerPrice: String?
         var proceeds: String?
         var proceedsYear2: String?

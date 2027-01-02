@@ -48,7 +48,8 @@ struct PriceSchedule: Hashable, Sendable {
         return startNote + " · " + who
     }
 
-    private var startNote: String {
+    /// "Prices change on Nov 2, 2026".
+    var startNote: String {
         startDate.map { String(localized: "Prices change on \(PricingText.date($0))") }
             ?? String(localized: "Prices change as soon as Apple allows, usually the next day", comment: "kind:hint")
     }

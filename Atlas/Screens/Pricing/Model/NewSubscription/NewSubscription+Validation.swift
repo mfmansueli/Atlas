@@ -9,8 +9,8 @@ extension NewSubscription {
     /// Everything App Store Connect would refuse, in the form's order.
     /// `takenProductIDs` are the app's products' and the other new
     /// subscriptions' in Review & Push; `groupNames` are the app's groups'
-    /// reference names.
-    func problems(takenProductIDs: Set<String>, groupNames: [String]) -> [NewSubscriptionProblem] {
+    /// reference names, and `levels` its group's plans.
+    func problems(takenProductIDs: Set<String>, groupNames: [String], levels: SubscriptionLevels? = nil) -> [NewSubscriptionProblem] {
         var problems: [NewSubscriptionProblem] = []
         if case let .new(referenceName, displayName) = group {
             problems += Self.textProblems(referenceName, field: .groupReferenceName)
@@ -18,6 +18,9 @@ extension NewSubscription {
                 problems.append(.groupExists(existing))
             }
             problems += Self.textProblems(displayName, field: .groupDisplayName)
+        }
+        if let choices = levels?.choicesForNewPlan, !choices.contains(groupLevel) {
+            problems.append(.levelOutOfRange(last: choices.upperBound))
         }
         problems += Self.textProblems(referenceName, field: .referenceName)
         problems += Self.productIDProblems(productID, taken: takenProductIDs)

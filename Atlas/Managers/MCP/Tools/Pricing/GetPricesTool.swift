@@ -159,7 +159,7 @@ struct GetPricesTool: MCPTool {
     private static func besideTodaysPrice(_ country: CountryPriceRow) -> [String: JSONValue] {
         var entry: [String: JSONValue] = [:]
         if let scheduled = country.scheduled {
-            entry["scheduled"] = ["price": MCPPriceValue.json(scheduled.customerPrice), "startDate": .string(scheduled.resource.startDay)]
+            entry["scheduled"] = ["price": MCPPriceValue.json(scheduled.customerPrice), "startDate": .string(scheduled.startDay)]
         }
         if let monthly = country.monthlyPlan { entry["monthlyPlan"] = MCPPriceValue.json(monthly.customerPrice) }
         if let groups = country.groupPrices {

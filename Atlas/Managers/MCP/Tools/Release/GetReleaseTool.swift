@@ -26,6 +26,7 @@ struct GetReleaseTool: MCPTool {
         In-App Events, page tests, retention messages, artwork; whatChanges, facts, needsVersion with whyNeedsVersion, \
         and missing when it can't go yet), attachedBuild, and possibleActions now. Before submitting (and after a \
         rejection) also builds (newest first; only VALID ones that haven't expired can be chosen), defaultBuildId, \
+        \(MCPBuildUploads.help) Also \
         whatsNew per language (missing, suggested, notPushed), encryption (the answer known for the default build, null \
         when none), reviewInformationComplete, pendingChanges in Review & Push (Submit sends them first), \
         ageRatingUnanswered (question ids, as get_age_rating names them; propose answers with propose_age_rating), \

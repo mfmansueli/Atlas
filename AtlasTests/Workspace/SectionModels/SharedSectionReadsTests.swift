@@ -73,6 +73,21 @@ struct SharedSectionReadsTests {
         #expect(shared(transport)["/v1/apps/0450000001/appStoreVersions", default: 0] > 5)
     }
 
+    /// Look for Improvements and App Review's checks start from what the
+    /// sections read a moment ago.
+    @Test func theChecksAskForNoRatingOrCountryAgain() async {
+        let transport = transport()
+        let services = WorkspaceServices.live(client: client(transport)).sharingReads
+        _ = await ReviewRiskSharedContent.load(app, services: services)
+        _ = try? await services.pricing.catalog(for: app)
+        _ = await ReviewRiskSharedContent.load(app, services: services)
+        let endpoints = ["ageRatingDeclaration", "territoryAgeRatings", "appEncryptionDeclarations", "appAvailabilityV2", "appInfos", "appStoreVersions"]
+        for endpoint in endpoints {
+            let paths = transport.requests.compactMap { $0.url?.path() }.filter { $0.hasSuffix("/\(endpoint)") }
+            #expect(paths.count == Set(paths).count, "\(endpoint) was asked twice: \(paths)")
+        }
+    }
+
     /// After a push the sections that read again share their new reads.
     @Test func afterAWriteTheyreAskedOnceMore() async throws {
         let transport = transport()

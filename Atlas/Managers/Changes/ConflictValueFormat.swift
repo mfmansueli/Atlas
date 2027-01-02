@@ -6,8 +6,8 @@
 import Foundation
 
 /// How a `ConflictCheck` turns the raw value it read into what the review
-/// row shows: text as it is, a decimal price in a currency, a date, or how
-/// a version is released.
+/// row shows: text as it is, a decimal price in a currency, a date, how a
+/// version is released, or where people subscribe.
 enum ConflictValueFormat: Hashable, Codable, Sendable {
     case text
     /// `customerPrice` strings like "199.9", shown as e.g. "R$ 199,90".
@@ -17,6 +17,8 @@ enum ConflictValueFormat: Hashable, Codable, Sendable {
     case date
     /// A version's `releaseType`, shown as App Information names it.
     case releaseOption
+    /// `streamlinedPurchasingEnabled`, read as "1" or "0".
+    case streamlinedPurchasing
 
     func display(_ raw: String?) -> String {
         guard let raw, !raw.isEmpty else { return String(localized: "Empty") }
@@ -30,6 +32,8 @@ enum ConflictValueFormat: Hashable, Codable, Sendable {
             return AppStoreConnectDate.date(raw).map { InAppEventDateText.current.date($0) } ?? raw
         case .releaseOption:
             return ReleaseOption(rawValue: raw)?.title ?? raw
+        case .streamlinedPurchasing:
+            return AppInformationChangeBuilder.streamlinedPurchasingText(raw == "1")
         }
     }
 }

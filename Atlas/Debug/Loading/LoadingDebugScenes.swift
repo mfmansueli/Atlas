@@ -15,7 +15,7 @@ import SwiftUI
 ///   `info-loading`: App Information; `priv-urls-loading`: App
 ///   Privacy's URLs.
 /// - `rp-loading`: Review & Push checking the screenshots;
-///   `submit-loading`: Submit for Review reading the builds;
+///   `submit-loading`: Submit for Review reading what's ready, 5 of 7;
 ///   `assets-loading`: the Asset Library; `paywall-loading`: the plans.
 ///
 /// The others live with their sections: `lib-loading`, `store-loading`,
@@ -80,7 +80,7 @@ enum LoadingDebugScenes {
             return main(section: .overview, pendingChanges: [], presentedSheet: .review) { $0.storePage = storePage }
         case "submit-loading":
             var release = SampleReleaseServices()
-            release.laterStatusDelay = hold
+            release.reviewHold = [.submissions, .pages]
             ReleaseDebugLaunch.pending = ReleaseDebugLaunch(opens: .version)
             return main(section: .overview) { $0.release = release }
         case "assets-loading":

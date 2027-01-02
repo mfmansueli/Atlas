@@ -105,7 +105,7 @@ struct LivePricingServices: PricingServices {
         return sheet
     }
 
-    /// An in-app purchase's prices, shown and never changed: its schedule's
+    /// An in-app purchase's prices: its schedule's
     /// manual and automatic prices in effect today, equalized from its base
     /// territory. Before, Pricing threw "couldn't find that resource. Prices
     /// for in-app purchases aren't shown yet." for each of SimProps's four.
@@ -136,7 +136,8 @@ struct LivePricingServices: PricingServices {
         // Prices by Country tells hand-set prices from Apple's automatic
         // ones, and a new schedule keeps the hand-set ones.
         sheet.manualTerritoryIDs = LivePricingMapper.inAppPurchaseManualTerritoryIDs(manual, commission: commission, today: day)
-        sheet.laterManualPriceCount = LivePricingMapper.laterInAppPurchasePriceCount(manual, today: day)
+        sheet.manualPrices = LivePricingMapper.inAppPurchaseManualPrices(manual, baseTerritoryID: baseID, today: day)
+        sheet.scheduled = LivePricingMapper.scheduledInAppPurchasePrices(manual, commission: commission, today: day)
         await sheet.merge(cache.ladders(for: product.id, commission: commission, territoryIDs: sheet.prices.keys))
         sales.fill(&sheet, product: product)
         return sheet

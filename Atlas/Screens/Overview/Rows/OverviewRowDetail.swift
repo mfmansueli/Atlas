@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// What an Overview row says once it's open: why, what happens next, one
-/// action, "Not Now", and who brought it.
+/// action, "Not Now", who brought it, and Apple's own words on demand.
 struct OverviewRowDetail: View {
     let id: OverviewRowContent.ID
     let detail: OverviewRowContent.Detail
@@ -35,6 +35,7 @@ struct OverviewRowDetail: View {
                     .accessibilityIdentifier("overview.row.\(id).more")
             }
             if hasFooter { footer }
+            if let details = detail.details { SuggestionDetailsDisclosure(details: details) }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: Metrics.overviewDetailWidth, alignment: .leading)

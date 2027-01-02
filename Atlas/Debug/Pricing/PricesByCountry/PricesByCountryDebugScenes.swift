@@ -137,6 +137,7 @@ enum PricesByCountryDebugScenes {
                 let point: PricePoint? = switch edit {
                 case .automatic: price.equalized
                 case let .price(value): sheet.ladders[territoryID]?.point(at: value)
+                case .today: price.current
                 }
                 guard let point else { continue }
                 let change = factory.change(for: territory, from: price.current, to: point, source: .you)

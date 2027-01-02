@@ -18,6 +18,9 @@ struct MCPAppVersions {
     var contexts: [StoreVersionContext] = []
     /// Each version's builds, by version id, once `loadingBuilds` read them.
     var builds: [StorePageVersion.ID: ReleaseVersionBuilds] = [:]
+    /// The tries to send a build for the versions that can still take one,
+    /// by version id.
+    var uploads: [StorePageVersion.ID: [BuildUpload]] = [:]
     /// Why a version's builds couldn't be read, by version id.
     var buildErrors: [StorePageVersion.ID: String] = [:]
 
@@ -41,6 +44,10 @@ struct MCPAppVersions {
             } catch {
                 loaded.buildErrors[version.id] = error.localizedDescription
             }
+            guard version.isEditable else { continue }
+            loaded.uploads[version.id] = await context.workspace.services.release.uploads(
+                for: app, versionString: version.versionString, platform: version.platform
+            )
         }
         return loaded
     }
@@ -125,6 +132,7 @@ struct MCPAppVersions {
             }
         }
         if let error = buildErrors[version.id] { object["buildsError"] = .string(error) }
+        if version.isEditable { object["uploads"] = MCPBuildUploads.json(uploads[version.id]) }
         return .object(object)
     }
 

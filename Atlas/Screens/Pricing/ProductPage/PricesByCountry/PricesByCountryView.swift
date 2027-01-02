@@ -132,7 +132,6 @@ struct PricesByCountryView: View {
                 PricesByCountryFooter(
                     totals: totals,
                     schedule: viewModel.countriesSchedule(productID: productID),
-                    canSchedule: viewModel.countriesCanSchedule(productID: productID),
                     onRightAway: { viewModel.startCountryChangesRightAway(productID: productID) },
                     onDate: { viewModel.scheduleCountryChanges(productID: productID) }
                 )

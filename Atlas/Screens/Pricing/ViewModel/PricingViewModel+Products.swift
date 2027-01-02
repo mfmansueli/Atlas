@@ -99,6 +99,10 @@ extension PricingViewModel {
             isDismissed: modes.isPriceSuggestionDismissed(productID: product.id, appID: app.id)
         )
         card.isSettingStartingPrices = isSettingStartingPrices
+        if let levels = subscriptionLevels(containing: product), levels.canOrder, let plan = levels.plan(id: product.id) {
+            card.levelText = plan.level.map(SubscriptionLevelText.level)
+            card.hasQueuedLevel = plan.isMoving
+        }
         if !isSettingStartingPrices, !modes.isPriceSuggestionDismissed(productID: product.id, appID: app.id) {
             card.isCheckingPrices = matrix.isCheckingGrid
             card.gridFailure = matrix.gridFailureCopy

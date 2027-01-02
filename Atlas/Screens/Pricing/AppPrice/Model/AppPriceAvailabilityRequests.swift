@@ -9,40 +9,19 @@ import Foundation
 /// changes (OpenAPI 4.6.1), and how to read them back from a queued change.
 ///
 /// - Price: `POST /v1/appPriceSchedules`, the app, its base territory and
-///   one manual price created inline (`${price1}`) on Apple's price point,
-///   with no start date, so it starts as soon as Apple processes it. A new
-///   schedule replaces the whole old one; every other territory gets
-///   Apple's equalized price.
+///   every price set by hand, created inline on Apple's price point with
+///   its start and end days (`PriceScheduleOwner`). A new schedule
+///   replaces the whole old one, so the prices that stay are sent again;
+///   every other territory gets Apple's equalized price.
 /// - First availability: `POST /v2/appAvailabilities` with every
 ///   territory created inline (`${USA}`), available or not, its release
 ///   date and pre-order.
 /// - One country or region: `PATCH /v1/territoryAvailabilities/{id}`
 ///   `{available}`, as App Compliance's "Stop selling" sends it.
 enum AppPriceAvailabilityRequests {
-    static let priceSchedulesPath = "/v1/appPriceSchedules"
+    static let priceSchedulesPath = PriceScheduleOwner.appPath
     static let availabilitiesPath = "/v2/appAvailabilities"
     static let territoryAvailabilitiesPath = "/v1/territoryAvailabilities/"
-
-    static func priceSchedule(appID: String, baseTerritoryID: String, pricePointID: String) -> PushRequest {
-        let localID = "${price1}"
-        let body: [String: Any] = [
-            "data": [
-                "type": "appPriceSchedules",
-                "relationships": [
-                    "app": ["data": ["type": "apps", "id": appID]],
-                    "baseTerritory": ["data": ["type": "territories", "id": baseTerritoryID]],
-                    "manualPrices": ["data": [["type": "appPrices", "id": localID]]],
-                ],
-            ],
-            "included": [[
-                "type": "appPrices",
-                "id": localID,
-                "attributes": ["startDate": NSNull()],
-                "relationships": ["appPricePoint": ["data": ["type": "appPricePoints", "id": pricePointID]]],
-            ]],
-        ]
-        return PushRequest(method: .post, path: priceSchedulesPath, body: encoded(body))
-    }
 
     static func availability(appID: String, setup: AppAvailabilitySetup) -> PushRequest {
         let included: [[String: Any]] = setup.allTerritoryIDs.map { territoryID in
@@ -81,15 +60,15 @@ enum AppPriceAvailabilityRequests {
 
     // MARK: - Reading queued requests
 
-    /// The base territory and price point a queued price schedule sets.
-    static func priceSchedule(in request: PushRequest) -> (baseTerritoryID: String, pricePointID: String)? {
-        guard request.method == .post, request.path == priceSchedulesPath, let object = object(request),
-              let relationships = (object["data"] as? [String: Any])?["relationships"] as? [String: Any],
-              let base = ((relationships["baseTerritory"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String,
-              let price = (object["included"] as? [[String: Any]])?.first,
-              let point = (((price["relationships"] as? [String: Any])?["appPricePoint"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String
+    /// The base territory and price point a queued price schedule sets, and
+    /// the day it starts (nil: as soon as Apple allows). Nil for one that
+    /// only takes a scheduled price back.
+    static func priceSchedule(in request: PushRequest) -> (baseTerritoryID: String, pricePointID: String, startDay: String?)? {
+        guard request.path == priceSchedulesPath, let change = PriceScheduleWrite(request)?.change,
+              let edit = change.edits.first(where: { $0.territoryID == change.baseTerritoryID }),
+              !edit.keepsToday, let price = edit.after.last
         else { return nil }
-        return (base, point)
+        return (change.baseTerritoryID, price.pricePointID, change.startDay)
     }
 
     /// The setup a queued first availability sends.

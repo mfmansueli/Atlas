@@ -177,8 +177,8 @@ final class ReviewsViewModel {
 
     // MARK: - Loading
 
-    /// Reads the newest reviews when they're old (or `force`), then the
-    /// ratings and the translations.
+    /// Reads the newest reviews when they're old (or `force`), then Apple's
+    /// summaries of them, the ratings and the translations.
     func load(force: Bool = false) async {
         if force || store.isStale(app.id) {
             isLoading = true
@@ -192,6 +192,7 @@ final class ReviewsViewModel {
             }
             isLoading = false
         }
+        await store.refreshAppleSummaries(app, services: services, force: force)
         await loadRatings()
         await translate()
     }

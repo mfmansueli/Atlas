@@ -44,6 +44,18 @@ struct WorkspaceSectionModelsTests {
         #expect(store.models(for: "1") === first)
     }
 
+    /// The menu bar looks at every app each time it's drawn: with more apps
+    /// than are kept, the open one's version card went away.
+    @Test func lookingAtEveryAppKeepsTheOpenOne() {
+        let store = WorkspaceSectionModels(appLimit: 2)
+        let open = store.models(for: "1")
+        for appID in ["2", "3", "4", "5", "6", "7"] {
+            #expect(store.keptAppInformation(for: appID) == nil)
+        }
+        #expect(store.keptAppIDs == ["1"])
+        #expect(store.keptModels(for: "1") === open)
+    }
+
     @Test func aLimitBelowOneStillKeepsTheOpenApp() {
         let store = WorkspaceSectionModels(appLimit: 0)
         let first = store.models(for: "1")

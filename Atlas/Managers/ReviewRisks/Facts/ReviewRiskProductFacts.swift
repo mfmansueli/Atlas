@@ -11,8 +11,9 @@ import Foundation
 /// prepared (for products that go with it).
 struct ReviewRiskProductFacts: Hashable, Sendable {
     var products: [ReviewRiskProduct] = []
-    /// A custom license agreement (EULA) in App Store Connect; false uses
-    /// Apple's standard one, nil when it couldn't be read.
+    /// A custom license agreement (EULA), in App Store Connect or waiting
+    /// in Review & Push; false uses Apple's standard one, nil when it
+    /// couldn't be read.
     var hasCustomEULA: Bool?
     /// Locale code → the description as pushed. The checks prefer
     /// `ReviewRiskFacts.texts` (it has what waits in Review & Push).

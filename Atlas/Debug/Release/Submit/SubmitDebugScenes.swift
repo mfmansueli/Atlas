@@ -13,7 +13,8 @@ import SwiftUI
 ///   misses a text, the rest can go; `su-none`: nothing to submit;
 ///   `su-risks`: 1.4 ready, with 2 things Apple may reject it for.
 /// - `su-wn`, `su-enc`: the questions before the list; `su-bld`,
-///   `su-rel`: the build and how it's released.
+///   `su-rel`: the build and how it's released; `su-bld-refused`: a newer
+///   build Apple couldn't process, and one with a warning.
 /// - `su-ov`, `su-review`, `su-sent`, `su-reject-ov`, `su-out`: the
 ///   Overview before, during and after; `su-full`: Apple has two reviews;
 ///   `su-in`: what's inside one; `su-reject`, `su-reject-version`:
@@ -25,8 +26,8 @@ enum SubmitDebugScenes {
     typealias Links = InAppEventsDeepLinkDebugScenes
 
     static let ids = [
-        "su-ready", "su-less", "su-push", "su-problem", "su-nover", "su-none", "su-wn", "su-enc", "su-bld", "su-rel", "su-ov", "su-review", "su-sent",
-        "su-reject-ov", "su-out", "su-full", "su-in", "su-reject", "su-reject-version", "su-take",
+        "su-ready", "su-less", "su-push", "su-problem", "su-nover", "su-none", "su-wn", "su-enc", "su-bld", "su-bld-refused", "su-rel", "su-ov", "su-review",
+        "su-sent", "su-reject-ov", "su-out", "su-full", "su-in", "su-reject", "su-reject-version", "su-take",
         "su-draft", "su-draft-list", "su-risks",
     ]
 
@@ -60,7 +61,9 @@ enum SubmitDebugScenes {
     private static func services(for id: String, encryption: EncryptionAnswer?) -> WorkspaceServices {
         let state = SubmitDebugStage.state(for: id)
         var services = ReleaseDebugScenes.services(state.phase, encryption: encryption)
-        services.release = SampleReleaseServices(state: state)
+        var release = SampleReleaseServices(state: state)
+        if id == "su-bld-refused" { release.tries = BuildTries(builds: Data.builds, uploads: [Data.refusedUpload] + Data.warnedUploads) }
+        services.release = release
         // App Compliance has every answer: the card says what the sheet does.
         if var information = services.appInformation as? SampleAppInformationServices {
             information.lumenCompliance = SampleAppInformationContent.settledCompliance

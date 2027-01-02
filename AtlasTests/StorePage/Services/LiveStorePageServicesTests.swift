@@ -43,32 +43,39 @@ struct LiveStorePageServicesTests {
     }
 
     @Test func inAppTextsReadTheGroupSubscriptionsAndPurchases() async throws {
-        let transport = FakeHTTPTransport([
-            Canned.page([Canned.named("subscriptionGroups", "grp", #""referenceName":"Lumen Plus""#)]),
-            Canned.page([Canned.named("subscriptionGroupVersions", "gv1", #""version":1,"state":"APPROVED""#)]),
-            Canned.page([Canned.named("subscriptionGroupLocalizations", "gl-en", #""locale":"en-US","name":"Lumen Plus""#)]),
-            Canned.page([Canned.named("subscriptions", "sub1", #""name":"Monthly","productId":"lumen.monthly""#)]),
-            Canned.page([Canned.named("subscriptionVersions", "sv2", #""version":2,"state":"PREPARE_FOR_SUBMISSION""#)]),
-            Canned.page([
+        // The groups and the purchases are read side by side: answered by address.
+        let transport = FakeHTTPTransport([], routes: [
+            ("/subscriptionGroups/grp/versions", Canned.page([Canned.named("subscriptionGroupVersions", "gv1", #""version":1,"state":"APPROVED""#)])),
+            (
+                "/subscriptionGroups/grp/subscriptionGroupLocalizations",
+                Canned.page([Canned.named("subscriptionGroupLocalizations", "gl-en", #""locale":"en-US","name":"Lumen Plus""#)])
+            ),
+            ("/subscriptionGroups/grp/subscriptions", Canned.page([Canned.named("subscriptions", "sub1", #""name":"Monthly","productId":"lumen.monthly""#)])),
+            ("/apps/0450000001/subscriptionGroups", Canned.page([Canned.named("subscriptionGroups", "grp", #""referenceName":"Lumen Plus""#)])),
+            ("/subscriptions/sub1/versions", Canned.page([Canned.named("subscriptionVersions", "sv2", #""version":2,"state":"PREPARE_FOR_SUBMISSION""#)])),
+            ("/subscriptionVersions/sv2/localizations", Canned.page([
                 Canned.named("subscriptionLocalizations", "sl-en", #""locale":"en-US","name":"Lumen Plus Monthly","description":"Unlimited photos""#),
                 Canned.named("subscriptionLocalizations", "sl-de", #""locale":"de-DE","name":"Lumen Plus monatlich","description":null"#),
-            ]),
-            Canned.page([Canned.named("inAppPurchases", "iap1", #""name":"Lifetime","productId":"lumen.lifetime""#)]),
-            CannedHTTPResponse(statusCode: 404, body: #"{"errors":[{"status":"404","code":"NOT_FOUND"}]}"#),
-            Canned.page([Canned.named("inAppPurchaseLocalizations", "pl-en", #""locale":"en-US","name":"Lumen Lifetime","description":"Forever""#)]),
+            ])),
+            ("/inAppPurchasesV2", Canned.page([Canned.named("inAppPurchases", "iap1", #""name":"Lifetime","productId":"lumen.lifetime""#)])),
+            ("/inAppPurchases/iap1/versions", CannedHTTPResponse(statusCode: 404, body: #"{"errors":[{"status":"404","code":"NOT_FOUND"}]}"#)),
+            (
+                "/inAppPurchases/iap1/inAppPurchaseLocalizations",
+                Canned.page([Canned.named("inAppPurchaseLocalizations", "pl-en", #""locale":"en-US","name":"Lumen Lifetime","description":"Forever""#)])
+            ),
         ])
         let content = try await services(transport).inAppTexts(for: app)
 
-        #expect(transport.requests.map { $0.url?.path() } == [
+        #expect(transport.requests.compactMap { $0.url?.path() }.sorted() == [
+            "/v1/apps/0450000001/inAppPurchasesV2",
             "/v1/apps/0450000001/subscriptionGroups",
-            "/v1/subscriptionGroups/grp/versions",
             "/v1/subscriptionGroups/grp/subscriptionGroupLocalizations",
             "/v1/subscriptionGroups/grp/subscriptions",
-            "/v1/subscriptions/sub1/versions",
+            "/v1/subscriptionGroups/grp/versions",
             "/v1/subscriptionVersions/sv2/localizations",
-            "/v1/apps/0450000001/inAppPurchasesV2",
-            "/v2/inAppPurchases/iap1/versions",
+            "/v1/subscriptions/sub1/versions",
             "/v2/inAppPurchases/iap1/inAppPurchaseLocalizations",
+            "/v2/inAppPurchases/iap1/versions",
         ])
         // The group's only version is approved: its draft is made on push.
         #expect(content.editableVersions == ["lumen.monthly": "sv2"])
@@ -87,22 +94,39 @@ struct LiveStorePageServicesTests {
 
     @Test("An app with two subscription groups shows both, each with its own subscriptions")
     func inAppTextsReadEveryGroup() async throws {
-        let transport = FakeHTTPTransport([
-            Canned.page([
+        let transport = FakeHTTPTransport([], routes: [
+            (
+                "/subscriptionGroups/grp/versions",
+                Canned.page([Canned.named("subscriptionGroupVersions", "gv1", #""version":1,"state":"PREPARE_FOR_SUBMISSION""#)])
+            ),
+            (
+                "/subscriptionGroupVersions/gv1/localizations",
+                Canned.page([Canned.named("subscriptionGroupLocalizations", "gl-en", #""locale":"en-US","name":"Lumen Plus""#)])
+            ),
+            ("/subscriptionGroups/grp/subscriptions", Canned.page([Canned.named("subscriptions", "sub1", #""name":"Monthly","productId":"lumen.monthly""#)])),
+            ("/subscriptionGroups/fam/versions", Canned.page([Canned.named("subscriptionGroupVersions", "fv1", #""version":1,"state":"APPROVED""#)])),
+            (
+                "/subscriptionGroups/fam/subscriptionGroupLocalizations",
+                Canned.page([Canned.named("subscriptionGroupLocalizations", "fl-en", #""locale":"en-US","name":"Lumen Family""#)])
+            ),
+            (
+                "/subscriptionGroups/fam/subscriptions",
+                Canned.page([Canned.named("subscriptions", "sub2", #""name":"Monthly","productId":"lumen.family.monthly""#)])
+            ),
+            ("/apps/0450000001/subscriptionGroups", Canned.page([
                 Canned.named("subscriptionGroups", "grp", #""referenceName":"Lumen Plus""#),
                 Canned.named("subscriptionGroups", "fam", #""referenceName":"Family""#),
-            ]),
-            Canned.page([Canned.named("subscriptionGroupVersions", "gv1", #""version":1,"state":"PREPARE_FOR_SUBMISSION""#)]),
-            Canned.page([Canned.named("subscriptionGroupLocalizations", "gl-en", #""locale":"en-US","name":"Lumen Plus""#)]),
-            Canned.page([Canned.named("subscriptions", "sub1", #""name":"Monthly","productId":"lumen.monthly""#)]),
-            Canned.page([]),
-            Canned.page([Canned.named("subscriptionLocalizations", "sl-en", #""locale":"en-US","name":"Plus Monthly","description":"Unlimited photos""#)]),
-            Canned.page([Canned.named("subscriptionGroupVersions", "fv1", #""version":1,"state":"APPROVED""#)]),
-            Canned.page([Canned.named("subscriptionGroupLocalizations", "fl-en", #""locale":"en-US","name":"Lumen Family""#)]),
-            Canned.page([Canned.named("subscriptions", "sub2", #""name":"Monthly","productId":"lumen.family.monthly""#)]),
-            Canned.page([]),
-            Canned.page([Canned.named("subscriptionLocalizations", "fsl-en", #""locale":"en-US","name":"Family Monthly","description":"For six people""#)]),
-            Canned.page([]),
+            ])),
+            ("/versions", Canned.page([])),
+            (
+                "/subscriptions/sub1/subscriptionLocalizations",
+                Canned.page([Canned.named("subscriptionLocalizations", "sl-en", #""locale":"en-US","name":"Plus Monthly","description":"Unlimited photos""#)])
+            ),
+            (
+                "/subscriptions/sub2/subscriptionLocalizations",
+                Canned.page([Canned.named("subscriptionLocalizations", "fsl-en", #""locale":"en-US","name":"Family Monthly","description":"For six people""#)])
+            ),
+            ("/inAppPurchasesV2", Canned.page([])),
         ])
         let content = try await services(transport).inAppTexts(for: app)
         #expect(content.groups.map(\.id) == ["group:grp", "group:fam"])

@@ -7,7 +7,7 @@ import Foundation
 
 /// Reads one app's App Information from App Store Connect: its versions,
 /// the app info being prepared (else the live one) with categories and the
-/// age rating questionnaire, content rights, and for the chosen version its
+/// age rating questionnaire, content rights, streamlined purchasing, and for the chosen version its
 /// copyright, release, review details and build. What doesn't need another
 /// answer first is asked at the same time; the client says how many at once
 /// (`AppStoreConnectReadSlots`). The answers are taken in a fixed order, so
@@ -60,7 +60,7 @@ struct AppInformationContentLoader: Sendable {
             )
         }
         let declarations = try await declarationReads
-        export.declaredAnswers = Self.declaredAnswers(declarations)
+        export.declaredAnswers = Self.declaredAnswers(declarations.data)
         export.declarations = Self.declarations(declarations)
 
         return AppInformationContent(
@@ -100,11 +100,11 @@ struct AppInformationContentLoader: Sendable {
 
     /// Declared answers only fill in Export Compliance, so a list App Store
     /// Connect can't find leaves them out instead of failing every page.
-    private func encryptionDeclarations(appID: String) async throws -> [AppStoreConnectResource<AppEncryptionDeclarationAttributes>] {
+    private func encryptionDeclarations(appID: String) async throws -> EncryptionDeclarationsDocument {
         do {
             return try await client.appEncryptionDeclarations(appID: appID)
         } catch AppStoreConnectError.notFound {
-            return []
+            return EncryptionDeclarationsDocument(data: [])
         }
     }
 
@@ -140,7 +140,8 @@ struct AppInformationContentLoader: Sendable {
             rightsConfirmed: rights == .usesThirdPartyContent,
             copyright: release?.copyright ?? "",
             release: release?.releaseType.flatMap(ReleaseOption.init(rawValue:)),
-            earliestReleaseDate: release?.earliestReleaseDate.flatMap(AppInformationChangeBuilder.date)
+            earliestReleaseDate: release?.earliestReleaseDate.flatMap(AppInformationChangeBuilder.date),
+            streamlinedPurchasing: app?.streamlinedPurchasingEnabled
         )
     }
 
@@ -176,15 +177,16 @@ struct AppInformationContentLoader: Sendable {
     }
 
     /// The newest declaration's answers, when there's one.
-    static func declaredAnswers(_ declarations: [AppStoreConnectResource<AppEncryptionDeclarationAttributes>]) -> ExportComplianceAnswers? {
+    static func declaredAnswers(_ declarations: [EncryptionDeclarationsDocument.Declaration]) -> ExportComplianceAnswers? {
         let newest = declarations.max { ($0.attributes.createdDate ?? "") < ($1.attributes.createdDate ?? "") }
         return newest.map { answers(of: $0.attributes) }
     }
 
     /// Every declaration, newest first, for `get_export_compliance` and a
     /// build's link to one.
-    static func declarations(_ resources: [AppStoreConnectResource<AppEncryptionDeclarationAttributes>]) -> [ExportEncryptionDeclaration] {
-        resources
+    static func declarations(_ page: EncryptionDeclarationsDocument) -> [ExportEncryptionDeclaration] {
+        let documents = Dictionary((page.included ?? []).map { ($0.id, $0.attributes) }) { first, _ in first }
+        return page.data
             .sorted { ($0.attributes.createdDate ?? "") > ($1.attributes.createdDate ?? "") }
             .map { resource in
                 let attributes = resource.attributes
@@ -194,7 +196,12 @@ struct AppInformationContentLoader: Sendable {
                     codeValue: attributes.codeValue,
                     createdDate: attributes.createdDate,
                     appDescription: attributes.appDescription,
-                    answers: answers(of: attributes)
+                    answers: answers(of: attributes),
+                    document: resource.relationshipID("appEncryptionDeclarationDocument").flatMap { id in
+                        documents[id].map {
+                            EncryptionDocument(id: id, fileName: $0.fileName, fileSize: $0.fileSize, state: $0.assetDeliveryState?.state)
+                        }
+                    }
                 )
             }
     }

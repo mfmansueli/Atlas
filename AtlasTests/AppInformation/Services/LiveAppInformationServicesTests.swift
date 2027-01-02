@@ -69,6 +69,24 @@ struct LiveAppInformationServicesTests {
         #expect(components.queryItems?.contains(URLQueryItem(name: "filter[app]", value: "0450000001")) == true)
     }
 
+    /// The declaration's document comes in the same answer.
+    @Test func theDeclarationsDocumentAndStreamlinedPurchasingAreRead() async throws {
+        let declarations = CannedHTTPResponse(body: #"""
+        {"data":[{"type":"appEncryptionDeclarations","id":"e1","attributes":{"appEncryptionDeclarationState":"IN_REVIEW",\#
+        "containsProprietaryCryptography":false,"containsThirdPartyCryptography":true,"availableOnFrenchStore":true},\#
+        "relationships":{"appEncryptionDeclarationDocument":{"data":{"type":"appEncryptionDeclarationDocuments","id":"d1"}}}},\#
+        {"type":"appEncryptionDeclarations","id":"e2","attributes":{}}],\#
+        "included":[{"type":"appEncryptionDeclarationDocuments","id":"d1","attributes":{"fileName":"ccats.pdf","fileSize":1000,\#
+        "assetDeliveryState":{"state":"COMPLETE"}}}]}
+        """#)
+        let app = Canned.single(#"{"type":"apps","id":"0450000001","attributes":{"streamlinedPurchasingEnabled":false}}"#)
+        let content = try await services([.encryptionDeclarations: declarations, .app: app]).content(for: self.app, versionID: nil)
+        #expect(content.export.declarations.map(\.state) == ["IN_REVIEW", nil])
+        let document = EncryptionDocument(id: "d1", fileName: "ccats.pdf", fileSize: 1000, state: "COMPLETE")
+        #expect(content.export.declarations.map(\.document) == [document, nil])
+        #expect(content.general.streamlinedPurchasing == false)
+    }
+
     /// What doesn't need another answer is asked before any comes; the rest
     /// follows as soon as what it needs is there.
     @Test func whatDoesntDependOnSomethingElseIsReadAtTheSameTime() async throws {

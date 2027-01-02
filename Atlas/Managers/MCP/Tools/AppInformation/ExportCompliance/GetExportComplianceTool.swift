@@ -9,7 +9,7 @@ import Foundation
 /// it: the version and its build, the five answers, the app's encryption
 /// declarations, what waits in Review & Push, and what App Store Connect's
 /// API takes (the build's `usesNonExemptEncryption`, a new declaration and
-/// the build's link to one; not the declaration's documents).
+/// the build's link to one, and the declaration's document).
 struct GetExportComplianceTool: MCPTool {
     var keys = EncryptionKeyStore.shared
     var projects = EncryptionKeyProjectCenter.shared
@@ -22,11 +22,15 @@ struct GetExportComplianceTool: MCPTool {
         usesNonExemptEncryption, as App Store Connect has it and with what's queued on top; null when no build is \
         attached), the answers (usesEncryption, exempt, containsProprietaryCryptography, \
         containsThirdPartyCryptography, availableOnFrenchStore; null where unanswered) and who gave them, the \
-        app's encryption declarations (id, state, codeValue, appDescription and their answers), the changes \
+        app's encryption declarations (id, state, codeValue, appDescription, their answers and where their document is), the changes \
         waiting in Review & Push and an open suggestion. App Store Connect's API takes the build's \
-        usesNonExemptEncryption, a new encryption declaration and the build's link to one: \
-        propose_export_compliance queues them. It doesn't take the declaration's documents, which the person \
-        uploads in App Store Connect when Apple asks. answersFromBuild is true when the answers are only what the \
+        usesNonExemptEncryption, a new encryption declaration, the build's link to one and one document per \
+        declaration: propose_export_compliance queues them. declaration, when the encryption isn't exempt, says where the \
+        one in use is at Apple, its document (none, waitingInReviewAndPush, uploadStopped, processing, inAppStoreConnect \
+        or failed), documentsAppleAsksFor with these answers (classification: the US CCATS; frenchDeclaration) and \
+        next, what's missing. documentUploadURL is where a document the project has goes first, with \
+        curl --data-binary @file '<documentUploadURL>?name=<file name>'. Apple deletes no document, so one that failed is \
+        replaced by the person in App Store Connect. answersFromBuild is true when the answers are only what the \
         build's flag implies (false reads as exempt: it can't tell exempt encryption from none). infoPlistKey says \
         whether builds answer the question themselves through ITSAppUsesNonExemptEncryption: state reported \
         (report_encryption_key), readInProject (Atlas read the app target), inferred (the newest uploads arrived \
@@ -57,7 +61,12 @@ struct GetExportComplianceTool: MCPTool {
             "queued": [
                 "encryption": MCPExportComplianceState.json(state.queuedEncryption),
                 "declaration": MCPExportComplianceState.json(state.queuedDeclaration),
+                "document": .bool(state.queuedDocument != nil),
             ],
+            "declaration": state.declarationState.map(MCPExportComplianceState.json) ?? .null,
+            "documentUploadURL": .string(MCPEndpoint.encryptionDocumentUploadURL(
+                port: context.port, token: EncryptionDocumentUploads.shared.token, appID: app.id
+            )),
             "note": .string(Self.note),
             "answersFromBuild": .bool(state.answersAreFromBuild),
         ]

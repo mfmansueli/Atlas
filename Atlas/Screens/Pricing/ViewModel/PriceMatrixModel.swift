@@ -132,6 +132,11 @@ final class PriceMatrixModel {
 
     /// Re-reads the queue, after this model or anyone else changed it.
     func queueDidChange() {
+        // An in-app purchase's queued prices share one day, which the
+        // assistant can move too.
+        if product.isInAppPurchase, let queued = queue.change(id: InAppPurchaseCountryPrices.changeID(productID: product.id)), queued.blockedReason == nil {
+            schedule.startDay = InAppPurchaseCountryPrices.startDay(of: queued)
+        }
         let queued = queuedPrices()
         for index in rows.indices where rows[index].queued != queued[rows[index].id] {
             rows[index].queued = queued[rows[index].id]
@@ -147,11 +152,34 @@ final class PriceMatrixModel {
     /// every later one) takes effect on the new schedule.
     func setSchedule(_ schedule: PriceSchedule) {
         self.schedule = schedule
-        schedule.apply(in: queue, appID: appID, productID: product.id)
+        if product.isInAppPurchase {
+            rescheduleInAppPurchase()
+        } else {
+            schedule.apply(in: queue, appID: appID, productID: product.id)
+        }
         rebuild(recommendations: false)
     }
 
+    /// An in-app purchase's queued prices, as one schedule from the new day.
+    private func rescheduleInAppPurchase() {
+        guard let queued = queue.change(id: InAppPurchaseCountryPrices.changeID(productID: product.id)) else { return }
+        writeInAppPurchase(InAppPurchaseCountryPrices.edits(of: queued), source: queued.source)
+    }
+
     // MARK: - Writing
+
+    /// An in-app purchase's prices by country, all in one change that
+    /// starts on the schedule's day; none when every country is back to
+    /// today's.
+    func writeInAppPurchase(_ edits: [String: CountryPriceEdit], source: ChangeSource) {
+        InAppPurchaseCountryPrices(appID: appID, product: product, sheet: sheet).write(
+            edits,
+            startDay: schedule.startDay,
+            ladder: { territoryID in row(id: territoryID).map(ladder(for:)) },
+            source: source,
+            in: queue
+        )
+    }
 
     /// Writes new prices to the queue in one save; a price equal to today's
     /// drops the territory's pending change instead. None while a change in

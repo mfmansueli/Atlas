@@ -12,7 +12,7 @@ import Foundation
 /// build's `usesNonExemptEncryption`, the same write the page and the
 /// Submit sheet send, and for encryption that isn't exempt an encryption
 /// declaration (new, or one of the app's with the same answers) linked to
-/// the build. With no build attached the answers wait in Atlas, and the
+/// the build, with its document when the assistant sent one. With no build attached the answers wait in Atlas, and the
 /// Submit sheet sends them with the build it attaches.
 struct ProposeExportComplianceTool: MCPTool {
     /// The arguments, typed apart so the definition type-checks quickly.
@@ -25,6 +25,7 @@ struct ProposeExportComplianceTool: MCPTool {
         "availableOnFrenchStore": ["type": "boolean", "description": "When not exempt: whether the app is on the App Store in France."],
         "appDescription": MCPToolDefinition.string("When not exempt: how the app uses encryption, for a new encryption declaration."),
         "declarationId": MCPToolDefinition.string("When not exempt: one of get_export_compliance's declarations to link the build to instead."),
+        "document": MCPToolDefinition.string("When not exempt: the fileId get_export_compliance's documentUploadURL returned, for the declaration."),
         "why": MCPToolDefinition.why("Why, for the person to check."),
         "details": MCPToolDefinition.detailsProperty,
         "confidence": MCPToolDefinition.confidenceProperty,
@@ -46,8 +47,9 @@ struct ProposeExportComplianceTool: MCPTool {
         and when it isn't exempt an encryption declaration linked to the build (an existing one with the same \
         answers is reused). The answers and evidence show on the Export Compliance page, where the person \
         confirms or rejects them. With no build attached the answers wait in Atlas (status "kept") and the \
-        Submit sheet sends them. Apple reviews a new declaration and may ask for documents, which the person \
-        uploads in App Store Connect. "unchanged" means nothing would change; "refused" says why.
+        Submit sheet sends them. Apple reviews a new declaration. A document the project has (the US CCATS, the French \
+        encryption declaration) goes with it: send the file to get_export_compliance's documentUploadURL and pass its \
+        fileId as document. One per declaration, and Apple deletes none; never write one yourself. "unchanged" means nothing would change; "refused" says why.
         """,
         inputSchema: MCPToolDefinition.schema(Self.properties, required: ["appId", "usesEncryption"]),
         proposalKind: .appInformation
@@ -66,7 +68,7 @@ struct ProposeExportComplianceTool: MCPTool {
         case let .success(parsed): answers = parsed
         case let .failure(refusal): return .refused(refusal.reason, target: target)
         }
-        if let mine = [state.queuedEncryption, state.queuedDeclaration].compactMap(\.self).first(where: { !$0.source.isAssistant }) {
+        if let mine = [state.queuedEncryption, state.queuedDeclaration, state.queuedDocument].compactMap(\.self).first(where: { !$0.source.isAssistant }) {
             return .refused(String(localized: "The person queued “\(mine.title)” themselves and hasn’t pushed it. Leave Export Compliance to them."), target: target)
         }
         let plan: EncryptionDeclarationPlan?
@@ -75,17 +77,29 @@ struct ProposeExportComplianceTool: MCPTool {
         case let .failure(refusal): return .refused(refusal.reason, target: target)
         }
 
+        let document: ChosenReviewerFile?
+        switch try Self.document(arguments, plan: plan, state: state) {
+        case let .success(file): document = file
+        case let .failure(refusal): return .refused(refusal.reason, target: target)
+        }
+
         let source = context.source
         let builder = state.builder
         let encryption = builder.encryptionChange(state.export, to: answers, source: source)
         let declaration = plan.flatMap {
-            builder.declarationChange($0, export: state.export, source: source, dependsOn: encryption.map(\.id))
+            builder.declarationChange($0, export: state.export, document: document, source: source, dependsOn: encryption.map(\.id))
+        }
+        // A new declaration's goes in its own change.
+        var documentChange: PendingChange?
+        if case let .link(existing)? = plan, let document {
+            documentChange = builder.declarationDocumentChange(document, to: existing, source: source)
         }
         // Answers only implied by the build's flag aren't anyone's: the same
         // ones from an assistant still show, for the person to confirm.
         let isUnchanged = answers == state.answers && !state.answersAreFromBuild
             && encryption?.requests == state.queuedEncryption?.requests
             && declaration?.requests == state.queuedDeclaration?.requests
+            && documentChange?.requests == state.queuedDocument?.requests
         if isUnchanged {
             MCPComplianceRunTarget.noteArrival(of: MCPComplianceRunTarget.encryption, appID: app.id, runID: runID, context: context)
             return MCPToolOutcome(result: ["status": "unchanged"], isError: false, logLines: [.init(target: target, outcome: .read)])
@@ -103,12 +117,17 @@ struct ProposeExportComplianceTool: MCPTool {
         )
         context.workspace.services.appInformation.notes.setNotes(notes, for: app.id)
         let queue = context.workspace.changes
-        for (change, id) in [(encryption, builder.encryptionChangeID), (declaration, builder.declarationChangeID)] {
+        for (change, id) in [
+            (encryption, builder.encryptionChangeID), (declaration, builder.declarationChangeID),
+            (documentChange, builder.declarationDocumentChangeID),
+        ] {
             if let change { queue.upsert(change) } else { queue.discard(id: id) }
         }
         MCPComplianceRunTarget.noteArrival(of: MCPComplianceRunTarget.encryption, appID: app.id, runID: runID, context: context)
         return MCPToolOutcome(
-            result: result(answers: answers, encryption: encryption, declaration: declaration, plan: plan, state: state),
+            result: result(
+                answers: answers, queued: [encryption, declaration, documentChange].compactMap(\.self), plan: plan, document: document, state: state
+            ),
             isError: false,
             logLines: [.init(target: target, outcome: .proposed)]
         )
@@ -178,16 +197,46 @@ struct ProposeExportComplianceTool: MCPTool {
         return .success(plan)
     }
 
+    /// The file sent for the declaration, else the one this assistant's
+    /// change for it already has.
+    private static func document(
+        _ arguments: MCPToolArguments, plan: EncryptionDeclarationPlan?, state: MCPExportComplianceState
+    ) throws -> Result<ChosenReviewerFile?, ComplianceAnswerRefusal> {
+        guard let id = try arguments.optionalString("document") else {
+            switch plan {
+            case .create?: return .success(state.declarationState?.queued?.document)
+            case let .link(existing)?: return .success(state.builder.queuedDocument(for: existing, in: [state.queuedDocument].compactMap(\.self)))
+            case nil: return .success(nil)
+            }
+        }
+        guard let file = EncryptionDocumentUploads.shared.file(id: id, appID: state.app.id) else {
+            throw MCPToolError.invalidArgument(name: "document", expected: String(
+                localized: "a fileId from get_export_compliance's documentUploadURL", comment: "kind:other · read by an assistant"
+            ))
+        }
+        guard let plan else {
+            return .failure(ComplianceAnswerRefusal(String(
+                localized: "Exempt encryption needs no document. Leave document out.", comment: "kind:error · read by an assistant"
+            )))
+        }
+        if case let .link(existing) = plan, let current = existing.document, !current.isAwaitingFile {
+            return .failure(ComplianceAnswerRefusal(String(
+                localized: "Declaration “\(existing.id)” has a document already. Apple deletes none: the person replaces it in App Store Connect.",
+                comment: "kind:error · read by an assistant"
+            )))
+        }
+        return .success(file)
+    }
+
     // MARK: - Result
 
     private func result(
         answers: ExportComplianceAnswers,
-        encryption: PendingChange?,
-        declaration: PendingChange?,
+        queued: [PendingChange],
         plan: EncryptionDeclarationPlan?,
+        document: ChosenReviewerFile?,
         state: MCPExportComplianceState
     ) -> JSONValue {
-        let queued = [encryption, declaration].compactMap(\.self)
         var result: [String: JSONValue] = [
             "status": queued.isEmpty ? "kept" : "queued",
             "answers": MCPExportComplianceState.json(answers),
@@ -205,11 +254,14 @@ struct ProposeExportComplianceTool: MCPTool {
         case nil:
             result["declaration"] = .null
         }
-        result["note"] = .string(note(queued: !queued.isEmpty, plan: plan, state: state))
+        result["document"] = .bool(document != nil)
+        result["note"] = .string(note(queued: !queued.isEmpty, plan: plan, hasDocument: document != nil, answers: answers, state: state))
         return .object(result)
     }
 
-    private func note(queued: Bool, plan: EncryptionDeclarationPlan?, state: MCPExportComplianceState) -> String {
+    private func note(
+        queued: Bool, plan: EncryptionDeclarationPlan?, hasDocument: Bool, answers: ExportComplianceAnswers, state: MCPExportComplianceState
+    ) -> String {
         let waiting = """
         Waiting in Review & Push as yours until the person pushes; the answers and your evidence show on the Export \
         Compliance page, where they confirm or reject them.
@@ -223,7 +275,10 @@ struct ProposeExportComplianceTool: MCPTool {
             parts.append("With no build attached, link declaration \(existing.id) in App Store Connect, or name its code in the Info.plist (ITSEncryptionExportComplianceCode).")
         }
         if case .create? = plan {
-            parts.append("Apple reviews the new declaration and may ask for documents, which the person uploads in App Store Connect.")
+            let needed = EncryptionDocumentKind.needed(for: answers).map(\.rawValue)
+            parts.append(needed.isEmpty || hasDocument
+                ? "Apple reviews the new declaration."
+                : "Apple asks for a document (\(needed.joined(separator: ", "))): send it as document if the project has it, else the person adds it on the page.")
         }
         parts.append("Add ITSAppUsesNonExemptEncryption to the Info.plist (NO when exempt) so App Store Connect stops asking for each build.")
         return parts.joined(separator: " ")

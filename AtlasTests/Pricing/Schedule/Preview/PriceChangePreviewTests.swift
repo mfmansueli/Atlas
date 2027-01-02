@@ -63,7 +63,7 @@ struct PriceChangePreviewTests {
         var blocked = change("BRA")
         blocked.blockedReason = "Not loaded"
         var cancelled = change("JPN")
-        cancelled.requests = [ScheduledPriceRemoval(price: SubscriptionPricesFixtures.scheduled().resource).request]
+        cancelled.requests = [ScheduledPriceRemoval(price: SubscriptionPricesFixtures.scheduledResource()).request]
         var offer = change("CHL")
         offer.id = "introOffer.monthly"
         #expect(proposals([blocked, cancelled, offer]).isEmpty)

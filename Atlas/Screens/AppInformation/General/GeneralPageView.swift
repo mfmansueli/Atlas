@@ -5,9 +5,10 @@
 
 import SwiftUI
 
-/// General: category and content rights for the whole app; copyright and
-/// release for the next version. It goes to Apple with the version: until
-/// that one can change again only Copyright does, and the bar says why.
+/// General: category, content rights, the license agreement and streamlined
+/// purchasing for the whole app; copyright and release for the next version.
+/// Categories, content rights and release go to Apple with the version: until
+/// that one can change again they don't, and the bar says why.
 struct GeneralPageView: View {
     @Bindable var viewModel: AppInformationViewModel
     @FocusState private var isCopyrightFocused: Bool
@@ -27,6 +28,12 @@ struct GeneralPageView: View {
                 if viewModel.showsField(.contentRights) {
                     contentRightsSection(general)
                         .disabled(!content.canEditContentRights)
+                }
+                if viewModel.showsLicenseAgreement {
+                    LicenseAgreementSection(viewModel: viewModel)
+                }
+                if viewModel.showsStreamlinedPurchasing {
+                    StreamlinedPurchasingSection(viewModel: viewModel, isOn: general.usesStreamlinedPurchasing)
                 }
                 if let version = content.version, showsVersion {
                     versionSection(general, content: content, version: version)

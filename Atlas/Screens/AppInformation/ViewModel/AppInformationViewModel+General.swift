@@ -5,8 +5,8 @@
 
 import Foundation
 
-// General: categories and content rights for the app, copyright and
-// release for the shown version, each while Apple lets it change.
+// General: categories, content rights and streamlined purchasing for the
+// app, copyright and release for the shown version, each while Apple lets it change.
 extension AppInformationViewModel {
     private typealias Key = AppInformationChangeBuilder.GeneralKey
 
@@ -71,6 +71,25 @@ extension AppInformationViewModel {
             builder.contentRightsChange(from: content.general.contentRights, to: .usesThirdPartyContent, rightsConfirmed: confirmed),
             id: builder.changeID(.general, Key.contentRights)
         )
+    }
+
+    /// Streamlined purchasing: on, people subscribe on the App Store; off,
+    /// in the app.
+    func setStreamlinedPurchasing(_ isOn: Bool) {
+        guard let content, let general, general.usesStreamlinedPurchasing != isOn else { return }
+        apply(
+            builder.streamlinedPurchasingChange(from: content.general.streamlinedPurchasing, to: isOn),
+            id: builder.changeID(.general, Key.streamlinedPurchasing)
+        )
+    }
+
+    /// The row shows for an app that sells subscriptions (or may: the
+    /// overview's numbers aren't read yet), one with it off, and while a
+    /// suggestion for it is open.
+    var showsStreamlinedPurchasing: Bool {
+        guard let content, let general, showsField(.streamlinedPurchasing) else { return false }
+        return sellsSubscriptions != false || !general.usesStreamlinedPurchasing || !content.general.usesStreamlinedPurchasing
+            || shownSuggestion(.field(.streamlinedPurchasing)) != nil
     }
 
     func setCopyright(_ text: String) {

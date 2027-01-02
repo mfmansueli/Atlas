@@ -38,9 +38,13 @@ extension PushController {
             return check.expected
         }
         guard let price = SubscriptionPriceCheck(check) else {
-            let response = try await transport.fetch(check.path)
-            noteRequest(response.rateLimit)
-            return check.value(in: response.data)
+            do {
+                let response = try await transport.fetch(check.path)
+                noteRequest(response.rateLimit)
+                return check.value(in: response.data)
+            } catch AppStoreConnectError.notFound where check.missingIsEmpty == true {
+                return nil
+            }
         }
         let response = try await transport.fetch(price.path)
         noteRequest(response.rateLimit)

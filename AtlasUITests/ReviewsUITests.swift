@@ -131,6 +131,32 @@ final class ReviewsUITests: XCTestCase {
         XCTAssertTrue(element("reviews.card.r-de1").waitForExistence(timeout: 5))
     }
 
+    /// Apple's own summary: whose words, which country and when, translated
+    /// like a review. None where Apple has none.
+    func testApplesSummaryIsReadInTheAppsLanguage() {
+        app.launch(debugScene: "rv-summary-de")
+        XCTAssertTrue(element("reviews.appleSummary").waitForExistence(timeout: 15))
+        XCTAssertTrue(text(of: element("reviews.appleSummary.place")).hasPrefix("Germany · "))
+        XCTAssertTrue(text(of: element("reviews.appleSummary.text")).contains("Many praise the calm design"))
+        attach("rv-summary-de")
+        element("reviews.appleSummary.translation").click()
+        XCTAssertTrue(text(of: element("reviews.appleSummary.text")).contains("Viele loben"))
+        attach("rv-summary-orig")
+        app.terminate()
+
+        app.launch(debugScene: "rv")
+        XCTAssertTrue(element("reviews.ratings").waitForExistence(timeout: 15))
+        XCTAssertFalse(element("reviews.appleSummary").exists)
+    }
+
+    func testApplesSummaryFollowsTheCountryWithTheMostReviews() {
+        app.launch(debugScene: "rv-summary-free")
+        XCTAssertTrue(element("reviews.appleSummary").waitForExistence(timeout: 15), "Free has it too")
+        XCTAssertTrue(text(of: element("reviews.appleSummary.others")).contains("3 more countries have one"))
+        XCTAssertTrue(element("reviews.themes.locked").exists)
+        attach("rv-summary-free")
+    }
+
     func testFreeRepliesByHandAndLocksTheGroups() {
         app.launch(debugScene: "rv-free")
         XCTAssertTrue(element("reviews.card.r-de1").waitForExistence(timeout: 15))

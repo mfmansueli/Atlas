@@ -56,6 +56,14 @@ final class WorkspaceSectionModels {
         apps[appID]
     }
 
+    /// What App Information read of the app, for what looks at every app
+    /// (the menu bar's menu): looking isn't opening. Seven apps asked for
+    /// through `models(for:)` dropped the open one's models, and its
+    /// Overview lost the version card.
+    func keptAppInformation(for appID: StoreApp.ID) -> AppInformationViewModel? {
+        keptModels(for: appID)?.appInformation
+    }
+
     /// The Refresh after number `count` reads `scope` again: every other
     /// section of every app keeps what it has, and nothing the sections
     /// share is taken from before (`AppStoreConnectReads`).

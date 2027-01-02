@@ -79,9 +79,40 @@ struct ProposePriceScheduleToolTests {
         #expect(outcome.result["reason"]?.stringValue?.contains("propose_prices") == true)
     }
 
-    @Test func anInAppPurchaseHasNoSchedule() async throws {
+    /// The purchase's one change moves to the day, with the prices it has.
+    @Test func anInAppPurchasesPricesMoveToADay() async throws {
+        let sheet = try Fixtures.sheet(Fixtures.lifetime)
+        let current = try #require(sheet.prices["BRA"]?.current.customerPrice)
+        let lower = try #require(sheet.ladders["BRA"]?.points.last { $0.customerPrice < current })
+        let id = InAppPurchaseCountryPrices.changeID(productID: Fixtures.lifetime)
+        let nothing = try await schedule(["startDate": "2026-12-01"], product: Fixtures.lifetime)
+        #expect(nothing.result["status"] == "refused")
+        _ = try await Fixtures.call(
+            ProposePricesTool(),
+            [
+                "appId": .string(Fixtures.lumen), "productId": .string(Fixtures.lifetime), "territory": "BRA",
+                "price": MCPPriceValue.json(lower.customerPrice),
+            ],
+            changes: changes
+        )
+
         let outcome = try await schedule(["startDate": "2026-12-01"], product: Fixtures.lifetime)
-        #expect(outcome.result["status"] == "refused")
+        #expect(outcome.result["status"] == "queued")
+        #expect(outcome.result["changeId"] == .string(id))
+        let change = try #require(changes.change(id: id))
+        #expect(InAppPurchaseCountryPrices.startDay(of: change) == "2026-12-01")
+        #expect(InAppPurchaseCountryPrices.edits(of: change) == ["BRA": .price(lower.customerPrice)])
+        #expect(change.blockedReason == nil)
+        #expect(try await schedule(["startDate": "2026-12-01"], product: Fixtures.lifetime).result["status"] == "unchanged")
+    }
+
+    @Test func anInAppPurchaseKeepsNoPriceAndHasALastDay() async throws {
+        let keeps = try await schedule(["startDate": "2026-12-01", "preserveCurrentPrice": false], product: Fixtures.lifetime)
+        #expect(keeps.result["status"] == "refused")
+        #expect(keeps.result["reason"]?.stringValue?.contains("preserveCurrentPrice") == true)
+        #expect(MCPPriceStart.starting("2028-01-01").refusal(today: today)?.contains("2027-12-31") == true)
+        #expect(MCPPriceStart.starting("2027-12-31").refusal(today: today) == nil)
+        #expect(MCPPriceStart.starting(nil).refusal(today: today) == nil)
     }
 
     @Test func theToolIsRegistered() {

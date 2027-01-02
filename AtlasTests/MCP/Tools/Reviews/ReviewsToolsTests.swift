@@ -72,6 +72,41 @@ struct ReviewsToolsTests {
         #expect(services.ratingCountries == RatingsSummary.countries(for: Data.reviews))
     }
 
+    /// Apple's words as Apple wrote them, never the translation, the
+    /// countries with the most reviews first.
+    @Test func applesOwnSummariesAreRead() async throws {
+        typealias Fix = AppleReviewSummaryFixtures
+        let services = FakeReviewsServices()
+        services.summaries = [Fix.summary("JP", language: "ja"), Fix.summary("US", translation: "Translated")]
+        let result = try await call(GetReviewsTool(store: store), ["appId": "Lumen Journal"], services: services).result
+        let summaries = try #require(result["appleSummaries"]?.arrayValue)
+        #expect(summaries.compactMap { $0["territory"]?.stringValue } == ["US", "JP"])
+        #expect(summaries[0]["text"] == "Summary US")
+        #expect(summaries[0]["platform"] == "IOS")
+        #expect(summaries[1]["locale"] == "ja")
+        #expect(GetReviewsTool().definition.description.contains("appleSummaries"))
+    }
+
+    @Test func manyCountriesAreReadOnlyWhenAskedFor() async throws {
+        let services = FakeReviewsServices()
+        services.summaries = ["US", "DE", "AT", "JP", "FR", "IT", "ES", "NL", "SE", "BR", "MX", "KR"].map { AppleReviewSummaryFixtures.summary($0) }
+        let some = try await call(GetReviewsTool(store: store), ["appId": "Lumen Journal"], services: services).result
+        #expect(some["appleSummaries"]?.arrayValue?.count == GetReviewsTool.summaryLimit)
+        #expect(some["notes"]?.arrayValue?.contains { $0.stringValue?.hasPrefix("2 more of Apple's summaries") == true } == true)
+        let all = try await call(GetReviewsTool(store: store), ["appId": "Lumen Journal", "allSummaries": true], services: services).result
+        #expect(all["appleSummaries"]?.arrayValue?.count == 12)
+    }
+
+    @Test func summariesAreNullWhenTheKeyCantReadThemAndEmptyWhenThereAreNone() async throws {
+        let refused = FakeReviewsServices()
+        refused.summaryError = .forbidden(detail: nil)
+        let outcome = try await call(GetReviewsTool(store: store), ["appId": "Lumen Journal"], services: refused)
+        #expect(outcome.result["appleSummaries"] == .null)
+        #expect(!outcome.isError)
+        let none = try await call(GetReviewsTool(store: ReviewsTestData.store()), ["appId": "Lumen Journal"]).result
+        #expect(none["appleSummaries"]?.arrayValue?.isEmpty == true)
+    }
+
     @Test func withoutRatingsStarsOnlyIsNull() async throws {
         let ratings = try #require(try await call(GetReviewsTool(store: store), ["appId": "Lumen Journal"]).result["ratings"])
         #expect(ratings["average"] == .null)

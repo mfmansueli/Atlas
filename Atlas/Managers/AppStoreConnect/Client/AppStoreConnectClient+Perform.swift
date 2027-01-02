@@ -47,8 +47,14 @@ extension AppStoreConnectClient {
         var signed = request
         signed.setValue("Bearer \(token.value)", forHTTPHeaderField: "Authorization")
 
+        #if DEBUG
+        let start = ContinuousClock.now
+        #endif
         let (data, response) = try await transport.send(signed)
         guard let http = response as? HTTPURLResponse else { throw AppStoreConnectError.invalidResponse }
+        #if DEBUG
+        AppStoreConnectRequestLog.note(request, status: http.statusCode, section: waitingSection, sharing: takesKeptReads, since: start)
+        #endif
         if request.isRead {
             quota.record(header: http.value(forHTTPHeaderField: AppStoreConnectRateLimitHeader.name), keyID: credentials.keyID, at: now())
         }

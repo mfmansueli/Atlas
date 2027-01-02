@@ -24,11 +24,13 @@ struct ProductPriceSheet: Sendable {
     /// price. Nil when unknown: subscriptions, which have no automatic
     /// prices, and sheets made without it.
     var manualTerritoryIDs: Set<String>?
-    /// An in-app purchase's hand-set prices that start later. A new price
-    /// schedule replaces them, so Prices by Country says so.
-    var laterManualPriceCount = 0
-    /// A subscription's price that starts later, by territory: today's
-    /// stays until its day, and Apple has room for one per territory.
+    /// An in-app purchase's prices set by hand from today on, later ones
+    /// too: a new price schedule sends them all again, so no country loses
+    /// its price. Nil when they weren't read.
+    var manualPrices: [ManualPrice]?
+    /// A price that starts later, by territory: today's stays until its
+    /// day. Apple has room for one per territory in a subscription; an
+    /// in-app purchase's soonest is here.
     var scheduled: [String: ScheduledPrice] = [:]
     /// Today's monthly payment by territory, where people can also pay for
     /// a year monthly. Ways to Pay changes it.

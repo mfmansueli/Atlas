@@ -40,4 +40,12 @@ struct ConflictCheckTests {
         #expect(ConflictValueFormat.releaseOption.display("MANUAL") == "Manually")
         #expect(ConflictValueFormat.releaseOption.display("NEW_OPTION") == "NEW_OPTION")
     }
+
+    @Test func aSwitchReadsAsWhatItDoes() {
+        let check = ConflictCheck(path: "/", keyPath: ["data", "on"], expected: "1", format: .streamlinedPurchasing)
+        let actual = check.value(in: Data(#"{"data":{"on":false}}"#.utf8))
+        #expect(check.differs(from: actual))
+        #expect(check.format.display(actual) == AppInformationChangeBuilder.streamlinedPurchasingText(false))
+        #expect(check.format.display("1") == AppInformationChangeBuilder.streamlinedPurchasingText(true))
+    }
 }

@@ -8,7 +8,8 @@ import SwiftUI
 /// The app's own price on Pricing's Prices page: today's price in the base
 /// country or region with its proceeds and Change Price…, or, for an app
 /// without one, App Store Connect's "Set up a starting price" with Add
-/// Pricing…. A price waiting in Review & Push shows what it sets.
+/// Pricing…. A price App Store Connect has for a later day has its own
+/// line with Cancel; one waiting in Review & Push shows what it sets.
 struct AppPriceCard: View {
     @Bindable var model: AppPriceAvailabilityModel
     /// As tall as Availability beside it, the link at the bottom.
@@ -87,12 +88,15 @@ struct AppPriceCard: View {
                     .foregroundStyle(Palette.label2)
             }
             if !current.otherManualTerritoryIDs.isEmpty {
-                Text("Set by hand in \(current.otherManualTerritoryIDs.count) other countries or regions.")
+                Text(AppPriceText.setByHand(in: current.otherManualTerritoryIDs.count))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
             }
-            if current.laterChangeCount > 0 {
-                Text("\(current.laterChangeCount) price changes scheduled.")
+            ForEach(current.scheduledTerritoryIDs.prefix(Self.scheduledLines), id: \.self) { territoryID in
+                scheduledLine(current, in: territoryID)
+            }
+            if current.scheduledTerritoryIDs.count > Self.scheduledLines {
+                Text("\(current.scheduledTerritoryIDs.count - Self.scheduledLines) more scheduled in App Store Connect.", comment: "kind:label")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label2)
             }
@@ -106,6 +110,29 @@ struct AppPriceCard: View {
                 .buttonStyle(.link)
                 .controlSize(.regular)
                 .accessibilityIdentifier("pricing.appPrice.change")
+        }
+    }
+
+    /// How many countries or regions with a later price the card lists.
+    private static let scheduledLines = 3
+
+    /// "$3.99 from Feb 1", with Cancel, as Prices by Country shows one.
+    private func scheduledLine(_ current: AppCurrentPrice, in territoryID: String) -> some View {
+        let scheduled = current.scheduledText(in: territoryID) ?? ""
+        let text = territoryID == current.baseTerritoryID ? scheduled : "\(AppTerritory.name(of: territoryID)) · \(scheduled)"
+        return HStack(spacing: Spacing.xSmall) {
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Palette.label2)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .help(Text("Scheduled in App Store Connect", comment: "kind:tooltip"))
+                .accessibilityIdentifier("pricing.appPrice.scheduled.\(territoryID)")
+            Spacer(minLength: Spacing.xxSmall)
+            Button(String(localized: "Cancel", comment: "kind:button")) { model.cancelScheduledPrice(in: territoryID) }
+                .plainButton()
+                .accessibilityLabel(Text("Cancel \(scheduled) in \(AppTerritory.name(of: territoryID))", comment: "kind:accessibility-label"))
+                .accessibilityIdentifier("pricing.appPrice.cancelScheduled.\(territoryID)")
         }
     }
 }

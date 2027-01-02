@@ -17,7 +17,8 @@ struct GetAppPriceAndAvailabilityTool: MCPTool {
         Reads what an app itself costs to download and where it's sold, as App Store Connect's Pricing and \
         Availability page has them. price.state is "notSet" for an app that has never had a price (it can't be \
         sold until it has one) or "set" with the base territory, today's price there (0 is Free), Apple's proceeds \
-        and anything a new price would replace. availability.state is "notSet" for an app without an availability, \
+        setByHandIn (other territories that keep a price set by hand) and scheduled (prices that start on a later \
+        day: propose_app_price's cancelScheduledIn takes one back). availability.state is "notSet" for an app without an availability, \
         else the counts, the territories it isn't sold in and whether new territories get it. queuedPrice and \
         queuedAvailability are what waits in Review & Push. Pass territory (and near, a price) to list Apple's price \
         points there: only those can be proposed with propose_app_price. Subscription and in-app purchase prices \

@@ -64,7 +64,7 @@ struct SubmitSheet: View {
     @ViewBuilder
     private var page: some View {
         if model.isReading {
-            SubmitLoadingPage { Task { await model.perform(.close) } }
+            SubmitLoadingPage(done: model.readSteps) { Task { await model.perform(.close) } }
         } else if let question = model.question {
             SubmitQuestionPage(model: model, question: question)
         } else {

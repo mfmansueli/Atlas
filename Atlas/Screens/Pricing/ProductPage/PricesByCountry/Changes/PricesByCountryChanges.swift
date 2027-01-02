@@ -71,6 +71,12 @@ enum PricesByCountryChanges {
         )
     }
 
+    /// The country (alpha-3) of a field that only takes a scheduled price
+    /// away.
+    static func cancelledTerritoryID(_ field: PendingChangePart) -> String? {
+        field.id.hasSuffix(cancelSuffix) ? String(field.id.dropLast(cancelSuffix.count)) : nil
+    }
+
     /// The country (alpha-3) a field is about, and whether it goes back to
     /// Apple's automatic price.
     static func reading(_ field: PendingChangePart) -> (territoryID: String, isAutomatic: Bool)? {

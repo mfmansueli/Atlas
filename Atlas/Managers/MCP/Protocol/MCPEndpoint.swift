@@ -71,6 +71,14 @@ enum MCPEndpoint {
         "http://\(host):\(port)\(reviewScreenshotPath)\(token)/\(appID)"
     }
 
+    /// Where an encryption declaration's document goes first:
+    /// `/encryption-document/<token>/<app>?name=<file name>`.
+    static let encryptionDocumentPath = "/encryption-document/"
+
+    static func encryptionDocumentUploadURL(port: UInt16, token: String, appID: String) -> String {
+        "http://\(host):\(port)\(encryptionDocumentPath)\(token)/\(appID)"
+    }
+
     /// Where a promoted purchase's picture is uploaded (board 110): `POST
     /// /promoted-picture/<token>/<app ID>?name=<file name>` with the JPG or
     /// PNG as the body.
@@ -194,7 +202,8 @@ enum MCPEndpoint {
     propose_promotional_offer, propose_win_back_offer and propose_offer_code (also to change a promotional \
     offer's prices, a win-back offer's eligibility, dates or priority, or to delete or deactivate one); a new \
     subscription still queued by propose_subscription takes them too, pushed after it; an in-app purchase's \
-    offer codes, in get_subscriptions' inAppPurchases, with propose_in_app_purchase_offer_code. \
+    offer codes, in get_subscriptions' inAppPurchases, with propose_in_app_purchase_offer_code. Which plan of a \
+    group is above another (get_subscriptions' level) is propose_subscription_levels. \
     Purchases people can buy from App Store search and the app's page are promoted purchases: read \
     get_promoted_purchases, then propose_promoted_purchase (up to 20, approved ones, each with its own 1024 × 1024 \
     picture from render_promoted_picture), propose_promoted_picture, propose_promoted_order or \
@@ -202,7 +211,8 @@ enum MCPEndpoint {
     For prices in many countries at once, propose_prices takes territories (codes, a region, a currency, \
     suggested, setByYou, automatic or all, with except) and one price, automatic: true, acceptSuggestions or \
     withdraw; get_prices and get_price_points read any country with its price in US dollars, and \
-    propose_price_schedule sets when a subscription's queued prices start. Before proposing a price, read get_prices' \
+    propose_price_schedule sets when a product's queued prices start (propose_prices and propose_app_price take the \
+    day as startDate too). Before proposing a price, read get_prices' \
     howSure and evidence for those countries: never send a confidence above its howSure (Atlas refuses it), and \
     with no sales yet a price stands on purchasing power alone, so it's Not very sure; get_price_history has earlier \
     changes and their results, get_offer_results what each trial or offer did (small counts come as a bound with \
@@ -219,7 +229,9 @@ enum MCPEndpoint {
     United States (App Tags) are read with get_app_tags; when the app doesn't do what one says, suggest hiding it with \
     propose_app_tag: never the last one shown, and never for how it performs, since Apple gives no such data. Export compliance comes from the code's \
     use of encryption: get_export_compliance, then propose_export_compliance queues the build's answer and any \
-    encryption declaration in Review & Push. Once that answer is settled, the export compliance key in the app \
+    encryption declaration, with its document, in Review & Push. The app's own license agreement, its countries or Apple's \
+    standard one again are suggested with propose_license_agreement, copied from the terms the project publishes. \
+    Once the export compliance answer is settled, its key in the app \
     target (get_export_compliance's infoPlistKey.expected) answers it for every build: when you add it in the \
     project, or find it there, report it with report_encryption_key; never push or upload. Submitting a version for App Review and releasing it are the \
     person's: everything goes to App Review from one Submit sheet, with the version or without one. Read where it \

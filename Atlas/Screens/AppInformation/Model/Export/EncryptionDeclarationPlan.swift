@@ -11,8 +11,7 @@ import Foundation
 /// the app's declarations that has the same answers. Either way the build
 /// shown is linked to it (`PATCH /v1/builds/{id}` with its
 /// `appEncryptionDeclaration`) when the version has one. Apple reviews a
-/// new declaration and may ask for documents, which the person uploads in
-/// App Store Connect.
+/// new declaration; its document goes with it (`EncryptionDocumentPush`).
 enum EncryptionDeclarationPlan: Hashable, Sendable {
     case create(appDescription: String, answers: ExportComplianceAnswers)
     case link(ExportEncryptionDeclaration)

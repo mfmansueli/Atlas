@@ -419,6 +419,13 @@ final class WorkspaceNavigator {
         versionRequest = OverviewVersionRequest(action: action)
     }
 
+    /// The same footer while the version may not be read yet, its button
+    /// from what was last seen: the Submit sheet reads the version itself,
+    /// the other buttons only show the card.
+    func openVersion(_ action: VersionStatusSummary.Action?, isRead: Bool) {
+        openVersion(isRead || action == .submit ? action : nil)
+    }
+
     /// Called by the main window once it has selected `requestedAppID`.
     func consumeAppRequest() {
         requestedAppID = nil

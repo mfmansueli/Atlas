@@ -15,5 +15,9 @@ enum PricingDebugSheet: Hashable {
     case introductoryOffer(productID: String)
     /// Review Screenshot… for this product (App Store Connect id).
     case reviewScreenshot(productID: String)
+    /// Change Levels… for this subscription's group.
+    case levels(productID: String)
+    /// Create Subscription, over an app that has a group.
+    case newSubscription
 }
 #endif

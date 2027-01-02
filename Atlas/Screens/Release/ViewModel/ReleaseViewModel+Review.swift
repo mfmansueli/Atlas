@@ -14,6 +14,8 @@ extension ReleaseViewModel {
     static let reviewAge: TimeInterval = 300
     /// After Refresh or a push, unless what did it just read it.
     private static let refreshAge: TimeInterval = 5
+    /// For the Submit sheet: what the Overview read a moment ago counts.
+    static let sheetAge: TimeInterval = 15
 
     /// For the Overview: kept for a while, and read again after every
     /// Refresh, push and Submit.
@@ -21,6 +23,13 @@ extension ReleaseViewModel {
         let isRefresh = reviewRefreshCount != refreshCount
         reviewRefreshCount = refreshCount
         await readReview(olderThan: isRefresh ? Self.refreshAge : Self.reviewAge)
+    }
+
+    /// For the Submit sheet: a read under way is waited for, and one that
+    /// just ended isn't made again.
+    func readReviewForSheet() async {
+        while isReadingReview { await Self.pause() }
+        await readReview(olderThan: Self.sheetAge)
     }
 
     /// Reads the submissions and what could go next, unless that was just
@@ -32,9 +41,14 @@ extension ReleaseViewModel {
         guard !isReadingReview, let status else { return }
         if !force, let reviewReadAt, now().timeIntervalSince(reviewReadAt) < age { return }
         isReadingReview = true
+        reviewStepsRead = []
+        reviewReadNumber += 1
+        let number = reviewReadNumber
         defer { isReadingReview = false }
         do {
-            let read = try await services.release.review(for: app, platform: status.version.platform)
+            let read = try await services.release.review(for: app, platform: status.version.platform) { [weak self] step in
+                Task { @MainActor in self?.note(step, ofReview: number) }
+            }
             review = read
             reviewFailed = false
             reviewReadAt = now()
@@ -44,6 +58,10 @@ extension ReleaseViewModel {
         } catch {
             reviewFailed = true
         }
+    }
+
+    private func note(_ step: ReviewReadingStep, ofReview number: Int) {
+        if number == reviewReadNumber { reviewStepsRead.insert(step) }
     }
 
     // MARK: - What's ready
@@ -141,7 +159,11 @@ extension ReleaseViewModel {
 
     /// The first thing that stops the version.
     var versionProblem: ReviewItem.Problem? {
-        if let blocker = openBlockers.first { return blocker.problem }
+        if let blocker = openBlockers.first {
+            // No build is ready, and the newest one says why.
+            guard blocker == .build(isOneReady: false), let upload = status?.tries.latestUnfinished else { return blocker.problem }
+            return ReviewItem.Problem(text: upload.problemText, destination: blocker.destination)
+        }
         guard options.timing == .scheduled, options.releaseDate <= now() else { return nil }
         return ReviewItem.Problem(
             text: String(localized: "Its release date has passed.", comment: "kind:description · why a version can’t be submitted"), destination: .submitSheet

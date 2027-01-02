@@ -22,6 +22,11 @@ final class FakeReviewsServices: ReviewsServices {
     var storeRatings = StoreRatings.unchecked
     var translator: any ReviewTranslator = FakeReviewTranslator()
 
+    /// Apple's own summaries; none by default.
+    var summaries: [AppleReviewSummary] = []
+    var summaryError: AppStoreConnectError?
+    private(set) var summaryReads = 0
+
     private(set) var readCursors: [String?] = []
     private(set) var sent: [(reviewID: AppReview.ID, text: String)] = []
     private(set) var deleted: [ReviewReply.ID] = []
@@ -49,6 +54,12 @@ final class FakeReviewsServices: ReviewsServices {
 
     func deleteReply(_ replyID: ReviewReply.ID) async throws {
         deleted.append(replyID)
+    }
+
+    func appleSummaries(for _: StoreApp) async throws -> [AppleReviewSummary] {
+        summaryReads += 1
+        if let summaryError { throw summaryError }
+        return summaries
     }
 
     func ratings(for _: StoreApp, countries: Set<String>) async -> StoreRatings {

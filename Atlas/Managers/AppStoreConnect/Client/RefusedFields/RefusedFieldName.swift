@@ -68,6 +68,7 @@ enum RefusedFieldName {
         "subscriptionPeriod": String(localized: "Duration", comment: "kind:field-label"),
         "duration": String(localized: "Duration", comment: "kind:field-label"),
         "familySharable": String(localized: "Family Sharing", comment: "kind:field-label"),
+        "groupLevel": String(localized: "Level", comment: "kind:field-label · a subscription's place in its group"),
         "subscriptionPricePoint": String(localized: "Price", comment: "kind:field-label"),
         "inAppPurchasePricePoint": String(localized: "Price", comment: "kind:field-label"),
         "appPricePoint": String(localized: "Price", comment: "kind:field-label"),

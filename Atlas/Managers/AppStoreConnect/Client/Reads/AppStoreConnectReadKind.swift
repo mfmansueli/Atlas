@@ -15,7 +15,9 @@ enum AppStoreConnectReadKind: Hashable, Sendable {
     /// way waits for the same answer.
     case section
     /// Something several sections show: the app's versions, its app infos
-    /// and their texts. Apple's answer is kept a moment for the clients
-    /// that take one (`AppStoreConnectClient.sharingReads`).
+    /// and their texts, its age rating and countries, its products and
+    /// their prices, each language's screenshots. Apple's answer is kept a
+    /// moment for the clients that take one
+    /// (`AppStoreConnectClient.sharingReads`).
     case shared
 }

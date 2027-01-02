@@ -28,6 +28,8 @@ final class SubmitSheetModel {
     private(set) var questions: [SubmitQuestion] = []
     /// The first read: the list isn't known yet.
     private(set) var isReading = false
+    /// What the first read is done with, besides the review's parts.
+    private var finishedSteps: Set<SubmitReadingStep> = []
     /// Set once the sheet is done.
     private(set) var exit: SubmitExit?
     /// Read the Message: App Store Connect opens over the sheet.
@@ -62,23 +64,41 @@ final class SubmitSheetModel {
     // MARK: - Reading
 
     /// Shows what's known at once and reads it again; without a list yet,
-    /// reads first.
+    /// reads what the list needs first, all of it side by side.
     func start() async {
         release.startSheet()
-        if release.status == nil { await release.load() }
-        await read()
-        guard isReading else { return }
-        isReading = false
-        show(intent)
-    }
-
-    private func read() async {
-        await release.refreshStatus()
-        await release.readAppInformationIfNeeded()
-        await release.refreshEvents()
-        await release.readReview(force: true)
+        let knowsReview = release.review != nil
+        if knowsReview { finishedSteps.formUnion(SubmitReadingStep.ofReview) }
+        await release.loadIfUnread()
+        finishedSteps.insert(.version)
+        // The version was read just now, or is on screen: its builds are
+        // read again without holding the list.
+        async let builds: Void = release.refreshStatus()
+        async let questions: Void = finish(.questions) { await $0.readAppInformationIfNeeded() }
+        async let events: Void = finish(.events) { await $0.refreshEvents() }
+        async let review: Void = release.readReviewForSheet()
+        if isReading {
+            _ = await (questions, events)
+            if !knowsReview {
+                await review
+                release.checkProposedItems()
+            }
+            isReading = false
+            show(intent)
+        }
+        _ = await (builds, questions, events, review)
         release.checkProposedItems()
         leaveClosedReview()
+    }
+
+    private func finish(_ step: SubmitReadingStep, _ read: (ReleaseViewModel) async -> Void) async {
+        await read(release)
+        finishedSteps.insert(step)
+    }
+
+    /// What the sheet has gone through while `isReading`.
+    var readSteps: Set<SubmitReadingStep> {
+        finishedSteps.union(release.reviewStepsRead.map(SubmitReadingStep.init))
     }
 
     /// The builds every minute: Apple lists an upload a few minutes after

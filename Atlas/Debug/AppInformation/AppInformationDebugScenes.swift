@@ -55,6 +55,10 @@ import SwiftUI
 ///   `AppInformationDebugScenes+OffSale.swift`.
 /// - `info-files*`: App Review's files for the reviewer, in
 ///   `AppInformationDebugScenes+ReviewerFiles.swift`.
+/// - `info-license*`, `info-purchasing-off`: General's license agreement
+///   and streamlined purchasing, in `AppInformationDebugScenes+License.swift`.
+/// - `info-declaration*`: Export Compliance's encryption declaration, in
+///   `AppInformationDebugScenes+Declaration.swift`.
 enum AppInformationDebugScenes {
     static let ids = [
         "info-general", "info-age", "info-age-override", "info-age-due", "info-age-countries",
@@ -62,7 +66,7 @@ enum AppInformationDebugScenes {
         "info-comp", "info-comp-edit", "info-comp-icp", "info-comp-done", "info-comp-china", "info-comp-suggested",
         "info-comp-outside-china", "a11y-empty", "a11y-loading", "a11y-error", "a11y-editor", "a11y-editor-watch", "a11y-draft", "a11y-published",
         "a11y-pending", "a11y-nolive", "a11y-url", "a11y-review", "a11y-pushing",
-    ] + privacyIDs + encryptionKeyIDs + acceptAllIDs + appTagsIDs + offSaleIDs + reviewerFileIDs
+    ] + privacyIDs + encryptionKeyIDs + acceptAllIDs + appTagsIDs + offSaleIDs + reviewerFileIDs + licenseIDs + declarationIDs
 
     @MainActor
     static func view(for id: String) -> AnyView? {
@@ -142,7 +146,7 @@ enum AppInformationDebugScenes {
         case "info-accept-all":
             return acceptAllScene()
         default:
-            return offSaleScene(id) ?? reviewerFilesScene(id) ?? privacyScene(id)
+            return offSaleScene(id) ?? reviewerFilesScene(id) ?? licenseScene(id) ?? declarationScene(id) ?? privacyScene(id)
         }
     }
 

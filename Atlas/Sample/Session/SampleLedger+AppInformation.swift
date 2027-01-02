@@ -17,7 +17,57 @@ extension SampleLedger {
         content.ageRating = builder.ageRating(content.ageRating, with: changes)
         content.review = builder.review(content.review, with: changes) { _ in nil }
         content.export.usesNonExemptEncryption = builder.usesNonExemptEncryption(content.export, with: changes)
+        addDeclaration(to: &content.export, builder: builder, changes: changes)
         return content
+    }
+
+    /// A pushed encryption declaration is with Apple, and its document
+    /// there.
+    private func addDeclaration(to export: inout ExportComplianceValues, builder: AppInformationChangeBuilder, changes: [PendingChange]) {
+        let uploaded = { (file: ChosenReviewerFile) in
+            EncryptionDocument(id: file.id, fileName: file.fileName, fileSize: file.fileSize, state: "COMPLETE")
+        }
+        if let pushed = AppInformationChangeBuilder.change(builder.declarationChangeID, in: changes),
+           let queued = builder.queuedDeclaration(in: changes), let document = AppInformationChangeBuilder.document(of: pushed)
+        {
+            let pairs: [(ExportComplianceQuestion, String)] = [
+                (.proprietary, "containsProprietaryCryptography"), (.thirdParty, "containsThirdPartyCryptography"),
+                (.availableInFrance, "availableOnFrenchStore"),
+            ]
+            var answers = ExportComplianceAnswers(answers: [.usesEncryption: true, .isExempt: false])
+            for (question, key) in pairs {
+                answers[question] = document.attribute(key)?.boolValue
+            }
+            export.declarations.insert(ExportEncryptionDeclaration(
+                id: "sample-declaration", state: "IN_REVIEW", appDescription: queued.description, answers: answers, document: queued.document.map(uploaded)
+            ), at: 0)
+            export.declaredAnswers = answers
+        }
+        for index in export.declarations.indices {
+            guard let file = builder.queuedDocument(for: export.declarations[index], in: changes) else { continue }
+            export.declarations[index].document = uploaded(file)
+        }
+    }
+
+    /// The license agreement as the newest push left it.
+    func applying(to license: CustomLicenseAgreement?, builder: AppInformationChangeBuilder) -> CustomLicenseAgreement? {
+        builder.licenseAgreement(license, with: record.pushed.filter(builder.owns))
+    }
+
+    /// A license agreement's change can write only its text or its
+    /// countries: kept with the rest from the push before, which it
+    /// replaces here. Any other change as it is.
+    func completed(_ change: PendingChange) -> PendingChange {
+        guard let request = change.requests.first, let document = LicenseAgreementWriteDocument(request), request.method == .patch,
+              document.text == nil || document.territoryIDs == nil,
+              let earlier = record.pushed.first(where: { $0.id == change.id })?.requests.first.flatMap(LicenseAgreementWriteDocument.init)
+        else { return change }
+        var change = change
+        change.requests = [LicenseAgreementWriteDocument.update(
+            SampleAppInformationContent.licenseID, from: CustomLicenseAgreement(text: "", territoryIDs: []),
+            to: CustomLicenseAgreement(text: document.text ?? earlier.text ?? "", territoryIDs: document.territoryIDs ?? earlier.territoryIDs ?? [])
+        )]
+        return change
     }
 
     /// The tags as the newest pushed switch of each left them.

@@ -52,6 +52,7 @@ extension OverviewVersionFacts {
         answers = drafts.answers(for: appID, to: questions)
         guard status.phase == .prepare else { return }
         blockers = release.submissionBlockers
+        unfinishedBuild = status.tries.latestUnfinished
         self.fixed = fixed
         risksCheckedAt = report?.checkedAt
         let hidden = Set(fixed.map(\.id)).union(Self.saidAbove(blockers, information: release.appInformationModel()))

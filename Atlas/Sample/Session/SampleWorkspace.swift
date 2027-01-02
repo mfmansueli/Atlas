@@ -80,7 +80,7 @@ final class SampleWorkspace: Identifiable {
         suggestions = FieldSuggestionStore(persistence: folder.url("FieldSuggestions.json").map(FileFieldSuggestionPersistence.init))
         if !folder.has("FieldSuggestions.json") { SampleSeeds.fill(suggestions) }
         reviews = ReviewsStore(directory: folder.url("Reviews"))
-        if reviews.archive(for: AppIDs.lumen).fetchedAt == nil { reviews.load(SampleReviewsData.archive, for: AppIDs.lumen) }
+        if reviews.archive(for: AppIDs.lumen).fetchedAt == nil { reviews.load(SampleReviewsData.archiveWithSummaries, for: AppIDs.lumen) }
         events = InAppEventsStore(directory: folder.url("InAppEvents"))
         if !folder.has("InAppEvents/\(AppIDs.lumen).json") {
             events.load(InAppEventsArchive(suggestions: SampleInAppEventsData.suggestions), for: AppIDs.lumen)

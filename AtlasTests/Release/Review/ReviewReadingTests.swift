@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 @testable import Atlas
 
@@ -156,5 +157,67 @@ struct ReviewReadingTests {
         #expect(messages.map(\.id) == ["stay"])
         #expect(messages.first?.versionID == "r3")
         #expect(messages.first?.wasRejected == true)
+    }
+
+    // MARK: - Everything together
+
+    /// Two pages that can go, each with a language that has pictures of
+    /// its own: the parts are read side by side, each told once.
+    @Test func everyPartIsToldAndEachPageIsCounted() async throws {
+        let pages = """
+        {"data":[
+          {"type":"appCustomProductPages","id":"p1","attributes":{"name":"Gratitude","visible":true},
+           "relationships":{"appCustomProductPageVersions":{"data":[{"type":"appCustomProductPageVersions","id":"p1v1"}]}}},
+          {"type":"appCustomProductPages","id":"p2","attributes":{"name":"Widgets","visible":true},
+           "relationships":{"appCustomProductPageVersions":{"data":[{"type":"appCustomProductPageVersions","id":"p2v1"}]}}}],
+         "included":[
+          {"type":"appCustomProductPageVersions","id":"p1v1","attributes":{"version":"1","state":"PREPARE_FOR_SUBMISSION"}},
+          {"type":"appCustomProductPageVersions","id":"p2v1","attributes":{"version":"1","state":"PREPARE_FOR_SUBMISSION"}}]}
+        """
+        func languages(_ page: String) -> String {
+            #"""
+            {"data":[{"type":"appCustomProductPageLocalizations","id":"\#(page)-en","attributes":{"locale":"en-US"},
+              "relationships":{"appScreenshotSets":{"data":[{"type":"appScreenshotSets","id":"\#(page)-set"}]}}},
+             {"type":"appCustomProductPageLocalizations","id":"\#(page)-de","attributes":{"locale":"de-DE"}}],
+             "included":[{"type":"appScreenshotSets","id":"\#(page)-set","attributes":{"screenshotDisplayType":"APP_IPHONE_67"}}]}
+            """#
+        }
+        func set(_ page: String) -> String {
+            #"""
+            {"data":[{"type":"appScreenshotSets","id":"\#(page)-set","attributes":{"screenshotDisplayType":"APP_IPHONE_67"},
+              "relationships":{"appScreenshots":{"data":[{"type":"appScreenshots","id":"\#(page)-1"},{"type":"appScreenshots","id":"\#(page)-2"}]}}}],
+             "included":[{"type":"appScreenshots","id":"\#(page)-1","attributes":{"fileName":"1.png"}},
+              {"type":"appScreenshots","id":"\#(page)-2","attributes":{"fileName":"2.png"}}]}
+            """#
+        }
+        let client = client([
+            ("/appCustomProductPageVersions/p1v1/", languages("p1")), ("/appCustomProductPageVersions/p2v1/", languages("p2")),
+            ("/appCustomProductPageLocalizations/p1-en/", set("p1")), ("/appCustomProductPageLocalizations/p2-en/", set("p2")),
+            ("/apps/42/appCustomProductPages", pages), ("appstoreconnect.apple.com", #"{"data":[]}"#),
+        ])
+        let told = Mutex<[ReviewReadingStep]>([])
+        let snapshot = try await ReviewSnapshotReader(client: client).snapshot(
+            appID: "42", platform: "IOS", ledger: PromotedPictureLedger(defaults: nil)
+        ) { step in told.withLock { $0.append(step) } }
+        #expect(snapshot.pages.map(\.name) == ["Gratitude", "Widgets"], "In Apple's order, whichever answers first")
+        #expect(snapshot.pages.map(\.languages) == [2, 2])
+        #expect(snapshot.pages.map(\.screenshots) == [2, 2])
+        #expect(snapshot.names[ReviewItemPart(kind: .productPage, resourceID: "p1v1")] == "Gratitude")
+        let steps = told.withLock { $0 }
+        #expect(steps.count == ReviewReadingStep.allCases.count)
+        #expect(Set(steps) == Set(ReviewReadingStep.allCases))
+    }
+
+    /// Custom pages are the iPhone and iPad app's: a Mac version's sheet
+    /// doesn't wait for them.
+    @Test func aMacVersionReadsNoPages() async throws {
+        let transport = FakeHTTPTransport([], routes: [("appstoreconnect.apple.com", CannedHTTPResponse(statusCode: 200, body: #"{"data":[]}"#))])
+        let client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        let told = Mutex<Set<ReviewReadingStep>>([])
+        _ = try await ReviewSnapshotReader(client: client).snapshot(
+            appID: "42", platform: "MAC_OS", ledger: PromotedPictureLedger(defaults: nil)
+        ) { step in told.withLock { _ = $0.insert(step) } }
+        #expect(told.withLock { $0 } == Set(ReviewReadingStep.allCases))
+        #expect(!transport.requests.contains { $0.url?.path().contains("appCustomProductPages") == true })
     }
 }

@@ -65,6 +65,16 @@ struct LiveAppInformationServices: AppInformationServices {
         try await PrivacyURLsLoader(client: client).content(for: app)
     }
 
+    func licenseAgreement(for app: StoreApp) async throws -> LicenseAgreementContent {
+        try await LicenseAgreementLoader(client: client).content(appID: app.id)
+    }
+
+    func storeTerritories() async throws -> [AppTerritory] {
+        let territories = try await AppPriceAvailabilityMapper.territories(client.territories())
+        guard !territories.isEmpty else { throw AppStoreConnectError.unexpectedPayload }
+        return territories
+    }
+
     func reviewerFiles(detailID: String) async throws -> [ReviewerFile] {
         try await ReviewerFilesLoader(client: client).files(detailID: detailID)
     }

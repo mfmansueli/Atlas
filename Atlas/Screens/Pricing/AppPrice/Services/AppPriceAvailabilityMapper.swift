@@ -8,9 +8,10 @@ import Foundation
 /// Turns App Store Connect's price schedule, price points, availability
 /// and territories into Pricing's models.
 enum AppPriceAvailabilityMapper {
-    /// The schedule's price today. Prices in effect have started (no start
-    /// date, or today or before) and haven't ended; the latest start wins.
-    /// Apple's proceeds are taken as they are, as for in-app purchases.
+    /// The schedule's price today, every price set by hand and what starts
+    /// later. Prices in effect have started (no start date, or today or
+    /// before) and haven't ended; the latest start wins. Apple's proceeds
+    /// are taken as they are, as for in-app purchases.
     static func currentPrice(
         scheduleID: String,
         baseTerritoryID: String,
@@ -18,36 +19,32 @@ enum AppPriceAvailabilityMapper {
         today: String
     ) -> AppCurrentPrice {
         let included = prices.includedByKey()
-        var best: [String: (start: String, point: PricePoint, currency: String?)] = [:]
-        var later = 0
-        for price in prices.data {
-            guard let territoryID = price.related("territory")?.id else { continue }
-            let start = price.attributes.startDate ?? ""
-            if start > today {
-                if territoryID == baseTerritoryID { later += 1 }
-                continue
-            }
-            guard price.attributes.endDate.map({ $0 > today }) ?? true,
-                  let pointID = price.related("appPricePoint"),
-                  let customerPrice = LivePricingMapper.decimal(included[pointID]?.attributes?.customerPrice)
-            else { continue }
-            if let existing = best[territoryID], existing.start > start { continue }
-            let point = PricePoint(
-                customerPrice: customerPrice,
-                proceeds: LivePricingMapper.decimal(included[pointID]?.attributes?.proceeds) ?? 0,
-                appStoreConnectID: pointID.id
-            )
-            let currency = included[PricingAPIIdentifier(type: "territories", id: territoryID)]?.attributes?.currency
-            best[territoryID] = (start, point, currency)
+        let currency = { (territoryID: String) in
+            included[PricingAPIIdentifier(type: "territories", id: territoryID)]?.attributes?.currency ?? AppTerritory(id: territoryID).currencyCode
         }
-        let base = best[baseTerritoryID]
+        let point = { (id: String) -> PricePoint? in
+            let attributes = included[PricingAPIIdentifier(type: "appPricePoints", id: id)]?.attributes
+            guard let customerPrice = LivePricingMapper.decimal(attributes?.customerPrice) else { return nil }
+            return PricePoint(customerPrice: customerPrice, proceeds: LivePricingMapper.decimal(attributes?.proceeds) ?? 0, appStoreConnectID: id)
+        }
+        let manual = prices.data.compactMap { price -> ManualPrice? in
+            guard let territoryID = price.related("territory")?.id, let pointID = price.related("appPricePoint")?.id else { return nil }
+            return ManualPrice(
+                territoryID: territoryID, pricePointID: pointID, startDay: price.attributes.startDate, endDay: price.attributes.endDate
+            )
+        }
+        let schedule = ManualPriceSchedule(baseTerritoryID: baseTerritoryID, prices: manual, today: today)
+        let scheduled = schedule.prices.compactMap { price -> AppScheduledPrice? in
+            guard let startDay = price.startDay, let point = point(price.pricePointID) else { return nil }
+            return AppScheduledPrice(territoryID: price.territoryID, currencyCode: currency(price.territoryID), point: point, startDay: startDay)
+        }
         return AppCurrentPrice(
             scheduleID: scheduleID,
             baseTerritoryID: baseTerritoryID,
-            currencyCode: base?.currency ?? AppTerritory(id: baseTerritoryID).currencyCode,
-            point: base?.point,
-            otherManualTerritoryIDs: best.keys.filter { $0 != baseTerritoryID }.sorted(),
-            laterChangeCount: later
+            currencyCode: currency(baseTerritoryID),
+            point: schedule.current(in: baseTerritoryID).flatMap { point($0.pricePointID) },
+            manualPrices: schedule.prices,
+            scheduled: scheduled.sorted { ($0.startDay, $0.territoryID) < ($1.startDay, $1.territoryID) }
         )
     }
 

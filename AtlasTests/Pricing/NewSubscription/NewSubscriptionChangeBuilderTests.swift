@@ -108,6 +108,7 @@ struct NewSubscriptionChangeBuilderTests {
         #expect(attributes["productId"] as? String == "com.lima.bruma.premium.monthly")
         #expect(attributes["subscriptionPeriod"] as? String == "ONE_MONTH")
         #expect(attributes["familySharable"] as? Bool == false)
+        #expect(attributes["groupLevel"] as? Int == 1)
         #expect(attributes["reviewNote"] == nil)
         let groupLink = (create["relationships"] as? [String: Any])?["group"] as? [String: Any]
         #expect((groupLink?["data"] as? [String: Any])?["id"] as? String == group)
@@ -160,7 +161,7 @@ struct NewSubscriptionChangeBuilderTests {
         #expect(creation.title == "Create Bruma Premium Monthly")
         #expect(creation.source == .assistant(client: "Claude Code"))
         #expect(creation.fields.map(\.id) == [
-            "productId", "group", "groupName", "period", "name", "description", "price", "familySharing", "reviewNote", "evidence",
+            "productId", "group", "groupName", "level", "period", "name", "description", "price", "familySharing", "reviewNote", "evidence",
         ])
         #expect(NewSubscriptionChangeBuilder.productID(of: change) == "com.lima.bruma.premium.monthly")
         #expect(NewSubscriptionChangeBuilder.owns(change))

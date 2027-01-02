@@ -36,10 +36,13 @@ struct PushStepOutline: Hashable, Sendable {
         if path[1] == "apps", path.last == PromotedPurchaseCreate.type {
             return String(localized: "Order", comment: "kind:progress-step · promoted purchases")
         }
+        // `LicenseAgreementRemoval`'s: an app's own path otherwise.
+        if path[1] == "apps", path.last == LicenseAgreementRemoval.relationship { return licenseAgreement }
         return titles[path[1]] ?? (path[1].hasSuffix("Localizations") ? texts : details)
     }
 
     private static let details = String(localized: "Details", comment: "kind:button")
+    private static let licenseAgreement = String(localized: "License agreement", comment: "kind:section-title · App Information, General")
     private static let texts = String(localized: "Texts", comment: "kind:progress-step")
 
     /// `subscriptionAppStoreReviewScreenshots`, out of its path.
@@ -74,6 +77,9 @@ struct PushStepOutline: Hashable, Sendable {
             "inAppPurchaseOfferCodeCustomCodes": codes,
             "inAppPurchaseOfferCodeOneTimeUseCodes": codes,
             ReviewerFilePush.type: String(localized: "File for the reviewer", comment: "kind:label · Review & Push, a file attached for App Review"),
+            LicenseAgreementWriteDocument.type: licenseAgreement,
+            AppInformationChangeBuilder.encryptionDeclarationType: String(localized: "Encryption declaration"),
+            EncryptionDocumentPush.type: String(localized: "Document", comment: "kind:progress-step · an encryption declaration's document"),
             "appEvents": String(localized: "Event", comment: "kind:section-title"),
             "appCustomProductPages": String(localized: "Product page", comment: "kind:column · Break It Down"),
             "retentionMessages": message,

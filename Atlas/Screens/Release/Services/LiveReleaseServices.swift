@@ -26,14 +26,22 @@ struct LiveReleaseServices: ReleaseServices {
             timing: ReleaseTiming(releaseType: attributes.releaseType, earliestReleaseDate: AppStoreConnectDate.date(attributes.earliestReleaseDate))
         )
         var status = ReleaseStatus(version: version)
-        status.phased = try await client.phasedRelease(versionID: version.id).map(Self.phased)
-        status.attachedBuildID = try await client.versionBuild(versionID: version.id)?.id
-        if status.phase == .prepare || status.phase == .rejected {
-            status.builds = try await client.builds(appID: app.id, versionString: version.versionString, platform: version.platform).map(Self.build)
-            let detail = try await client.appStoreReviewDetail(versionID: version.id)
-            status.isReviewInformationComplete = detail.map { AppInformationContentLoader.review($0.attributes).isComplete } ?? false
+        // Everything about the version at once. Until its phased release is
+        // read, one that's rolling out looks like one that's out.
+        let (isBeforeReview, looksLive) = (status.phase == .prepare || status.phase == .rejected, status.phase == .live)
+        async let phased = client.phasedRelease(versionID: version.id)
+        async let attached = client.versionBuild(versionID: version.id)
+        async let preparation = isBeforeReview ? preparation(of: version, for: app) : nil
+        async let submitted = looksLive ? nil : submission(versionID: version.id, platform: version.platform, appID: app.id)
+        status.phased = try await phased.map(Self.phased)
+        status.attachedBuildID = try await attached?.id
+        if let read = try await preparation {
+            status.builds = read.builds
+            status.uploads = read.uploads
+            status.isReviewInformationComplete = read.isReviewInformationComplete
         }
-        if status.phase != .live {
+        status.submission = try await submitted
+        if looksLive, status.phase != .live {
             status.submission = try await submission(versionID: version.id, platform: version.platform, appID: app.id)
         }
         if status.phase == .pendingDeveloperRelease || status.phase == .pendingAppleRelease, status.submission == nil {
@@ -46,8 +54,31 @@ struct LiveReleaseServices: ReleaseServices {
         return status
     }
 
+    /// What only a version that isn't sent yet has.
+    private struct Preparation: Sendable {
+        var builds: [ReleaseBuild]
+        var uploads: [BuildUpload]?
+        var isReviewInformationComplete: Bool
+    }
+
+    private func preparation(of version: ReleaseVersion, for app: StoreApp) async throws -> Preparation {
+        async let uploads = uploads(for: app, versionString: version.versionString, platform: version.platform)
+        async let builds = client.builds(appID: app.id, versionString: version.versionString, platform: version.platform)
+        async let detail = client.appStoreReviewDetail(versionID: version.id)
+        return try await Preparation(
+            builds: builds.map(Self.build), uploads: uploads,
+            isReviewInformationComplete: detail.map { AppInformationContentLoader.review($0.attributes).isComplete } ?? false
+        )
+    }
+
+    func review(
+        for app: StoreApp, platform: String?, arrived: @escaping @Sendable (ReviewReadingStep) -> Void
+    ) async throws -> ReviewSnapshot {
+        try await ReviewSnapshotReader(client: client).snapshot(appID: app.id, platform: platform, ledger: .shared, arrived: arrived)
+    }
+
     func review(for app: StoreApp, platform: String?) async throws -> ReviewSnapshot {
-        try await ReviewSnapshotReader(client: client).snapshot(appID: app.id, platform: platform, ledger: .shared)
+        try await review(for: app, platform: platform) { _ in }
     }
 
     /// No other version of its platform was ever on the App Store: it can't
@@ -67,6 +98,12 @@ struct LiveReleaseServices: ReleaseServices {
         let builds = try await client.builds(appID: app.id, versionString: versionString, platform: platform).map(Self.build)
         let attached = try await client.versionBuild(versionID: versionID)
         return ReleaseVersionBuilds(builds: builds, attachedBuildID: attached?.id, attachedBuildNumber: attached?.attributes.version)
+    }
+
+    /// A key's role may not read them (Apple doesn't say which can), and
+    /// nobody asked for them: what fails here is never an error.
+    func uploads(for app: StoreApp, versionString: String, platform: String?) async -> [BuildUpload]? {
+        try? await client.buildUploads(appID: app.id, versionString: versionString, platform: platform).compactMap(Self.upload)
     }
 
     /// The submission the version is in, with everything in it.
@@ -120,6 +157,21 @@ struct LiveReleaseServices: ReleaseServices {
             isExpired: resource.attributes.expired ?? false,
             usesNonExemptEncryption: resource.attributes.usesNonExemptEncryption,
             isTestFlightOnly: resource.attributes.buildAudienceType == "INTERNAL_ONLY"
+        )
+    }
+
+    /// Nil for a state this version of Atlas doesn't know.
+    static func upload(_ resource: AppInformationResourceDocument<BuildUploadAttributes>.Resource) -> BuildUpload? {
+        let attributes = resource.attributes
+        guard let state = attributes.state?.state.flatMap(BuildUpload.State.init(rawValue:)) else { return nil }
+        func reasons(_ details: [BuildUploadAttributes.Detail]?) -> [BuildUploadReason] {
+            (details ?? []).map { BuildUploadReason(code: $0.code, description: $0.description) }
+        }
+        return BuildUpload(
+            id: resource.id, number: attributes.cfBundleVersion ?? "", created: AppStoreConnectDate.date(attributes.createdDate),
+            uploaded: AppStoreConnectDate.date(attributes.uploadedDate), state: state,
+            errors: reasons(attributes.state?.errors), warnings: reasons(attributes.state?.warnings), infos: reasons(attributes.state?.infos),
+            buildID: resource.relationshipID("build")
         )
     }
 

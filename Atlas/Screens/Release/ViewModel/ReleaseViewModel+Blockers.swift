@@ -63,11 +63,15 @@ extension ReleaseViewModel {
             let kept = models()
             await kept.finishWarming(.appInformation)
             if kept.appInformation?.isLoaded == true { return }
-            let information = kept.appInformation ?? AppInformationViewModel(
-                app: app, services: services.appInformation, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries, push: push
-            )
-            kept.appInformation = information
-            await AppInformationSectionView.read(information, into: kept, refreshCount: refreshCount())
+            // Kept as a read ahead: the Overview, the Submit sheet and the
+            // section itself wait for one read.
+            await kept.warm(.appInformation) {
+                let information = kept.appInformation ?? AppInformationViewModel(
+                    app: app, services: services.appInformation, queue: queue, versions: versions, suggestions: suggestions, summaries: summaries, push: push
+                )
+                kept.appInformation = information
+                await AppInformationSectionView.read(information, into: kept, refreshCount: refreshCount())
+            }
         }
     }
 

@@ -26,7 +26,7 @@ extension AppStoreConnectClient {
         ])
         var sets: [LiveScreenshotSet] = []
         while let pageURL = next {
-            let page: ScreenshotAPIDocument<AppScreenshotSetAttributes, AppScreenshotAttributes> = try await get(pageURL)
+            let page: ScreenshotAPIDocument<AppScreenshotSetAttributes, AppScreenshotAttributes> = try await get(pageURL, as: .shared)
             for set in page.data {
                 guard let type = set.attributes?.screenshotDisplayType, let display = ScreenshotDisplayType(apiValue: type) else { continue }
                 let screenshots = page.items(of: set, relationship: "appScreenshots").map(Self.liveScreenshot)
@@ -59,7 +59,7 @@ extension AppStoreConnectClient {
         ])
         var sets: [LiveAppPreviewSet] = []
         while let pageURL = next {
-            let page: ScreenshotAPIDocument<AppPreviewSetAttributes, AppPreviewAttributes> = try await get(pageURL)
+            let page: ScreenshotAPIDocument<AppPreviewSetAttributes, AppPreviewAttributes> = try await get(pageURL, as: .shared)
             for set in page.data {
                 guard let type = set.attributes?.previewType,
                       let display = ScreenshotDisplayType.allCases.first(where: { $0.previewType == type }) else { continue }

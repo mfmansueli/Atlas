@@ -13,4 +13,8 @@ struct QueuedCountryPrice: Hashable, Sendable {
     var isAutomatic: Bool
     var source: ChangeSource
     var cancelsScheduled = false
+    /// An in-app purchase's day it starts, "2027-02-01": what's scheduled
+    /// there before that day stays until then. Nil: right away, or a
+    /// subscription's, which has room for one scheduled price.
+    var startDay: String?
 }

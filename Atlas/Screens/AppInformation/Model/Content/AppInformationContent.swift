@@ -56,7 +56,7 @@ struct AppInformationContent: Hashable, Sendable {
         case .release: isVersionEditable
         case .copyright: canEditCopyright
         case .contactFirstName, .contactLastName, .contactPhone, .contactEmail, .demoAccountRequired, .demoAccountName, .notes: canEditReview
-        case .accessibilityURL: true
+        case .streamlinedPurchasing, .accessibilityURL: true
         }
     }
 }

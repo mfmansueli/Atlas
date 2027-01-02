@@ -26,25 +26,14 @@ extension ReviewsViewModel {
     }
 
     func displayText(for review: AppReview) -> ReviewDisplayText {
-        let language = ReviewLanguage.name(of: review.languageCode)
-        guard !ReviewLanguage.isAppLanguage(review.languageCode) else {
-            return ReviewDisplayText(title: review.title, body: review.body, note: nil, toggleTitle: nil, isTranslated: false, isRightToLeft: false)
-        }
-        if showsTranslation(review), let translation = archive.translations[review.id] {
-            return ReviewDisplayText(
-                title: translation.title, body: translation.body, note: String(localized: "Translated from \(language)"),
-                toggleTitle: String(localized: "Show Original"), isTranslated: true, isRightToLeft: false
-            )
-        }
-        return ReviewDisplayText(
-            title: review.title, body: review.body, note: String(localized: "Original, in \(language)"),
-            toggleTitle: archive.translations[review.id] == nil ? nil : String(localized: "Show Translation"),
-            isTranslated: false, isRightToLeft: ReviewLanguage.isRightToLeft(review.languageCode)
+        ReviewDisplayText(
+            title: review.title, body: review.body, language: review.languageCode, translation: archive.translations[review.id],
+            showsTranslation: showsTranslation(review)
         )
     }
 
-    /// Translates the reviews that have no translation yet, one language
-    /// at a time. A language Apple Translation has to download first is
+    /// Translates the reviews, and Apple's summaries of them, that have no
+    /// translation yet, one language at a time. A language Apple Translation has to download first is
     /// listed for the header; one it doesn't know stays as written.
     func translate() async {
         guard translates, !isTranslating else { return }
@@ -52,11 +41,13 @@ extension ReviewsViewModel {
         defer { isTranslating = false }
         let target = ReviewLanguage.appLanguageCode
         let waiting = reviews.filter { !ReviewLanguage.isAppLanguage($0.languageCode) && archive.translations[$0.id] == nil }
+        let summaries = (archive.appleSummaries ?? []).filter { !ReviewLanguage.isAppLanguage($0.languageCode) && $0.translation == nil }
         var needed: [String] = []
-        for (language, batch) in Dictionary(grouping: waiting, by: \.languageCode).sorted(by: { $0.key < $1.key }) {
+        for language in Set(waiting.map(\.languageCode) + summaries.map(\.languageCode)).sorted() {
             switch await services.translator.availability(from: language, to: target) {
             case .ready:
-                await translate(batch, from: language, to: target)
+                await translate(summaries.filter { $0.languageCode == language }, from: language, to: target)
+                await translate(waiting.filter { $0.languageCode == language }, from: language, to: target)
             case .needsDownload:
                 needed.append(language)
             case .unsupported:
@@ -75,6 +66,14 @@ extension ReviewsViewModel {
             kept[review.id] = ReviewTranslation(title: texts[0], body: texts[1])
         }
         store.keep(kept, for: app.id)
+    }
+
+    private func translate(_ summaries: [AppleReviewSummary], from language: String, to target: String) async {
+        var kept: [AppleReviewSummary.ID: String] = [:]
+        for summary in summaries {
+            kept[summary.id] = try? await services.translator.translate([summary.text], from: language, to: target).first
+        }
+        store.keep(summaryTranslations: kept, for: app.id)
     }
 
     /// "Apple Translation needs to download German and Japanese first."

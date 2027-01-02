@@ -41,7 +41,7 @@ enum OverviewDebugStage {
 
     private static func risks(for id: String) -> [ReviewRisk] {
         switch id {
-        case "ov-ready", "ov-quiet", "ov-build": []
+        case "ov-ready", "ov-quiet", "ov-build", "ov-build-refused", "ov-build-processing": []
         default: [Data.whatsNewRisk, Data.linkRisk]
         }
     }
@@ -49,6 +49,7 @@ enum OverviewDebugStage {
     private static func launch(for id: String) -> OverviewDebugLaunch? {
         switch id {
         case "ov-a-row": OverviewDebugLaunch(row: "risk.whatsNew")
+        case "ov-build-refused": OverviewDebugLaunch(row: "refusedBuild")
         case "ov-a-later": OverviewDebugLaunch(row: "waiting.prices", showsEveryRow: true)
         case "ov-err": OverviewDebugLaunch(refreshes: true)
         case "ov-q", "ov-q-check": OverviewDebugLaunch(opens: .questions)
@@ -106,6 +107,9 @@ enum OverviewDebugStage {
             case "ov-err-first": release.error = .server(statusCode: 503, detail: nil)
             case "ov-load": release.neverAnswers = true
             case "ov-build": release.hasNoBuild = true
+            case "ov-build-refused": release.tries = BuildTries(builds: [], uploads: [SampleReleaseData.refusedUpload])
+            case "ov-build-processing":
+                release.tries = BuildTries(builds: SampleReleaseData.builds.filter { $0.processing == .processing }, uploads: SampleReleaseData.uploads)
             default: break
             }
             services.release = release

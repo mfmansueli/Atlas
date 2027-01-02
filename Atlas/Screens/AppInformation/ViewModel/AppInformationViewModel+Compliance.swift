@@ -29,7 +29,7 @@ extension AppInformationViewModel {
     }
 
     /// App Store Connect's page for the app, where App Compliance is in
-    /// the sidebar under General.
+    /// the sidebar under General, and the encryption documents are too.
     var appStoreConnectComplianceURL: URL {
         URL(string: "https://appstoreconnect.apple.com/apps/\(app.id)/distribution/info") ?? URL(filePath: "/")
     }

@@ -14,6 +14,8 @@ import Foundation
 struct MCPInAppPurchasePriceProposer {
     let sheet: MCPPriceSheet
     let source: ChangeSource
+    /// The day the whole change starts.
+    var start = MCPPriceStart.asQueued
 
     var queue: ChangeQueue { sheet.workspace.changes }
 
@@ -71,11 +73,8 @@ struct MCPInAppPurchasePriceProposer {
         }
         guard didChange else { return outcomes }
         let ladder = { (territoryID: String) in sheet.territories.territory(alpha3: territoryID).map(sheet.ladder(for:)) }
-        if let change = builder.change(edits: edits, ladder: ladder, source: source) {
-            queue.upsert(change)
-        } else {
-            queue.discard(id: changeID)
-        }
+        let startDay = start.day(after: existing.flatMap(InAppPurchaseCountryPrices.startDay))
+        builder.write(edits, startDay: startDay, ladder: ladder, source: source, in: queue)
         let stored = queue.change(id: changeID)
         let competing = stored != nil && stored?.source != source && stored?.alternative?.source == source
         return outcomes.map { outcome in

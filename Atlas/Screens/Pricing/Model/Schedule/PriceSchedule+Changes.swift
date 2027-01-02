@@ -16,10 +16,14 @@ extension PriceSchedule {
         self.init(startDay: price.startDay, preservesCurrentPrice: price.atlas?.schedulePreserves ?? price.data.attributes.preserveCurrentPrice)
     }
 
-    /// The schedule of a subscription's queued price changes: the first one
-    /// that has a readable request, else immediate.
+    /// The schedule of a product's queued price changes: the first one that
+    /// has a readable request, else immediate. An in-app purchase's are one
+    /// change with one day.
     @MainActor
     static func current(in queue: ChangeQueue, appID: StoreApp.ID, productID: String) -> PriceSchedule {
+        if let purchase = queue.change(id: InAppPurchaseCountryPrices.changeID(productID: productID)) {
+            return PriceSchedule(startDay: InAppPurchaseCountryPrices.startDay(of: purchase))
+        }
         let prefix = PriceChangeFactory.changeID(productID: productID, territoryID: "")
         return queue.changes(for: appID, section: .subscriptionPricing)
             .lazy

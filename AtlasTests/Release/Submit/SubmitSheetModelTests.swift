@@ -88,6 +88,59 @@ struct SubmitSheetModelTests {
         #expect(!sheet.isReading)
     }
 
+    // MARK: - What it's reading
+
+    /// Waits until `condition`, for a second at most.
+    private func wait(until condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(condition())
+    }
+
+    @Test func theFirstReadTicksEachPartAsItArrives() async throws {
+        let (release, _) = await fixtures.model(isWhatsNewComplete: true, encryption: .exempt)
+        release.review = nil
+        release.reviewReadAt = nil
+        release.reviewStepsRead = []
+        let (end, arrives) = AsyncStream.makeStream(of: Void.self)
+        fixtures.release.reviewHold = ([.submissions, .pages], end)
+        let sheet = SubmitSheetModel(release: release, intent: .version)
+        #expect(sheet.isReading)
+        #expect(sheet.readSteps.isEmpty)
+        let start = Task { await sheet.start() }
+        try await wait { sheet.readSteps == [.version, .questions, .events, .submissions, .pages] }
+        #expect(SubmitReadingStep.count(sheet.readSteps) == "5 of 7")
+        #expect(sheet.isReading)
+        arrives.finish()
+        await start.value
+        #expect(!sheet.isReading)
+        #expect(sheet.page == .list)
+    }
+
+    /// What the Overview is reading when Submit… is pressed isn't read twice.
+    @Test func aReadUnderWayIsWaitedForNotAskedAgain() async throws {
+        let (release, _) = await fixtures.model(isWhatsNewComplete: true, encryption: .exempt)
+        release.review = nil
+        release.reviewReadAt = nil
+        let before = fixtures.release.reviewReads
+        let (end, arrives) = AsyncStream.makeStream(of: Void.self)
+        fixtures.release.reviewHold = ([.submissions], end)
+        let overview = Task { await release.readReview() }
+        try await wait { release.isReadingReview }
+        let sheet = SubmitSheetModel(release: release, intent: .version)
+        let start = Task { await sheet.start() }
+        try await wait { sheet.readSteps.isSuperset(of: [.version, .questions, .events, .submissions]) }
+        arrives.finish()
+        await overview.value
+        await start.value
+        #expect(!sheet.isReading)
+        #expect(fixtures.release.reviewReads == before + 1)
+    }
+
+    @Test func everyPartOfTheReviewHasItsRow() {
+        #expect(SubmitReadingStep.ofReview == [.submissions, .purchases, .pages, .extras])
+        #expect(Set(SubmitReadingStep.allCases.map(\.title)).count == SubmitReadingStep.allCases.count)
+    }
+
     // MARK: - Questions
 
     @Test func theQuestionsComeOneAtATimeThenTheList() async {

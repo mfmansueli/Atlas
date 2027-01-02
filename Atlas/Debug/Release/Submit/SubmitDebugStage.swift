@@ -83,7 +83,7 @@ enum SubmitDebugStage {
         case "su-less":
             launch.opens = .version
             launch.sheetActions = [.toggle(ReviewItem.id(.productPage, Snapshots.diary.id))]
-        case "su-bld":
+        case "su-bld", "su-bld-refused":
             launch.opens = .version
             launch.sheetActions = [.changeBuild]
         case "su-rel":

@@ -51,6 +51,10 @@ struct LiveReviewsServices: ReviewsServices {
         await lookup.ratings(appID: app.id, countries: countries)
     }
 
+    func appleSummaries(for app: StoreApp) async throws -> [AppleReviewSummary] {
+        try await client.customerReviewSummarizations(appID: app.id).compactMap(Self.summary)
+    }
+
     /// The versions people can have, newest first: the one on the App
     /// Store and the ones it replaced.
     private func releasedVersions(of app: StoreApp) async throws -> [AppStoreConnectResource<AppStoreVersionAttributes>] {
@@ -77,6 +81,20 @@ struct LiveReviewsServices: ReviewsServices {
             date: AppStoreConnectDate.date(attributes.createdDate) ?? .distantPast,
             languageCode: ReviewLanguage.code(of: [title, body].joined(separator: ". ")),
             reply: document.response(to: resource).map { reply($0, fallbackText: "") }
+        )
+    }
+
+    /// Nil without a text, or a country to say it's about.
+    static func summary(_ resource: AppInformationResourceDocument<CustomerReviewSummarizationAttributes>.Resource) -> AppleReviewSummary? {
+        let attributes = resource.attributes
+        let text = attributes.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !text.isEmpty, let territory = resource.relationshipID("territory").flatMap(TerritoryCatalog.standard.territory(alpha3:))?.alpha2,
+              let date = AppStoreConnectDate.date(attributes.createdDate) else { return nil }
+        let locale = attributes.locale ?? ""
+        let language = ReviewLanguage.code(of: text)
+        return AppleReviewSummary(
+            id: resource.id, territory: territory, platform: attributes.platform ?? "", locale: locale, languageCode: language.isEmpty ? locale : language,
+            text: text, date: date
         )
     }
 

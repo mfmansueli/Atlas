@@ -32,7 +32,9 @@ struct ReviewCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .environment(\.layoutDirection, text.isRightToLeft ? .rightToLeft : .leftToRight)
             if let note = text.note {
-                translationLine(note, toggle: text.toggleTitle)
+                ReviewTranslationLine(note: note, toggleTitle: text.toggleTitle, identifier: "reviews.card.translation.\(review.id)") {
+                    viewModel.toggleTranslation(review)
+                }
             }
             below
         }
@@ -78,24 +80,6 @@ struct ReviewCard: View {
         if let version = review.version { parts.append(String(localized: "Version \(version)")) }
         parts.append(ReviewText.day(review.date))
         return parts.joined(separator: " · ")
-    }
-
-    private func translationLine(_ note: String, toggle: String?) -> some View {
-        HStack(spacing: Spacing.xSmall) {
-            Image(systemName: "globe")
-                .font(.subheadline)
-                .foregroundStyle(Palette.label3)
-                .accessibilityHidden(true)
-            Text(note)
-                .font(.subheadline)
-                .foregroundStyle(Palette.label2)
-            if let toggle {
-                Button(toggle) { viewModel.toggleTranslation(review) }
-                    .buttonStyle(.link)
-                    .controlSize(.regular)
-                    .accessibilityIdentifier("reviews.card.translation.\(review.id)")
-            }
-        }
     }
 
     // MARK: - Under the review

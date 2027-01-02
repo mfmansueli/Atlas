@@ -102,6 +102,7 @@ extension PricingViewModel {
         return PricingProductDetails.make(
             product: product,
             group: catalog?.group(containing: product.id),
+            levels: subscriptionLevels(containing: product),
             basePrice: card.flatMap { card in card.basePrice.map { "\($0) \(card.baseTerritoryText)" } },
             isReadingPrices: card == nil && productErrors[product.id] == nil,
             facts: productFacts.state(for: product.id),

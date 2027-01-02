@@ -87,7 +87,7 @@ extension PricingViewModel {
 
     /// The product's matrices: its card's and, when it's selected, the
     /// selected one (both read through the same cache).
-    private func gridMatrices(productID: PricingProduct.ID) -> [PriceMatrixModel] {
+    func gridMatrices(productID: PricingProduct.ID) -> [PriceMatrixModel] {
         var result: [PriceMatrixModel] = []
         if let card = productMatrices[productID] { result.append(card) }
         if let matrix, matrix.product.id == productID, !result.contains(where: { $0 === matrix }) { result.append(matrix) }

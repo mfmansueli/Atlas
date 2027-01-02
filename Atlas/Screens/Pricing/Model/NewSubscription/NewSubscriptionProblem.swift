@@ -16,6 +16,8 @@ enum NewSubscriptionProblem: Hashable, Sendable {
     case productIDTaken(String)
     /// A new group named like one the app has.
     case groupExists(String)
+    /// Above level 1, or more than one below the group's last.
+    case levelOutOfRange(last: Int)
     case invalidPrice
 
     var field: NewSubscriptionField {
@@ -23,6 +25,7 @@ enum NewSubscriptionProblem: Hashable, Sendable {
         case let .missing(field), let .tooLong(field, _): field
         case .invalidProductID, .productIDTaken: .productID
         case .groupExists: .groupReferenceName
+        case .levelOutOfRange: .level
         case .invalidPrice: .price
         }
     }
@@ -42,6 +45,12 @@ enum NewSubscriptionProblem: Hashable, Sendable {
             String(localized: "“\(id)” is taken. Product IDs can’t be reused, even after deletion.")
         case let .groupExists(name):
             String(localized: "A group named “\(name)” already exists. Choose it instead.")
+        case let .levelOutOfRange(last):
+            if last == 1 {
+                String(localized: "The group’s first subscription is at level 1.", comment: "kind:error")
+            } else {
+                String(localized: "Choose a level from 1 to \(last) in this group.", comment: "kind:error")
+            }
         case .invalidPrice:
             String(localized: "Enter a price in US dollars, above zero and with up to two decimals.")
         }

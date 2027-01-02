@@ -100,6 +100,37 @@ struct InAppPurchasePricesTests {
         #expect(paths.contains("/v1/inAppPurchasePriceSchedules/sched1/automaticPrices"))
     }
 
+    /// Everything set by hand from today on: a new schedule sends it again,
+    /// and what starts later shows with its day.
+    @Test func laterPricesAreReadWithTheirDays() async throws {
+        let manual = Self.list(
+            [
+                Self.price("m1", territory: "USA", point: "p-usa-old", end: "2026-03-01", manual: true),
+                Self.price("m2", territory: "USA", point: "p-usa", start: "2026-03-01", manual: true),
+                Self.price("m3", territory: "BRA", point: "p-bra-custom", end: "2027-02-01", manual: true),
+                Self.price("m4", territory: "BRA", point: "p-bra-next", start: "2027-02-01", manual: true),
+            ],
+            included: [
+                Self.point("p-usa-old", "2.99", "2.09"), Self.point("p-usa", "4.99", "3.49"), Self.point("p-bra-custom", "19.90", "12.00"),
+                Self.point("p-bra-next", "24.90", "15.00"),
+            ]
+        )
+        let (services, _) = services([
+            ("iapPriceSchedule", Self.schedule), ("manualPrices", manual), ("automaticPrices", Self.automatic), ("p-usa/equalizations", Self.equalizations),
+        ])
+        let sheet = try await services.priceSheet(for: pro, commission: .standard)
+        #expect(sheet.manualPrices == [
+            ManualPrice(territoryID: "BRA", pricePointID: "p-bra-custom", endDay: "2027-02-01"),
+            ManualPrice(territoryID: "BRA", pricePointID: "p-bra-next", startDay: "2027-02-01"),
+            ManualPrice(territoryID: "USA", pricePointID: "p-usa"),
+        ])
+        #expect(sheet.prices["BRA"]?.current.customerPrice == Decimal(string: "19.90"))
+        #expect(sheet.scheduled["BRA"]?.startDay == "2027-02-01")
+        #expect(sheet.scheduled["BRA"]?.customerPrice == Decimal(string: "24.90"))
+        // Apple's own later price isn't one to take back.
+        #expect(sheet.scheduled["DEU"] == nil)
+    }
+
     /// SimProps's 7-day Trial: Price Tier 0, free everywhere.
     @Test func aFreeTrialIsFreeEverywhere() async throws {
         let (services, _) = services([

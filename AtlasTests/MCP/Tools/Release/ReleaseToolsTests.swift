@@ -117,6 +117,22 @@ struct ReleaseToolsTests {
         #expect(listed["status"] == "pending")
     }
 
+    @Test func aBuildAppleRefusedIsAmongTheUploads() async throws {
+        let fixtures = MCPReleaseFixtures(.prepare)
+        fixtures.release.status?.uploads = [SampleReleaseData.refusedUpload]
+        let iOS = try #require(try await fixtures.get()["platforms"]?.arrayValue?.first)
+        let upload = try #require(iOS["uploads"]?.arrayValue?.first)
+        #expect(upload["buildNumber"] == "214")
+        #expect(upload["state"] == "FAILED")
+        #expect(upload["errors"]?.arrayValue?.compactMap { $0["code"]?.stringValue } == ["90683", "90717"])
+        #expect(iOS["builds"]?.arrayValue?.contains { $0["buildNumber"] == "214" } == false)
+
+        fixtures.release.status?.uploads = nil
+        #expect(try await fixtures.get()["platforms"]?.arrayValue?.first?["uploads"] == .null)
+        #expect(GetReleaseTool().definition.description.contains("uploads"))
+        #expect(GetAppVersionsTool().definition.description.contains("uploads"))
+    }
+
     @Test func aStateThatDoesntAllowItIsRefusedWithWhatIsPossible() async throws {
         let fixtures = MCPReleaseFixtures(.waiting)
         let result = try await fixtures.propose("release")

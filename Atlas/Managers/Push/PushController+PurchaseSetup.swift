@@ -5,7 +5,7 @@
 
 import Foundation
 
-// A new in-app purchase's steps, a new subscription's or in-app purchase's
+// A plan's level in its subscription group, a new in-app purchase's steps, a new subscription's or in-app purchase's
 // availability everywhere, a subscription's introductory offer (and its
 // old one deleted or ended), a promotional offer, win-back offer or offer
 // code with its prices, an offer code's custom code or one-time codes
@@ -20,6 +20,10 @@ extension PushController {
     /// Sends `request` when it's one of these steps; false for any other.
     func sendPurchaseSetupStep(_ request: PushRequest, at index: Int, transport: any PushTransport) async throws -> Bool {
         if try await sendAvailabilityStep(request, transport: transport) { return true }
+        if let level = SubscriptionLevelWrite(request) {
+            try await level.send(via: transport) { noteRequest($0) }
+            return true
+        }
         if let create = NewInAppPurchaseCreate(request) {
             let id = try await create.send(via: transport) { noteRequest($0) }
             update(index) { item in

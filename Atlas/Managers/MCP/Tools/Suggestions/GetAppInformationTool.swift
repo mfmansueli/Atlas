@@ -8,7 +8,7 @@ import Foundation
 /// `get_app_information`: what `suggest_fields` works on for App
 /// Information: General's copyright, categories (and Games
 /// subcategories, the primary and the secondary category's), content
-/// rights and release, Age Rating's questions,
+/// rights, streamlined purchasing, license agreement and release, Age Rating's questions,
 /// Accessibility's features per device and its URL, App Privacy's User
 /// Privacy Choices URL (and a tvOS app's policy text) per language, and App Review's contact, sign-in
 /// (never the password) and notes, with App Store Connect's values where
@@ -21,7 +21,8 @@ struct GetAppInformationTool: MCPTool {
         description: """
         Reads an app's App Information in Atlas for suggestions, for the next version (when App Store Connect has \
         none, the one Atlas starts with its first change, which has the App Store's values): page general (copyright, \
-        primaryCategory, secondaryCategory, gamesSubcategories, secondaryGamesSubcategories, contentRights, release), \
+        primaryCategory, secondaryCategory, gamesSubcategories, secondaryGamesSubcategories, contentRights, \
+        streamlinedPurchasingEnabled, release), \
         page ageRating (one entry per question, with its answers; `due` has the ones Apple wants from every app by a day), \
         page accessibility (per device, one entry per feature with Apple's meaning, answered Yes or No, and the app's \
         accessibilityUrl in `url`), page appPrivacy (the User Privacy Choices URL, privacyChoicesUrl, per language in \
@@ -46,7 +47,15 @@ struct GetAppInformationTool: MCPTool {
         reaches. Suggest USES_THIRD_PARTY_CONTENT (Apple's "Yes, … and I have the necessary rights") when \
         the project has any and it's licensed or permitted, saying in the reason what it is; the person then \
         confirms the rights in Atlas (`rightsConfirmed`). Suggest DOES_NOT_USE_THIRD_PARTY_CONTENT only when \
-        everything the app shows is the developer's own. `suggestions` lists \
+        everything the app shows is the developer's own. \
+        streamlinedPurchasingEnabled, yes or no, is whether people buy the subscriptions the App Store shows right there \
+        (yes, Apple's default) or are sent to the app to finish: suggest no only when the version on the App Store handles \
+        StoreKit's PurchaseIntent. \
+        `licenseAgreement` is the app's: kind standard (Apple's) or own, with how it starts (its whole `text` with \
+        include: ["licenseAgreement"]), its length and its `territories`; change it with propose_license_agreement. \
+        `encryptionDeclaration`, for encryption that isn't exempt, is its state at Apple, its document's and what's \
+        missing: read more with get_export_compliance and change it with propose_export_compliance. \
+        `suggestions` lists \
         the ones already open with their source. App Store Connect won't create review details without a \
         contact email: when the review contact is empty, suggest it from what the project shows (a support or \
         contact email in the app or its docs, or the git author's name and email), and never make up a phone \
@@ -60,7 +69,9 @@ struct GetAppInformationTool: MCPTool {
                 "version": MCPToolDefinition.string(
                     "A version, e.g. 1.2. Leave it out for the next one."
                 ),
-                "include": MCPReviewContact.property,
+                "include": MCPReviewContact.property(alsoTaking: [
+                    MCPLicenseAgreement.part: "the whole text of the app's own license agreement, not only how it starts.",
+                ]),
             ],
             required: ["appId"]
         )
@@ -71,7 +82,8 @@ struct GetAppInformationTool: MCPTool {
             app: arguments.string("appId"), version: arguments.optionalString("version"), reach: .any, in: context.workspace,
             includesPrivacyURLs: true
         )
-        let withContact = try MCPReviewContact.isIncluded(arguments)
+        let withContact = try MCPReviewContact.isIncluded(arguments, alsoTaking: [MCPLicenseAgreement.part])
+        let withLicense = try arguments.optionalStrings("include")?.contains(MCPLicenseAgreement.part) == true
         let open = context.workspace.suggestions?.open(for: draft.app.id, area: .appInformation) ?? []
         let pages = AppInformationSuggestionField.pages.map { page -> JSONValue in
             let fields = AppInformationSuggestionField.fields(on: page).map { field in
@@ -82,7 +94,7 @@ struct GetAppInformationTool: MCPTool {
                 "fields": .object(Dictionary(uniqueKeysWithValues: fields)),
             ]
         }
-        let result: JSONValue = [
+        let result: JSONValue = await [
             "appId": .string(draft.app.id),
             "app": .string(draft.app.name),
             "version": draft.versionJSON,
@@ -94,8 +106,21 @@ struct GetAppInformationTool: MCPTool {
                 "contentRights": .array(ContentRights.allCases.map(\.mcpChoice)),
             ],
             "suggestions": .array(open.map { $0.json(withContact: withContact) }),
+            // One that can't be read doesn't hold back the rest.
+            "licenseAgreement": (try? MCPLicenseAgreement.load(draft.app, in: context))?.json(withText: withLicense) ?? ["available": false],
+            "encryptionDeclaration": Self.encryptionDeclaration(in: draft, context: context),
         ]
         return .read(result, target: draft.target(nil))
+    }
+
+    /// Export Compliance's declaration, or null when the encryption is
+    /// exempt or not answered.
+    private static func encryptionDeclaration(in draft: MCPAppInformationDraft, context: MCPToolContext) -> JSONValue {
+        let state = MCPExportComplianceState(
+            app: draft.app, content: draft.content, builder: draft.builder, notes: context.workspace.services.appInformation.notes.notes(for: draft.app.id),
+            queue: context.workspace.changes
+        )
+        return state.declarationState.map(MCPExportComplianceState.json) ?? .null
     }
 
     private static func entry(for field: AppInformationSuggestionField, in draft: MCPAppInformationDraft, withContact: Bool) -> JSONValue {

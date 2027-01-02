@@ -69,6 +69,8 @@ struct PricingDebugLaunch {
     var analyticsTerritory: String?
     /// Queues Create In-App Purchase's defaults, without a review screenshot.
     var queuesNewInAppPurchase = false
+    /// Queues these levels for the selected subscription's group (`pr-levels*`).
+    var levels: [String: Int] = [:]
     /// A strategy an assistant suggested, waiting at the top
     /// (`pr-strategy`).
     var strategySuggestion: PricingStrategySuggestion?

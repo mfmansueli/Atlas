@@ -202,6 +202,30 @@ struct ReleaseViewModelTests {
         #expect(model.phase == Data.status(.live).phase)
     }
 
+    /// The Submit sheet opened while the window still read the version:
+    /// it waits for that read, and Apple isn't asked twice.
+    @Test(.timeLimit(.minutes(5)))
+    func whatNeedsTheVersionWaitsForTheReadUnderWay() async {
+        let (_, services) = await makeModel()
+        let push = PushController(queue: queue, history: PushHistory(), transport: FakePushTransport())
+        let model = ReleaseViewModel(
+            app: app, services: services, store: store, queue: queue, suggestions: FieldSuggestionStore(), push: push
+        )
+        let (held, hold) = AsyncStream.makeStream(of: Void.self)
+        release.statusHold = held
+        let reading = Task { await model.load() }
+        while release.statusHold != nil { await Task.yield() }
+        // A second read would bring this.
+        release.status = Data.status(.live)
+        let waiting = Task { await model.loadIfUnread() }
+        for _ in 0..<20 { await Task.yield() }
+        #expect(model.status == nil)
+        hold.finish()
+        await waiting.value
+        await reading.value
+        #expect(model.phase == Data.status(.prepare).phase)
+    }
+
     @Test func aPhasedReleasePausesResumesAndEndsEarly() async {
         let (model, _) = await makeModel(.phased)
         #expect(card(model)?.title == "1.4 is reaching people little by little")

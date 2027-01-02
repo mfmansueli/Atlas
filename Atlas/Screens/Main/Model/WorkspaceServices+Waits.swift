@@ -22,9 +22,9 @@ extension WorkspaceServices {
         services.reviews = LiveReviewsServices(client: sharing)
         services.productPages = LiveProductPagesServices(client: sharing)
         services.nominations = LiveNominationsServices(client: sharing)
-        services.pricing = (pricing as? LivePricingServices)?.reading(with: client) ?? pricing
+        services.pricing = (pricing as? LivePricingServices)?.reading(with: sharing) ?? pricing
+        services.appPriceAvailability = LiveAppPriceAvailabilityServices(client: sharing)
         services.retention = LiveRetentionServices(client: client)
-        services.appPriceAvailability = LiveAppPriceAvailabilityServices(client: client)
         services.promotedPurchases = LivePromotedPurchasesServices(client: client)
         services.analytics = LiveAnalyticsServices(client: client)
         services.inAppEvents = LiveInAppEventsServices(client: client)

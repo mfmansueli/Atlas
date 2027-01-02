@@ -19,6 +19,9 @@ struct PricingProduct: Identifiable, Hashable, Sendable {
     var reviewState: String
     /// The same state as App Store Connect names it ("APPROVED"), when read.
     var stateCode: String?
+    /// A subscription's level in its group, 1 the highest; nil when App
+    /// Store Connect gave none.
+    var groupLevel: Int?
     /// The price in the base territory, nil until it's known.
     var basePrice: Decimal?
     var baseCurrencyCode = "USD"
@@ -29,6 +32,11 @@ struct PricingProduct: Identifiable, Hashable, Sendable {
     var takesWinBackOffers: Bool {
         guard !isInAppPurchase, !isQueuedSubscription else { return false }
         return !["MISSING_METADATA", "READY_TO_SUBMIT", "WAITING_FOR_REVIEW", "IN_REVIEW", "REJECTED"].contains(stateCode ?? "")
+    }
+
+    /// It waits for App Review or is in it: Apple may refuse to change it.
+    var isWithAppReview: Bool {
+        stateCode == "WAITING_FOR_REVIEW" || stateCode == "IN_REVIEW"
     }
 
     /// “1 year” for subscriptions, the type for in-app purchases.

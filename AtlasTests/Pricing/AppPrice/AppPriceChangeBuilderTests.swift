@@ -52,11 +52,11 @@ struct AppPriceChangeBuilderTests {
         #expect(((relationships["app"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "app1")
         #expect(((relationships["baseTerritory"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String == "USA")
         let manual = try #require((relationships["manualPrices"] as? [String: Any])?["data"] as? [[String: Any]])
-        #expect(manual.map { $0["id"] as? String } == ["${price1}"])
+        #expect(manual.map { $0["id"] as? String } == ["${price-USA}"])
         let included = try #require(object["included"] as? [[String: Any]])
         #expect(included.count == 1)
         #expect(included[0]["type"] as? String == "appPrices")
-        #expect(included[0]["id"] as? String == "${price1}")
+        #expect(included[0]["id"] as? String == "${price-USA}")
         // No start date: it starts as soon as Apple processes it.
         #expect((included[0]["attributes"] as? [String: Any])?["startDate"] is NSNull)
         let point = ((included[0]["relationships"] as? [String: Any])?["appPricePoint"] as? [String: Any])?["data"] as? [String: Any]
@@ -92,13 +92,44 @@ struct AppPriceChangeBuilderTests {
         #expect(restore.baseTerritoryID == "USA")
     }
 
-    @Test func aScheduleWithPricesSetByHandIsntRestored() {
-        let current = AppCurrentPrice(
-            scheduleID: "s1", baseTerritoryID: "USA", currencyCode: "USD", point: Self.paid, otherManualTerritoryIDs: ["BRA", "JPN"], laterChangeCount: 1
+    private static let setByHand = AppCurrentPrice(
+        scheduleID: "s1", baseTerritoryID: "USA", currencyCode: "USD", point: paid,
+        manualPrices: ["USA": "pp-299", "BRA": "b1", "JPN": "j1"].map { ManualPrice(territoryID: $0.key, pricePointID: $0.value) }
+    )
+
+    @Test func pricesSetByHandElsewhereStay() throws {
+        let change = builder.change(point: Self.free, in: .unitedStates, replacing: .set(Self.setByHand))
+        #expect(try PriceScheduleBody(change.requests.first).lines == ["BRA b1 now → open", "JPN j1 now → open", "USA pp-0 now → open"])
+        #expect(change.newValue == "Free in United States")
+        #expect(change.creation?.detail.contains("2 other countries or regions keep the price set by hand there.") == true)
+        #expect(change.creation?.detail.contains("Free in every country") == false)
+        #expect(try PriceScheduleBody(change.restoreRequests.first).lines == ["BRA b1 now → open", "JPN j1 now → open", "USA pp-299 now → open"])
+    }
+
+    @Test func aLaterDaySaysWhatPeoplePayUntilThen() throws {
+        let day = "2027-02-01"
+        let date = try PricingText.date(#require(PriceSchedule(startDay: day).startDate))
+        let current = AppCurrentPrice(scheduleID: "s1", baseTerritoryID: "USA", currencyCode: "USD", point: Self.paid)
+        let change = try builder.change(
+            point: PricePoint(customerPrice: #require(Decimal(string: "3.99")), proceeds: 3, appStoreConnectID: "pp-399"),
+            in: .unitedStates, from: day, replacing: .set(current), at: #require(PriceSchedule.date(ofDay: "2027-01-02"))
         )
-        let change = builder.change(point: Self.free, in: .unitedStates, replacing: .set(current))
-        #expect(change.restoreRequests.isEmpty)
-        #expect(change.creation?.detail.contains("2 other countries or regions") == true)
+        #expect(change.newValue == "$3.99 in United States · equalized everywhere else · from \(date)")
+        #expect(change.creation?.fields.first { $0.id == "startDate" }?.newValue == date)
+        #expect(change.creation?.detail.hasPrefix("Starts on \(date). Until then, it stays $2.99.") == true)
+        #expect(try AppPriceAvailabilityRequests.priceSchedule(in: Self.first(change.requests))?.startDay == day)
+    }
+
+    @Test func aTakenBackPriceNamesWhatStays() throws {
+        var current = Self.setByHand
+        current.scheduled = [AppScheduledPrice(territoryID: "BRA", currencyCode: "BRL", point: Self.paid, startDay: "2099-02-01")]
+        let change = try #require(builder.keepingToday(in: "BRA", of: current))
+        #expect(change.id == AppPriceChangeBuilder.changeID(appID: "app1"))
+        #expect(change.creation?.title == "Cancel the app’s scheduled price")
+        #expect(change.oldValue.hasSuffix("from \(ScheduledPrice.dayText("2099-02-01"))"))
+        #expect(change.newValue == "Stays as it is today in Brazil")
+        #expect(change.flagRegion == "BR")
+        #expect(try AppPriceAvailabilityRequests.priceSchedule(in: Self.first(change.requests)) == nil, "It sets no price")
     }
 
     @Test func aPointWithoutAnAppleIDIsBlocked() {

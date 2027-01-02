@@ -53,7 +53,7 @@ extension AppStoreConnectClient {
         let query = [URLQueryItem(name: "fields[appAvailabilities]", value: "availableInNewTerritories")]
         do {
             let document: AppInformationResourceDocument<AppAvailabilityAttributes> = try await get(
-                url("/v1/apps/\(appID)/appAvailabilityV2", query: query)
+                url("/v1/apps/\(appID)/appAvailabilityV2", query: query), as: .shared
             )
             return document.data
         } catch AppStoreConnectError.notFound {
@@ -76,7 +76,7 @@ extension AppStoreConnectClient {
         var next: URL? = url("/v2/appAvailabilities/\(availabilityID)/territoryAvailabilities", query: query)
         var resources: [AppInformationResourceDocument<TerritoryAvailabilityAttributes>.Resource] = []
         while let pageURL = next {
-            let page: AppStoreConnectLinkedPage<TerritoryAvailabilityAttributes> = try await get(pageURL)
+            let page: AppStoreConnectLinkedPage<TerritoryAvailabilityAttributes> = try await get(pageURL, as: .shared)
             resources += page.data
             next = page.links?.next
         }

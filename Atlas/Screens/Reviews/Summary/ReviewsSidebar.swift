@@ -5,8 +5,9 @@
 
 import SwiftUI
 
-/// Beside the list: the Ratings card, then "What people write about":
-/// the groups with their actions in Pro, what Pro adds in Free.
+/// Beside the list: the Ratings card, Apple's own summary of the reviews
+/// when it has one, then "What people write about": the groups with their
+/// actions in Pro, what Pro adds in Free.
 struct ReviewsSidebar: View {
     @Bindable var viewModel: ReviewsViewModel
     let onThemeAction: (ReviewThemeSummary) -> Void
@@ -16,6 +17,7 @@ struct ReviewsSidebar: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 RatingsCard(summary: viewModel.ratingsSummary)
+                appleSummaries
                 HStack(spacing: Spacing.small) {
                     Text("What people write about")
                         .font(.body.weight(.semibold))
@@ -34,6 +36,18 @@ struct ReviewsSidebar: View {
         .scrollIndicators(.never)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reviews.sidebar")
+    }
+
+    /// Nothing at all while Apple has none for the country.
+    @ViewBuilder
+    private var appleSummaries: some View {
+        let choice = viewModel.appleSummary
+        ForEach(choice.shown) { summary in
+            AppleReviewSummaryCard(
+                summary: summary, text: viewModel.displayText(for: summary), namesPlatform: choice.namesPlatform,
+                othersText: summary.id == choice.shown.last?.id ? choice.othersText : nil
+            ) { viewModel.toggleTranslation(summary) }
+        }
     }
 
     @ViewBuilder

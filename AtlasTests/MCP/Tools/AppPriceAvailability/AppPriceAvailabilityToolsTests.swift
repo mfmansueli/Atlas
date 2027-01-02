@@ -25,8 +25,10 @@ struct AppPriceAvailabilityToolsTests {
         try #require(requests.first)
     }
 
-    private func call(_ tool: some MCPTool, _ arguments: [String: JSONValue], client: String = "Claude Code") async throws -> MCPToolOutcome {
-        let workspace = MCPTestFixtures.workspace(apps: MCPTestFixtures.apps + [Self.quiet], changes: changes)
+    private func call(
+        _ tool: some MCPTool, _ arguments: [String: JSONValue], client: String = "Claude Code", sale: SampleAppPriceAvailabilityServices? = nil
+    ) async throws -> MCPToolOutcome {
+        let workspace = MCPTestFixtures.workspace(apps: MCPTestFixtures.apps + [Self.quiet], changes: changes, appPriceAvailability: sale)
         return try await tool.call(MCPToolArguments(arguments), in: MCPToolContext(workspace: workspace, clientName: client))
     }
 
@@ -117,6 +119,62 @@ struct AppPriceAvailabilityToolsTests {
         let outcome = try await call(ProposeAppPriceTool(), ["appId": "Quiet Timer", "price": .double(1.99)])
         #expect(status(outcome) == "refused")
         #expect(changes.change(id: mine.id)?.newValue == mine.newValue)
+    }
+
+    // MARK: - A later day
+
+    private static let today = Date(timeIntervalSince1970: 1_798_891_200) // 2027-01-02, noon GMT
+
+    /// Tempo at $2.99, $3.99 from a later day.
+    private static func scheduled() -> SampleAppPriceAvailabilityServices {
+        var schedule = ManualPriceSchedule(baseTerritoryID: "USA", prices: [], today: "2027-01-02")
+        schedule.set("debug-USA-2.99", in: "USA")
+        schedule.set("debug-USA-3.99", in: "USA", from: "2099-02-01")
+        return SampleAppPriceAvailabilityServices(schedules: [tempoID: schedule])
+    }
+
+    @Test func aPriceCanStartOnADay() async throws {
+        let outcome = try await call(ProposeAppPriceTool(now: { Self.today }), [
+            "appId": "Tempo Metronome", "price": .double(3.99), "startDate": "2027-02-01",
+        ])
+        #expect(status(outcome) == "queued")
+        #expect(outcome.result["startDate"] == "2027-02-01")
+        let change = try #require(changes.change(id: AppPriceChangeBuilder.changeID(appID: Self.tempoID)))
+        #expect(try PriceScheduleBody(change.requests.first).lines == [
+            "USA debug-USA-2.99 now → 2027-02-01", "USA debug-USA-3.99 2027-02-01 → open",
+        ])
+    }
+
+    @Test func aFirstPriceANewBaseAndAFarDayAreRefused() async throws {
+        let tool = ProposeAppPriceTool(now: { Self.today })
+        let first = try await call(tool, ["appId": "Quiet Timer", "price": .double(1.99), "startDate": "2027-02-01"])
+        #expect(status(first) == "refused")
+        #expect(first.result["reason"]?.stringValue?.contains("no price yet") == true)
+        let base = try await call(tool, ["appId": "Tempo Metronome", "price": .double(14.99), "territory": "BRA", "startDate": "2027-02-01"])
+        #expect(status(base) == "refused")
+        let far = try await call(tool, ["appId": "Tempo Metronome", "price": .double(3.99), "startDate": "2029-01-01"])
+        #expect(status(far) == "refused")
+        #expect(far.result["reason"]?.stringValue?.contains("2028-12-31") == true)
+        await #expect(throws: MCPToolError.self) {
+            _ = try await call(tool, ["appId": "Tempo Metronome", "price": .double(3.99), "startDate": "2027-01-02"])
+        }
+        #expect(changes.changes.isEmpty)
+    }
+
+    @Test func aScheduledPriceIsReadAndTakenBack() async throws {
+        let read = try await call(GetAppPriceAndAvailabilityTool(), ["appId": "Tempo Metronome"], sale: Self.scheduled())
+        let later = try #require(read.result["price"]?["scheduled"]?.arrayValue?.first)
+        #expect(later["territory"] == "USA")
+        #expect(later["startDate"] == "2099-02-01")
+        #expect(later["price"]?.doubleValue == 3.99)
+
+        let outcome = try await call(ProposeAppPriceTool(), ["appId": "Tempo Metronome", "cancelScheduledIn": "US"], sale: Self.scheduled())
+        #expect(status(outcome) == "queued")
+        let change = try #require(changes.change(id: AppPriceChangeBuilder.changeID(appID: Self.tempoID)))
+        #expect(try PriceScheduleBody(change.requests.first).lines == ["USA debug-USA-2.99 now → open"])
+        let none = try await call(ProposeAppPriceTool(), ["appId": "Tempo Metronome", "cancelScheduledIn": "BRA"], sale: Self.scheduled())
+        #expect(status(none) == "refused")
+        #expect(none.result["reason"]?.stringValue?.contains("USA") == true)
     }
 
     // MARK: - propose_availability

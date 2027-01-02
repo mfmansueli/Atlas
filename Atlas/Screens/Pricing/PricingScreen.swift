@@ -106,7 +106,8 @@ struct PricingScreen: View {
                 onCancel: { viewModel.isNewSubscriptionSheetPresented = false },
                 onAdd: addNewSubscription,
                 recommend: viewModel.recommendation(forPrice:),
-                isFree: pro.showsMarks
+                isFree: pro.showsMarks,
+                levels: { viewModel.subscriptionLevels(of: $0) }
             )
         }
         .sheet(isPresented: isReviewingLater) {
@@ -122,6 +123,7 @@ struct PricingScreen: View {
             }
         }
         .modifier(PurchaseSetupSheets(viewModel: viewModel))
+        .modifier(SubscriptionLevelsSheets(viewModel: viewModel))
         .sheet(isPresented: $viewModel.isStartingPriceSheetPresented) {
             StartingPriceSheet(
                 productName: viewModel.selectedProduct?.name ?? "",
@@ -134,6 +136,7 @@ struct PricingScreen: View {
             if let matrix = viewModel.matrix {
                 PriceScheduleSheet(
                     productName: matrix.product.name,
+                    isInAppPurchase: matrix.product.isInAppPurchase,
                     schedule: matrix.schedule,
                     consent: matrix.increaseConsent(subscribers: viewModel.subscribers),
                     today: viewModel.today(),

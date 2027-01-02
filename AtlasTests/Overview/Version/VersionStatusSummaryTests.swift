@@ -41,6 +41,12 @@ struct VersionStatusSummaryTests {
         #expect(summary.tone == .neutral)
     }
 
+    @Test func aBuildAppleIsProcessingIsntMissing() {
+        let summary = preparing(.init(build: true, isProcessingBuild: true))
+        #expect(summary.text == "Processing build")
+        #expect(summary.action == nil)
+    }
+
     @Test func risksDontStopItButItIsntReady() {
         #expect(preparing(.init(hasRisks: true)).text == "Can be submitted")
         #expect(preparing(.init()).text == "Ready to submit")

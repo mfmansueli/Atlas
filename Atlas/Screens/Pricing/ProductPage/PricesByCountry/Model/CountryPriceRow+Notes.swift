@@ -11,6 +11,9 @@ extension CountryPriceRow {
     var scheduledNote: String? {
         guard let scheduledText else { return nil }
         guard let queued else { return String(localized: "\(scheduledText). A new price takes its place.", comment: "kind:hint") }
+        if let day = queued.startDay, let scheduled, scheduled.startDay < day {
+            return String(localized: "\(scheduledText) stays until then.", comment: "kind:hint")
+        }
         return queued.cancelsScheduled
             ? String(localized: "\(scheduledText) goes when you push.", comment: "kind:hint")
             : String(localized: "It takes the place of \(scheduledText).", comment: "kind:hint")

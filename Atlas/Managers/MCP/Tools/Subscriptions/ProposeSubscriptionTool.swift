@@ -17,6 +17,10 @@ struct ProposeSubscriptionTool: MCPTool {
         "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
         "group": MCPToolDefinition.string("An existing group's id or reference name, or a new group's reference name."),
         "groupDisplayName": MCPToolDefinition.string("A new group's name on the App Store, in locale (≤30)."),
+        "level": [
+            "type": "integer", "minimum": 1,
+            "description": "Its level in the group, 1 offers the most. Left out: the group's lowest, beside the plans there.",
+        ],
         "referenceName": MCPToolDefinition.string("The subscription's internal name in App Store Connect, e.g. Bruma Premium Monthly (≤64)."),
         "productId": MCPToolDefinition.string("The product ID the app's code buys, e.g. com.example.app.premium.monthly."),
         "duration": [
@@ -55,7 +59,9 @@ struct ProposeSubscriptionTool: MCPTool {
         description: """
         Proposes a new auto-renewable subscription for an app, e.g. one its StoreKit code buys that App Store \
         Connect doesn't have yet (see get_subscriptions). group is an existing group's id or reference name; any \
-        other name makes a new group, which needs groupDisplayName (its App Store name). The product ID must be \
+        other name makes a new group, which needs groupDisplayName (its App Store name). level is its place among the \
+        group's plans, which decides whether a switch is an upgrade or a downgrade: one the group has, or the next \
+        (get_subscriptions' level; propose_subscription_levels moves the others). The product ID must be \
         exactly the one the app's code uses; it can't be changed or reused once created. duration is ONE_WEEK, \
         ONE_MONTH, TWO_MONTHS, THREE_MONTHS, SIX_MONTHS or ONE_YEAR. displayName (≤30) and description (≤45) are \
         written in locale (the app's primary language when left out); price is the starting price in the United \
@@ -88,6 +94,10 @@ struct ProposeSubscriptionTool: MCPTool {
         let builder = NewSubscriptionChangeBuilder(app: app)
         let productID = NewSubscription.trimmed(subscription.productID)
         let id = NewSubscriptionChangeBuilder.changeID(appID: app.id, productID: productID)
+        let levels = SubscriptionLevels.make(
+            of: subscription.group, catalog: catalog.catalog, in: context.workspace.changes, appID: app.id, except: id
+        )
+        subscription.groupLevel = try arguments.optionalInt("level") ?? levels.lowest
         let target = "\(app.name) · \(NewSubscription.trimmed(subscription.referenceName))"
         let queue = context.workspace.changes
 
@@ -97,7 +107,7 @@ struct ProposeSubscriptionTool: MCPTool {
         }
         let taken = NewSubscriptionChangeBuilder.takenProductIDs(appID: app.id, catalog: catalog.catalog, queue: queue, except: id)
         let groupNames = catalog.catalog.groups.filter { !$0.isInAppPurchases }.map(\.name)
-        reasons += subscription.problems(takenProductIDs: taken, groupNames: groupNames).map(\.message)
+        reasons += subscription.problems(takenProductIDs: taken, groupNames: groupNames, levels: levels).map(\.message)
         reasons += Self.guidelineReasons(subscription)
         if subscription.priceChoice != .equalized, catalog.mode == .keepPrices {
             reasons.append(catalog.keepPricesRefusal)
@@ -117,6 +127,7 @@ struct ProposeSubscriptionTool: MCPTool {
             "changeId": .string(id),
             "productId": .string(productID),
             "group": .string(subscription.group.isNew ? "\(subscription.group.referenceName) (new)" : subscription.group.referenceName),
+            "level": .int(subscription.groupLevel),
             "note": """
             When the person pushes, App Store Connect gets the subscription with its texts, availability everywhere and \
             the starting price, and its review screenshot when it has one; other languages through \

@@ -47,6 +47,12 @@ enum AppInformationSuggestionWriter {
             return subcategoriesChange(to: value, secondary: field == .secondaryGamesSubcategories, in: values, source: source)
         case .contentRights:
             return contentRightsChange(to: value, in: values, source: source)
+        case .streamlinedPurchasing:
+            let isOn = value == AppInformationSuggestionField.yesAnswer
+            return (
+                builder.streamlinedPurchasingChange(from: content.general.streamlinedPurchasing, to: isOn, source: source),
+                builder.changeID(.general, Key.streamlinedPurchasing)
+            )
         case .release:
             guard let option = ReleaseOption(rawValue: value) else { return nil }
             let date = general.earliestReleaseDate

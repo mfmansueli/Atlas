@@ -14,25 +14,34 @@ enum MCPReviewContact {
 
     static let fields: [AppInformationSuggestionField] = [.contactFirstName, .contactLastName, .contactPhone, .contactEmail]
 
-    static let property: JSONValue = [
-        "type": "array",
-        "items": ["type": "string", "enum": [.string(part)]],
-        "description": """
-        reviewContact: also return the App Review contact's name, phone and email. Leave it out unless the task needs \
-        them; without it each field only says whether it's set.
-        """,
-    ]
+    static let property = property(alsoTaking: [:])
+
+    /// `include` with the contact and a tool's `others`, by name with what
+    /// each returns.
+    static func property(alsoTaking others: [String: String]) -> JSONValue {
+        let rest = others.sorted { $0.key < $1.key }
+        return [
+            "type": "array",
+            "items": ["type": "string", "enum": .array(([part] + rest.map(\.key)).map(JSONValue.string))],
+            "description": .string("""
+            reviewContact: also return the App Review contact's name, phone and email. Leave it out unless the task needs \
+            them; without it each field only says whether it's set.
+            """ + rest.map { " \($0.key): \($0.value)" }.joined()),
+        ]
+    }
 
     /// In place of a value left out.
     static let hiddenNote = "Left out: a person's contact. Ask with include: [\"reviewContact\"] only if the task needs it."
 
-    /// Whether this call asked for the contact.
-    static func isIncluded(_ arguments: MCPToolArguments) throws -> Bool {
+    /// Whether this call asked for the contact; `others` are the other
+    /// names the tool takes.
+    static func isIncluded(_ arguments: MCPToolArguments, alsoTaking others: [String] = []) throws -> Bool {
         let names = try arguments.optionalStrings("include") ?? []
-        guard names.allSatisfy({ $0 == part }) else {
-            throw MCPToolError.invalidArgument(
-                name: "include", expected: String(localized: "a list with reviewContact", comment: "kind:other · read by an assistant")
-            )
+        let known = [part] + others
+        guard names.allSatisfy(known.contains) else {
+            throw MCPToolError.invalidArgument(name: "include", expected: others.isEmpty
+                ? String(localized: "a list with reviewContact", comment: "kind:other · read by an assistant")
+                : String(localized: "a list with \(known.formatted(.list(type: .or)))", comment: "kind:other · read by an assistant"))
         }
         return names.contains(part)
     }

@@ -12,7 +12,9 @@ import SwiftUI
 /// - `ov-a`: 4 questions for Apple, 2 things it may reject, the numbers and
 ///   the lower list; `ov-a-row` with a risk open, `ov-a-later` with a row of
 ///   the lower list open, `ov-part` after 2 answers, `ov-risks` with
-///   only risks left, `ov-ready`, `ov-build` without a build.
+///   only risks left, `ov-ready`, `ov-build` without a build,
+///   `ov-build-refused` with one Apple couldn't process, its row open,
+///   `ov-build-processing` with one Apple isn't done with.
 /// - `ov-waiting`, `ov-review`, `ov-accepted`, `ov-rejected`, `ov-fixes`,
 ///   `ov-approved`, `ov-approved-apple`, `ov-phased`, `ov-paused`,
 ///   `ov-live`: after submitting. `ov-due`: on the App Store with the two
@@ -26,7 +28,7 @@ import SwiftUI
 /// - `ov-q`, `ov-q-check`, `ov-link`, `ov-message`: the sheets.
 enum OverviewDebugScenes {
     static let ids = [
-        "ov-a", "ov-a-row", "ov-a-later", "ov-part", "ov-risks", "ov-ready", "ov-build",
+        "ov-a", "ov-a-row", "ov-a-later", "ov-part", "ov-risks", "ov-ready", "ov-build", "ov-build-refused", "ov-build-processing",
         "ov-waiting", "ov-review", "ov-accepted", "ov-rejected", "ov-fixes", "ov-approved", "ov-approved-apple", "ov-phased", "ov-paused", "ov-live",
         "ov-due", "ov-due-past",
         "ov-plan", "ov-plan-done", "ov-plan-run", "ov-plan-err", "ov-bar",

@@ -94,6 +94,24 @@ final class SubmitSheetUITests: XCTestCase {
         attach("su-full")
     }
 
+    /// 214 was refused while 212 is ready: it's in the list with Apple's
+    /// codes in Details, and can't be chosen.
+    func testABuildAppleRefusedSaysWhy() {
+        app.launch(debugScene: "su-bld-refused")
+        let refused = element("submit.upload.214")
+        XCTAssertTrue(refused.waitForExistence(timeout: 20))
+        XCTAssertTrue(refused.label.hasPrefix("1.4 (214). "), refused.label)
+        XCTAssertTrue(refused.label.hasSuffix("Apple couldn’t process it"), refused.label)
+        XCTAssertFalse(refused.isEnabled)
+        XCTAssertTrue(element("submit.build.212").label.hasSuffix("1 warning from Apple"), element("submit.build.212").label)
+        XCTAssertTrue(element("submit.use").isEnabled)
+        attach("su-bld-refused")
+        // The first Details is 212's warning, the second 214's.
+        app.buttons.matching(identifier: "suggestion.details.toggle").element(boundBy: 1).click()
+        XCTAssertTrue(says("suggestion.details", "90683 · Missing purpose string"))
+        attach("su-bld-refused-details")
+    }
+
     /// The rejected one is on top; taking it out asks first, and lets 1.4
     /// go on.
     func testARejectedItemIsTakenOut() {

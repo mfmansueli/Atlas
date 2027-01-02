@@ -93,7 +93,16 @@ struct MCPAppPriceAvailability {
             "free": .bool(current.isFree),
         ]
         if !current.otherManualTerritoryIDs.isEmpty { result["setByHandIn"] = .array(current.otherManualTerritoryIDs.map { .string($0) }) }
-        if current.laterChangeCount > 0 { result["scheduledChanges"] = .int(current.laterChangeCount) }
+        if !current.scheduled.isEmpty {
+            result["scheduled"] = .array(current.scheduled.map { later in
+                [
+                    "territory": .string(later.territoryID),
+                    "currency": .string(later.currencyCode),
+                    "price": MCPPriceValue.json(later.point.customerPrice),
+                    "startDate": .string(later.startDay),
+                ]
+            })
+        }
         return .object(result)
     }
 

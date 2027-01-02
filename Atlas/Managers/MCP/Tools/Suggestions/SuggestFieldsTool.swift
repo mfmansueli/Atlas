@@ -22,8 +22,8 @@ struct SuggestFieldsTool: MCPTool {
         gloss, evidence}: \
         area store with a locale code and a Store Page field (\(ListingField.mcpNames.joined(separator: ", "))), \
         or area info with page general (copyright, primaryCategory, secondaryCategory, gamesSubcategories, \
-        secondaryGamesSubcategories, contentRights, release; contentRights is USES_THIRD_PARTY_CONTENT or \
-        DOES_NOT_USE_THIRD_PARTY_CONTENT, or yes or no; gamesSubcategories is up to two Games subcategory ids, \
+        secondaryGamesSubcategories, contentRights, streamlinedPurchasingEnabled, release; contentRights is USES_THIRD_PARTY_CONTENT or \
+        DOES_NOT_USE_THIRD_PARTY_CONTENT, or yes or no; streamlinedPurchasingEnabled is yes or no; gamesSubcategories is up to two Games subcategory ids, \
         comma-separated, only while the primary category is GAMES, and secondaryGamesSubcategories the same while the \
         secondary category is GAMES), page review (contactFirstName, contactLastName, contactPhone, contactEmail, \
         demoAccountRequired yes or no, demoAccountName, notes; the demo account's password is never suggested), \

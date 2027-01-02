@@ -15,6 +15,11 @@ struct SampleAppPriceAvailabilityServices: AppPriceAvailabilityServices {
     var error: AppStoreConnectError?
     /// Apps with neither a price nor an availability.
     var unsetAppIDs: Set<StoreApp.ID> = [SampleApps.AppID.quiet]
+    /// The Sample App's pushed prices; nil in DEBUG scenes.
+    var ledger: SampleLedger?
+    /// An app's prices set by hand, later ones too, in place of its one
+    /// price (`app-price-scheduled`).
+    var schedules: [StoreApp.ID: ManualPriceSchedule] = [:]
     #if DEBUG
     /// The sheet a scene opens once the cards have read.
     var opens: AppPriceDebugSheet?
@@ -28,6 +33,7 @@ struct SampleAppPriceAvailabilityServices: AppPriceAvailabilityServices {
 
     func appPrice(for app: StoreApp) async throws -> AppPriceState {
         if let error { throw error }
+        if let schedule = ledger?.appPriceSchedule(appID: app.id) ?? schedules[app.id] { return .set(Self.current(schedule, appID: app.id)) }
         guard !unsetAppIDs.contains(app.id) else { return .notSet }
         let price = app.id == SampleApps.AppID.tempo ? Decimal(string: "2.99") ?? 0 : 0
         let point = Self.ladder(territoryID: "USA").points.first { $0.customerPrice == price }
@@ -56,6 +62,27 @@ struct SampleAppPriceAvailabilityServices: AppPriceAvailabilityServices {
     func territories() async throws -> [AppTerritory] {
         if let error { throw error }
         return AppTerritory.sorted(TerritoryCatalog.standard.territories.map { AppTerritory(id: $0.id, currencyCode: $0.currencyCode) })
+    }
+
+    /// The app's price as App Store Connect would read it with this schedule.
+    static func current(_ schedule: ManualPriceSchedule, appID: StoreApp.ID) -> AppCurrentPrice {
+        let found = { (price: ManualPrice) -> (point: PricePoint, currencyCode: String)? in
+            let ladder = ladder(territoryID: price.territoryID)
+            return ladder.points.first { $0.appStoreConnectID == price.pricePointID }.map { ($0, ladder.currencyCode) }
+        }
+        let base = schedule.baseTerritoryID
+        let scheduled = schedule.prices.compactMap { price -> AppScheduledPrice? in
+            guard let startDay = price.startDay, let (point, currencyCode) = found(price) else { return nil }
+            return AppScheduledPrice(territoryID: price.territoryID, currencyCode: currencyCode, point: point, startDay: startDay)
+        }
+        return AppCurrentPrice(
+            scheduleID: "debug-schedule-\(appID)",
+            baseTerritoryID: base,
+            currencyCode: AppTerritory(id: base).currencyCode,
+            point: schedule.current(in: base).flatMap { found($0)?.point },
+            manualPrices: schedule.prices,
+            scheduled: scheduled.sorted { ($0.startDay, $0.territoryID) < ($1.startDay, $1.territoryID) }
+        )
     }
 
     /// Made-up points: the tiers in the territory's currency, with 70% of

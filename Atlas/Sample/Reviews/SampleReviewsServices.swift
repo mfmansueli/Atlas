@@ -15,6 +15,9 @@ struct SampleReviewsServices: ReviewsServices {
     var neverFinishes = false
     /// Apple refuses every reply, as it does for a key that may not write.
     var refusesReplies = false
+    /// Apple has a summary of Lumen's reviews; only the Sample App and the
+    /// scenes about them say so.
+    var hasAppleSummaries = SampleStage.isOpen
     var translator: any ReviewTranslator = SampleReviewTranslator()
 
     func reviews(for app: StoreApp, after _: String?) async throws -> ReviewsPage {
@@ -36,6 +39,12 @@ struct SampleReviewsServices: ReviewsServices {
     }
 
     func deleteReply(_: ReviewReply.ID) async throws {}
+
+    func appleSummaries(for app: StoreApp) async throws -> [AppleReviewSummary] {
+        if neverFinishes { try await Task.sleep(for: .seconds(3600)) }
+        if let error { throw error }
+        return hasAppleSummaries && app.id == SampleApps.AppID.lumen ? SampleReviewsData.appleSummaries : []
+    }
 
     func ratings(for app: StoreApp, countries: Set<String>) async -> StoreRatings {
         guard app.id == SampleApps.AppID.lumen else { return .unchecked }

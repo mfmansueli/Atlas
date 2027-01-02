@@ -31,6 +31,9 @@ struct ReleaseBuild: Identifiable, Hashable, Sendable {
     /// go to App Review.
     var isSelectable: Bool { processing == .valid && !isExpired && !isTestFlightOnly }
 
+    /// Apple couldn't make a build of it.
+    var isRefused: Bool { processing == .failed || processing == .invalid }
+
     /// "1.4 (212)".
     func title(version: String) -> String {
         "\(version) (\(number))"

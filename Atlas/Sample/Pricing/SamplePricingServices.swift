@@ -29,7 +29,8 @@ struct SamplePricingServices: PricingServices {
     /// Apple's price points are read (`pr-prod-checking`).
     var simulatesGrid = false
     /// Lumen Plus Annual with a scheduled price, a monthly plan and volume
-    /// prices (`SampleLaterPrices`, `pr-prod-later`).
+    /// prices, and Lumen Lifetime with a scheduled one (`SampleLaterPrices`,
+    /// `pr-prod-later`, `pr-prod-life-later`).
     var hasLaterPrices = false
     /// How long Apple's price points take to arrive.
     var laddersDelay: Duration?
@@ -71,6 +72,7 @@ struct SamplePricingServices: PricingServices {
         if let error { throw error }
         var catalog = SamplePricingCatalog.catalog(for: app.id)
         if !extraProducts.isEmpty, !catalog.groups.isEmpty { catalog.groups[0].products += extraProducts }
+        if let ledger { catalog = ledger.applying(to: catalog) }
         liveSales?.register(catalog, appID: app.id)
         return catalog
     }
@@ -83,9 +85,13 @@ struct SamplePricingServices: PricingServices {
         var sheet = SamplePriceSheets.sheet(for: product, commission: commission, canReadSales: canReadSales)
         if simulatesGrid { sheet.exactLadderIDs = [] }
         if let sales, isLumenAnnual(product) { sheet.sales = sales }
-        if let ledger { sheet = ledger.applying(to: sheet, commission: commission) }
+        if let ledger {
+            sheet = product.isInAppPurchase ? ledger.applyingSchedule(to: sheet) : ledger.applying(to: sheet, commission: commission)
+        }
         liveSales?.fill(&sheet, product: product)
-        return hasLaterPrices && isLumenAnnual(product) ? SampleLaterPrices.adding(to: sheet) : sheet
+        guard hasLaterPrices else { return sheet }
+        if product.isInAppPurchase { return SampleLaterPrices.addingToPurchase(sheet) }
+        return isLumenAnnual(product) ? SampleLaterPrices.adding(to: sheet) : sheet
     }
 
     func ladders(for product: PricingProduct, territoryIDs: [String], commission: Commission) async throws -> [String: PricePointLadder] {

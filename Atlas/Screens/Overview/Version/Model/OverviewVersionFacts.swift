@@ -33,6 +33,9 @@ struct OverviewVersionFacts: Hashable, Sendable {
     // MARK: Before submitting
 
     var blockers: [SubmissionBlocker] = []
+    /// The newest build sent while none is ready: Apple is still processing
+    /// it, or refused it.
+    var unfinishedBuild: BuildUpload?
     /// The questions answered here, one at a time.
     var questions: [OverviewQuestion] = []
     var answers: OverviewQuestionDraftStore.Answers = [:]

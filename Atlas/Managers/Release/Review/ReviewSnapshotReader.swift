@@ -5,20 +5,28 @@
 
 import Foundation
 
-/// Reads `ReviewSnapshot`: the submissions first (without them the sheet
-/// can't say what fits where, so that read has to work), then what could
-/// go. A list that can't be read is named in `unread`.
+/// Reads `ReviewSnapshot`, its parts side by side: without the submissions
+/// the sheet can't say what fits where, so that read has to work; any
+/// other list that can't be read is named in `unread`.
 struct ReviewSnapshotReader {
     let client: AppStoreConnectClient
+    /// How many pages, and how many of a page's languages, go at a time.
+    private static let pageWidth = 3
 
-    func snapshot(appID: StoreApp.ID, platform: String?, ledger: PromotedPictureLedger) async throws -> ReviewSnapshot {
+    /// `arrived` hears of each part as it's done, in no fixed order.
+    func snapshot(
+        appID: StoreApp.ID, platform: String?, ledger: PromotedPictureLedger, arrived: @escaping @Sendable (ReviewReadingStep) -> Void = { _ in }
+    ) async throws -> ReviewSnapshot {
         var snapshot = ReviewSnapshot(platform: platform)
-        snapshot.submissions = try await submissions(appID: appID, platform: platform)
-        snapshot.liveVersion = try await liveVersion(appID: appID, platform: platform)
-        async let purchases = try? ReviewPurchaseReader(client: client, ledger: ledger).purchases(appID: appID)
-        async let messages = try? client.reviewRetentionMessages(appID: appID)
-        async let artwork = try? client.reviewArtwork(appID: appID)
-        if let read = await purchases {
+        let takesPages = snapshot.takesPages
+        if !takesPages { arrived(.pages) }
+        async let submissionsRead = submissionsAndLive(appID: appID, platform: platform, arrived: arrived)
+        async let purchasesRead = purchases(appID: appID, ledger: ledger, arrived: arrived)
+        async let pagesRead = takesPages ? pages(appID: appID, platform: platform, arrived: arrived) : nil
+        async let extrasRead = extras(appID: appID, arrived: arrived)
+
+        (snapshot.submissions, snapshot.liveVersion) = try await submissionsRead
+        if let read = await purchasesRead {
             snapshot.purchases = read.purchases
             snapshot.approvedTypes = read.approvedTypes
             snapshot.replacedPictureIDs = read.replacedPictureIDs
@@ -26,37 +34,79 @@ struct ReviewSnapshotReader {
         } else {
             snapshot.unread.insert(.purchases)
         }
-        if let read = await messages { snapshot.messages = read } else { snapshot.unread.insert(.messages) }
-        if let read = await artwork { snapshot.artwork = read } else { snapshot.unread.insert(.artwork) }
-        guard snapshot.takesPages else { return snapshot }
-        if let pages = try? await client.customProductPages(appID: appID) {
-            for page in pages {
-                for version in page.versions { snapshot.names[ReviewItemPart(kind: .productPage, resourceID: version.id)] = page.name }
-            }
-            snapshot.pages = await ready(pages)
+        let extras = await extrasRead
+        if let read = extras.messages { snapshot.messages = read } else { snapshot.unread.insert(.messages) }
+        if let read = extras.artwork { snapshot.artwork = read } else { snapshot.unread.insert(.artwork) }
+        guard let pages = await pagesRead else { return snapshot }
+        if let read = pages.pages {
+            snapshot.pages = read
+            snapshot.names.merge(pages.names) { _, page in page }
         } else {
             snapshot.unread.insert(.pages)
         }
-        if let read = try? await client.productPageExperiments(appID: appID) {
-            snapshot.pageTests = read.filter { $0.isSubmittable && ($0.platform == nil || platform == nil || $0.platform == platform) }
-        } else {
-            snapshot.unread.insert(.pageTests)
-        }
+        if let read = pages.tests { snapshot.pageTests = read } else { snapshot.unread.insert(.pageTests) }
         return snapshot
+    }
+
+    // MARK: - The parts
+
+    private func submissionsAndLive(
+        appID: StoreApp.ID, platform: String?, arrived: @Sendable (ReviewReadingStep) -> Void
+    ) async throws -> ([VersionSubmission], String?) {
+        async let submissionsRead = submissions(appID: appID, platform: platform)
+        async let live = liveVersion(appID: appID, platform: platform)
+        let read = try await (submissionsRead, live)
+        arrived(.submissions)
+        return read
+    }
+
+    private func purchases(
+        appID: StoreApp.ID, ledger: PromotedPictureLedger, arrived: @Sendable (ReviewReadingStep) -> Void
+    ) async -> ReviewPurchaseReader.Result? {
+        defer { arrived(.purchases) }
+        return try? await ReviewPurchaseReader(client: client, ledger: ledger).purchases(appID: appID)
+    }
+
+    private func extras(
+        appID: StoreApp.ID, arrived: @Sendable (ReviewReadingStep) -> Void
+    ) async -> (messages: [ReviewMessage]?, artwork: [ReviewArtwork]?) {
+        defer { arrived(.extras) }
+        async let messages = try? client.reviewRetentionMessages(appID: appID)
+        async let artwork = try? client.reviewArtwork(appID: appID)
+        return await (messages, artwork)
+    }
+
+    /// Each list nil when it can't be read; the names are every page's, by
+    /// each of its versions.
+    private struct Pages {
+        var pages: [ReviewPage]?
+        var names: [ReviewItemPart: String] = [:]
+        var tests: [ProductPageExperiment]?
+    }
+
+    private func pages(appID: StoreApp.ID, platform: String?, arrived: @Sendable (ReviewReadingStep) -> Void) async -> Pages? {
+        defer { arrived(.pages) }
+        async let pagesRead = try? client.customProductPages(appID: appID)
+        async let testsRead = try? client.productPageExperiments(appID: appID)
+        var read = Pages()
+        if let pages = await pagesRead {
+            for page in pages {
+                for version in page.versions { read.names[ReviewItemPart(kind: .productPage, resourceID: version.id)] = page.name }
+            }
+            read.pages = await ready(pages)
+        }
+        read.tests = await testsRead?.filter { $0.isSubmittable && ($0.platform == nil || platform == nil || $0.platform == platform) }
+        return read
     }
 
     /// Every submission that isn't finished, each with all that's in it.
     func submissions(appID: StoreApp.ID, platform: String?) async throws -> [VersionSubmission] {
-        var submissions: [VersionSubmission] = []
-        for resource in try await client.openReviewSubmissions(appID: appID, platform: platform) {
-            let items = try await client.reviewSubmissionItems(submissionID: resource.id)
-            let submission = VersionSubmission(
+        try await ConcurrentReads.map(client.openReviewSubmissions(appID: appID, platform: platform)) { resource in
+            try await VersionSubmission(
                 id: resource.id, state: resource.attributes.state ?? "", submitted: AppStoreConnectDate.date(resource.attributes.submittedDate),
-                versionID: resource.relationshipID("appStoreVersionForReview"), items: items
+                versionID: resource.relationshipID("appStoreVersionForReview"), items: client.reviewSubmissionItems(submissionID: resource.id)
             )
-            submissions.append(submission)
         }
-        return submissions
     }
 
     /// The version on the App Store, which Apple tries things on that go
@@ -68,25 +118,26 @@ struct ReviewSnapshotReader {
 
     /// The pages with a version that can go, with what's in it.
     private func ready(_ pages: [ProductPage]) async -> [ReviewPage] {
-        var submittable: [ReviewPage] = []
-        for page in pages {
-            guard let version = page.editing, version.state.isEditable else { continue }
-            var ready = ReviewPage(id: page.id, name: page.name, versionID: version.id, wasRejected: version.state == .rejected)
-            if let localizations = try? await client.customProductPageLocalizations(versionID: version.id) {
-                ready.languages = localizations.count
-                ready.screenshots = try? await screenshots(of: localizations)
+        let open = pages.compactMap { page in
+            page.editing.flatMap { version in
+                version.state.isEditable ? ReviewPage(id: page.id, name: page.name, versionID: version.id, wasRejected: version.state == .rejected) : nil
             }
-            submittable.append(ready)
         }
-        return submittable
+        let read = try? await ConcurrentReads.map(open, width: Self.pageWidth) { page in
+            var page = page
+            if let localizations = try? await client.customProductPageLocalizations(versionID: page.versionID) {
+                page.languages = localizations.count
+                page.screenshots = try? await screenshots(of: localizations)
+            }
+            return page
+        }
+        return read ?? open
     }
 
     private func screenshots(of localizations: [ProductPageLocalization]) async throws -> Int {
-        var count = 0
-        for localization in localizations where !localization.screenshotDisplayTypes.isEmpty {
-            let sets = try await client.customProductPageScreenshotSets(localizationID: localization.id, locale: localization.locale)
-            count += sets.reduce(0) { $0 + $1.screenshots.count }
-        }
-        return count
+        try await ConcurrentReads.map(localizations.filter { !$0.screenshotDisplayTypes.isEmpty }) { localization in
+            try await client.customProductPageScreenshotSets(localizationID: localization.id, locale: localization.locale)
+                .reduce(0) { $0 + $1.screenshots.count }
+        }.reduce(0, +)
     }
 }

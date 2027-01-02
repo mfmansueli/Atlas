@@ -7,8 +7,7 @@ import Foundation
 
 // Export Compliance: the five answers are kept on this Mac; what they add
 // up to goes to the version's build through Review & Push, with the
-// encryption declaration an assistant proposed when it isn't exempt
-// (`propose_export_compliance`).
+// encryption declaration when it isn't exempt (`+ExportDeclaration`).
 extension AppInformationViewModel {
     /// Your answers, else the newest declaration's, else what the build's
     /// flag implies.
@@ -27,10 +26,11 @@ extension AppInformationViewModel {
     func setExportAnswer(_ answer: Bool, for question: ExportComplianceQuestion) {
         guard let content, var answers = exportAnswers, answers[question] != answer else { return }
         answers[question] = answer
+        // Read before the build's change: one the declaration depends on may go.
+        let declaration = builder.queuedDeclaration(in: changes)
         notes.exportAnswers = answers
         apply(builder.encryptionChange(content.export, to: answers), id: builder.encryptionChangeID)
-        // A declaration only goes with encryption that isn't exempt.
-        if answers.usesNonExemptEncryption != true { queue.discard(id: builder.declarationChangeID) }
+        followDeclaration(declaration)
     }
 
     /// The encryption declaration waiting in Review & Push, if one does.
@@ -52,5 +52,9 @@ extension AppInformationViewModel {
         notes.exportAnswers = nil
         showsExportEvidence = false
         queue.discard(ids: [builder.encryptionChangeID, builder.declarationChangeID])
+        // A document the person chose themselves stays.
+        if queue.change(id: builder.declarationDocumentChangeID)?.source.isAssistant == true {
+            queue.discard(id: builder.declarationDocumentChangeID)
+        }
     }
 }

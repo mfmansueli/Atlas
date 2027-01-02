@@ -150,5 +150,47 @@ struct PricingViewModelPricesByCountryTests {
         await model.setCountryPrice(.automatic, productID: lifetime, territoryID: "BRA")
         #expect(queue.changes.isEmpty)
     }
+
+    // MARK: - An in-app purchase on a later day
+
+    private var lifetimesChange: PendingChange? { queue.change(id: InAppPurchaseCountryPrices.changeID(productID: lifetime)) }
+
+    /// One day for the purchase's prices, which the next ones follow too.
+    @Test func anInAppPurchasesPricesStartOnADay() async throws {
+        let model = await model()
+        let brazil = try lowerPoint(model, lifetime, "BRA")
+        await model.setCountryPrice(.price(brazil), productID: lifetime, territoryID: "BRA")
+        model.setSchedule(PriceSchedule(startDay: "2099-02-01"), productID: lifetime)
+
+        #expect(model.countriesSchedule(productID: lifetime).startDay == "2099-02-01")
+        #expect(try InAppPurchaseCountryPrices.startDay(of: #require(lifetimesChange)) == "2099-02-01")
+        try await model.setCountryPrice(.price(lowerPoint(model, lifetime, "IND")), productID: lifetime, territoryID: "IND")
+        let body = try PriceScheduleBody(lifetimesChange?.requests.first)
+        #expect(body.lines.count { $0.hasSuffix(" 2099-02-01 → open") } == 2)
+        #expect(body.lines.contains { $0.hasPrefix("USA ") && $0.hasSuffix(" now → open") }, "The base stays")
+
+        model.startCountryChangesRightAway(productID: lifetime)
+        #expect(try PriceScheduleBody(lifetimesChange?.requests.first).lines.allSatisfy { $0.hasSuffix(" now → open") })
+        #expect(queue.changes.count == 1)
+    }
+
+    /// Japan's price for 30 days from now: Cancel takes it back, Undo keeps it.
+    @Test func anInAppPurchasesScheduledPriceIsTakenBack() async throws {
+        let model = await PricingModelFixtures.viewModel(queue: queue, services: SamplePricingServices(hasLaterPrices: true))
+        await model.productsTask?.value
+        let japan = try row(model, lifetime, "JPN")
+        #expect(japan.canCancelScheduled)
+        await model.cancelScheduledPrice(productID: lifetime, territoryID: "JPN")
+
+        let change = try #require(lifetimesChange)
+        #expect(InAppPurchaseCountryPrices.edits(of: change) == ["JPN": .today])
+        #expect(try PriceScheduleBody(change.requests.first).lines.allSatisfy { $0.hasSuffix(" now → open") })
+        #expect(try PriceScheduleBody(change.restoreRequests.first).lines.count { $0.hasPrefix("JPN ") } == 2)
+        #expect(try row(model, lifetime, "JPN").isPending)
+
+        model.undoCountryChange(productID: lifetime, territoryID: "JPN")
+        #expect(queue.changes.isEmpty)
+        #expect(try row(model, lifetime, "JPN").canCancelScheduled)
+    }
 }
 #endif

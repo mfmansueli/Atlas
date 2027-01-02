@@ -18,6 +18,9 @@ struct ConflictCheck: Hashable, Codable, Sendable {
     /// The value at the last fetch; nil when it was empty.
     var expected: String?
     var format: ConflictValueFormat = .text
+    /// A 404 reads as empty: Apple's answer for an app without the resource
+    /// (its own license agreement). Nil in changes saved before.
+    var missingIsEmpty: Bool?
 
     /// The value at `keyPath` in a JSON response, as a string; nil when it's
     /// missing, null or empty.

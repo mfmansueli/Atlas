@@ -102,8 +102,8 @@ struct PriceChangeFactory {
             newValue: currency.format(current.customerPrice),
             source: source,
             blockedReason: groupPrices[territory.id]?.stop(at: current.customerPrice, place: territory.name, currency: currency),
-            requests: [ScheduledPriceRemoval(price: scheduled.resource).request],
-            restoreRequests: [scheduled.resource.create(startsSoonestOncePassed: true).request],
+            requests: scheduled.resource.map { [ScheduledPriceRemoval(price: $0).request] } ?? [],
+            restoreRequests: scheduled.resource.map { [$0.create(startsSoonestOncePassed: true).request] } ?? [],
             conflictCheck: conflictCheck(territory: territory, expected: current.customerPrice),
             createdAt: date
         )

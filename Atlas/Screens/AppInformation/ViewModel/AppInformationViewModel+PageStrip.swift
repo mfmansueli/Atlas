@@ -41,7 +41,8 @@ extension AppInformationViewModel {
         case .general:
             guard let general else { return 0 }
             let asksCopyright = content?.canEditCopyright == true
-            return AppInformationNeedsYou.general(general, asksCopyright: asksCopyright)
+            // Your own license agreement, chosen but not written yet.
+            return AppInformationNeedsYou.general(general, asksCopyright: asksCopyright) + (customLicense?.problem == nil ? 0 : 1)
         case .appCompliance:
             return complianceReport.map(AppInformationNeedsYou.compliance) ?? 0
         case .ageRating:
@@ -58,7 +59,10 @@ extension AppInformationViewModel {
             guard isReviewEditable, let review else { return 0 }
             return AppInformationNeedsYou.review(review)
         case .exportCompliance:
-            return exportAnswers.map(AppInformationNeedsYou.export) ?? 0
+            let open = exportAnswers.map(AppInformationNeedsYou.export) ?? 0
+            // Every question answered: the declaration may still miss its
+            // text or its document.
+            return open == 0 && exportDeclaration?.isMissingSomething == true ? 1 : open
         }
     }
 

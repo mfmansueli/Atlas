@@ -50,6 +50,9 @@ final class ReleaseViewModel {
     /// What App Review has and what could go next; nil until it's read.
     var review: ReviewSnapshot?
     var isReadingReview = false
+    /// What the review's read under way, or the last one, has gone through.
+    var reviewStepsRead: Set<ReviewReadingStep> = []
+    @ObservationIgnored var reviewReadNumber = 0
     /// The last read didn't work: the sheet says it doesn't know the rest.
     var reviewFailed = false
     @ObservationIgnored var reviewReadAt: Date?
@@ -197,10 +200,30 @@ final class ReleaseViewModel {
         }
     }
 
+    /// The version and, as soon as it's known, what's ready for App
+    /// Review: neither waits for the version's texts and events.
+    func loadWithReview(refreshCount: Int, onLoaded: @escaping @MainActor () -> Void = {}) async {
+        let loading = Task {
+            await load()
+            onLoaded()
+        }
+        repeat { await Self.pause() } while isLoading && status == nil
+        await readReview(refreshCount: refreshCount)
+        await loading.value
+    }
+
     /// After a write: a read that started before it doesn't have what it
     /// changed. It's waited for, then the version is read again.
     func loadAfterWrite() async {
         while isLoading { await Self.pause() }
+        await load()
+    }
+
+    /// For what can't start without the version: a read under way is waited
+    /// for, not asked twice.
+    func loadIfUnread() async {
+        while isLoading, !Task.isCancelled { await Self.pause() }
+        guard status == nil, !Task.isCancelled else { return }
         await load()
     }
 
@@ -245,13 +268,15 @@ final class ReleaseViewModel {
     /// sheet's choices start over from App Store Connect's, except while a
     /// Submit runs (a push it makes reads the version again midway).
     private func loadDetails(of status: ReleaseStatus) async {
-        await readEvents()
-        guard status.phase == .prepare || status.phase == .rejected else { return }
-        if let read = try? await services.storePage.content(for: app, versionID: status.version.id) {
-            content = read
-            versions?.note(read, for: app.id)
+        async let eventsRead = readEvents()
+        if status.phase == .prepare || status.phase == .rejected {
+            if let read = try? await services.storePage.content(for: app, versionID: status.version.id) {
+                content = read
+                versions?.note(read, for: app.id)
+            }
+            if !isSubmitting { resetOptions() }
         }
-        if !isSubmitting { resetOptions() }
+        _ = await eventsRead
     }
 
     /// The sheet's choices to start with: the newest build that's ready,

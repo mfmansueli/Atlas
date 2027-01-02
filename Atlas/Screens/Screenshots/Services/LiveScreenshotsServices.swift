@@ -44,10 +44,9 @@ struct LiveScreenshotsServices: ScreenshotsServices {
         let client = client
         async let library = client.libraryScreenshotSets(appID: app.id, displayType: .iPhoneDuo, localizations: localizations)
         let sets = try await ConcurrentReads.map(localizations.sorted { $0.key.code < $1.key.code }) { locale, id in
-            try await (
-                screenshots: client.liveScreenshotSets(localizationID: id, locale: locale.code),
-                previews: client.livePreviewSets(localizationID: id, locale: locale.code)
-            )
+            async let screenshots = client.liveScreenshotSets(localizationID: id, locale: locale.code)
+            async let previews = client.livePreviewSets(localizationID: id, locale: locale.code)
+            return try await (screenshots: screenshots, previews: previews)
         }
         live.screenshotSets = sets.flatMap(\.screenshots)
         live.previewSets = sets.flatMap(\.previews)

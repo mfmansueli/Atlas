@@ -32,7 +32,7 @@ struct PushControllerAppPriceAvailabilityTests {
         AppAvailabilityChangeBuilder(app: app).setupChange(.everywhere(["USA", "BRA"]))
     }
 
-    @Test func thePriceAndAvailabilityGoAsTheyWereQueued() async {
+    @Test func thePriceAndAvailabilityGoAsTheyWereQueued() async throws {
         let transport = FakePushTransport()
         let controller = await push([price, availability], via: transport)
 
@@ -41,7 +41,39 @@ struct PushControllerAppPriceAvailabilityTests {
         #expect(Set(transport.sent.map(\.path)) == ["/v1/appPriceSchedules", "/v2/appAvailabilities"])
         #expect(transport.sent.allSatisfy { $0.method == .post })
         let schedule = transport.sent.first { $0.path == "/v1/appPriceSchedules" }
-        #expect(schedule.flatMap(AppPriceAvailabilityRequests.priceSchedule(in:))?.pricePointID == "pp-299")
+        #expect(try PriceScheduleBody(schedule).lines == ["USA pp-299 now → open"])
+    }
+
+    /// The push reads the schedule again: Brazil's price, set since, goes along.
+    @Test func aPriceOnALaterDayKeepsWhatIsThere() async throws {
+        let current = AppCurrentPrice(scheduleID: "s1", baseTerritoryID: "USA", currencyCode: "USD", point: AppPriceChangeBuilderTests.free)
+        let change = AppPriceChangeBuilder(app: app).change(
+            point: AppPriceChangeBuilderTests.paid, in: .unitedStates, from: "2099-02-01", replacing: .set(current)
+        )
+        let transport = FakePushTransport(remote: PriceScheduleAnswers.remote(.app(app.id), [
+            ManualPrice(territoryID: "USA", pricePointID: "pp-0"), ManualPrice(territoryID: "BRA", pricePointID: "b1"),
+        ]))
+        let controller = await push([change], via: transport)
+
+        #expect(controller.doneCount == 1)
+        #expect(try PriceScheduleBody(transport.sent.first).lines == [
+            "BRA b1 now → open", "USA pp-0 now → 2099-02-01", "USA pp-299 2099-02-01 → open",
+        ])
+    }
+
+    @Test func aPriceChangedSinceStaysInReviewAndPush() async throws {
+        let current = AppCurrentPrice(scheduleID: "s1", baseTerritoryID: "USA", currencyCode: "USD", point: AppPriceChangeBuilderTests.free)
+        let change = AppPriceChangeBuilder(app: app).change(point: AppPriceChangeBuilderTests.paid, in: .unitedStates, replacing: .set(current))
+        let transport = FakePushTransport(remote: PriceScheduleAnswers.remote(.app(app.id), [ManualPrice(territoryID: "USA", pricePointID: "pp-499")]))
+        let controller = await push([change], via: transport)
+
+        guard case let .failed(message) = try #require(controller.items.first).status else {
+            Issue.record("Expected a failure")
+            return
+        }
+        #expect(message.contains("changed in App Store Connect"), "\(message)")
+        #expect(transport.sent.isEmpty)
+        #expect(queue.change(id: change.id) != nil)
     }
 
     @Test func aRefusedPaidPriceNamesTheAgreement() async throws {

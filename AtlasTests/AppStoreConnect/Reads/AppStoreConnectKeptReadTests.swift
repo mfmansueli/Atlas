@@ -69,6 +69,54 @@ struct AppStoreConnectKeptReadTests {
         #expect(requestCount == 2)
     }
 
+    /// Analytics names a cause from the screenshots, prices and countries
+    /// other sections read a moment ago, and App Review's checks start
+    /// from the age rating: none of it is asked twice.
+    @Test func screenshotsPricesAndRatingsAreSharedToo() async throws {
+        let empty = CannedHTTPResponse(body: #"{"data":[]}"#)
+        let one = CannedHTTPResponse(body: #"{"data":null}"#)
+        let transport = FakeHTTPTransport([], routes: [
+            ("/ageRatingDeclaration", one), ("/appAvailabilityV2", one), ("/appInfos/info?", one), ("/apps/1?", one), ("/v", empty),
+        ])
+        var client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
+        client.now = { [clock] in clock.now }
+        func read(_ client: AppStoreConnectClient) async throws {
+            _ = try await client.liveScreenshotSets(localizationID: "en", locale: "en-US")
+            _ = try await client.livePreviewSets(localizationID: "en", locale: "en-US")
+            _ = try await client.pricedSubscriptionGroups(appID: "1")
+            _ = try await client.pricedInAppPurchases(appID: "1")
+            _ = try await client.subscriptionPrices(subscriptionID: "monthly")
+            _ = try await client.equalizations(pricePointID: "point")
+            _ = try await client.inAppPurchasePrices(scheduleID: "schedule", automatic: false)
+            _ = try await client.appInformationApp(appID: "1")
+            _ = try await client.appInfoDetail(appInfoID: "info")
+            _ = try await client.ageRatingDeclaration(appInfoID: "info")
+            _ = try await client.territoryAgeRatings(appInfoID: "info")
+            _ = try await client.appEncryptionDeclarations(appID: "1")
+            _ = try await client.appAvailability(appID: "1")
+            _ = try await client.saleTerritoryAvailabilities(availabilityID: "1")
+        }
+        try await read(client.sharingReads)
+        #expect(transport.requests.count == 14)
+        try await read(client.sharingReads)
+        #expect(transport.requests.count == 14, "The second section asks Apple nothing")
+        // A push and an assistant's tool still read what's there now.
+        try await read(client.sharingReads.askingApple)
+        #expect(transport.requests.count == 28)
+    }
+
+    /// The demo account's password isn't left in what's kept, and a build
+    /// Apple is processing changes by itself.
+    @Test func theReviewDetailsAndTheBuildAreAlwaysAsked() async throws {
+        let transport = FakeHTTPTransport([], routes: [("/v1/", CannedHTTPResponse(body: #"{"data":null}"#))])
+        let client = AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport).sharingReads
+        for _ in 0..<2 {
+            _ = try await client.appStoreReviewDetail(versionID: "v1")
+            _ = try await client.versionBuild(versionID: "v1")
+        }
+        #expect(transport.requests.count == 4)
+    }
+
     @Test func onlyWhatSectionsShareIsKept() async throws {
         let client = client().sharingReads
         _ = try await client.apps()
@@ -86,6 +134,34 @@ struct AppStoreConnectKeptReadTests {
         _ = try await client.appStoreVersions(appID: "1")
         #expect(requestCount == 2)
         #expect(AppStoreConnectReads.lifetime <= 5 * 60)
+    }
+
+    /// Reads run side by side: a slow one asked first and answered last
+    /// doesn't take away what was asked after it.
+    @Test func aSlowReadLeavesTheLaterAnswersKept() async throws {
+        let reads = AppStoreConnectReads()
+        let start = clock.now
+        func key(_ path: String) throws -> AppStoreConnectReads.Key {
+            try AppStoreConnectReads.Key(keyID: "K", url: #require(URL(string: "https://example.invalid/\(path)")), accept: nil, kind: .shared)
+        }
+        let (slow, quick) = try (key("slow"), key("quick"))
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let answer = HTTPURLResponse()
+        let slowRead = Task {
+            try await reads.answer(to: slow, at: start) {
+                for await _ in gate {}
+                return (Data(), answer)
+            }
+        }
+        await HeldHTTPTransport.until { reads.waitingCount == 1 }
+        _ = try await reads.answer(to: quick, at: start + 1) { (Data(), answer) }
+        open.finish()
+        _ = try await slowRead.value
+        #expect(reads.kept(quick, at: start + 2) != nil)
+        #expect(reads.kept(slow, at: start + 2) != nil)
+        // The old ones still go.
+        _ = try await reads.answer(to: key("later"), at: start + AppStoreConnectReads.lifetime + 1) { (Data(), answer) }
+        #expect(reads.kept(quick, at: start + 2) == nil)
     }
 
     @Test func aClockSetBackKeepsNothing() async throws {

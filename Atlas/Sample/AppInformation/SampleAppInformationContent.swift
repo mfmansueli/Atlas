@@ -26,7 +26,8 @@ enum SampleAppInformationContent {
             secondaryCategory: "HEALTH_AND_FITNESS",
             contentRights: .doesNotUseThirdPartyContent,
             copyright: "© \(SampleFacts.year) Northpier Studio",
-            release: SampleFacts.release
+            release: SampleFacts.release,
+            streamlinedPurchasing: true
         )
     }
 
@@ -122,7 +123,10 @@ enum SampleAppInformationContent {
             versions: [version],
             version: version,
             ids: AppInformationResourceIDs(appID: app.id, appInfoID: "\(app.id)-info", ageRatingDeclarationID: "\(app.id)-age", versionID: version.id),
-            general: GeneralValues(primaryCategory: "PRODUCTIVITY", contentRights: .doesNotUseThirdPartyContent, copyright: "© \(SampleFacts.year) Northpier Studio"),
+            general: GeneralValues(
+                primaryCategory: "PRODUCTIVITY", contentRights: .doesNotUseThirdPartyContent, copyright: "© \(SampleFacts.year) Northpier Studio",
+                streamlinedPurchasing: true
+            ),
             ageRating: ageRating,
             review: review,
             export: ExportComplianceValues(buildID: "\(app.id)-build", buildNumber: "12", usesNonExemptEncryption: false),

@@ -104,6 +104,55 @@ struct AppPriceAvailabilityModelTests {
         #expect(current.baseTerritoryID == "USA")
     }
 
+    // MARK: - A later day
+
+    /// Tempo at $2.99, $3.99 from February 1 and Brazil set by hand.
+    private static func scheduled() throws -> SampleAppPriceAvailabilityServices {
+        let point = { (territoryID: String, price: String) in
+            SampleAppPriceAvailabilityServices.ladder(territoryID: territoryID).points.first { $0.customerPrice == Decimal(string: price) }?.appStoreConnectID
+        }
+        var schedule = ManualPriceSchedule(baseTerritoryID: "USA", prices: [], today: "2027-01-02")
+        try schedule.set(#require(point("USA", "2.99")), in: "USA")
+        try schedule.set(#require(point("BRA", "14.99")), in: "BRA")
+        try schedule.set(#require(point("USA", "3.99")), in: "USA", from: "2099-02-01")
+        return SampleAppPriceAvailabilityServices(schedules: [tempo.id: schedule])
+    }
+
+    @Test func aScheduledPriceShowsAndIsTakenBack() async throws {
+        let model = try await model(Self.tempo, services: Self.scheduled())
+        let current = try #require(model.price.value?.current)
+        #expect(current.formattedPrice == "$2.99")
+        #expect(current.scheduledTerritoryIDs == ["USA"])
+        #expect(current.otherManualTerritoryIDs == ["BRA"])
+
+        model.cancelScheduledPrice(in: "USA")
+        let change = try #require(model.queuedPrice)
+        let body = try PriceScheduleBody(change.requests.first)
+        #expect(body.lines.count == 2)
+        #expect(body.lines.allSatisfy { $0.hasSuffix("now → open") })
+        model.discardQueuedPrice()
+        #expect(queue.changes.isEmpty)
+    }
+
+    @Test func aPriceOnALaterDayWaitsWithItsDay() async throws {
+        let model = await model(Self.tempo)
+        #expect(model.canSchedulePrice(in: "USA"))
+        #expect(!model.canSchedulePrice(in: "BRA"))
+        let point = try #require(SampleAppPriceAvailabilityServices.ladder(territoryID: "USA").points.first { $0.customerPrice == Decimal(string: "3.99") })
+        model.queuePrice(point, in: .unitedStates, from: "2099-02-01")
+        let change = try #require(model.queuedPrice)
+        #expect(try AppPriceAvailabilityRequests.priceSchedule(in: Self.first(change.requests))?.startDay == "2099-02-01")
+        #expect(try PriceScheduleBody(change.requests.first).lines.count == 2)
+    }
+
+    @Test func todaysPriceIsNoChangeUnlessSomethingIsScheduled() async throws {
+        let today = try #require(SampleAppPriceAvailabilityServices.ladder(territoryID: "USA").points.first { $0.customerPrice == Decimal(string: "2.99") })
+        #expect(await model(Self.tempo).isTodaysPrice(today, in: "USA"))
+        let scheduled = try await model(Self.tempo, services: Self.scheduled())
+        #expect(scheduled.replacedPriceText(in: "USA", from: nil)?.hasPrefix("$3.99 from ") == true)
+        #expect(scheduled.replacedPriceText(in: "USA", from: "2099-03-01") == nil)
+    }
+
     @Test func aFailedReadSaysWhy() async {
         let model = await model(Self.tempo, services: SampleAppPriceAvailabilityServices(error: .server(statusCode: 500, detail: nil)))
         #expect(model.price.errorMessage?.hasPrefix("The price didn’t load. Apple didn’t answer. Try again in a minute.") == true)

@@ -68,6 +68,11 @@ struct PricingProductCard: Identifiable, Equatable, Sendable {
     /// Why Apple's price points didn't load, so it suggests nothing: the
     /// error template in amber, with Try Again (board 76).
     var gridFailure: AppleErrorCopy?
+    /// "Level 1": its place in the subscription group, or the one it gets
+    /// with what's queued; nil for a plan alone in its group.
+    var levelText: String?
+    /// That level waits in Review & Push.
+    var hasQueuedLevel = false
 
     /// What the card says instead of a suggestion while its starting
     /// prices are being set.
@@ -83,6 +88,11 @@ struct PricingProductCard: Identifiable, Equatable, Sendable {
     var kindText: String {
         guard !product.isInAppPurchase else { return product.durationText }
         return String(localized: "Subscription · \(product.durationText)")
+    }
+
+    /// Under the name: "Subscription · 1 year · Level 1 · lumen.plus.annual".
+    var captionText: String {
+        [kindText, levelText, product.productID].compactMap(\.self).joined(separator: " · ")
     }
 
     /// "175 countries and regions · 71 equalized · 104 suggested".

@@ -40,6 +40,10 @@ struct SampleAppInformationServices: AppInformationServices {
     var lumenCompliance: ComplianceContent?
     /// The files App Store Connect has for Lumen's reviewer.
     var lumenReviewerFiles: [ReviewerFile] = []
+    /// Lumen's own license agreement; Apple's standard one without it.
+    var lumenLicense: CustomLicenseAgreement?
+    var licenseError: AppStoreConnectError?
+    var licenseDelay: Duration?
     /// Lumen's 1.4 still says © 2025 and has no contact phone, which 1.3's
     /// App Review details had: what the built-in suggestions find.
     var hasOutdatedDetails = false
@@ -160,6 +164,18 @@ struct SampleAppInformationServices: AppInformationServices {
 
     func reviewerFiles(detailID: String) async throws -> [ReviewerFile] {
         detailID == SampleAppInformationContent.reviewDetailID ? lumenReviewerFiles : []
+    }
+
+    func licenseAgreement(for app: StoreApp) async throws -> LicenseAgreementContent {
+        if let licenseDelay { try await Task.sleep(for: licenseDelay) }
+        if let licenseError { throw licenseError }
+        guard app.id == SampleApps.AppID.lumen else { return .standard }
+        let agreement = ledger.map { $0.applying(to: lumenLicense, builder: Self.builder(app)) } ?? lumenLicense
+        return agreement.map { LicenseAgreementContent(id: SampleAppInformationContent.licenseID, custom: $0) } ?? .standard
+    }
+
+    func storeTerritories() async throws -> [AppTerritory] {
+        AppTerritory.sorted(TerritoryCatalog.standard.territories.map { AppTerritory(id: $0.id, currencyCode: $0.currencyCode) })
     }
 
     func recentBuilds(for app: StoreApp) async -> [EncryptionKeyBuild] {

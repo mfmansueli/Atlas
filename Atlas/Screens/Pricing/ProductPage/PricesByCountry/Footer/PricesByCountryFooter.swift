@@ -9,12 +9,11 @@ import SwiftUI
 /// · 12 likely held back by price · 3 not pushed", where the exchange
 /// rates come from (board 76: here and in Details, never in the banner),
 /// and when the price changes start: As Soon as Apple Allows, or On a
-/// Date… (the subscription price's `startDate`). An in-app purchase's
-/// change starts right away.
+/// Date… (the price's `startDate`, a subscription's or an in-app
+/// purchase's).
 struct PricesByCountryFooter: View {
     let totals: PricesByCountryTotals
     let schedule: PriceSchedule
-    let canSchedule: Bool
     let onRightAway: () -> Void
     let onDate: () -> Void
     /// "Rates by ExchangeRate-API · 25 Nov 2026", linked to the provider.
@@ -91,18 +90,14 @@ struct PricesByCountryFooter: View {
             .menuStyle(.button)
             .buttonStyle(.borderless)
             .fixedSize()
-            .disabled(!canSchedule)
-            .help(canSchedule
-                ? Text("When this product’s price changes take effect", comment: "kind:tooltip")
-                : Text("In-app purchase prices change as soon as you push.", comment: "kind:tooltip"))
+            .help(Text("When this product’s price changes take effect", comment: "kind:tooltip"))
             .accessibilityIdentifier("countries.start")
         }
         .fixedSize()
     }
 
     private var startTitle: String {
-        guard canSchedule else { return String(localized: "Right Away", comment: "kind:menu-item") }
-        return schedule.startDate.map { PricingText.date($0) } ?? Self.asSoonAsAllowed
+        schedule.startDate.map { PricingText.date($0) } ?? Self.asSoonAsAllowed
     }
 
     private static let asSoonAsAllowed = String(localized: "As Soon as Apple Allows", comment: "kind:menu-item")

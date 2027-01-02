@@ -23,12 +23,26 @@ struct ReviewsArchive: Hashable, Codable, Sendable {
     var dismissed: Set<AppReview.ID> = []
     var themes: [ReviewTheme] = []
     var translations: [AppReview.ID: ReviewTranslation] = [:]
+    /// Apple's own summaries, every country's; nil until they were read
+    /// once (and in files kept before Atlas read them).
+    var appleSummaries: [AppleReviewSummary]?
+    var appleSummariesReadAt: Date?
 
     /// How many written reviews the app has: Apple's count, or the ones
     /// read when they're all here; nil when neither is known.
     var writtenCount: Int? {
         if let writtenTotal { return max(writtenTotal, reviews.count) }
         return fetchedAt != nil && next == nil ? reviews.count : nil
+    }
+
+    /// Apple's summaries, the countries with the most reviews here first.
+    var appleSummariesByReviews: [AppleReviewSummary]? {
+        guard let appleSummaries else { return nil }
+        let counts = Dictionary(reviews.map { ($0.territory, 1) }, uniquingKeysWith: +)
+        return appleSummaries.sorted { lhs, rhs in
+            let (left, right) = (counts[lhs.territory] ?? 0, counts[rhs.territory] ?? 0)
+            return left == right ? (lhs.territory, lhs.platform) < (rhs.territory, rhs.platform) : left > right
+        }
     }
 
     func review(id: AppReview.ID) -> AppReview? {

@@ -46,6 +46,91 @@ struct ExportDeclarationViewModelTests {
         #expect(vm.queuedDeclaration == nil)
     }
 
+    private func file(_ name: String = "declaration.pdf") throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "ExportDeclarationViewModelTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: name)
+        try Data("a declaration".utf8).write(to: url)
+        return url
+    }
+
+    private func answerNotExempt(_ vm: AppInformationViewModel) {
+        for (question, answer) in [
+            (ExportComplianceQuestion.usesEncryption, true), (.isExempt, false), (.proprietary, false), (.thirdParty, true), (.availableInFrance, true),
+        ] {
+            vm.setExportAnswer(answer, for: question)
+        }
+    }
+
+    @Test func thePersonMakesOneWithItsDocument() async throws {
+        let vm = await loaded()
+        answerNotExempt(vm)
+        #expect(vm.queuedDeclaration == nil, "Nothing to send without a text")
+        #expect(vm.needsYouCount(on: .exportCompliance) == 1, "Every question is answered; the declaration isn't made")
+        vm.setEncryptionDescription("Sync uses libsodium.")
+        #expect(vm.queuedDeclaration?.isBlocked == false)
+        let chosen = try file()
+        defer { try? FileManager.default.removeItem(at: chosen.deletingLastPathComponent()) }
+        await vm.addEncryptionDocument(chosen)
+        #expect(vm.exportDeclaration?.waitingDocument?.fileName == "declaration.pdf")
+        #expect(vm.needsYouCount(on: .exportCompliance) == 0)
+        let paths = vm.queuedDeclaration?.requests.map(\.path)
+        #expect(paths?.first == "/v1/appEncryptionDeclarations")
+        #expect(paths?.last == "/v1/appEncryptionDeclarationDocuments", "After the declaration it belongs to")
+        #expect(vm.queuedDeclaration?.creation?.fields.last?.newValue == "declaration.pdf")
+
+        // Its text gone, the file waits for a new one.
+        vm.setEncryptionDescription("")
+        #expect(vm.queuedDeclaration?.isBlocked == true)
+        #expect(vm.exportDeclaration?.waitingDocument != nil)
+        vm.removeEncryptionDocument()
+        #expect(vm.queuedDeclaration == nil)
+    }
+
+    @Test func theDeclarationFollowsTheAnswers() async {
+        let vm = await loaded()
+        answerNotExempt(vm)
+        vm.setEncryptionDescription("Sync uses libsodium.")
+        vm.setExportAnswer(false, for: .availableInFrance)
+        let document = vm.queuedDeclaration.flatMap(AppInformationChangeBuilder.document)
+        #expect(document?.attribute("availableOnFrenchStore")?.boolValue == false)
+        #expect(vm.exportDeclaration?.queued?.description == "Sync uses libsodium.")
+        vm.setExportAnswer(true, for: .isExempt)
+        #expect(vm.queuedDeclaration == nil)
+        #expect(vm.exportDeclaration == nil)
+    }
+
+    @Test func aFolderIsRefusedWithWhy() async throws {
+        let vm = await loaded()
+        answerNotExempt(vm)
+        let chosen = try file()
+        defer { try? FileManager.default.removeItem(at: chosen.deletingLastPathComponent()) }
+        await vm.addEncryptionDocument(chosen.deletingLastPathComponent())
+        #expect(vm.encryptionDocumentProblem != nil)
+        #expect(vm.exportDeclaration?.waitingDocument == nil)
+    }
+
+    @Test func aDeclarationAtAppleGetsItsDocumentAlone() async throws {
+        var services = SampleAppInformationServices()
+        var content = SampleAppInformationContent.lumen(versionID: nil)
+        content.export.declarations = [ExportEncryptionDeclaration(
+            id: "decl-1", state: "IN_REVIEW", answers: AppInformationDebugScenes.declaredAnswers
+        )]
+        services.lumenContent = content
+        services.notes.setNotes(AppInformationNotes(exportAnswers: AppInformationDebugScenes.declaredAnswers), for: app.id)
+        let vm = AppInformationViewModel(app: app, services: services, queue: queue)
+        await vm.load()
+        let chosen = try file("any kind.xyz")
+        defer { try? FileManager.default.removeItem(at: chosen.deletingLastPathComponent()) }
+        await vm.addEncryptionDocument(chosen)
+        let change = try #require(queue.change(id: vm.builder.declarationDocumentChangeID))
+        #expect(change.requests.compactMap(EncryptionDocumentPush.init).map(\.declarationID) == ["decl-1"])
+        #expect(change.restoreRequests.isEmpty)
+        #expect(vm.exportDeclaration?.waitingDocument?.fileName == "any kind.xyz")
+        vm.removeEncryptionDocument()
+        #expect(queue.change(id: change.id) == nil)
+    }
+
     @Test func rejectingTheEvidenceDiscardsBoth() async throws {
         let vm = await loaded()
         try queueAssistantsDeclaration(in: vm)

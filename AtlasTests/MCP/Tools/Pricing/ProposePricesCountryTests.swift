@@ -16,11 +16,14 @@ struct ProposePricesCountryTests {
     private typealias Fixtures = MCPPricingFixtures
     private let changes = ChangeQueue()
 
-    private func propose(_ arguments: [String: JSONValue], product: String) async throws -> MCPToolOutcome {
+    private func propose(
+        _ arguments: [String: JSONValue], product: String, pricing: (any PricingServices)? = nil
+    ) async throws -> MCPToolOutcome {
         var arguments = arguments
         arguments["appId"] = .string(Fixtures.lumen)
         arguments["productId"] = .string(product)
-        return try await Fixtures.call(ProposePricesTool(), arguments, changes: changes)
+        let today = Date(timeIntervalSince1970: 1_798_891_200) // 2027-01-02, noon GMT
+        return try await Fixtures.call(ProposePricesTool(now: { today }), arguments, changes: changes, pricing: pricing)
     }
 
     private func sheet(_ productID: String) throws -> ProductPriceSheet {
@@ -59,6 +62,57 @@ struct ProposePricesCountryTests {
         #expect(outcome.result["queued"] == 2)
         #expect(changes.changes.count == 1)
         #expect(changes.changes.first?.creation?.fields.count == 2)
+    }
+
+    // MARK: - startDate
+
+    private var lifetimesLines: [String] {
+        get throws { try PriceScheduleBody(changes.change(id: InAppPurchaseCountryPrices.changeID(productID: Fixtures.lifetime))?.requests.first).lines }
+    }
+
+    @Test func anInAppPurchasesPriceCanStartOnADay() async throws {
+        let price = try MCPPriceValue.json(lowerPrice(Fixtures.lifetime, "BRA"))
+        let outcome = try await propose(["territory": "BRA", "price": price, "startDate": "2027-02-01"], product: Fixtures.lifetime)
+        #expect(outcome.result["status"] == "queued")
+        #expect(outcome.result["startDate"] == "2027-02-01")
+        #expect(try lifetimesLines.contains { $0.hasPrefix("BRA ") && $0.hasSuffix(" 2027-02-01 → open") })
+
+        // Another country without a day follows the one set; "now" moves both.
+        let india = try MCPPriceValue.json(lowerPrice(Fixtures.lifetime, "IND"))
+        _ = try await propose(["territory": "IND", "price": india], product: Fixtures.lifetime)
+        #expect(try lifetimesLines.count { $0.hasSuffix(" 2027-02-01 → open") } == 2)
+        _ = try await propose(["territory": "IND", "price": india, "startDate": "now"], product: Fixtures.lifetime)
+        #expect(try lifetimesLines.allSatisfy { $0.hasSuffix(" now → open") })
+    }
+
+    @Test func aSubscriptionsPriceTakesTheDayToo() async throws {
+        let price = try MCPPriceValue.json(lowerPrice(Fixtures.annual, "BRA"))
+        let outcome = try await propose(["territory": "BRA", "price": price, "startDate": "2027-02-01"], product: Fixtures.annual)
+        #expect(outcome.result["startDate"] == "2027-02-01")
+        let change = try #require(changes.change(id: Fixtures.changeID("BRA")))
+        #expect(PriceSchedule(change: change)?.startDay == "2027-02-01")
+    }
+
+    @Test func aDayAppleDoesntTakeIsRefused() async throws {
+        let price = try MCPPriceValue.json(lowerPrice(Fixtures.lifetime, "BRA"))
+        let far = try await propose(["territory": "BRA", "price": price, "startDate": "2029-01-01"], product: Fixtures.lifetime)
+        #expect(far.result["status"] == "refused")
+        #expect(far.result["reason"]?.stringValue?.contains("2028-12-31") == true)
+        await #expect(throws: MCPToolError.self) {
+            _ = try await propose(["territory": "BRA", "price": price, "startDate": "2027-01-02"], product: Fixtures.lifetime)
+        }
+        #expect(changes.changes.isEmpty)
+    }
+
+    /// Japan has a price for a later day: today's takes it back.
+    @Test func todaysPriceTakesAnInAppPurchasesScheduledOneBack() async throws {
+        let today = try #require(sheet(Fixtures.lifetime).prices["JPN"]?.current.customerPrice)
+        let outcome = try await propose(
+            ["territory": "JPN", "price": MCPPriceValue.json(today)], product: Fixtures.lifetime, pricing: SamplePricingServices(hasLaterPrices: true)
+        )
+        #expect(outcome.result["status"] == "queued")
+        #expect(try lifetimesLines.allSatisfy { $0.hasSuffix(" now → open") })
+        #expect(try lifetimesLines.count { $0.hasPrefix("JPN ") } == 1)
     }
 
     @Test func anInAppPurchaseGoesBackToAutomatic() async throws {

@@ -52,9 +52,13 @@ struct AppPriceAvailabilityMapperTests {
         #expect(current.point?.appStoreConnectID == "p299")
         #expect(current.currencyCode == "USD")
         #expect(current.otherManualTerritoryIDs == ["BRA"])
-        #expect(current.laterChangeCount == 1)
+        #expect(current.scheduled.map(\.territoryID) == ["USA"])
+        #expect(current.scheduled.first?.startDay == "2026-12-01")
+        #expect(current.scheduledText(in: "USA") == "$4.99 from \(ScheduledPrice.dayText("2026-12-01"))")
+        #expect(current.scheduledText(in: "BRA") == nil)
+        // Everything set by hand from today on goes with a new schedule.
+        #expect(Set(current.manualPrices.map(\.pricePointID)) == ["p299", "p499", "pbr"])
         #expect(current.formattedPrice == "$2.99")
-        #expect(current.replacesMoreThanThePrice)
     }
 
     @Test func aFreeAppReadsFree() throws {
@@ -66,7 +70,8 @@ struct AppPriceAvailabilityMapperTests {
         let current = AppPriceAvailabilityMapper.currentPrice(scheduleID: "s1", baseTerritoryID: "USA", prices: document, today: "2026-11-22")
         #expect(current.isFree)
         #expect(current.formattedPrice == "Free")
-        #expect(!current.replacesMoreThanThePrice)
+        #expect(current.scheduled.isEmpty)
+        #expect(current.otherManualTerritoryIDs.isEmpty)
         #expect(AppPriceState.set(current).current != nil)
     }
 

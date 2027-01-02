@@ -275,6 +275,9 @@
     "%@ a month in %@, in %@" : {
       "comment" : "kind:value · the last value reads “173 countries”"
     },
+    "%@ already changed the order of plans in %@. It waits in Review & Push." : {
+      "comment" : "kind:error"
+    },
     "%@ already has a price for %@. Refresh Pricing, then set the price again." : {
       "comment" : "kind:error"
     },
@@ -322,11 +325,17 @@
     "%@ came that early, with no retention message in use. One can show an offer at Cancel Subscription." : {
       "comment" : "kind:suggestion-why"
     },
+    "%@ can be at level 1 to %lld." : {
+      "comment" : "kind:error · the order of plans in a subscription group"
+    },
     "%@ can be submitted." : {
       "comment" : "kind:toast · Apple’s questions, after “4 answers saved.”"
     },
     "%@ can go later." : {
       "comment" : "kind:description · Submit sheet’s footer, an item with a problem"
+    },
+    "%@ can only be at level 1." : {
+      "comment" : "kind:error · the order of plans in a subscription group"
     },
     "%@ can read your page in %@" : {
       "comment" : "kind:suggestion-title · a language to add, from Apple’s table"
@@ -478,11 +487,26 @@
     "%@ has no number yet" : {
       "comment" : "kind:title · Analytics, Links"
     },
+    "%@ has no plan “%@”. Use get_subscriptions." : {
+      "comment" : "kind:error"
+    },
+    "%@ has no price yet, so its first one can’t start later. Leave startDate out." : {
+      "comment" : "kind:error"
+    },
     "%@ has no product page “%@” with a link. Use the ids get_product_pages lists." : {
+      "comment" : "kind:error"
+    },
+    "%@ has no scheduled price to take back." : {
       "comment" : "kind:error"
     },
     "%@ has no screenshots in %@: the person adds them in Screenshots, or pushes the ones waiting in Review & Push. Then propose submit again." : {
       "comment" : "kind:other · MCP, propose_release_action's refusal"
+    },
+    "%@ has no subscription group “%@”. Its groups are %@." : {
+      "comment" : "kind:error"
+    },
+    "%@ has no subscription groups." : {
+      "comment" : "kind:error"
     },
     "%@ has no test “%@” now. Use get_page_tests." : {
       "comment" : "kind:error"
@@ -523,8 +547,14 @@
     "%@ is already with Apple. The rest can go in a second review." : {
       "comment" : "kind:description · Submit sheet, 1.4"
     },
+    "%@ is an in-app purchase: people pay once, so leave preserveCurrentPrice out." : {
+      "comment" : "kind:error"
+    },
     "%@ is approved, and you can release it." : {
       "comment" : "kind:confirmation · Take It Out, 1.4"
+    },
+    "%@ is at another level in App Store Connect now (%@). Refresh Pricing, then set the order again." : {
+      "comment" : "kind:error"
     },
     "%@ is changing the app. Then upload a new build." : {
       "comment" : "kind:why · promoted purchases, Change the App…"
@@ -591,6 +621,9 @@
     },
     "%@ is waiting for Apple" : {
       "comment" : "kind:title · version card"
+    },
+    "%@ is with App Review. Apple may keep its level until the review ends." : {
+      "comment" : "kind:warning"
     },
     "%@ Is Working…" : {
       "comment" : "kind:other"
@@ -663,6 +696,9 @@
     },
     "%@ needs a new connection." : {
       "comment" : "kind:description · Settings → Accounts, Apple Ads"
+    },
+    "%@ needs a price at all times: the others follow it. Set it again in Pricing." : {
+      "comment" : "kind:error"
     },
     "%@ needs a way to sell seats" : {
       "comment" : "kind:label · the value is the app’s name"
@@ -845,6 +881,9 @@
     },
     "%@ stays on the App Store. Push %@ before you submit it." : {
       "comment" : "kind:description · version card, a version only in Atlas: 1.4 stays, push 1.5"
+    },
+    "%@ stays until then." : {
+      "comment" : "kind:hint"
     },
     "%@ still need the new size." : {
       "comment" : "kind:note · Apple Watch screenshots changed size in some languages"
@@ -4019,6 +4058,12 @@
     "%@ · Export compliance key" : {
       "comment" : "kind:other"
     },
+    "%@ · from %@" : {
+      "comment" : "kind:value"
+    },
+    "%@ · goes with the next push" : {
+      "comment" : "kind:value · Export Compliance, the declaration’s document; the value is its size"
+    },
     "%@ · group name" : {
       "comment" : "kind:table-header · a subscription group’s name, in an app with several"
     },
@@ -4036,6 +4081,9 @@
     },
     "%@ · Key ID %@" : {
       "comment" : "kind:title"
+    },
+    "%@ · License agreement" : {
+      "comment" : "kind:other · the log of assistants' calls"
     },
     "%@ · Links" : {
       "comment" : "kind:other"
@@ -4907,6 +4955,9 @@
     "%@. Done" : {
       "comment" : "kind:accessibility-label · an Overview row that needs nothing more"
     },
+    "%@. Elsewhere, Apple’s standard agreement applies." : {
+      "comment" : "kind:hint · where your own license agreement applies; the value reads “12 countries”"
+    },
     "%@. In Review & Push." : {
       "comment" : "kind:description"
     },
@@ -4939,6 +4990,9 @@
     },
     "%@. Rounded to Apple’s price points." : {
       "comment" : "kind:sheet-body"
+    },
+    "%@. Starts on %@." : {
+      "comment" : "kind:label"
     },
     "%@. Test it by canceling a sandbox subscription once Apple approves it." : {
       "comment" : "kind:description"
@@ -5763,6 +5817,12 @@
     "%lld more countries differ" : {
       "comment" : "kind:footnote · age rating by region: countries left out of the list"
     },
+    "%lld more scheduled in App Store Connect." : {
+      "comment" : "kind:label"
+    },
+    "%lld more countries have one. Choose a country above the list." : {
+      "comment" : "kind:footnote · Reviews, Apple’s summaries of other countries"
+    },
     "%lld more things are ready" : {
       "comment" : "kind:title · an Overview row, things for App Review"
     },
@@ -5830,6 +5890,9 @@
     },
     "%lld or more" : {
       "comment" : "kind:label · seats of a group price step"
+    },
+    "%lld other countries or regions keep the price set by hand there." : {
+      "comment" : "kind:hint"
     },
     "%lld others can go later." : {
       "comment" : "kind:description · Submit sheet’s footer, items with a problem"
@@ -7181,6 +7244,9 @@
     "%lld warnings" : {
       "comment" : "kind:other"
     },
+    "%lld warnings from Apple" : {
+      "comment" : "kind:description · a build that went through"
+    },
     "%lld warnings to look at; none blocks the push" : {
       "comment" : "kind:description"
     },
@@ -7507,6 +7573,9 @@
     "1 more country differs" : {
       "comment" : "kind:footnote · age rating by region: countries left out of the list"
     },
+    "1 more country has one. Choose a country above the list." : {
+      "comment" : "kind:footnote · Reviews, Apple’s summary of another country"
+    },
     "1 new screenshot" : {
       "comment" : "kind:other · Screenshots’ bar, after “3 suggestions and”"
     },
@@ -7518,6 +7587,9 @@
     },
     "1 old screenshot is in Review & Push." : {
       "comment" : "kind:toast · Restore previous screenshots"
+    },
+    "1 other country or region keeps the price set by hand there." : {
+      "comment" : "kind:hint"
     },
     "1 picture for %@" : {
       "comment" : "kind:title · Make the Picture…"
@@ -8143,6 +8215,9 @@
     "1 warning" : {
       "comment" : "kind:other"
     },
+    "1 warning from Apple" : {
+      "comment" : "kind:description · a build that went through"
+    },
     "1 warning to look at; it doesn’t block the push" : {
       "comment" : "kind:description"
     },
@@ -8501,6 +8576,9 @@
     "A browser, or links that lead anywhere on the web." : {
       "comment" : "kind:description · one of Apple’s questions, what it covers"
     },
+    "A build can’t use it. For a new one, say how the app uses encryption." : {
+      "comment" : "kind:hint · Export Compliance, Apple turned the encryption declaration down"
+    },
     "A campaign link, to see which places bring people" : {
       "comment" : "kind:tooltip"
     },
@@ -8531,6 +8609,9 @@
     "A few people at a time" : {
       "comment" : "kind:label · Submit sheet, a phased release"
     },
+    "a fileId from get_export_compliance's documentUploadURL" : {
+      "comment" : "kind:other · read by an assistant"
+    },
     "A headline over the whole window, on your colors." : {
       "comment" : "kind:description · a screenshot template for Mac"
     },
@@ -8546,11 +8627,23 @@
     "A light first line over a bold one." : {
       "comment" : "kind:description · a screenshot template for Mac or Apple Vision Pro"
     },
+    "a list of {productId, level} objects, level a whole number from 1" : {
+      "comment" : "kind:error"
+    },
+    "a list with %@" : {
+      "comment" : "kind:other · read by an assistant"
+    },
     "a list with reviewContact" : {
       "comment" : "kind:other · read by an assistant"
     },
     "A little" : {
       "comment" : "kind:button · an answer to one of Apple’s questions"
+    },
+    "A new base country or region can’t start later." : {
+      "comment" : "kind:sheet-body"
+    },
+    "A new base country or region can’t start later. Leave startDate out." : {
+      "comment" : "kind:error"
     },
     "A new one has to be in your app first." : {
       "comment" : "kind:description · page test, a version’s icon"
@@ -8996,6 +9089,9 @@
     "about what was counted (%@)" : {
       "comment" : "kind:other · an assistant's details for keywords"
     },
+    "above %@" : {
+      "comment" : "kind:value · the plans one level down"
+    },
     "Accept all languages: %lld suggestions in 1 language, %@" : {
       "comment" : "kind:accessibility · Accept All Languages"
     },
@@ -9197,6 +9293,12 @@
     "After you push, new people can’t choose it. People already paying monthly finish their 12 months." : {
       "comment" : "kind:sheet-body"
     },
+    "After you push, people agree to Apple’s standard terms, and the product page no longer links to yours." : {
+      "comment" : "kind:confirmation-text · your own license agreement is on the App Store"
+    },
+    "Age rating and compliance" : {
+      "comment" : "kind:progress-step · Submit sheet, what it’s reading"
+    },
     "AI Assistants" : {
       "comment" : "kind:section-title"
     },
@@ -9265,6 +9367,9 @@
     },
     "An Admin makes it in App Store Connect. It reads what your own key can’t: sales, proceeds and subscribers." : {
       "comment" : "kind:description · the sheet from Needs a team key"
+    },
+    "An app’s first price can’t start later." : {
+      "comment" : "kind:sheet-body"
     },
     "An app’s in-app purchases have up to %lld active offer codes together." : {
       "comment" : "kind:error · An in-app purchase’s new offer code"
@@ -9350,6 +9455,9 @@
     "Answer the encryption question" : {
       "comment" : "kind:title · an Overview row"
     },
+    "Answer the three questions above first." : {
+      "comment" : "kind:hint · Export Compliance, the encryption declaration"
+    },
     "Answers" : {
       "comment" : "kind:column · age rating by region: what your answers add up to"
     },
@@ -9373,6 +9481,9 @@
     },
     "App Review approved it. It starts when you say so." : {
       "comment" : "kind:description · page test"
+    },
+    "App Review can’t get this build." : {
+      "comment" : "kind:why · an open Overview row, a build Apple refused"
     },
     "App Review refused it. Read why in App Store Connect." : {
       "comment" : "kind:description · page test"
@@ -9416,6 +9527,9 @@
     "App Store Connect doesn’t take files like “%@”. Put it in a .zip and add that." : {
       "comment" : "kind:error · App Review, a file for the reviewer"
     },
+    "App Store Connect has no %@. Send codes such as USA or BRA." : {
+      "comment" : "kind:error · read by an assistant"
+    },
     "App Store Connect has no asset library for this app. Nothing was sent." : {
       "comment" : "kind:error"
     },
@@ -9436,6 +9550,9 @@
     },
     "App Store Connect runs one test at a time: a test that isn’t over (a draft included) refuses another until it ends or the draft is deleted. A test changes one placement (header or searchResults) with one treatment against the live page, or the icon, screenshots and App Previews with up to 3 versions; trafficProportion is the percent of visitors who see them (1 to 100), and it runs at most 90 days on iPhone and iPad. The person creates, submits, stops and uses each one: action stop and action useVersion only suggest it, and using a version can’t be undone." : {
       "comment" : "kind:other"
+    },
+    "App Store Connect takes a day up to %@. Send an earlier startDate." : {
+      "comment" : "kind:error"
     },
     "App Store Connect · %lld screenshots" : {
       "comment" : "kind:section-title · Captures, an import"
@@ -11737,6 +11854,15 @@
     "Apple asked every app for these by %@, with or without an update." : {
       "comment" : "kind:why · Age Rating’s questions with a date"
     },
+    "Apple asks for %@." : {
+      "comment" : "kind:hint · Export Compliance; the value is a document, e.g. the French encryption declaration"
+    },
+    "Apple asks for %@. One file goes from here." : {
+      "comment" : "kind:hint · Export Compliance; the value names two documents"
+    },
+    "Apple asks for none with these answers." : {
+      "comment" : "kind:hint · Export Compliance, the declaration’s document"
+    },
     "Apple asks if it uses encryption." : {
       "comment" : "kind:description · why a version can’t be submitted"
     },
@@ -11773,6 +11899,18 @@
     "Apple changes small numbers by about 2." : {
       "comment" : "kind:tooltip · Analytics, Links"
     },
+    "Apple couldn’t process it. Replace it in App Store Connect." : {
+      "comment" : "kind:error · Export Compliance, the declaration’s document"
+    },
+    "Apple couldn’t process build %@" : {
+      "comment" : "kind:title · an Overview row, a build Apple refused"
+    },
+    "Apple couldn’t process build %@. Upload a new one." : {
+      "comment" : "kind:description · why a version can’t be submitted"
+    },
+    "Apple couldn’t process it and gave no reason" : {
+      "comment" : "kind:description · a build that can’t be chosen"
+    },
     "Apple couldn’t process the file. Nothing was placed." : {
       "comment" : "kind:error"
     },
@@ -11788,6 +11926,9 @@
     "Apple couldn’t process “%@”." : {
       "comment" : "kind:error"
     },
+    "Apple couldn’t process “%@”. Replace it in App Store Connect." : {
+      "comment" : "kind:error · Review & Push, an encryption document"
+    },
     "Apple couldn’t read it. Remove it and add it again." : {
       "comment" : "kind:status · a file for the reviewer"
     },
@@ -11797,6 +11938,9 @@
     "Apple decides the exact layout." : {
       "comment" : "kind:hint · Preview sheet's footer"
     },
+    "Apple didn’t let %@ move. If it’s with App Review, push again after the review." : {
+      "comment" : "kind:error"
+    },
     "Apple didn’t make a new version for these texts. See Details, then push again." : {
       "comment" : "kind:error"
     },
@@ -11805,6 +11949,15 @@
     },
     "Apple doesn’t have %@ on this app any more. Discard this change." : {
       "comment" : "kind:error · App Tags in Review & Push"
+    },
+    "Apple doesn’t have all of build %@ yet." : {
+      "comment" : "kind:description · why a version can’t be submitted"
+    },
+    "Apple doesn’t have all of it yet" : {
+      "comment" : "kind:description · a build that’s being uploaded"
+    },
+    "Apple doesn’t have all of it yet. If Xcode has stopped, upload it again." : {
+      "comment" : "kind:description · version card, the upload didn’t end"
     },
     "Apple doesn’t have your Brazilian tax information. Add it in App Store Connect." : {
       "comment" : "kind:why · not on sale in Brazil"
@@ -11823,6 +11976,9 @@
     },
     "Apple doesn’t publish apps with this." : {
       "comment" : "kind:description · what an answer to Apple changes"
+    },
+    "Apple doesn’t say how long it takes. Refresh to check again." : {
+      "comment" : "kind:description · version card, the build isn’t ready yet"
     },
     "Apple doesn’t sell apps with %@’s age rating there." : {
       "comment" : "kind:why · not on sale in some countries"
@@ -11862,6 +12018,9 @@
     },
     "Apple gave no monthly price for %@. Set one, or take it out in Choose Countries…." : {
       "comment" : "kind:error"
+    },
+    "Apple gave no reason. Upload a new build from Xcode." : {
+      "comment" : "kind:description · an open Overview row, a build Apple refused"
     },
     "Apple has an agreement to sign." : {
       "comment" : "kind:banner · Overview"
@@ -11914,6 +12073,9 @@
     "Apple is looking at the picture. It shows up once it’s approved." : {
       "comment" : "kind:status · a promoted purchase"
     },
+    "Apple is processing build %@" : {
+      "comment" : "kind:title · version card, the build isn’t ready yet"
+    },
     "Apple is processing it" : {
       "comment" : "kind:status · a file for the reviewer"
     },
@@ -11946,6 +12108,9 @@
     },
     "Apple is reviewing it. You can start it once it’s approved." : {
       "comment" : "kind:description · page test"
+    },
+    "Apple is still processing build %@." : {
+      "comment" : "kind:description · why a version can’t be submitted"
     },
     "Apple is still processing “%@”. Push again in a few minutes to finish." : {
       "comment" : "kind:error · a promoted purchase's picture"
@@ -12034,6 +12199,9 @@
     "Apple needs this by %@" : {
       "comment" : "kind:description · Next up, Apple’s date"
     },
+    "Apple never deletes it. Only App Store Connect can replace it." : {
+      "comment" : "kind:body · Review & Push, an encryption document"
+    },
     "Apple now" : {
       "comment" : "kind:column · age rating by region: what Apple shows there"
     },
@@ -12088,6 +12256,12 @@
     "Apple rejected the picture." : {
       "comment" : "kind:status · a promoted purchase"
     },
+    "Apple removes HTML tags. Only line breaks stay." : {
+      "comment" : "kind:hint · your own license agreement has HTML in it"
+    },
+    "Apple removes HTML tags: send plain text with line breaks." : {
+      "comment" : "kind:error · read by an assistant"
+    },
     "Apple requires this text from tvOS apps." : {
       "comment" : "kind:error · Review & Push, an emptied Apple TV Privacy Policy"
     },
@@ -12096,6 +12270,12 @@
     },
     "Apple reviews it" : {
       "comment" : "kind:label · the version card’s second step"
+    },
+    "Apple reviews it and never deletes it. No build is attached yet: link it in App Store Connect, or name its code in the Info.plist (ITSEncryptionExportComplianceCode) once it’s approved." : {
+      "comment" : "kind:body · Review & Push, a new encryption declaration"
+    },
+    "Apple reviews it and never deletes it. The build is linked to it in the same push." : {
+      "comment" : "kind:body · Review & Push, a new encryption declaration"
     },
     "Apple reviews it first, then people get it." : {
       "comment" : "kind:description · version card, ready"
@@ -12597,12 +12777,6 @@
     "Apple releases it on %@." : {
       "comment" : "kind:description"
     },
-    "Apple reviews it and may ask for documents in App Store Connect. No build is attached yet: link it there, or name its code in the Info.plist (ITSEncryptionExportComplianceCode) once it’s approved." : {
-      "comment" : "kind:description"
-    },
-    "Apple reviews it and may ask for documents in App Store Connect. The build is linked to it in the same push." : {
-      "comment" : "kind:description"
-    },
     "Apple says %@’s ICP Filing Number isn’t valid. %@ needs a valid one to stay in China mainland." : {
       "comment" : "kind:description"
     },
@@ -12671,6 +12845,15 @@
     },
     "Apple, on this Mac" : {
       "comment" : "kind:label · who wrote a suggestion: Apple’s on-device model"
+    },
+    "Apple’s" : {
+      "comment" : "kind:option · whose license agreement"
+    },
+    "Apple’s agreement" : {
+      "comment" : "kind:link · Apple’s standard license agreement"
+    },
+    "Apple’s AI wrote it from the reviews there." : {
+      "comment" : "kind:footnote · Reviews, under Apple’s own summary of a country’s reviews"
     },
     "Apple’s API can’t add %@ to a treatment." : {
       "comment" : "kind:progress-step"
@@ -12752,6 +12935,9 @@
     },
     "Apple’s message" : {
       "comment" : "kind:label · a Claude Code run that reads App Review’s message"
+    },
+    "Apple’s minimum terms" : {
+      "comment" : "kind:link · what your own license agreement has to say"
     },
     "Apple’s model didn’t write this one." : {
       "comment" : "kind:description · a review left without a suggested reply"
@@ -12858,6 +13044,9 @@
     "Apple’s reports miss this change’s dates or measured step." : {
       "comment" : "kind:empty-state · After Changes"
     },
+    "Apple’s review" : {
+      "comment" : "kind:field-label · Export Compliance, the encryption declaration"
+    },
     "Apple’s rules" : {
       "comment" : "kind:pill"
     },
@@ -12881,6 +13070,15 @@
     },
     "Apple’s search shows no apps for it." : {
       "comment" : "kind:accessibility-label · Check Words, a row"
+    },
+    "Apple’s standard agreement" : {
+      "comment" : "kind:value · App Information, the license agreement"
+    },
+    "Apple’s standard agreement. The product page shows no link to it." : {
+      "comment" : "kind:hint · App Information, the license agreement is Apple’s"
+    },
+    "Apple’s summary" : {
+      "comment" : "kind:card-title · Reviews, Apple’s own summary of a country’s reviews"
     },
     "Apple’s words around it appear in each person’s language." : {
       "comment" : "kind:hint"
@@ -13103,6 +13301,9 @@
     },
     "Artwork" : {
       "comment" : "kind:sheet-title"
+    },
+    "Artwork and messages" : {
+      "comment" : "kind:progress-step · Submit sheet, what it’s reading"
     },
     "Artwork checks: %@" : {
       "comment" : "kind:section-title"
@@ -13508,6 +13709,9 @@
     },
     "Atlas copies the %@ link to the other %lld languages. You check it before it’s sent." : {
       "comment" : "kind:description · an open Overview row, the support link"
+    },
+    "Atlas couldn’t read every price set by hand, so it sent nothing. Refresh Pricing, then try again." : {
+      "comment" : "kind:error"
     },
     "Atlas couldn’t read everything from App Store Connect. Try again." : {
       "comment" : "kind:description · Submit sheet"
@@ -14594,11 +14798,17 @@
     "Below" : {
       "comment" : "kind:hint"
     },
+    "below %@" : {
+      "comment" : "kind:value · the plans one level up"
+    },
     "Below moves up" : {
       "comment" : "kind:other"
     },
     "Below the floor (%@) → raised to the floor" : {
       "comment" : "kind:section-title"
+    },
+    "below the others" : {
+      "comment" : "kind:value · a new plan's level"
     },
     "Best of %lld per screen, ranked by %@. Click one to view or swap it." : {
       "comment" : "kind:hint"
@@ -15060,6 +15270,9 @@
     "Cancel %@ in %@" : {
       "comment" : "kind:accessibility-label"
     },
+    "Cancel the app’s scheduled price" : {
+      "comment" : "kind:change-title"
+    },
     "Cancel the Change" : {
       "comment" : "kind:button"
     },
@@ -15144,6 +15357,9 @@
     "Change languages" : {
       "comment" : "kind:accessibility-label"
     },
+    "Change Levels…" : {
+      "comment" : "kind:button · the order of plans in a subscription group"
+    },
     "Change Number" : {
       "comment" : "kind:title · Store Page, the next version’s number"
     },
@@ -15170,6 +15386,9 @@
     },
     "Changes now" : {
       "comment" : "kind:section-title · page test"
+    },
+    "Changes what people agree to. Read it, then accept it here or in App Information." : {
+      "comment" : "kind:body · Review & Push, an assistant's license agreement"
     },
     "Check Answers…" : {
       "comment" : "kind:button · version card, every question answered"
@@ -15228,6 +15447,9 @@
     "Choose a later date." : {
       "comment" : "kind:error · Submit sheet, a release date that has passed"
     },
+    "Choose a level from 1 to %lld in this group." : {
+      "comment" : "kind:error"
+    },
     "Choose a picture" : {
       "comment" : "kind:title · Make the Picture…"
     },
@@ -15236,6 +15458,9 @@
     },
     "Choose another one to change it in every language." : {
       "comment" : "kind:note · Apple Watch size, the one in use chosen"
+    },
+    "Choose at least one country for your agreement." : {
+      "comment" : "kind:error · App Information, your own license agreement"
     },
     "Choose at least one country." : {
       "comment" : "kind:error"
@@ -15257,6 +15482,12 @@
     },
     "Choose Project Folder…" : {
       "comment" : "kind:button"
+    },
+    "Choose the agreement’s countries" : {
+      "comment" : "kind:accessibility-label"
+    },
+    "Choose the Encryption Document" : {
+      "comment" : "kind:sheet-title · the open panel of Choose File…"
     },
     "Choose the icon" : {
       "comment" : "kind:accessibility-label · page test"
@@ -17175,11 +17406,17 @@
     "Couldn’t load the current screenshots" : {
       "comment" : "kind:banner · Screenshots"
     },
+    "Couldn’t load the license agreement." : {
+      "comment" : "kind:error · App Information, General"
+    },
     "Couldn’t load the reviewer’s files." : {
       "comment" : "kind:error · App Review"
     },
     "Couldn’t load the tags." : {
       "comment" : "kind:error · App Tags page"
+    },
+    "Couldn’t read %@’s license agreement: %@" : {
+      "comment" : "kind:error · read by an assistant"
     },
     "Couldn’t read %@’s tags: %@" : {
       "comment" : "kind:other · for the assistant"
@@ -17906,6 +18143,9 @@
     "Decide on the suggestion above first: it changes these screenshots." : {
       "comment" : "kind:hint"
     },
+    "Declaration “%@” has a document already. Apple deletes none: the person replaces it in App Store Connect." : {
+      "comment" : "kind:error · read by an assistant"
+    },
     "Declaration “%@” is %@: a build can't use it. Send appDescription for a new one." : {
       "comment" : "kind:other"
     },
@@ -18470,6 +18710,9 @@
     },
     "Docs needed" : {
       "comment" : "kind:section-title"
+    },
+    "Document" : {
+      "comment" : "kind:progress-step · an encryption declaration's document"
     },
     "Does %@ help people date, or have a romantic AI companion?" : {
       "comment" : "kind:title · one of Apple’s questions, in plain words"
@@ -19043,6 +19286,9 @@
     "Elsewhere, Apple’s automatic prices apply. A paid price needs an active Paid Applications agreement (App Store Connect → Business)." : {
       "comment" : "kind:description"
     },
+    "Elsewhere, people agree to Apple’s standard one." : {
+      "comment" : "kind:sheet-text"
+    },
     "Email" : {
       "comment" : "kind:section-title"
     },
@@ -19090,6 +19336,9 @@
     },
     "Encryption declaration · build %@" : {
       "comment" : "kind:section-title"
+    },
+    "Encryption document" : {
+      "comment" : "kind:field-label · Export Compliance, the declaration’s document"
     },
     "Encryption that isn't exempt needs %@." : {
       "comment" : "kind:other"
@@ -19387,6 +19636,9 @@
     },
     "Every App Store Connect account and its apps in one window. Your first account, and its work, stays free." : {
       "comment" : "kind:sheet-body"
+    },
+    "Every country" : {
+      "comment" : "kind:value · where the license agreement applies"
     },
     "Every idea here needs more. Make Room… lets you choose a word to take out." : {
       "comment" : "kind:description · Ideas from Apple, no word fits"
@@ -19743,6 +19995,9 @@
     },
     "Exempt" : {
       "comment" : "kind:section-title"
+    },
+    "Exempt encryption needs no document. Leave document out." : {
+      "comment" : "kind:error · read by an assistant"
     },
     "Existing declaration · %@" : {
       "comment" : "kind:section-title"
@@ -20152,6 +20407,9 @@
     "Finish Setup…" : {
       "comment" : "kind:section-title"
     },
+    "Finish uploading build %@" : {
+      "comment" : "kind:title · version card, the upload didn’t end"
+    },
     "Finish Without Testing" : {
       "comment" : "kind:suggestion-title"
     },
@@ -20321,6 +20579,9 @@
     },
     "Fix the Support link" : {
       "comment" : "kind:sheet-title"
+    },
+    "Fix what Apple says in Details, then upload a new build." : {
+      "comment" : "kind:description · an open Overview row, a build Apple refused"
     },
     "Fix what it asks, then submit again" : {
       "comment" : "kind:description · menu bar Needs you line"
@@ -20602,6 +20863,9 @@
     },
     "Free for %lld days, then %@ a year." : {
       "comment" : "kind:description"
+    },
+    "Free in %@" : {
+      "comment" : "kind:value"
     },
     "Free in every country or region." : {
       "comment" : "kind:description"
@@ -23415,6 +23679,21 @@
     "Letters and digits. Type %@ again to give it more redemptions or a later last day." : {
       "comment" : "kind:footnote · Adding a custom code to an offer code that has one"
     },
+    "Level" : {
+      "comment" : "kind:field-label · a subscription's place in its group"
+    },
+    "Level %lld" : {
+      "comment" : "kind:label · a plan's level in its subscription group, 1 offers the most"
+    },
+    "Level 1 offers the most. Plans with the same content can share a level." : {
+      "comment" : "kind:sheet-body"
+    },
+    "Level in the group" : {
+      "comment" : "kind:label · a subscription's place among the plans"
+    },
+    "License agreement" : {
+      "comment" : "kind:section-title · App Information, General"
+    },
     "Light line over a bold one" : {
       "comment" : "kind:description · a screenshot look, a few words"
     },
@@ -23820,6 +24099,9 @@
       "comment" : "kind:loading"
     },
     "Loading the In-App Purchase texts" : {
+      "comment" : "kind:loading"
+    },
+    "Loading the license agreement" : {
       "comment" : "kind:loading"
     },
     "Loading the page test" : {
@@ -24243,6 +24525,9 @@
     },
     "Move Up" : {
       "comment" : "kind:button · VoiceOver, a promoted purchase"
+    },
+    "Moving up starts right away, with unused time refunded. Moving down waits for the next renewal." : {
+      "comment" : "kind:description · what a subscription group's levels decide for subscribers"
     },
     "MT" : {
       "comment" : "kind:pill"
@@ -24947,6 +25232,9 @@
     "New Link…" : {
       "comment" : "kind:button"
     },
+    "New order of plans in %@" : {
+      "comment" : "kind:change-title"
+    },
     "New page test" : {
       "comment" : "kind:title · page test"
     },
@@ -25003,6 +25291,9 @@
     },
     "NEW · VERSION %lld, IN PREPARATION" : {
       "comment" : "kind:section-title"
+    },
+    "new, in Review & Push" : {
+      "comment" : "kind:label · a plan App Store Connect doesn’t have yet"
     },
     "New: adds %lld screenshots at %@" : {
       "comment" : "kind:accessibility-label · Review & Push, a new Apple Watch size"
@@ -25573,6 +25864,9 @@
         }
       }
     },
+    "No app price is scheduled in %@, only in %@." : {
+      "comment" : "kind:error"
+    },
     "No Apple Vision Pro screenshots yet. Add at least one to submit for visionOS." : {
       "comment" : "kind:description"
     },
@@ -25689,6 +25983,9 @@
     },
     "No picture arrived for “%@”" : {
       "comment" : "kind:title · menu bar Needs you line"
+    },
+    "No plan is at level %lld. Put one there, or move the others up." : {
+      "comment" : "kind:error · the order of plans in a subscription group"
     },
     "No PNG or JPEG images there." : {
       "comment" : "kind:error · Import Captures, a folder without images"
@@ -26873,6 +27170,9 @@
     "Not pushed" : {
       "comment" : "kind:pill"
     },
+    "Not pushed yet" : {
+      "comment" : "kind:pill · Export Compliance, the encryption declaration"
+    },
     "Not rated yet" : {
       "comment" : "kind:section-title"
     },
@@ -26950,6 +27250,9 @@
     },
     "Note from a fix · %@ reads it, never runs it" : {
       "comment" : "kind:description"
+    },
+    "Note: %@" : {
+      "comment" : "kind:detail · Apple’s own text about an upload"
     },
     "Notes" : {
       "comment" : "kind:field-label · App Review Information"
@@ -27094,6 +27397,15 @@
     },
     "Nothing is lost" : {
       "comment" : "kind:label · Why Atlas is waiting"
+    },
+    "Nothing is missing. Apple’s review takes about two business days." : {
+      "comment" : "kind:hint · Export Compliance, the encryption declaration"
+    },
+    "Nothing is missing. Builds can use it." : {
+      "comment" : "kind:hint · Export Compliance, Apple approved the encryption declaration"
+    },
+    "Nothing is missing. Push it, and Apple reviews it." : {
+      "comment" : "kind:hint · Export Compliance, the encryption declaration"
     },
     "Nothing is new in this version yet. Click Edit…" : {
       "comment" : "kind:error · page test, on a version’s card"
@@ -27406,6 +27718,9 @@
     "Off · any current artwork stays" : {
       "comment" : "kind:description · Autopilot's plan, a part that’s off"
     },
+    "Off · people subscribe in your app" : {
+      "comment" : "kind:value · Review & Push, streamlined purchasing"
+    },
     "Off · the current screenshots stay as they are" : {
       "comment" : "kind:description · Autopilot's plan, a part that’s off"
     },
@@ -27700,6 +28015,9 @@
     "On while the server runs." : {
       "comment" : "kind:field-label"
     },
+    "On · people subscribe on the App Store" : {
+      "comment" : "kind:value · Review & Push, streamlined purchasing"
+    },
     "On · released %@" : {
       "comment" : "kind:section-title"
     },
@@ -27720,6 +28038,9 @@
     },
     "Once a week" : {
       "comment" : "kind:field-label"
+    },
+    "Once Apple has processed the push." : {
+      "comment" : "kind:sheet-body"
     },
     "Once for all your apps. In Campaigns, make any link and paste it here." : {
       "comment" : "kind:hint · New campaign link sheet, provider number"
@@ -27953,6 +28274,9 @@
     },
     "Only Apple sees" : {
       "comment" : "kind:label · separator in App Information's page strip before App Review and Export Compliance"
+    },
+    "Only Apple sees it. A declaration takes one file." : {
+      "comment" : "kind:description · the open panel of Choose File…"
     },
     "Only Apple sees this" : {
       "comment" : "kind:caption · an App Information field that never shows on the App Store"
@@ -28531,6 +28855,9 @@
     "Order not pushed" : {
       "comment" : "kind:pill · promoted purchases"
     },
+    "Order of plans" : {
+      "comment" : "kind:change-title"
+    },
     "Orientation" : {
       "comment" : "kind:section-title"
     },
@@ -28872,6 +29199,9 @@
     "People buy here first. If they don’t have %@, it downloads." : {
       "comment" : "kind:caption · under the App Store preview of promoted purchases"
     },
+    "People buy subscriptions on the App Store, without opening your app." : {
+      "comment" : "kind:hint · streamlined purchasing is on"
+    },
     "People can also pay %@ a month for 12 months." : {
       "comment" : "kind:hint"
     },
@@ -28984,6 +29314,9 @@
           }
         }
       }
+    },
+    "Plain text with line breaks. Put every language in this one text." : {
+      "comment" : "kind:hint · your own license agreement"
     },
     "Plan to grow %@" : {
       "comment" : "kind:section-title · the grow plan, on the Overview and above the Autopilot bar"
@@ -30167,6 +30500,9 @@
     "Processing" : {
       "comment" : "kind:section-title"
     },
+    "Processing build" : {
+      "comment" : "kind:status · the sidebar’s version card, Apple has the build and isn’t done with it"
+    },
     "Processing for Distribution" : {
       "comment" : "kind:section-title"
     },
@@ -30190,6 +30526,9 @@
     },
     "Product Pages (⌘4) → Suggested pages" : {
       "comment" : "kind:other"
+    },
+    "Product pages and page tests" : {
+      "comment" : "kind:progress-step · Submit sheet, what it’s reading"
     },
     "Product pages load at %@" : {
       "comment" : "kind:empty-state · a section waits for Apple before its first read; e.g. 15:10, or around 15:10"
@@ -32565,6 +32904,9 @@
     "Sales, proceeds and subscribers" : {
       "comment" : "kind:label · what your own key can’t read"
     },
+    "same as %@" : {
+      "comment" : "kind:value · plans at the same level"
+    },
     "Same as your page" : {
       "comment" : "kind:caption · page test, a version without changes at Apple"
     },
@@ -32618,6 +32960,9 @@
     },
     "Say from how many seats this price starts." : {
       "comment" : "kind:error"
+    },
+    "Say how the app uses encryption." : {
+      "comment" : "kind:error · Export Compliance, a new encryption declaration"
     },
     "Scheduled in App Store Connect" : {
       "comment" : "kind:tooltip"
@@ -32833,6 +33178,9 @@
     "Set a price in Prices by Country first." : {
       "comment" : "kind:empty"
     },
+    "Set by hand in 1 other country or region." : {
+      "comment" : "kind:description"
+    },
     "Set up once" : {
       "comment" : "kind:card-summary · Analytics strip, Links: the provider number is missing"
     },
@@ -33013,10 +33361,16 @@
     "Starts and proceeds aren’t split by source here." : {
       "comment" : "kind:footnote · Analytics, Break It Down"
     },
+    "Starts on %@. Until then, it stays %@." : {
+      "comment" : "kind:description"
+    },
     "Stay in the Sample" : {
       "comment" : "kind:button"
     },
     "Stays %@" : {
+      "comment" : "kind:label"
+    },
+    "Stays as it is today" : {
       "comment" : "kind:label"
     },
     "Stays here. You can submit it later." : {
@@ -33030,6 +33384,15 @@
     },
     "steps is empty. Send at least one, e.g. {fromSeats: 2, price: 35.99}." : {
       "comment" : "kind:error"
+    },
+    "Still missing: %@." : {
+      "comment" : "kind:hint · Export Compliance; the value names one or two documents"
+    },
+    "Still missing: a document Apple can read. Replace it in App Store Connect." : {
+      "comment" : "kind:hint · Export Compliance, the encryption declaration"
+    },
+    "Still missing: how the app uses encryption." : {
+      "comment" : "kind:hint · Export Compliance, the encryption declaration"
     },
     "Stop Offering" : {
       "comment" : "kind:button"
@@ -33081,6 +33444,9 @@
     },
     "Store Page · version %@" : {
       "comment" : "kind:section-title · Activity, what a push changed"
+    },
+    "Streamlined Purchasing" : {
+      "comment" : "kind:field-label · App Information, General"
     },
     "Submit %@ again" : {
       "comment" : "kind:title · an Overview row, after a rejection"
@@ -33142,8 +33508,14 @@
     "Submitting it later starts the review over." : {
       "comment" : "kind:confirmation · Cancel Submission"
     },
+    "Subscription Group · %@" : {
+      "comment" : "kind:title · Review & Push heading"
+    },
     "Subscription that doesn’t renew" : {
       "comment" : "kind:label · a purchase’s type, in the Submit sheet"
+    },
+    "Subscriptions and purchases" : {
+      "comment" : "kind:progress-step · Submit sheet, what it’s reading"
     },
     "Subscriptions need a team key" : {
       "comment" : "kind:empty-title · Analytics → Subscriptions with your own key"
@@ -35437,6 +35809,9 @@
     "Strategy" : {
       "comment" : "kind:accessibility-label"
     },
+    "Streamlined purchasing" : {
+      "comment" : "kind:field-label · App Information, General"
+    },
     "Strength" : {
       "comment" : "kind:field-label"
     },
@@ -36328,6 +36703,9 @@
     "Territories" : {
       "comment" : "kind:section-title"
     },
+    "territories is empty. Leave it out for every country." : {
+      "comment" : "kind:error · read by an assistant"
+    },
     "territories is empty. Leave it out for everywhere Apple allows." : {
       "comment" : "kind:error"
     },
@@ -36699,6 +37077,9 @@
     "The App Store returned none of %@’s %lld products, so nothing was captured. Finish setting them up in App Store Connect, or activate the Paid Apps agreement." : {
       "comment" : "kind:banner"
     },
+    "The App Store sends people to your app to finish subscribing." : {
+      "comment" : "kind:hint · streamlined purchasing is off"
+    },
     "The App Store shows it once Apple approves it. The price stays." : {
       "comment" : "kind:description · Submit sheet, a new picture"
     },
@@ -36716,6 +37097,9 @@
     },
     "The App Store’s text" : {
       "comment" : "kind:section-title"
+    },
+    "The app uses Apple’s standard agreement: send text with the whole agreement." : {
+      "comment" : "kind:error · read by an assistant"
     },
     "The Apple TV Privacy Policy is set per language: pass a locale (%@)." : {
       "comment" : "kind:error · suggest_fields, the Apple TV Privacy Policy"
@@ -36749,6 +37133,9 @@
     "The Autopilot run couldn’t be asked for a variant. Ask the person to open its run." : {
       "comment" : "kind:other"
     },
+    "The base country or region changed in App Store Connect. Refresh Pricing, then set the price again." : {
+      "comment" : "kind:error"
+    },
     "The Build Failed After the Change" : {
       "comment" : "kind:sheet-title · Change the App… failed"
     },
@@ -36781,6 +37168,12 @@
     },
     "The current screenshots couldn’t move to the App Asset Library, so nothing changed. Try again." : {
       "comment" : "kind:error · a screenshot push"
+    },
+    "The declaration already has a document. Replace it in App Store Connect." : {
+      "comment" : "kind:error · Review & Push, an encryption document"
+    },
+    "The declaration already has “%@”. Replace it in App Store Connect." : {
+      "comment" : "kind:error · Review & Push, an encryption document"
     },
     "The description is new too." : {
       "comment" : "kind:caption · Preview, After the Push"
@@ -36821,8 +37214,14 @@
     "The first was made %@" : {
       "comment" : "kind:description · an Overview row, changes not sent"
     },
+    "the French encryption declaration" : {
+      "comment" : "kind:value · a document, in the middle of a sentence"
+    },
     "The group prices go when you push. Nothing is sent yet." : {
       "comment" : "kind:toast"
+    },
+    "The group’s first subscription is at level 1." : {
+      "comment" : "kind:error"
     },
     "The group’s name in %@." : {
       "comment" : "kind:description · Submit sheet, 3 languages"
@@ -36892,6 +37291,9 @@
     },
     "the new order in %@" : {
       "comment" : "kind:inline-warning · a change that will be lost, inside a sentence"
+    },
+    "The new order of plans is in Review & Push." : {
+      "comment" : "kind:toast"
     },
     "The new picture isn’t pushed. The current one stays until Apple approves it." : {
       "comment" : "kind:status · a promoted purchase"
@@ -37001,6 +37403,9 @@
     "The person already started version %@ for %@ in Atlas. Write for %@, or ask them to change its number." : {
       "comment" : "kind:error · an assistant proposed another number for a version the person numbered"
     },
+    "The person’s “%@” waits in Review & Push. Leave the license agreement to them." : {
+      "comment" : "kind:error · read by an assistant"
+    },
     "The phrases didn’t come" : {
       "comment" : "kind:title · Ideas from Apple"
     },
@@ -37009,6 +37414,9 @@
     },
     "The picture is in App Store Connect. Apple reviews it once you submit it." : {
       "comment" : "kind:status · a promoted purchase"
+    },
+    "The plans in %@ are at these levels already." : {
+      "comment" : "kind:other"
     },
     "The popularity score didn’t come" : {
       "comment" : "kind:title · Check Words, Apple Ads refused or didn't answer"
@@ -37020,6 +37428,9 @@
       "comment" : "kind:title · Review & Push, a restored Apple Watch size"
     },
     "The price for %@ has started in %@, so it stays. Set another one in Pricing." : {
+      "comment" : "kind:error"
+    },
+    "The price in %@ changed in App Store Connect. Refresh Pricing, then set it again." : {
       "comment" : "kind:error"
     },
     "The price in %@ changed since Pricing read it. Refresh Pricing, then set this again." : {
@@ -37193,6 +37604,9 @@
     "The Tests Failed After the Change" : {
       "comment" : "kind:sheet-title · Change the App… failed"
     },
+    "The text you wrote here goes. People keep seeing Apple’s standard agreement." : {
+      "comment" : "kind:confirmation-text · your own license agreement was never pushed"
+    },
     "The texts are new too." : {
       "comment" : "kind:caption · Preview, After the Push"
     },
@@ -37205,8 +37619,14 @@
     "The United States’ price is the offer’s price; set the other countries or regions apart." : {
       "comment" : "kind:error"
     },
+    "The upload stopped. Choose the same file again." : {
+      "comment" : "kind:hint · Export Compliance, the declaration’s document"
+    },
     "the US" : {
       "comment" : "kind:other · in a sentence: “People in the US still pay…”"
+    },
+    "the US classification (CCATS)" : {
+      "comment" : "kind:value · a document, in the middle of a sentence"
     },
     "The User Privacy Choices URL is set per language: pass a locale (%@)." : {
       "comment" : "kind:other"
@@ -39934,11 +40354,17 @@
     "Undo the new order" : {
       "comment" : "kind:accessibility-label · promoted purchases"
     },
+    "Undo: App Store Connect’s agreement again" : {
+      "comment" : "kind:tooltip · App Information, your own license agreement"
+    },
     "Until %@, today’s prices stay." : {
       "comment" : "kind:hint"
     },
     "Until Apple approves it, people keep getting %@." : {
       "comment" : "kind:description · version card"
+    },
+    "Until that day, people pay today’s prices." : {
+      "comment" : "kind:sheet-body"
     },
     "Until then, today’s prices stay." : {
       "comment" : "kind:hint"
@@ -39981,6 +40407,9 @@
     },
     "Upload a build with the change" : {
       "comment" : "kind:title · an Overview row, after Change the App…"
+    },
+    "Upload a new build for %@" : {
+      "comment" : "kind:title · version card, Apple refused the newest build"
     },
     "Urdu" : {
       "comment" : "kind:section-title"
@@ -40346,11 +40775,17 @@
     "Use App Store Screenshots" : {
       "comment" : "kind:button · Captures, starts from the screenshots App Store Connect has"
     },
+    "Use Apple’s Agreement" : {
+      "comment" : "kind:button"
+    },
     "Use Apple’s automatic prices" : {
       "comment" : "kind:option"
     },
     "Use Apple’s prices now, review the recommendations later" : {
       "comment" : "kind:option"
+    },
+    "Use Apple’s standard agreement?" : {
+      "comment" : "kind:confirmation-title"
     },
     "Use Automatic Price" : {
       "comment" : "kind:button"
@@ -40607,6 +41042,9 @@
     "Uses the same key for translations" : {
       "comment" : "kind:progress-step"
     },
+    "useStandard goes alone: leave out text and territories." : {
+      "comment" : "kind:error · read by an assistant"
+    },
     "Using %@" : {
       "comment" : "kind:history-entry"
     },
@@ -40738,6 +41176,9 @@
     },
     "Version %lld stays on the App Store while you prepare version %lld." : {
       "comment" : "kind:description"
+    },
+    "Version and build" : {
+      "comment" : "kind:progress-step · Submit sheet, what it’s reading"
     },
     "Version Release" : {
       "comment" : "kind:suggestion-title"
@@ -40888,6 +41329,9 @@
     },
     "Warning. %@" : {
       "comment" : "kind:accessibility-label · Restore previous screenshots, changes not pushed"
+    },
+    "Warning: %@" : {
+      "comment" : "kind:detail · Apple’s own text about an upload"
     },
     "Ways to Pay" : {
       "comment" : "kind:button\nkind:segment"
@@ -41099,6 +41543,9 @@
     "What %@ subscribers see after they tap Cancel Subscription, in every language." : {
       "comment" : "kind:description"
     },
+    "What Apple already has" : {
+      "comment" : "kind:progress-step · Submit sheet, what it’s reading"
+    },
     "What Apple shows for each word" : {
       "comment" : "kind:tooltip · Store Page, Check Words"
     },
@@ -41123,8 +41570,17 @@
     "What it doesn’t do" : {
       "comment" : "kind:title · under Apple, on this Mac"
     },
+    "What it protects, and with which algorithms." : {
+      "comment" : "kind:hint · Export Compliance, how the app uses encryption"
+    },
+    "What people agree to" : {
+      "comment" : "kind:field-label · the license agreement"
+    },
     "What people can buy on the App Store, before they open the app." : {
       "comment" : "kind:description · Pricing, Promoted"
+    },
+    "What people pay in %@ today stays." : {
+      "comment" : "kind:description"
     },
     "what people see" : {
       "comment" : "kind:tab · Store Page, after the version’s number: “1.3 · what people see”"
@@ -41529,6 +41985,9 @@
     "Where to use it" : {
       "comment" : "kind:progress-step"
     },
+    "Where your agreement applies" : {
+      "comment" : "kind:sheet-title"
+    },
     "Whether %@ uses encryption that needs documents." : {
       "comment" : "kind:description"
     },
@@ -41689,6 +42148,9 @@
     },
     "With + and the country code" : {
       "comment" : "kind:hint · App Review contact’s phone"
+    },
+    "with App Review" : {
+      "comment" : "kind:label · a plan App Review has"
     },
     "With Apple" : {
       "comment" : "kind:badge · an App Store version in a state Atlas doesn’t know"
@@ -41984,6 +42446,9 @@
     },
     "Write with Apple’s model" : {
       "comment" : "kind:title · Store Page, short texts by Apple’s on-device model"
+    },
+    "Write your agreement, or go back to Apple’s." : {
+      "comment" : "kind:error · App Information, your own license agreement"
     },
     "Write your captions next." : {
       "comment" : "kind:banner"
@@ -42388,6 +42853,9 @@
     "Your age rating answers weren’t saved." : {
       "comment" : "kind:error · Submit sheet"
     },
+    "Your agreement" : {
+      "comment" : "kind:field-label · the text of your own license agreement"
+    },
     "Your answers weren’t saved." : {
       "comment" : "kind:error"
     },
@@ -42574,17 +43042,26 @@
     "Your key’s role can’t read sales. Admin, Finance and Sales keys can." : {
       "comment" : "kind:hint"
     },
+    "Your latest approved version must handle it with StoreKit’s PurchaseIntent." : {
+      "comment" : "kind:hint · streamlined purchasing is off; PurchaseIntent is Apple’s API, not translated"
+    },
     "Your links" : {
       "comment" : "kind:title · Analytics, Links"
     },
     "Your look so far: %@, not on the App Store yet" : {
       "comment" : "kind:description"
     },
+    "Your own" : {
+      "comment" : "kind:option · whose license agreement"
+    },
     "Your own key" : {
       "comment" : "kind:label · an individual API key in Settings → Accounts"
     },
     "Your own key has no Issuer ID." : {
       "comment" : "kind:description · Connect, under your own key’s file"
+    },
+    "Your own. The product page links to it as License Agreement." : {
+      "comment" : "kind:hint · App Information, the license agreement is the person’s own"
     },
     "Your page in 175 countries and regions and every language, without opening App Store Connect." : {
       "comment" : "kind:description"
@@ -44712,6 +45189,9 @@
     "order names every App Preview kept, once: %@." : {
       "comment" : "kind:other"
     },
+    "Order of Plans" : {
+      "comment" : "kind:sheet-title · the levels in a subscription group"
+    },
     "other platforms and stores aren’t allowed here" : {
       "comment" : "kind:description"
     },
@@ -45896,6 +46376,9 @@
     },
     "“%@” isn’t on this Mac anymore. Choose it again in %@." : {
       "comment" : "kind:error · page test; the second variable is “Version B”"
+    },
+    "“%@” isn’t on this Mac anymore. Choose it again in Export Compliance." : {
+      "comment" : "kind:error · Review & Push, an encryption document"
     },
     "“%@” isn’t on this Mac anymore. Choose the picture again." : {
       "comment" : "kind:error · a promoted purchase's picture"

@@ -23,6 +23,7 @@ See *Proposta · Navegação* for the sidebar itself: groups, counts, the app me
 - **After sending**: “You replied Nov 16. Apple shows it under the review, usually within a day.” Edit stays available; Undo in the toast.
 - **What people write about**: reviews grouped by subject, each with a count, the countries, and one action: reply to all of them, open Pricing for Japan, show the reviews, or suggest words for the store page.
 - **Reply to All**: one message per language, each sent to its own review. Reviews you already answered are left out.
+- **Apple’s summary**: what Apple’s own AI says the reviews of one country have in common, with the country and the date: the chosen country’s, or with All Countries the one with the most reviews. Translated on this Mac like a review. It isn’t an assistant’s work, so it has no purple; nothing shows when Apple has none.
 - **Ratings**: Apple’s average and count for every country and for the current version. The bars count written reviews only, and say so.
 
 | Free | Pro |
@@ -33,7 +34,7 @@ See *Proposta · Navegação* for the sidebar itself: groups, counts, the app me
 
 The Version card lists what goes to App Review and what’s missing, then follows the version: Submitted → Waiting for Review → In Review → Approved → On the App Store.
 
-- **Build**: ready builds to choose from; one still processing is shown, disabled.
+- **Build**: ready builds to choose from; one still processing is shown, disabled, and so is an upload Apple couldn’t process, with Apple’s codes and text in Details.
 - **What’s New** in every language. A missing language blocks Submit and is suggested in place.
 - **Goes with this submission**: accepted changes not pushed yet (“Push and Submit for Review” does both), the In-App Event that goes with the version, and the checks that already pass.
 - **Encryption**: asked once, saved to App Information → Export Compliance.

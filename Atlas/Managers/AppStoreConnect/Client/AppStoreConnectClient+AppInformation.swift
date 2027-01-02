@@ -5,17 +5,19 @@
 
 import Foundation
 
-// App Information's reads: the app's content rights and accessibility URL,
+// App Information's reads: the app's content rights, accessibility URL and
+// streamlined purchasing,
 // versions with copyright and release, the app info's categories and age
 // rating, a version's review details and build, and encryption
 // declarations. Writes are `PushRequest`s queued as pending changes.
 extension AppStoreConnectClient {
     private static let pageLimit = URLQueryItem(name: "limit", value: "200")
 
-    /// `GET /v1/apps/{id}` with content rights and the accessibility URL.
+    /// `GET /v1/apps/{id}` with content rights, the accessibility URL and
+    /// streamlined purchasing.
     func appInformationApp(appID: String) async throws -> AppStoreConnectResource<AppInformationAppAttributes>? {
-        let query = [URLQueryItem(name: "fields[apps]", value: "contentRightsDeclaration,accessibilityUrl")]
-        let document: AppInformationResourceDocument<AppInformationAppAttributes> = try await get(url("/v1/apps/\(appID)", query: query))
+        let query = [URLQueryItem(name: "fields[apps]", value: "contentRightsDeclaration,accessibilityUrl,streamlinedPurchasingEnabled")]
+        let document: AppInformationResourceDocument<AppInformationAppAttributes> = try await get(url("/v1/apps/\(appID)", query: query), as: .shared)
         return document.data.map { AppStoreConnectResource(type: $0.type, id: $0.id, attributes: $0.attributes) }
     }
 
@@ -32,14 +34,14 @@ extension AppStoreConnectClient {
         let include = ["primaryCategory", "secondaryCategory"]
             + AppInformationChangeBuilder.subcategoryRelationships + AppInformationChangeBuilder.secondarySubcategoryRelationships
         let document: AppInformationResourceDocument<AppInfoRatingAttributes> = try await get(
-            url("/v1/appInfos/\(appInfoID)", query: [URLQueryItem(name: "include", value: include.joined(separator: ","))])
+            url("/v1/appInfos/\(appInfoID)", query: [URLQueryItem(name: "include", value: include.joined(separator: ","))]), as: .shared
         )
         return document.data
     }
 
     /// The app info's questionnaire (`GET /v1/appInfos/{id}/ageRatingDeclaration`).
     func ageRatingDeclaration(appInfoID: String) async throws -> AppInformationResourceDocument<AgeRatingDeclarationAttributes>.Resource? {
-        try await optional("/v1/appInfos/\(appInfoID)/ageRatingDeclaration")
+        try await optional("/v1/appInfos/\(appInfoID)/ageRatingDeclaration", as: .shared)
     }
 
     /// Apple's own age rating in each country, by territory ID
@@ -55,7 +57,7 @@ extension AppStoreConnectClient {
         var next: URL? = url("/v1/appInfos/\(appInfoID)/territoryAgeRatings", query: query)
         var ratings: [String: String] = [:]
         while let pageURL = next {
-            let page: AppStoreConnectLinkedPage<TerritoryAgeRatingAttributes> = try await get(pageURL)
+            let page: AppStoreConnectLinkedPage<TerritoryAgeRatingAttributes> = try await get(pageURL, as: .shared)
             for resource in page.data {
                 guard let territoryID = resource.relationshipID("territory") else { continue }
                 ratings[territoryID] = resource.attributes.appStoreAgeRating
@@ -77,17 +79,32 @@ extension AppStoreConnectClient {
         try await optional("/v1/appStoreVersions/\(versionID)/build")
     }
 
-    /// Export compliance declarations made in App Store Connect
+    /// The app's encryption declarations, each with its document
     /// (`GET /v1/appEncryptionDeclarations?filter[app]={id}`). Apple no
     /// longer serves the app's `appEncryptionDeclarations` relationship.
-    func appEncryptionDeclarations(appID: String) async throws -> [AppStoreConnectResource<AppEncryptionDeclarationAttributes>] {
-        try await allPages(of: "/v1/appEncryptionDeclarations", query: [URLQueryItem(name: "filter[app]", value: appID), Self.pageLimit])
+    func appEncryptionDeclarations(appID: String) async throws -> EncryptionDeclarationsDocument {
+        let query = [
+            URLQueryItem(name: "filter[app]", value: appID),
+            URLQueryItem(name: "include", value: "appEncryptionDeclarationDocument"),
+            Self.pageLimit,
+        ]
+        var next: URL? = url("/v1/appEncryptionDeclarations", query: query)
+        var all = EncryptionDeclarationsDocument(data: [], included: [])
+        while let pageURL = next {
+            let page: EncryptionDeclarationsDocument = try await get(pageURL, as: .shared)
+            all.data += page.data
+            all.included? += page.included ?? []
+            next = page.links?.next
+        }
+        return all
     }
 
     /// A to-one resource that may not exist: `data: null` or a 404 is nil.
-    private func optional<Attributes>(_ path: String) async throws -> AppInformationResourceDocument<Attributes>.Resource? {
+    func optional<Attributes>(
+        _ path: String, query: [URLQueryItem] = [], as kind: AppStoreConnectReadKind = .section
+    ) async throws -> AppInformationResourceDocument<Attributes>.Resource? {
         do {
-            let document: AppInformationResourceDocument<Attributes> = try await get(url(path))
+            let document: AppInformationResourceDocument<Attributes> = try await get(url(path, query: query), as: kind)
             return document.data
         } catch AppStoreConnectError.notFound {
             return nil

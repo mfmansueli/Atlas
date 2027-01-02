@@ -6,8 +6,8 @@
 import Foundation
 
 /// One of the app's encryption declarations in App Store Connect: the
-/// answers it was made with, Apple's review state and, once approved, the
-/// code a build's Info.plist can name so App Store Connect links the build
+/// answers it was made with, Apple's review state, its document and, once
+/// approved, the code a build's Info.plist can name so App Store Connect links the build
 /// to it (`ITSEncryptionExportComplianceCode`).
 struct ExportEncryptionDeclaration: Identifiable, Hashable, Sendable {
     var id: String
@@ -19,6 +19,8 @@ struct ExportEncryptionDeclaration: Identifiable, Hashable, Sendable {
     var createdDate: String?
     var appDescription: String?
     var answers: ExportComplianceAnswers
+    /// Apple keeps one per declaration; nil when none was added.
+    var document: EncryptionDocument?
 
     static let approvedState = "APPROVED"
 

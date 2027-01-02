@@ -66,8 +66,8 @@ struct WorkspaceServices {
     }
 
     /// The same services for the sections and the overview's numbers: the
-    /// ones that read the app's versions, app infos or their texts take what
-    /// another just read (`AppStoreConnectReads`). Whoever isn't handed
+    /// ones that read the app's versions, app infos, products or prices take
+    /// what another just read (`AppStoreConnectReads`). Whoever isn't handed
     /// these asks Apple: a push, the version's state in review, and the
     /// tools assistants call.
     var sharingReads: WorkspaceServices {
@@ -78,6 +78,8 @@ struct WorkspaceServices {
         services.reviews = LiveReviewsServices(client: client)
         services.productPages = LiveProductPagesServices(client: client)
         services.nominations = LiveNominationsServices(client: client)
+        services.pricing = (pricing as? LivePricingServices)?.reading(with: client) ?? pricing
+        services.appPriceAvailability = LiveAppPriceAvailabilityServices(client: client)
         return services
     }
 }

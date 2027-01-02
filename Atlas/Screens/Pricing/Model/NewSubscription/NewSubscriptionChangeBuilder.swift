@@ -8,9 +8,10 @@ import Foundation
 /// Turns a new subscription into one Review & Push change, shown as
 /// "Create Bruma Premium Monthly" with its fields. Its requests, in order:
 ///
-/// 1. `POST /v1/subscriptions` into the group: an existing one's ID, or
-///    `{subscriptionGroup:…}`, which the push finds or creates. A push
-///    after one that created it finds it (`NewSubscriptionCreate`).
+/// 1. `POST /v1/subscriptions` into the group, at its level (`groupLevel`):
+///    an existing one's ID, or `{subscriptionGroup:…}`, which the push finds
+///    or creates. A push after one that created it finds it
+///    (`NewSubscriptionCreate`).
 /// 2. A new group's display name (App Store Connect needs one to submit
 ///    the group), into its texts' version (`InAppDraftWrite`).
 /// 3. The subscription's display name and description, the same way, into
@@ -168,6 +169,7 @@ struct NewSubscriptionChangeBuilder {
             "name": NewSubscription.trimmed(subscription.referenceName),
             "productId": NewSubscription.trimmed(subscription.productID),
             "subscriptionPeriod": subscription.period.rawValue,
+            "groupLevel": subscription.groupLevel,
             "familySharable": subscription.isFamilySharable,
         ]
         let note = NewSubscription.trimmed(subscription.reviewNote)
@@ -248,6 +250,7 @@ struct NewSubscriptionChangeBuilder {
             fields.append(("groupName", String(localized: "Group display name · \(language)"), NewSubscription.trimmed(displayName)))
         }
         fields += [
+            (NewSubscriptionField.level.rawValue, NewSubscriptionField.level.title, SubscriptionLevelText.level(subscription.groupLevel)),
             ("period", String(localized: "Duration"), subscription.period.title),
             ("name", String(localized: "Display name · \(language)"), NewSubscription.trimmed(subscription.displayName)),
             ("description", String(localized: "Description · \(language)"), NewSubscription.trimmed(subscription.description)),

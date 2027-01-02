@@ -41,6 +41,7 @@ enum MCPReleaseJSON {
         if status.phase == .rejected { object["rejection"] = rejectionJSON(status, app: app) }
         if status.phase == .prepare || status.phase == .rejected {
             object["builds"] = .array(status.builds.map { MCPAppVersions.json($0, attached: $0.id == status.attachedBuildID) })
+            object["uploads"] = MCPBuildUploads.json(status.uploads)
             object["defaultBuildId"] = ReleaseViewModel.defaultBuildID(in: status).map(JSONValue.string) ?? .null
             object["reviewInformationComplete"] = .bool(status.isReviewInformationComplete)
             if let readiness { object.merge(readinessJSON(readiness, status: status)) { _, new in new } }

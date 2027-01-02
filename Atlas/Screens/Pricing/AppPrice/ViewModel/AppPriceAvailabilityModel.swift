@@ -24,7 +24,7 @@ final class AppPriceAvailabilityModel {
     var isPriceSheetPresented = false
     var isAvailabilitySheetPresented = false
 
-    /// Today, for pre-order dates; DEBUG scenes and tests pin it.
+    /// Today, for pre-order and price dates; DEBUG scenes and tests pin it.
     var today: () -> Date = { .now }
     /// Opens Review & Push.
     var onOpenReview: () -> Void = {}
@@ -136,11 +136,39 @@ final class AppPriceAvailabilityModel {
 
     // MARK: - Changes
 
-    /// The price sheet's Add to Review & Push.
-    func queuePrice(_ point: PricePoint, in territory: AppTerritory) {
-        let change = AppPriceChangeBuilder(app: app).change(point: point, in: territory, replacing: price.value ?? .notSet)
-        queue.upsert(change)
+    /// The price sheet's Add to Review & Push: a new price from `startDay`
+    /// on, or as soon as Apple allows.
+    func queuePrice(_ point: PricePoint, in territory: AppTerritory, from startDay: String? = nil) {
+        let state = price.value ?? .notSet
+        let day = canSchedulePrice(in: territory.id) ? startDay : nil
+        queue.upsert(AppPriceChangeBuilder(app: app).change(point: point, in: territory, from: day, replacing: state, at: today()))
         isPriceSheetPresented = false
+    }
+
+    /// The card's Cancel beside a scheduled price: today's price stays.
+    func cancelScheduledPrice(in territoryID: String) {
+        guard let current = price.value?.current,
+              let change = AppPriceChangeBuilder(app: app).keepingToday(in: territoryID, of: current, at: today())
+        else { return }
+        queue.upsert(change)
+    }
+
+    /// Whether the new price can start on a later day.
+    func canSchedulePrice(in territoryID: String) -> Bool {
+        AppPriceChangeBuilder.canSchedule(in: territoryID, replacing: price.value ?? .notSet)
+    }
+
+    /// What's scheduled in the base and a new price from that day replaces.
+    func replacedPriceText(in territoryID: String, from startDay: String?) -> String? {
+        guard let current = price.value?.current, current.baseTerritoryID == territoryID else { return nil }
+        return AppPriceChangeBuilder.replaced(current, from: startDay)
+    }
+
+    /// The base country or region has this price already and nothing else
+    /// is scheduled there.
+    func isTodaysPrice(_ point: PricePoint, in territoryID: String) -> Bool {
+        guard let current = price.value?.current, current.baseTerritoryID == territoryID else { return false }
+        return current.point?.appStoreConnectID == point.appStoreConnectID && current.scheduledText(in: territoryID) == nil
     }
 
     func discardQueuedPrice() {

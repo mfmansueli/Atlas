@@ -38,22 +38,8 @@ struct LiveProductPagesServices: ProductPagesServices {
     // MARK: - Reading
 
     private static func localizations(versionIDs: [String], client: AppStoreConnectClient) async throws -> [String: [ProductPageLocalization]] {
-        try await withThrowingTaskGroup(of: (String, [ProductPageLocalization]).self) { group in
-            var found: [String: [ProductPageLocalization]] = [:]
-            var pending = versionIDs[...]
-            // A few at a time, to stay inside the hourly request limit's pace.
-            for _ in 0..<4 {
-                guard let id = pending.popFirst() else { break }
-                group.addTask { try await (id, client.customProductPageLocalizations(versionID: id)) }
-            }
-            while let (id, localizations) = try await group.next() {
-                found[id] = localizations
-                if let next = pending.popFirst() {
-                    group.addTask { try await (next, client.customProductPageLocalizations(versionID: next)) }
-                }
-            }
-            return found
-        }
+        let read = try await ConcurrentReads.map(versionIDs) { try await client.customProductPageLocalizations(versionID: $0) }
+        return Dictionary(zip(versionIDs, read)) { first, _ in first }
     }
 
     /// The version a new page starts from (App Store Connect's next one,
@@ -65,8 +51,9 @@ struct LiveProductPagesServices: ProductPagesServices {
         let versions = StorePageVersion.pickerVersions(from: resources.compactMap { StorePageContentLoader.version($0, isFirstVersion: false) })
         let (live, next) = StorePages.pair(on: StorePageVersion.iOSPlatform, in: versions)
         guard let template = next ?? live else { return ProductPageDefault() }
-        let templateTexts = try await client.appStoreVersionLocalizations(versionID: template.id)
-        let liveTexts = if let live, live.id != template.id { try await client.appStoreVersionLocalizations(versionID: live.id) } else { templateTexts }
+        let versionIDs = [template.id] + (live.map { $0.id == template.id ? [] : [$0.id] } ?? [])
+        let texts = try await ConcurrentReads.map(versionIDs) { [client] in try await client.appStoreVersionLocalizations(versionID: $0) }
+        let (templateTexts, liveTexts) = (texts[0], texts[texts.count - 1])
         let keywords = Dictionary(
             liveTexts.map { ($0.attributes.locale, ProductPageChangeBuilder.keywords(in: $0.attributes.keywords ?? "")) }
         ) { first, _ in first }

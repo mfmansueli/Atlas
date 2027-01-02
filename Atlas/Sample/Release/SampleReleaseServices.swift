@@ -14,21 +14,21 @@ struct SampleReleaseServices: ReleaseServices {
     var error: AppStoreConnectError?
     /// Apple refuses every write, e.g. for a key that may not submit.
     var refusesWrites = false
-    /// How long every status read takes after the first, so the Submit
-    /// sheet's own read of the builds stays in progress (submit-loading).
-    var laterStatusDelay: Duration?
     /// The first read answers; the ones after it fail like this.
     var laterError: AppStoreConnectError?
+    /// The review stops after these parts (submit-loading).
+    var reviewHold: [ReviewReadingStep]?
     /// Apple takes forever: the page stays grey.
     var neverAnswers = false
     /// The version without a build.
     var hasNoBuild = false
+    /// The builds and the tries to send one, instead of the sample's own.
+    var tries: BuildTries?
 
     private let statusReads = SampleReleaseStatusReads()
 
     func status(for app: StoreApp, platform _: String?) async throws -> ReleaseStatus? {
         let read = statusReads.next()
-        if let laterStatusDelay, read > 1 { try await Task.sleep(for: laterStatusDelay) }
         if let laterError, read > 1 { throw laterError }
         if let error { throw error }
         if neverAnswers { try await Task.sleep(for: .seconds(3600)) }
@@ -36,11 +36,29 @@ struct SampleReleaseServices: ReleaseServices {
         var status = SampleReleaseData.status(state.phase)
         if hasNoBuild {
             status.builds = []
+            status.uploads = []
             status.attachedBuildID = nil
+        }
+        if let tries {
+            status.builds = tries.builds
+            status.uploads = tries.uploads
+            if status.attachedBuild == nil { status.attachedBuildID = nil }
         }
         status.version.timing = state.timing
         if let review = state.versionReview { status.submission = review }
         return status
+    }
+
+    func review(
+        for app: StoreApp, platform: String?, arrived: @escaping @Sendable (ReviewReadingStep) -> Void
+    ) async throws -> ReviewSnapshot {
+        if let reviewHold {
+            reviewHold.forEach(arrived)
+            try await Task.sleep(for: .seconds(3600))
+        }
+        let snapshot = try await review(for: app, platform: platform)
+        ReviewReadingStep.allCases.forEach(arrived)
+        return snapshot
     }
 
     func review(for app: StoreApp, platform: String?) async throws -> ReviewSnapshot {
@@ -59,6 +77,16 @@ struct SampleReleaseServices: ReleaseServices {
         return ReviewSnapshot(
             platform: platform, submissions: [own].compactMap(\.self), liveVersion: state.phase == .first ? nil : SampleReviewSnapshots.liveVersion
         )
+    }
+
+    func builds(for app: StoreApp, versionID _: String, versionString: String, platform: String?) async throws -> ReleaseVersionBuilds {
+        guard let status = try await status(for: app, platform: platform), status.version.versionString == versionString else { return ReleaseVersionBuilds() }
+        return ReleaseVersionBuilds(builds: status.builds, attachedBuildID: status.attachedBuildID, attachedBuildNumber: status.attachedBuild?.number)
+    }
+
+    func uploads(for app: StoreApp, versionString: String, platform: String?) async -> [BuildUpload]? {
+        guard let status = try? await status(for: app, platform: platform), status.version.versionString == versionString else { return nil }
+        return status.uploads
     }
 
     func submit(_ plan: SubmissionPlan) async throws {

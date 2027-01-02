@@ -73,6 +73,9 @@ extension PricingViewModel {
     /// A queued product, or a country's price opened from elsewhere.
     private func applyDebugArrival(_ launch: PricingDebugLaunch) {
         if launch.queuesNewInAppPurchase { queueNewInAppPurchase(newInAppPurchaseDefaults()) }
+        if !launch.levels.isEmpty, let product = selectedProduct, let levels = subscriptionLevels(containing: product) {
+            SubscriptionLevelsQueue(app: app, queue: queue).write(launch.levels, in: levels, source: .you, at: today())
+        }
         if let alpha2 = launch.analyticsTerritory { showTerritoryPreview(alpha2: alpha2) }
     }
 
@@ -84,6 +87,10 @@ extension PricingViewModel {
             if let product = catalog?.product(id: productID) { openIntroductoryOffer(for: product) }
         case let .reviewScreenshot(productID):
             if let product = catalog?.product(id: productID) { openReviewScreenshot(for: product) }
+        case let .levels(productID):
+            if let product = catalog?.product(id: productID) { openLevels(of: product) }
+        case .newSubscription:
+            isNewSubscriptionSheetPresented = true
         }
     }
 

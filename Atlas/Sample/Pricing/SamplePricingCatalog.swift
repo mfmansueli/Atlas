@@ -37,6 +37,9 @@ enum SamplePricingCatalog {
             isInAppPurchase: summary.isInAppPurchase,
             inAppPurchaseType: summary.isInAppPurchase ? summary.duration : nil,
             reviewState: String(localized: "Approved"),
+            // The same content for another duration: Apple's help says to
+            // share a level.
+            groupLevel: summary.isInAppPurchase ? nil : 1,
             basePrice: summary.basePrice.flatMap(CurrencyFormat.usd.parse)
         )
     }

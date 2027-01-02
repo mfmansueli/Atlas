@@ -16,7 +16,7 @@ extension OverviewVersionBuilder {
 
     var needsGroup: OverviewRowGroup? {
         let others = Self.otherBlockers(facts.blockers).filter { $0 != .build(isOneReady: false) }
-        let rows = [ageRatingRow, complianceRow].compactMap(\.self) + others.map(row)
+        let rows = [refusedBuildRow, ageRatingRow, complianceRow].compactMap(\.self) + others.map(row)
         return rows.isEmpty ? nil : OverviewRowGroup(id: "needs", title: Self.needsTitle, rows: rows)
     }
 

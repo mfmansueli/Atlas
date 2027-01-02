@@ -148,6 +148,7 @@ struct CountryPricePopover: View {
                     let price = switch edit {
                     case .automatic: row.automatic.customerPrice
                     case let .price(value): value
+                    case .today: row.current.customerPrice
                     }
                     viewModel.askToEndPriceTest(productID: productID, territoryID: row.id, price: price)
                     return

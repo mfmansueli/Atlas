@@ -5,12 +5,14 @@
 
 import SwiftUI
 
-/// When a subscription's price changes start and whether existing
-/// subscribers keep their price, from the bottom bar or Review & Push's
-/// “Edit…”. Increases come with a warning that counts the
-/// subscribers Apple may ask to agree.
+/// When a product's price changes start, from the bottom bar or Review &
+/// Push's “Edit…”, and whether a subscription's existing subscribers keep
+/// their price. Its increases come with a warning that counts the
+/// subscribers Apple may ask to agree. An in-app purchase is bought once,
+/// so only the day is asked.
 struct PriceScheduleSheet: View {
     let productName: String
+    let isInAppPurchase: Bool
     let consent: PriceIncreaseConsent
     let onCancel: () -> Void
     let onSave: (PriceSchedule) -> Void
@@ -18,10 +20,11 @@ struct PriceScheduleSheet: View {
     @State private var startsOnDate: Bool
     @State private var day: Date
     @State private var preservesCurrentPrice: Bool
-    private let earliestDay: Date
+    private let days: ClosedRange<Date>
 
     init(
         productName: String,
+        isInAppPurchase: Bool = false,
         schedule: PriceSchedule,
         consent: PriceIncreaseConsent,
         today: Date,
@@ -29,14 +32,14 @@ struct PriceScheduleSheet: View {
         onSave: @escaping (PriceSchedule) -> Void
     ) {
         self.productName = productName
+        self.isInAppPurchase = isInAppPurchase
         self.consent = consent
         self.onCancel = onCancel
         self.onSave = onSave
-        let calendar = Calendar.current
-        earliestDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: today)) ?? today
-        let nextWeek = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: today)) ?? today
+        let days = ManualPriceDays.range(today: today)
+        self.days = isInAppPurchase ? days : days.lowerBound ... .distantFuture
         _startsOnDate = State(initialValue: schedule.isScheduled)
-        _day = State(initialValue: schedule.startDay.flatMap { PriceSchedule.date(ofDay: $0) } ?? nextWeek)
+        _day = State(initialValue: PriceStartCard.firstDay(schedule.startDay, today: today))
         _preservesCurrentPrice = State(initialValue: schedule.preservesCurrentPrice)
     }
 
@@ -54,13 +57,13 @@ struct PriceScheduleSheet: View {
             .padding(.bottom, Spacing.medium)
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 startCard
-                keepCard
-                if consent.isEmpty {
-                    Text("No increases, so no subscriber has to agree.")
+                if isInAppPurchase {
+                    Text("Until that day, people pay today’s prices.", comment: "kind:sheet-body")
                         .font(.callout)
                         .foregroundStyle(Palette.label2)
                 } else {
-                    ConsentWarningBox(consent: consent)
+                    keepCard
+                    consentNote
                 }
             }
             .padding(.horizontal, Spacing.xLarge)
@@ -90,29 +93,24 @@ struct PriceScheduleSheet: View {
     }
 
     private var startCard: some View {
-        Card(padding: Spacing.medium) {
-            Picker("Start", selection: $startsOnDate) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("As soon as Apple allows", comment: "kind:sheet-title")
-                    Text("The next day once the subscription is approved.", comment: "kind:sheet-body")
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.label2)
-                }
-                .tag(false)
-                Text("On a date").tag(true)
-            }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .bottomTrailing) {
-                DatePicker("Start date", selection: $day, in: earliestDay..., displayedComponents: .date)
-                    .labelsHidden()
-                    .datePickerStyle(.stepperField)
-                    .disabled(!startsOnDate)
-                    .accessibilityLabel(String(localized: "Start date"))
-                    .accessibilityIdentifier("pricing.schedule.date")
-            }
-            .accessibilityIdentifier("pricing.schedule.start")
+        PriceStartCard(
+            startsOnDate: $startsOnDate,
+            day: $day,
+            days: days,
+            soonestNote: isInAppPurchase
+                ? String(localized: "Once Apple has processed the push.", comment: "kind:sheet-body")
+                : String(localized: "The next day once the subscription is approved.", comment: "kind:sheet-body"),
+            identifier: "pricing.schedule"
+        )
+    }
+
+    @ViewBuilder private var consentNote: some View {
+        if consent.isEmpty {
+            Text("No increases, so no subscriber has to agree.")
+                .font(.callout)
+                .foregroundStyle(Palette.label2)
+        } else {
+            ConsentWarningBox(consent: consent)
         }
     }
 

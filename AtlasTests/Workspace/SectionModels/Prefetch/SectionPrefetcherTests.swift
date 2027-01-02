@@ -46,8 +46,10 @@ struct SectionPrefetcherTests {
         }
     }
 
-    private func prefetcher(sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }) -> SectionPrefetcher {
-        SectionPrefetcher(models: models, settleDelay: .seconds(2), sleep: sleep)
+    /// One section at a time, for the tests about what stops or skips a
+    /// read; the app reads `SectionPrefetcher.width`.
+    private func prefetcher(width: Int = 1, sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }) -> SectionPrefetcher {
+        SectionPrefetcher(models: models, settleDelay: .seconds(1), width: width, sleep: sleep)
     }
 
     private func run(
@@ -66,6 +68,27 @@ struct SectionPrefetcherTests {
         let warmer = FakeSectionWarmer()
         await run(warmer, shown: Screen(.storePage))
         #expect(warmer.warmed == AppWorkspaceSection.allCases.filter { $0 != .storePage })
+    }
+
+    /// A long read doesn't hold the next sections, and no more than two
+    /// run at once.
+    @Test func twoSectionsAreReadAtOnce() async {
+        let warmer = FakeSectionWarmer()
+        let gate = Gate()
+        var running = 0
+        var most = 0
+        warmer.onWarm = { section in
+            running += 1
+            most = max(most, running)
+            // The Store Page takes as long as all the others together.
+            if section == .storePage { await gate.wait() } else { await Task.yield() }
+            if section == AppWorkspaceSection.allCases.last { gate.open() }
+            running -= 1
+        }
+        await run(warmer, prefetcher: prefetcher(width: SectionPrefetcher.width))
+        #expect(Set(warmer.warmed) == Set(AppWorkspaceSection.allCases).subtracting([.overview]))
+        #expect(warmer.warmed.count == AppWorkspaceSection.allCases.count - 1)
+        #expect(most == 2)
     }
 
     @Test func whatTheSectionsReadIsKeptForTheApp() async {
@@ -97,8 +120,8 @@ struct SectionPrefetcherTests {
         let waits = Waits()
         let warmer = FakeSectionWarmer()
         await run(warmer, prefetcher: prefetcher { waits.note($0) })
-        #expect(waits.all == [.seconds(2)])
-        #expect(SectionPrefetcher.settleDelay == .seconds(2))
+        #expect(waits.all == [.seconds(1)])
+        #expect(SectionPrefetcher.settleDelay == .seconds(1))
     }
 
     @Test func readsNothingWhenTheAppChangesDuringTheWait() async {
@@ -139,7 +162,7 @@ struct SectionPrefetcherTests {
             warmer, minute: { counts.count > 1 ? counts.removeFirst() : counts.first },
             prefetcher: prefetcher { waits.note($0) }
         )
-        #expect(waits.all == [.seconds(2), SectionPrefetcher.minutePause, SectionPrefetcher.minutePause])
+        #expect(waits.all == [.seconds(1), SectionPrefetcher.minutePause, SectionPrefetcher.minutePause])
         #expect(warmer.warmed.count == AppWorkspaceSection.allCases.count - 1)
     }
 

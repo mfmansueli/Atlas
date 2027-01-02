@@ -60,7 +60,10 @@ struct OverviewSuggestEverythingStarter: ViewModifier {
     }
 
     private func loadScope() async {
-        guard assistants.assistantStatus.isConnected, let workspace = assistants.workspace else { return }
+        guard assistants.assistantStatus.isConnected, var workspace = assistants.workspace else { return }
+        // For the person's button, not an assistant's tool: what the
+        // sections just read will do, and opening the app asks it once.
+        workspace.services = workspace.services.sharingReads
         let loaded = await SuggestEverythingScope.load(app: app, in: workspace)
         guard !Task.isCancelled else { return }
         scope = loaded

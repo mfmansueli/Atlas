@@ -26,10 +26,14 @@ struct LiveScreenshotsServicesTests {
 
     /// The App Asset Library is read beside the sets, whatever the order: it
     /// has nothing of iPhone Duo here (`ScreenshotLibraryReadingTests`).
+    /// So are the App Previews, none unless `routes` has some: `responses`
+    /// answers the screenshots.
     private static func transport(
         _ responses: [CannedHTTPResponse], routes: [(text: String, response: CannedHTTPResponse)] = []
     ) -> FakeHTTPTransport {
-        FakeHTTPTransport(responses, routes: [(text: "appAssetLibraryRefData", response: Canned.page([]))] + routes)
+        FakeHTTPTransport(responses, routes: [(text: "appAssetLibraryRefData", response: Canned.page([]))] + routes + [
+            (text: "appPreviewSets", response: Canned.page([])),
+        ])
     }
 
     /// What was read of the version's languages.
@@ -85,7 +89,7 @@ struct LiveScreenshotsServicesTests {
             Canned.screenshotSet("series10", displayType: "APP_WATCH_SERIES_10", screenshots: ["w1"]),
             Canned.screenshotSet("phone", displayType: "APP_IPHONE_67", screenshots: ["p1"]),
         ], included: [Canned.screenshot("w1", fileName: "w.png", checksum: "c1"), Canned.screenshot("p1", fileName: "p.png", checksum: "c2")])
-        let transport = Self.transport([sets, Canned.page([])])
+        let transport = Self.transport([sets])
         let live = try await services(transport).liveScreenshots(for: app, localizations: [.englishUS: "vl-en"])
         let watch = try #require(live.set(locale: "en-US", displayType: .watch))
         #expect(watch.id == "series10")
@@ -95,9 +99,10 @@ struct LiveScreenshotsServicesTests {
     }
 
     @Test func theScreenshotRequestIncludesTheScreenshots() async throws {
-        let transport = Self.transport([Canned.page([]), Canned.page([])])
+        let transport = Self.transport([Canned.page([])])
         _ = try await services(transport).liveScreenshots(for: app, localizations: [.englishUS: "vl-en"])
-        let query = reads(transport).first?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
+        let request = reads(transport).first { $0.url?.path().hasSuffix("appScreenshotSets") == true }
+        let query = request?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
         #expect(query.contains(URLQueryItem(name: "include", value: "appScreenshots")))
     }
 
@@ -111,11 +116,11 @@ struct LiveScreenshotsServicesTests {
                     Canned.screenshot("e3", deliveryState: "FAILED"),
                 ]
             ),
-            Canned.page([]),
         ])
         let live = try await services(transport).liveScreenshots(for: app, localizations: [.englishUS: "vl-en"])
 
-        let query = reads(transport).first?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
+        let request = reads(transport).first { $0.url?.path().hasSuffix("appScreenshotSets") == true }
+        let query = request?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
         #expect(query.first { $0.name == "fields[appScreenshots]" }?.value?.contains("assetDeliveryState") == true)
         let shots = try #require(live.set(locale: "en-US", displayType: .iPhone)?.screenshots)
         #expect(shots.map(\.missingImage) == [nil, .stillProcessing, .noImage])
@@ -129,7 +134,6 @@ struct LiveScreenshotsServicesTests {
                 next: "https://api.appstoreconnect.apple.com/v1/appStoreVersionLocalizations/vl-en/appScreenshotSets?cursor=2"
             ),
             Canned.page([Canned.screenshotSet("two", displayType: "APP_IPAD_PRO_3GEN_129", screenshots: [])]),
-            Canned.page([]),
         ])
         let live = try await services(transport).liveScreenshots(for: app, localizations: [.englishUS: "vl-en"])
         #expect(live.screenshotSets.map(\.id) == ["one", "two"])

@@ -16,6 +16,7 @@ extension VersionStatusSummary.Needs {
         let questions = OverviewVersionFacts.questions(release: release, blockers: blockers)
         let answered = drafts.answers(for: appID, to: questions).count
         build = blockers.contains(.build(isOneReady: false))
+        isProcessingBuild = build && release.status?.tries.latestUnfinished?.state == .processing
         answers = questions.count - answered
         hasAnswersToSave = !questions.isEmpty && answers == 0
         others = OverviewVersionBuilder.otherBlockers(blockers).count

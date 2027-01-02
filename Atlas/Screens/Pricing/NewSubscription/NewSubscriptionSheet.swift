@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// Create Subscription: the group (one the app has, or a new one), the
-/// subscription's reference name, product ID and duration, its display
+/// Create Subscription: the group (one the app has, or a new one) and its
+/// level there, the subscription's reference name, product ID and duration, its display
 /// name and description in the app's primary language, and its starting
 /// price in the United States. Add to Review & Push queues it; the push
 /// creates it. Names and the product ID follow the group and duration
@@ -28,6 +28,8 @@ struct NewSubscriptionSheet: View {
     var recommend: (Decimal) -> NewSubscriptionRecommendation? = { _ in nil }
     /// Free: the recommended prices carry the PRO chip.
     var isFree = false
+    /// The plans of the group it goes into, with what waits in Review & Push.
+    var levels: (NewSubscriptionGroup) -> SubscriptionLevels = { SubscriptionLevels(groupID: nil, groupName: $0.referenceName, plans: []) }
 
     @State private var draft: NewSubscription
     @State private var recommendation: NewSubscriptionRecommendation?
@@ -53,7 +55,10 @@ struct NewSubscriptionSheet: View {
         onCancel: @escaping () -> Void,
         onAdd: @escaping (NewSubscription) -> Void,
         recommend: @escaping (Decimal) -> NewSubscriptionRecommendation? = { _ in nil },
-        isFree: Bool = false
+        isFree: Bool = false,
+        levels: @escaping (NewSubscriptionGroup) -> SubscriptionLevels = {
+            SubscriptionLevels(groupID: nil, groupName: $0.referenceName, plans: [])
+        }
     ) {
         self.appID = appID
         self.appName = appName
@@ -64,6 +69,7 @@ struct NewSubscriptionSheet: View {
         self.onAdd = onAdd
         self.recommend = recommend
         self.isFree = isFree
+        self.levels = levels
         _draft = State(initialValue: initial)
         switch initial.group {
         case let .existing(id, _):
@@ -128,8 +134,14 @@ struct NewSubscriptionSheet: View {
         .frame(width: 560)
         .frame(minHeight: 420, idealHeight: 640, maxHeight: 700)
         .onChange(of: draft.period) { updateSuggestions() }
-        .onChange(of: groupChoice) { updateSuggestions() }
-        .onChange(of: newGroupReferenceName) { updateSuggestions() }
+        .onChange(of: groupChoice) {
+            updateSuggestions()
+            draft.groupLevel = groupLevels.lowest
+        }
+        .onChange(of: newGroupReferenceName) {
+            updateSuggestions()
+            draft.groupLevel = min(draft.groupLevel, groupLevels.choicesForNewPlan.upperBound)
+        }
         .task(id: priceText) {
             // Lets the typing settle before working out 174 prices.
             try? await Task.sleep(for: .milliseconds(250))
@@ -169,10 +181,37 @@ struct NewSubscriptionSheet: View {
                 field(.groupReferenceName, text: $newGroupReferenceName)
                 field(.groupDisplayName, text: $newGroupDisplayName, prompt: String(localized: "Shown on the App Store"))
             }
+            levelPicker
         } header: {
             Text("Group")
         } footer: {
-            note("People hold one subscription per group and can switch, like Monthly to Annual.")
+            VStack(alignment: .leading, spacing: Spacing.xxSmall) {
+                note("People hold one subscription per group and can switch, like Monthly to Annual.")
+                if hasLevelChoice {
+                    Text(SubscriptionLevelText.subscribers)
+                        .atlasTextStyle(.subheadline)
+                        .foregroundStyle(Palette.label2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("pricing.newSubscription.level.note")
+                }
+            }
+        }
+    }
+
+    /// The plans already in the chosen group.
+    private var groupLevels: SubscriptionLevels { levels(subscription.group) }
+
+    /// A group's first plan is at level 1: nothing to choose.
+    private var hasLevelChoice: Bool { groupLevels.choicesForNewPlan.count > 1 }
+
+    @ViewBuilder
+    private var levelPicker: some View {
+        if hasLevelChoice {
+            VStack(alignment: .leading, spacing: Spacing.xxSmall) {
+                NewSubscriptionLevelPicker(levels: groupLevels, level: $draft.groupLevel)
+                problemText(for: .level)
+            }
+            .id(NewSubscriptionField.level)
         }
     }
 

@@ -17,7 +17,7 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "fields[territories]", value: "currency"),
         ])
         do {
-            return try await get(scheduleURL)
+            return try await get(scheduleURL, as: .shared)
         } catch AppStoreConnectError.notFound {
             return nil
         }
@@ -36,7 +36,8 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "limit", value: "200"),
         ]
         if let territoryID { query.append(URLQueryItem(name: "filter[territory]", value: territoryID)) }
-        return try await pricingPages(of: "/v1/inAppPurchasePriceSchedules/\(scheduleID)/\(automatic ? "automaticPrices" : "manualPrices")", query: query)
+        let path = "/v1/inAppPurchasePriceSchedules/\(scheduleID)/\(automatic ? "automaticPrices" : "manualPrices")"
+        return try await pricingPages(of: path, query: query, as: .shared)
     }
 
     /// `GET /v1/inAppPurchasePricePoints/{id}/equalizations`: the point in
@@ -48,7 +49,7 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "fields[inAppPurchasePricePoints]", value: "customerPrice,proceeds,territory"),
             URLQueryItem(name: "fields[territories]", value: "currency"),
             URLQueryItem(name: "limit", value: "200"),
-        ])
+        ], as: .shared)
     }
 
     /// `GET /v2/inAppPurchases/{id}/pricePoints` for a few territories:

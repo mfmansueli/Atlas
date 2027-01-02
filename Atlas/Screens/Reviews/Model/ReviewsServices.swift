@@ -22,5 +22,7 @@ protocol ReviewsServices {
     func deleteReply(_ replyID: ReviewReply.ID) async throws
     /// Apple's average rating and count in each of `countries` (alpha-2).
     func ratings(for app: StoreApp, countries: Set<String>) async -> StoreRatings
+    /// Apple's own summaries of the reviews, every country's.
+    func appleSummaries(for app: StoreApp) async throws -> [AppleReviewSummary]
     var translator: any ReviewTranslator { get }
 }

@@ -90,6 +90,38 @@ struct AppVersionToolsTests {
         #expect(!failed.isError)
     }
 
+    /// Only a version that can still take a build has its uploads read.
+    @Test func getAppVersionsSaysWhyAnUploadFailed() async throws {
+        let release = FakeReleaseServices()
+        release.versionUploads["2.0"] = [BuildUpload(
+            id: "u213", number: "213", uploaded: AppStoreConnectDate.date("2026-11-18T10:00:00Z"), state: .failed,
+            errors: [BuildUploadReason(code: "90683", description: "Missing purpose string in Info.plist.")]
+        )]
+        var workspace = MCPTestFixtures.workspace(
+            changes: changes, storePage: FakeStorePageServices(contents: [StorePageContentFixtures.editable, StorePageContentFixtures.live])
+        )
+        workspace.services.release = release
+        let context = MCPToolContext(workspace: workspace, clientName: "Claude Code")
+        let outcome = try await GetAppVersionsTool().call(MCPToolArguments(["appId": "Lumen"]), in: context)
+        let versions = try #require(outcome.result["platforms"]?.arrayValue?.first?["versions"]?.arrayValue)
+        let next = try #require(versions.first { $0["versionString"] == "2.0" })
+        let upload = try #require(next["uploads"]?.arrayValue?.first)
+        #expect(upload["buildNumber"] == "213")
+        #expect(upload["state"] == "FAILED")
+        #expect(upload["buildId"] == .null)
+        #expect(upload["errors"]?.arrayValue?.first?["code"] == "90683")
+        #expect(upload["errors"]?.arrayValue?.first?["description"] == "Missing purpose string in Info.plist.")
+        let live = try #require(versions.first { $0["versionString"] == "1.9" })
+        #expect(live["uploads"] == nil)
+        #expect(release.uploadReads == ["2.0"])
+
+        release.versionUploads = [:]
+        let unread = try await GetAppVersionsTool().call(MCPToolArguments(["appId": "Lumen"]), in: context)
+        let again = try #require(unread.result["platforms"]?.arrayValue?.first?["versions"]?.arrayValue?.first { $0["versionString"] == "2.0" })
+        #expect(again["uploads"] == .null)
+        #expect(again["buildsError"] == nil)
+    }
+
     @Test func aVersionInProgressCantBeCreated() async throws {
         let inProgress = context([StorePageContentFixtures.editable, StorePageContentFixtures.live])
         let outcome = try await GetAppVersionsTool().call(MCPToolArguments(["appId": "Lumen"]), in: inProgress)

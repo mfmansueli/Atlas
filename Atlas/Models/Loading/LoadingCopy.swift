@@ -91,6 +91,10 @@ enum LoadingCopy {
         LoadingMessage(spoken: String(localized: "Loading the privacy URLs", comment: "kind:loading"))
     }
 
+    static var licenseAgreement: LoadingMessage {
+        LoadingMessage(spoken: String(localized: "Loading the license agreement", comment: "kind:loading"))
+    }
+
     static var reviewerFiles: LoadingMessage {
         LoadingMessage(spoken: String(localized: "Loading the reviewer’s files", comment: "kind:loading"))
     }

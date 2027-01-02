@@ -32,6 +32,7 @@ final class SampleLedger {
 
     /// Keeps a pushed change; a later one of the same field replaces it.
     func keep(_ change: PendingChange) {
+        let change = completed(change)
         record.pushed.removeAll { $0.id == change.id }
         record.pushed.append(change)
         save()

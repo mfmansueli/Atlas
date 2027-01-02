@@ -35,6 +35,8 @@ struct MCPPriceRun {
     private(set) var queuedLayers: [PendingChange.ID: SuggestionLayers] = [:]
     /// A withdraw call: what left reads "withdrawn", counted apart.
     var reportsWithdrawals = false
+    /// When the prices start, if the call says.
+    var start = MCPPriceStart.asQueued
 
     /// The changes the call queued, for its how sure.
     var queuedIDs: [PendingChange.ID] {
@@ -53,7 +55,8 @@ struct MCPPriceRun {
         var decided: [MCPPriceProposer.Outcome?] = items.map(\.preset)
         if sheet.product.isInAppPurchase {
             let open = items.indices.filter { decided[$0] == nil }
-            let iapOutcomes = MCPInAppPurchasePriceProposer(sheet: sheet, source: source).propose(open.map { (items[$0].proposal, items[$0].territory) })
+            let iapOutcomes = MCPInAppPurchasePriceProposer(sheet: sheet, source: source, start: start)
+                .propose(open.map { (items[$0].proposal, items[$0].territory) })
             for (index, outcome) in zip(open, iapOutcomes) {
                 decided[index] = outcome
             }
@@ -76,6 +79,18 @@ struct MCPPriceRun {
             add(item.proposal, territoryID: item.territory?.id, outcome, target: sheet.target(item.territory?.name ?? item.proposal.territory))
             if case let .queued(changeID, _) = outcome { noteLayers(of: item.proposal, details: details, on: changeID) }
         }
+        if !sheet.product.isInAppPurchase { startSubscription(sheet) }
+    }
+
+    /// A subscription's start day, on every price change of it that waits,
+    /// as propose_price_schedule sets it.
+    private func startSubscription(_ sheet: MCPPriceSheet) {
+        guard case let .starting(day) = start, !queuedIDs.isEmpty else { return }
+        let (queue, appID, productID) = (sheet.workspace.changes, sheet.app.id, sheet.product.id)
+        var schedule = PriceSchedule.current(in: queue, appID: appID, productID: productID)
+        guard schedule.startDay != day else { return }
+        schedule.startDay = day
+        schedule.apply(in: queue, appID: appID, productID: productID)
     }
 
     /// Puts each queued change's details and how sure on it.
@@ -110,6 +125,11 @@ struct MCPPriceRun {
 
     // MARK: - Private
 
+    /// The day a queued price starts, when the call gives one.
+    private func addStart(to result: inout [String: JSONValue]) {
+        if let day = start.day { result["startDate"] = .string(day) }
+    }
+
     private func result(_ proposal: MCPPriceProposal, territoryID: String?, outcome: MCPPriceProposer.Outcome) -> JSONValue {
         var result: [String: JSONValue] = ["territory": .string(territoryID ?? proposal.territory)]
         if proposal.isAutomatic {
@@ -123,6 +143,7 @@ struct MCPPriceRun {
         case let .queued(changeID, competing):
             result["status"] = "queued"
             result["changeId"] = .string(changeID)
+            addStart(to: &result)
             if competing {
                 result["note"] = "The person set another price here too. Both wait in Review & Push, where they pick one."
             }

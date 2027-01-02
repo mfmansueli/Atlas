@@ -97,7 +97,7 @@ struct PricingProductCardView: View {
                         }
                         if let priceTestTip { PriceTestPill(tip: priceTestTip) }
                     }
-                    Text("\(card.kindText) · \(card.product.productID)")
+                    Text(card.captionText)
                         .font(.subheadline)
                         .foregroundStyle(Palette.label2)
                         .lineLimit(1)
@@ -135,7 +135,7 @@ struct PricingProductCardView: View {
         .accessibilityIdentifier("pricing.card.openPage")
     }
 
-    private var isNotPushed: Bool { card.hasQueuedChanges || hasQueuedWayToPay }
+    private var isNotPushed: Bool { card.hasQueuedChanges || hasQueuedWayToPay || card.hasQueuedLevel }
 
     private var headerShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Radius.banner, style: .continuous)
@@ -150,7 +150,8 @@ struct PricingProductCardView: View {
 
     /// "$39.99 in the United States, not pushed".
     private var openValue: String {
-        let price = card.basePrice.map { "\($0) \(card.baseTerritoryText)" } ?? ""
+        let base = card.basePrice.map { "\($0) \(card.baseTerritoryText)" }
+        let price = [base, card.levelText].compactMap(\.self).joined(separator: ", ")
         guard isNotPushed else { return price }
         return price.isEmpty
             ? String(localized: "Not pushed")

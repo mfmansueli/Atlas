@@ -49,6 +49,28 @@ struct WorkspaceNavigatorSubmitTests {
         #expect(!navigator.isSubmitPresented)
     }
 
+    /// The footer says Submit… from what was last seen, before the version
+    /// is read: a click opened the Overview, which already showed.
+    @Test func submitOpensTheSheetBeforeTheVersionIsRead() {
+        let navigator = WorkspaceNavigator()
+        navigator.openVersion(.submit, isRead: false)
+        #expect(navigator.submitIntent == .version)
+        #expect(navigator.versionRequest == nil)
+    }
+
+    /// Releasing needs the version as App Store Connect has it now.
+    @Test(arguments: [VersionStatusSummary.Action.release, .answer, .fix])
+    func theOtherButtonsWaitForTheVersion(_ action: VersionStatusSummary.Action) {
+        let navigator = WorkspaceNavigator()
+        navigator.openVersion(action, isRead: false)
+        #expect(navigator.section == .overview)
+        #expect(navigator.versionRequest != nil)
+        #expect(navigator.versionRequest?.action == nil)
+        navigator.openVersion(action, isRead: true)
+        #expect(navigator.versionRequest?.action == action)
+        #expect(!navigator.isSubmitPresented)
+    }
+
     /// Read Them…: Review & Push, then the list again.
     @Test func readingTheChangesComesBackToTheList() {
         let navigator = WorkspaceNavigator()

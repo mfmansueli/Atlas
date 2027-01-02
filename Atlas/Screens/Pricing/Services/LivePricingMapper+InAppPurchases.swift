@@ -61,9 +61,42 @@ extension LivePricingMapper {
         Set(inEffect(manual, commission: commission, today: today).keys)
     }
 
-    /// Manual prices that start after today: a new schedule replaces them.
-    static func laterInAppPurchasePriceCount(_ manual: PricingAPIDocument<InAppPurchasePriceAttributes>, today: String) -> Int {
-        manual.data.count { ($0.attributes.startDate ?? "") > today }
+    /// Every price set by hand from today on, with its days: a new schedule
+    /// sends them all again. Nil when one came without its country or price
+    /// point, so nothing is sent without it.
+    static func inAppPurchaseManualPrices(
+        _ manual: PricingAPIDocument<InAppPurchasePriceAttributes>, baseTerritoryID: String, today: String
+    ) -> [ManualPrice]? {
+        let prices = manual.data.compactMap { price -> ManualPrice? in
+            guard let territoryID = price.related("territory")?.id, let pointID = price.related("inAppPurchasePricePoint")?.id else { return nil }
+            return ManualPrice(
+                territoryID: territoryID, pricePointID: pointID, startDay: price.attributes.startDate, endDay: price.attributes.endDate
+            )
+        }
+        guard prices.count == manual.data.count else { return nil }
+        return ManualPriceSchedule(baseTerritoryID: baseTerritoryID, prices: prices, today: today).prices
+    }
+
+    /// The soonest price set by hand for a later day, by territory.
+    static func scheduledInAppPurchasePrices(
+        _ manual: PricingAPIDocument<InAppPurchasePriceAttributes>, commission: Commission, today: String
+    ) -> [String: ScheduledPrice] {
+        let included = manual.includedByKey()
+        var result: [String: ScheduledPrice] = [:]
+        for price in manual.data {
+            guard let startDay = price.attributes.startDate, startDay > today,
+                  let territoryID = price.related("territory")?.id, result[territoryID].map({ $0.startDay > startDay }) ?? true,
+                  let pointID = price.related("inAppPurchasePricePoint"),
+                  let point = inAppPurchasePricePoint(
+                      id: pointID.id,
+                      customerPrice: included[pointID]?.attributes?.customerPrice,
+                      proceeds: included[pointID]?.attributes?.proceeds,
+                      commission: commission
+                  )
+            else { continue }
+            result[territoryID] = ScheduledPrice(startDay: startDay, point: point)
+        }
+        return result
     }
 
     // MARK: - Private

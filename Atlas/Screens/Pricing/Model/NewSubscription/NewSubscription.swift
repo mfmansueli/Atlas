@@ -17,6 +17,8 @@ struct NewSubscription: Hashable, Sendable {
     /// It can't be changed or used again once it's created.
     var productID: String
     var period: SubscriptionPeriod
+    /// Its level in the group: 1 offers the most, and plans may share one.
+    var groupLevel = 1
     var isFamilySharable = false
     /// The language its display name and description are written in: the
     /// app's primary one.

@@ -14,8 +14,8 @@ import SwiftUI
 struct AcceptAllPricesSheet: View {
     let plan: AcceptAllPricesPlan
     let productName: String
-    /// A subscription; an in-app purchase's prices change on push, and keep
-    /// no current price.
+    /// A subscription; an in-app purchase's day is set under the table, and
+    /// it keeps no current price.
     let canSchedule: Bool
     /// "Europe is in a price test: its 14 suggested prices
     /// are left out." (board 76, `pt-acc`).

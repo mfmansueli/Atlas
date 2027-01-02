@@ -33,6 +33,9 @@ final class ReviewsStore {
     private(set) var settings = ReviewsSettings()
     private var archives: [StoreApp.ID: ReviewsArchive] = [:]
     @ObservationIgnored private let directory: URL?
+    /// When Apple was last asked for its summaries, answered or not: a key
+    /// that can't read them isn't asked again each time the section opens.
+    @ObservationIgnored var summariesAskedAt: [StoreApp.ID: Date] = [:]
     @ObservationIgnored var now: () -> Date = { .now }
 
     init(directory: URL? = nil) {
@@ -173,7 +176,9 @@ final class ReviewsStore {
 
     // MARK: - Files
 
-    private func update(_ appID: StoreApp.ID, _ change: (inout ReviewsArchive) -> Void) {
+    /// Changes an app's archive and keeps it on disk; for the store's own
+    /// extensions.
+    func update(_ appID: StoreApp.ID, _ change: (inout ReviewsArchive) -> Void) {
         var archive = archive(for: appID)
         change(&archive)
         guard archive != archives[appID] else { return }

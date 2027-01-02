@@ -179,8 +179,7 @@ enum MCPPrompt: String, CaseIterable, Identifiable, Sendable {
         risk's language. \(StoreTextRules.summary) A rewrite keeps every Terms of Use and Privacy Policy link.
         3. China mainland's AI content and Security Assessment: propose the answer with propose_compliance_answers \
         only when the project shows it; never make up a filing number.
-        4. Risks only App Store Connect fixes (App Compliance documents, the license agreement): tell the person \
-        where.
+        4. Risks only App Store Connect fixes (App Compliance documents): tell the person where.
         End with the risks in order (blocks review first): what you proposed, what's left for the person, and what \
         couldn't be checked. Never say the app is ready while notChecked isn't empty.
         """

@@ -40,6 +40,7 @@ extension MCPServerController {
         if request.path.hasPrefix(MCPEndpoint.screenshotFilePath) { return await receiveScreenshotFileUpload(request) }
         if request.path.hasPrefix(MCPEndpoint.appPreviewFilePath) { return await receiveAppPreviewFileUpload(request) }
         if request.path.hasPrefix(MCPEndpoint.reviewScreenshotPath) { return await receiveReviewScreenshotUpload(request) }
+        if request.path.hasPrefix(MCPEndpoint.encryptionDocumentPath) { return await receiveEncryptionDocumentUpload(request) }
         if request.path.hasPrefix(MCPEndpoint.promotedPicturePath) { return await receivePromotedPictureUpload(request) }
         return nil
     }

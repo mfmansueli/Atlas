@@ -63,6 +63,29 @@ final class OverviewVersionUITests: XCTestCase {
         }
     }
 
+    /// The only build was refused: the card asks for a new one, and the row
+    /// says why with Apple's codes in Details.
+    func testABuildAppleRefusedIsOnTheCard() {
+        app.launch(debugScene: "ov-build-refused")
+        XCTAssertTrue(says("overview.version.title", "Upload a new build for 1.4", timeout: 15))
+        XCTAssertTrue(app.buttons["overview.version.xcode"].exists)
+        XCTAssertTrue(app.buttons["overview.row.refusedBuild"].label.hasPrefix("Apple couldn’t process build 214"))
+        XCTAssertTrue(says("overview.row.refusedBuild.next", "Fix what Apple says in Details"))
+        XCTAssertFalse(element("suggestion.details").exists)
+        element("suggestion.details.toggle").click()
+        XCTAssertTrue(says("suggestion.details", "90683 · Missing purpose string"))
+        attach("ov-build-refused")
+    }
+
+    /// Nothing to do while Apple has the build, and no progress is made up.
+    func testABuildAppleIsProcessingIsOnTheCard() {
+        app.launch(debugScene: "ov-build-processing")
+        XCTAssertTrue(says("overview.version.title", "Apple is processing build 213", timeout: 15))
+        XCTAssertFalse(app.buttons["overview.version.xcode"].exists)
+        XCTAssertEqual(element("sidebar.version").label, "Version 1.4, Processing build")
+        attach("ov-build-processing")
+    }
+
     /// Out for everyone: writing the next version is a click away, and
     /// starts nothing at Apple.
     func testALiveVersionOpensTheNextOne() {

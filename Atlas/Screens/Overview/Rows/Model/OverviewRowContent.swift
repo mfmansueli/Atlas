@@ -22,6 +22,8 @@ struct OverviewRowContent: Identifiable, Hashable, Sendable {
         var next: String?
         /// Every language a grouped decision covers.
         var more: String?
+        /// Apple's own codes and words, folded under Details.
+        var details: String?
         var source: OverviewRowSource?
         var actionTitle: String?
         var action: OverviewRowAction?

@@ -46,7 +46,7 @@ enum SampleReleaseData {
                 id: phase.version.id, versionString: phase.version.versionString, platform: "IOS", state: phase.state,
                 timing: ReleaseTiming(releaseType: SampleFacts.release.rawValue, earliestReleaseDate: nil)
             ),
-            builds: builds, attachedBuildID: attachedBuildID
+            builds: builds, uploads: uploads, attachedBuildID: attachedBuildID
         )
         switch phase {
         case .prepare, .prepareWithMac, .live, .processing, .notStarted, .first:

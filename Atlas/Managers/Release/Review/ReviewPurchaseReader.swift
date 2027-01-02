@@ -36,9 +36,9 @@ struct ReviewPurchaseReader {
         // has while a replaced picture may be in it: seen in review, a
         // later rejection is about that one.
         let hasReplaced = await !ledger.pictureIDs.isEmpty
-        for index in all.indices where all[index].isOutOfReview || (hasReplaced && all[index].history.next != nil) {
-            try await fill(&all[index])
-        }
+        let opened = all.indices.filter { all[$0].isOutOfReview || (hasReplaced && all[$0].history.next != nil) }
+        let whole = try await ConcurrentReads.map(opened.map { all[$0] }) { try await filled($0) }
+        for (index, purchase) in zip(opened, whole) { all[index] = purchase }
         await ledger.settle(all.flatMap(\.history.versions))
         return await Result(
             purchases: all.filter(\.isOutOfReview), approvedTypes: approvedTypes, names: names, replacedPictureIDs: ledger.pictureIDs
@@ -50,13 +50,13 @@ struct ReviewPurchaseReader {
     /// Every group, then its subscriptions.
     private func subscriptions(appID: StoreApp.ID) async throws -> [ReviewPurchase] {
         let groups = try await client.reviewSubscriptionGroups(appID: appID)
+        let pages = try await ConcurrentReads.map(groups.data) { try await client.reviewSubscriptions(groupID: $0.id) }
         var all: [ReviewPurchase] = []
-        for group in groups.data {
+        for (group, page) in zip(groups.data, pages) {
             let own = Self.history(of: group, in: groups)
             let name = group.attributes?.referenceName ?? ""
             all.append(ReviewPurchase(kind: .subscriptionGroup, id: group.id, name: name, history: own, versionIDs: Self.versionIDs(of: group)))
             let shared = ReviewPurchase.Group(id: group.id, name: name, history: own, isApproved: own.live != nil)
-            let page = try await client.reviewSubscriptions(groupID: group.id)
             all += page.data.map { subscription in
                 ReviewPurchase(
                     kind: .subscription, id: subscription.id, name: subscription.attributes?.name ?? subscription.attributes?.productId ?? "",
@@ -90,16 +90,18 @@ struct ReviewPurchaseReader {
 
     // MARK: - What's inside
 
-    private func fill(_ purchase: inout ReviewPurchase) async throws {
+    private func filled(_ purchase: ReviewPurchase) async throws -> ReviewPurchase {
+        var purchase = purchase
         let versions = try await versions(of: purchase)
         if !versions.isEmpty { purchase.history = PurchaseVersionHistory(versions) }
-        guard purchase.isOutOfReview, !purchase.wasApproved, let owner = Self.screenshotOwner(purchase.kind) else { return }
+        guard purchase.isOutOfReview, !purchase.wasApproved, let owner = Self.screenshotOwner(purchase.kind) else { return purchase }
         // New to Apple: its price, and the paywall's picture it needs. The
         // sheet still opens when either can't be read.
         purchase.hasReviewScreenshot = try? await hasReviewScreenshot(owner, id: purchase.id)
         if purchase.kind == .subscription, let price = try? await price(subscriptionID: purchase.id) {
             purchase.price = [price, purchase.period].compactMap(\.self).joined(separator: " ")
         }
+        return purchase
     }
 
     /// Its versions with their texts, and their pictures when it can have

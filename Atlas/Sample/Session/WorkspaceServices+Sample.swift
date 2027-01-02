@@ -36,7 +36,7 @@ extension WorkspaceServices {
             storePage: storePage,
             appInformation: sampleAppInformation(state: state, ledger: ledger),
             retention: SampleRetentionServices(ledger: ledger),
-            appPriceAvailability: SampleAppPriceAvailabilityServices(),
+            appPriceAvailability: SampleAppPriceAvailabilityServices(ledger: ledger),
             // No fixed context: Analytics reads the languages, prices and
             // retention messages the other sections show.
             analytics: SampleAnalyticsServices(fixedContext: nil),

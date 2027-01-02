@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// The General page's values: categories and content rights for the whole
-/// app, copyright and release for one version. Both App Store Connect's
+/// The General page's values: categories, content rights and streamlined
+/// purchasing for the whole app, copyright and release for one version. Both App Store Connect's
 /// values and the ones shown with pending changes on top.
 struct GeneralValues: Hashable, Sendable {
     /// Category IDs, e.g. `LIFESTYLE`; nil when not chosen.
@@ -25,6 +25,12 @@ struct GeneralValues: Hashable, Sendable {
     var copyright = ""
     var release: ReleaseOption?
     var earliestReleaseDate: Date?
+    /// The app's `streamlinedPurchasingEnabled`: whether people buy the
+    /// subscriptions the App Store shows right there, or in the app. Nil
+    /// when App Store Connect didn't say: on, as Apple starts every app.
+    var streamlinedPurchasing: Bool?
+
+    var usesStreamlinedPurchasing: Bool { streamlinedPurchasing ?? true }
 
     var isGame: Bool { primaryCategory == AppCategory.gamesID }
     /// Games is the secondary category: it takes subcategories of its own.

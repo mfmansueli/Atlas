@@ -82,8 +82,8 @@ extension PricingViewModel {
         countriesMatrix(productID: productID)?.baseRow?.territory.referenceName ?? "US"
     }
 
-    /// Whether the product's price changes can start on a date (a
-    /// subscription's `startDate`); an in-app purchase's change now.
+    /// Whether Accept All N… asks when the prices start and who keeps
+    /// theirs: a subscription's. An in-app purchase has no suggestions.
     func countriesCanSchedule(productID: String) -> Bool {
         countriesProduct(productID: productID)?.isInAppPurchase == false
     }
@@ -99,7 +99,7 @@ extension PricingViewModel {
         guard let matrix = countriesMatrix(productID: productID) else { return }
         var schedule = matrix.schedule
         schedule.startDay = nil
-        matrix.setSchedule(schedule)
+        setSchedule(schedule, productID: productID)
     }
 
     /// Price changes start: On a Date…, the schedule sheet for this product.

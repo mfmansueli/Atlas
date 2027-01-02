@@ -24,7 +24,7 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "fields[subscriptions]", value: Self.subscriptionFields),
             URLQueryItem(name: "limit[subscriptions]", value: "\(Self.includedSubscriptionLimit)"),
             URLQueryItem(name: "limit", value: "200"),
-        ])
+        ], as: .shared)
         for index in groups.data.indices where groups.data[index].relatedAll("subscriptions").count >= Self.includedSubscriptionLimit {
             let subscriptions = try await pricedSubscriptions(groupID: groups.data[index].id)
             let identifiers = subscriptions.map { PricingAPIIdentifier(type: $0.type, id: $0.id) }
@@ -39,17 +39,17 @@ extension AppStoreConnectClient {
         try await pricingPages(of: "/v1/subscriptionGroups/\(groupID)/subscriptions", query: [
             URLQueryItem(name: "fields[subscriptions]", value: Self.subscriptionFields),
             URLQueryItem(name: "limit", value: "200"),
-        ]).data
+        ], as: .shared).data
     }
 
-    private static let subscriptionFields = "name,productId,state,subscriptionPeriod"
+    private static let subscriptionFields = "name,productId,state,subscriptionPeriod,groupLevel"
 
     /// `GET /v1/apps/{id}/inAppPurchasesV2`, every page.
     func pricedInAppPurchases(appID: String) async throws -> [PricingAPIResource<InAppPurchaseAttributes>] {
         try await pricingPages(of: "/v1/apps/\(appID)/inAppPurchasesV2", query: [
             URLQueryItem(name: "fields[inAppPurchases]", value: "name,productId,inAppPurchaseType,state"),
             URLQueryItem(name: "limit", value: "200"),
-        ]).data
+        ], as: .shared).data
     }
 
     /// `GET /v1/subscriptions/{id}/prices` with each price's point,
@@ -65,7 +65,7 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "limit", value: "200"),
         ]
         if let territoryID { query.append(URLQueryItem(name: "filter[territory]", value: territoryID)) }
-        return try await pricingPages(of: "/v1/subscriptions/\(subscriptionID)/prices", query: query)
+        return try await pricingPages(of: "/v1/subscriptions/\(subscriptionID)/prices", query: query, as: .shared)
     }
 
     /// `GET /v1/subscriptions/{id}/pricePoints` for a few territories: Apple's
@@ -91,15 +91,17 @@ extension AppStoreConnectClient {
             URLQueryItem(name: "fields[subscriptionPricePoints]", value: "customerPrice,proceeds,proceedsYear2,territory"),
             URLQueryItem(name: "fields[territories]", value: "currency"),
             URLQueryItem(name: "limit", value: "200"),
-        ])
+        ], as: .shared)
     }
 
     /// Follows `links.next`, keeping `included` from every page.
-    func pricingPages<Attributes>(of path: String, query: [URLQueryItem]) async throws -> PricingAPIDocument<Attributes> {
+    func pricingPages<Attributes>(
+        of path: String, query: [URLQueryItem], as kind: AppStoreConnectReadKind = .section
+    ) async throws -> PricingAPIDocument<Attributes> {
         var next: URL? = url(path, query: query)
         var merged = PricingAPIDocument<Attributes>(data: [], included: [])
         while let pageURL = next {
-            let page: PricingAPIDocument<Attributes> = try await get(pageURL)
+            let page: PricingAPIDocument<Attributes> = try await get(pageURL, as: kind)
             merged.data += page.data
             merged.included = (merged.included ?? []) + (page.included ?? [])
             next = page.links?.next

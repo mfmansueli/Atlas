@@ -5,8 +5,8 @@
 
 import Foundation
 
-// General: categories (relationships of the app info), content rights (an
-// attribute of the app), copyright and release (attributes of the version).
+// General: categories (relationships of the app info), content rights and
+// streamlined purchasing (attributes of the app), copyright and release (attributes of the version).
 extension AppInformationChangeBuilder {
     enum GeneralKey {
         static let primaryCategory = "primaryCategory"
@@ -14,6 +14,7 @@ extension AppInformationChangeBuilder {
         static let gamesSubcategories = "gamesSubcategories"
         static let secondaryGamesSubcategories = "secondaryGamesSubcategories"
         static let contentRights = "contentRights"
+        static let streamlinedPurchasing = "streamlinedPurchasing"
         static let copyright = "copyright"
         static let release = "release"
     }
@@ -98,6 +99,32 @@ extension AppInformationChangeBuilder {
         )
     }
 
+    /// Where people buy the subscriptions the App Store shows: right there,
+    /// or in the app.
+    func streamlinedPurchasingChange(from old: Bool?, to new: Bool, source: ChangeSource = .you) -> PendingChange? {
+        let wasOn = old ?? true
+        guard wasOn != new else { return nil }
+        let attribute = Self.streamlinedPurchasingAttribute
+        return PendingChange(
+            id: changeID(.general, GeneralKey.streamlinedPurchasing),
+            appID: appID,
+            section: .appInformation,
+            group: group(.general),
+            title: String(localized: "Streamlined purchasing", comment: "kind:field-label · App Information, General"),
+            oldValue: Self.streamlinedPurchasingText(wasOn),
+            newValue: Self.streamlinedPurchasingText(new),
+            source: source,
+            requests: [Self.patch("apps", id: appID, attributes: [attribute: .bool(new)])],
+            restoreRequests: [Self.patch("apps", id: appID, attributes: [attribute: .bool(wasOn)])],
+            conflictCheck: ConflictCheck(
+                path: "/v1/apps/\(appID)?fields[apps]=\(attribute)",
+                keyPath: ["data", "attributes", attribute],
+                expected: old.flatMap { AppInformationAPIValue.bool($0).conflictValue },
+                format: .streamlinedPurchasing
+            )
+        )
+    }
+
     func copyrightChange(from old: String, to new: String, source: ChangeSource = .you) -> PendingChange? {
         guard old != new, let versionID = ids.versionID else { return nil }
         return PendingChange(
@@ -160,6 +187,8 @@ extension AppInformationChangeBuilder {
             case changeID(.general, GeneralKey.contentRights):
                 values.contentRights = document.attribute("contentRightsDeclaration")?.stringValue.flatMap(ContentRights.init(rawValue:))
                 values.rightsConfirmed = change.blockedReason == nil
+            case changeID(.general, GeneralKey.streamlinedPurchasing):
+                values.streamlinedPurchasing = document.attribute(Self.streamlinedPurchasingAttribute)?.boolValue ?? values.streamlinedPurchasing
             case versionChangeID(.general, GeneralKey.copyright):
                 values.copyright = document.attribute("copyright")?.stringValue ?? ""
             case versionChangeID(.general, GeneralKey.release):
@@ -173,6 +202,15 @@ extension AppInformationChangeBuilder {
     }
 
     // MARK: - Helpers
+
+    static let streamlinedPurchasingAttribute = "streamlinedPurchasingEnabled"
+
+    /// What it is, and where people buy then.
+    static func streamlinedPurchasingText(_ isOn: Bool) -> String {
+        isOn
+            ? String(localized: "On · people subscribe on the App Store", comment: "kind:value · Review & Push, streamlined purchasing")
+            : String(localized: "Off · people subscribe in your app", comment: "kind:value · Review & Push, streamlined purchasing")
+    }
 
     static func category(_ id: String?) -> AppInformationWriteDocument.Relationship {
         AppInformationWriteDocument.Relationship(data: id.map { AppInformationWriteDocument.Identifier(type: "appCategories", id: $0) })

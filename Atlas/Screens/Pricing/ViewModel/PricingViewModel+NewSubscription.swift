@@ -38,6 +38,9 @@ extension PricingViewModel {
             referenceName: "\(group.referenceName) \(period.shortTitle)",
             productID: Self.suggestedProductID(bundleID: app.bundleID, period: period),
             period: period,
+            // Beside the lowest plans: the same content for another duration
+            // shares their level.
+            groupLevel: subscriptionLevels(of: group).lowest,
             locale: locale,
             displayName: "\(group.referenceName) \(period.shortTitle)",
             description: ""
@@ -54,7 +57,9 @@ extension PricingViewModel {
     func problems(for subscription: NewSubscription) -> [NewSubscriptionProblem] {
         let ownID = NewSubscriptionChangeBuilder.changeID(appID: app.id, productID: NewSubscription.trimmed(subscription.productID))
         let taken = NewSubscriptionChangeBuilder.takenProductIDs(appID: app.id, catalog: catalog, queue: queue, except: ownID)
-        return subscription.problems(takenProductIDs: taken, groupNames: subscriptionGroups.map(\.name))
+        return subscription.problems(
+            takenProductIDs: taken, groupNames: subscriptionGroups.map(\.name), levels: subscriptionLevels(of: subscription.group, except: ownID)
+        )
     }
 
     /// Create Subscription's Add to Review & Push. With the recommended

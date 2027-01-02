@@ -52,12 +52,19 @@ enum SubscriptionPricesFixtures {
         ], amounts: ["400", "500", "600", "800", "60", "19.90"])
     }
 
+    /// ¥800 from January 5, as App Store Connect has it.
+    static func scheduledResource(
+        subscriptionID: String = "monthly", territoryID: String = "JPN", amount: String = "800"
+    ) -> ScheduledSubscriptionPrice {
+        ScheduledSubscriptionPrice(
+            id: "later", subscriptionID: subscriptionID, territoryID: territoryID, pricePointID: "price-\(amount)", startDay: "2027-01-05"
+        )
+    }
+
     /// ¥800 from January 5, as Pricing keeps it.
     static func scheduled(subscriptionID: String = "monthly", territoryID: String = "JPN", amount: String = "800") -> ScheduledPrice {
         ScheduledPrice(
-            resource: ScheduledSubscriptionPrice(
-                id: "later", subscriptionID: subscriptionID, territoryID: territoryID, pricePointID: "price-\(amount)", startDay: "2027-01-05"
-            ),
+            resource: scheduledResource(subscriptionID: subscriptionID, territoryID: territoryID, amount: amount),
             point: PricePoint(
                 customerPrice: PricingFixtures.money(amount), proceeds: PricingFixtures.money(amount), appStoreConnectID: "price-\(amount)"
             )

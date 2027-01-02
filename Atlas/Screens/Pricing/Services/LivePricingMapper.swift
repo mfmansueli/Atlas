@@ -25,7 +25,8 @@ enum LivePricingMapper {
                     period: attributes.subscriptionPeriod.flatMap(SubscriptionPeriod.init(rawValue:)),
                     isInAppPurchase: false,
                     reviewState: stateTitle(attributes.state),
-                    stateCode: attributes.state
+                    stateCode: attributes.state,
+                    groupLevel: attributes.groupLevel
                 )
             }
             return PricingProductGroup(id: group.id, name: group.attributes.referenceName, isInAppPurchases: false, products: products)

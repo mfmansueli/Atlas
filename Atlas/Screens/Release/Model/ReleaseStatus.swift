@@ -10,6 +10,9 @@ struct ReleaseStatus: Hashable, Sendable {
     var version: ReleaseVersion
     /// The builds uploaded for this version, newest first.
     var builds: [ReleaseBuild] = []
+    /// The tries to send a build for it, newest first: also the ones Apple
+    /// refused. Nil when they weren't read, or the key's role can't.
+    var uploads: [BuildUpload]?
     /// The build App Store Connect has attached to the version.
     var attachedBuildID: String?
     var phased: PhasedRelease?
@@ -25,6 +28,8 @@ struct ReleaseStatus: Hashable, Sendable {
     var phase: ReleasePhase {
         ReleasePhase(state: version.state, phased: phased)
     }
+
+    var tries: BuildTries { BuildTries(builds: builds, uploads: uploads ?? []) }
 
     var attachedBuild: ReleaseBuild? {
         builds.first { $0.id == attachedBuildID }

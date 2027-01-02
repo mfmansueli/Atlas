@@ -11,7 +11,7 @@ import Foundation
 /// Connect's attribute names. A picked value is kept as App Store Connect's
 /// id (`PRODUCTIVITY`, `AFTER_APPROVAL`, `USES_THIRD_PARTY_CONTENT`; Games
 /// subcategories, the primary or the secondary category's, comma-separated;
-/// sign-in required as `yes` or `no`) and
+/// sign-in required and streamlined purchasing as `yes` or `no`) and
 /// shown by name. The demo account's password is never one: it stays out
 /// of suggestions and MCP.
 enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable, Sendable {
@@ -23,6 +23,9 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
     /// The secondary category's, up to two, only while it's Games.
     case secondaryGamesSubcategories
     case contentRights
+    /// Whether people subscribe on the App Store itself, or finish in the
+    /// app.
+    case streamlinedPurchasing = "streamlinedPurchasingEnabled"
     case release
     case contactFirstName
     case contactLastName
@@ -40,7 +43,9 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
 
     var page: AppInformationPage {
         switch self {
-        case .copyright, .primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights, .release: .general
+        case .copyright, .primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights,
+             .streamlinedPurchasing, .release:
+            .general
         case .contactFirstName, .contactLastName, .contactPhone, .contactEmail, .demoAccountRequired, .demoAccountName, .notes: .appReview
         case .accessibilityURL: .accessibility
         }
@@ -54,6 +59,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
         case .gamesSubcategories: String(localized: "Games Subcategories")
         case .secondaryGamesSubcategories: String(localized: "Secondary Games Subcategories")
         case .contentRights: String(localized: "Third-Party Content")
+        case .streamlinedPurchasing: String(localized: "Streamlined Purchasing", comment: "kind:field-label · App Information, General")
         case .release: String(localized: "Version Release")
         case .accessibilityURL: String(localized: "Accessibility URL")
         case .contactFirstName, .contactLastName, .contactPhone, .contactEmail, .demoAccountRequired, .demoAccountName, .notes:
@@ -71,23 +77,28 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
         case .demoAccountRequired: .signInRequired
         case .demoAccountName: .userName
         case .notes: .notes
-        case .copyright, .primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights, .release,
-             .accessibilityURL:
+        case .copyright, .primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights,
+             .streamlinedPurchasing, .release, .accessibilityURL:
             nil
         }
     }
 
     /// Set per version (copyright, release, App Review), so a version in
-    /// review or live is locked; the categories, content rights and the
-    /// accessibility URL belong to the app.
+    /// review or live is locked; the categories, content rights, streamlined
+    /// purchasing and the accessibility URL belong to the app.
     var isVersionLevel: Bool {
-        ![.primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights, .accessibilityURL].contains(self)
+        ![
+            .primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights, .streamlinedPurchasing,
+            .accessibilityURL,
+        ].contains(self)
     }
 
     /// Picked from a list rather than typed.
     var isPicked: Bool {
-        [.primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights, .release, .demoAccountRequired]
-            .contains(self)
+        [
+            .primaryCategory, .secondaryCategory, .gamesSubcategories, .secondaryGamesSubcategories, .contentRights, .streamlinedPurchasing,
+            .release, .demoAccountRequired,
+        ].contains(self)
     }
 
     var isURL: Bool { self == .accessibilityURL }
@@ -105,6 +116,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
     var aliases: [String] {
         switch self {
         case .demoAccountRequired: ["signInRequired"]
+        case .streamlinedPurchasing: ["streamlinedPurchasing"]
         case .demoAccountName: ["userName", "demoAccountUserName"]
         default: []
         }
@@ -130,7 +142,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
     /// (Accessibility's URL is listed with its devices).
     static let pages: [AppInformationPage] = [.general, .appReview]
 
-    /// Sign-in required's stored answers.
+    /// The stored answers of sign-in required and streamlined purchasing.
     static let yesAnswer = "yes"
     static let noAnswer = "no"
 
@@ -142,7 +154,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
         case .gamesSubcategories, .secondaryGamesSubcategories: Self.subcategoryNames(value)
         case .contentRights: ContentRights(rawValue: value)?.title ?? value
         case .release: ReleaseOption(rawValue: value)?.title ?? value
-        case .demoAccountRequired: Self.answerName(value)
+        case .demoAccountRequired, .streamlinedPurchasing: Self.answerName(value)
         default: value
         }
     }
@@ -154,7 +166,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
         return ids.map { AppCategory.name(for: $0) }.joined(separator: ", ")
     }
 
-    /// Sign-in required's answer as the person reads it.
+    /// A yes or no answer as the person reads it.
     private static func answerName(_ value: String) -> String {
         if value == yesAnswer { return String(localized: "Yes") }
         return String(localized: "No")
@@ -167,7 +179,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
 
     /// An assistant's value as it's stored: a category, release option or
     /// content rights answer by id or name (Yes or No, or true or false, for
-    /// content rights and sign-in required), ignoring case; nil when it's
+    /// content rights, sign-in required and streamlined purchasing), ignoring case; nil when it's
     /// none of them.
     func normalized(_ value: String) -> String? {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -182,7 +194,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
             return match?.rawValue
         case .contentRights:
             return ContentRights.matching(trimmed)?.rawValue
-        case .demoAccountRequired:
+        case .demoAccountRequired, .streamlinedPurchasing:
             let answers = ["yes": Self.yesAnswer, "true": Self.yesAnswer, "no": Self.noAnswer, "false": Self.noAnswer]
             return answers[trimmed.lowercased()]
         case .notes:
@@ -220,6 +232,7 @@ enum AppInformationSuggestionField: String, CaseIterable, Identifiable, Hashable
         case .gamesSubcategories: general?.gamesSubcategories.joined(separator: ",") ?? ""
         case .secondaryGamesSubcategories: general?.secondaryGamesSubcategories.joined(separator: ",") ?? ""
         case .contentRights: general?.contentRights?.rawValue ?? ""
+        case .streamlinedPurchasing: general.map { $0.usesStreamlinedPurchasing ? Self.yesAnswer : Self.noAnswer } ?? ""
         case .release: general?.release?.rawValue ?? ""
         case .demoAccountRequired: review.map { $0.signInRequired ? Self.yesAnswer : Self.noAnswer } ?? ""
         case .contactFirstName, .contactLastName, .contactPhone, .contactEmail, .demoAccountName, .notes:

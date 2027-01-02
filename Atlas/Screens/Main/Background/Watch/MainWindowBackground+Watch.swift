@@ -18,7 +18,7 @@ extension MainWindowBackground {
         let now = center.now()
         await refreshOldestReviewRisks(now: now)
         let reader = WatchInputsReader(
-            analytics: analytics, releases: releases, reviews: reviews, events: .shared, launcher: launcher, services: services,
+            analytics: analytics, releases: releases, reviews: reviews, events: .shared, launcher: launcher, services: services.sharingReads,
             keptModels: watchSources.keptModels
         )
         var inputs: [WatchInputs] = []
@@ -50,7 +50,11 @@ extension MainWindowBackground {
             .min { $0.1 < $1.1 }
         guard let (app, _) = due, !risks.checking.contains(app.id) else { return }
         let apps = library.apps
-        let loader = ReviewRiskFactsLoader(services: services, changes: changes, versions: watchSources.versions, apps: { apps }, launcher: launcher)
+        // It runs by itself as the app opens: what the sections read a
+        // moment ago isn't asked again.
+        let loader = ReviewRiskFactsLoader(
+            services: services.sharingReads, changes: changes, versions: watchSources.versions, apps: { apps }, launcher: launcher
+        )
         await risks.check(app, loader: loader, refresh: true)
     }
 

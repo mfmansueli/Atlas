@@ -3,7 +3,8 @@
 macOS app (SwiftUI, macOS 27+) for localizing apps faster through the App Store Connect API:
 
 - **Pricing:** per-territory prices for every subscription and in-app purchase, from one base price. Custom prices,
-  scheduled changes, the map and the histogram, and the results of past changes.
+  prices that start on a later day (the app's own too), the map and the histogram, and the results of past changes.
+  Each subscription group's order of plans: which level a plan is at, so a switch is an upgrade or a downgrade.
 - **Store page:** the App Store listing's text in every locale, with import, Find and Replace, and translation by Apple
   Translation, an AI provider (Anthropic or OpenAI, with your own API key) or your assistant.
 - **Screenshots (⌘3):** an App Store preview of the live set or the new one, per device, language and appearance;
@@ -119,7 +120,8 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
 
 - **Library and overview:** `apps`, `apps-empty`, `apps-error`, `lib-loading`, `overview`.
 - **Overview** (`OverviewDebugScenes`, board 105): 4 questions for Apple `ov-a`, a row open `ov-a-row` and `ov-a-later`,
-  2 answered `ov-part`, only risks `ov-risks`, `ov-ready`, no build `ov-build`; `ov-waiting`, `ov-review`, `ov-rejected`,
+  2 answered `ov-part`, only risks `ov-risks`, `ov-ready`, no build `ov-build`, one Apple refused
+  `ov-build-refused` or is still processing `ov-build-processing`; `ov-waiting`, `ov-review`, `ov-rejected`,
   `ov-fixes`, `ov-approved`, `ov-phased`, `ov-paused`, `ov-live`; the grow plan `ov-plan`, `ov-plan-done`, `ov-plan-run`,
   `ov-plan-err`, `ov-bar`; `ov-new`, `ov-quiet`, `ov-free`, `ov-crash`, `ov-load`, `ov-err`, `ov-err-first`; the sheets
   `ov-q`, `ov-q-check`, `ov-link`, `ov-message`.
@@ -130,7 +132,8 @@ App Store Connect or the Keychain, and the MCP server in a scene never opens a p
 - **Ratings & Reviews** (`ReviewsDebugScenes`; "today" is Nov 16, 2026): `rv`, every review `rv-all`, Show Original
   `rv-orig`, editing a reply `rv-edit`, one sent `rv-sent`, Reply to All `rv-bulk`, Free `rv-free`, the sidebar hidden
   `rv-s`, no suggestions yet `rv-none`, no reviews `rv-empty`, `rv-error`, `rv-loading`, a reply Apple refuses
-  `rv-refused`, and a language to download `rv-download`. Reply Automatically
+  `rv-refused`, and a language to download `rv-download`; Apple’s own summary `rv-summary`, of Germany
+  `rv-summary-de`, as written `rv-summary-orig`, on Free `rv-summary-free`. Reply Automatically
   (`AutoReplyDebugScenes`): on `ar`, no reply sent by hand yet `ar-first`, paused `ar-paused`, its settings `ar-settings`
   / `ar-settings-on` / Free `ar-free`, History `ar-history`; the menu bar's Pause Auto-Reply `mb-autoreply`.
 - **Submit for Review and release** (`ReleaseDebugScenes`, on Overview): before submitting `rel-prep`; the sheet

@@ -18,6 +18,9 @@ import SwiftUI
 /// - `rv-none`: an assistant hasn't suggested anything yet; `rv-empty`: no
 ///   reviews; `rv-error`, `rv-loading`, `rv-refused` (Apple refuses a
 ///   reply) and `rv-download` (Japanese has to be downloaded to translate).
+/// - Apple's own summary of the reviews: `rv-summary`, the country with the
+///   most reviews; `rv-summary-de`, Germany chosen, translated;
+///   `rv-summary-orig`, as written; `rv-summary-free`, on Free.
 /// - Apple's model (board 113): `rv-apple`, replies and groups it wrote;
 ///   `rv-apple-wait`, macOS still preparing it; `rv-apple-lang`, two
 ///   languages it doesn't write.
@@ -28,6 +31,7 @@ enum ReviewsDebugScenes {
     static let ids = [
         "rv", "rv-all", "rv-orig", "rv-edit", "rv-sent", "rv-bulk", "rv-free", "rv-s", "rv-none", "rv-empty", "rv-error", "rv-loading",
         "rv-refused", "rv-download", "rv-apple", "rv-apple-wait", "rv-apple-lang",
+        "rv-summary", "rv-summary-de", "rv-summary-orig", "rv-summary-free",
     ]
 
     /// The Japanese reply as the person changed it, with the monthly price.
@@ -64,6 +68,10 @@ enum ReviewsDebugScenes {
             return scene(store: emptyStore, services: SampleReviewsServices(error: .server(statusCode: 500, detail: "The reviews couldn’t be read.")))
         case "rv-loading":
             return scene(store: emptyStore, services: SampleReviewsServices(neverFinishes: true))
+        case "rv-summary": return summaryScene()
+        case "rv-summary-de": return summaryScene(launch: ReviewsDebugLaunch(territory: "DE"))
+        case "rv-summary-orig": return summaryScene(launch: ReviewsDebugLaunch(territory: "DE", originals: ["summary-de"]))
+        case "rv-summary-free": return summaryScene(isFree: true)
         case "rv-apple":
             return scene(store: Data.store(archive: Data.archive.written(by: AppleModelSource.client)))
         case "rv-apple-wait", "rv-apple-lang":
@@ -80,6 +88,14 @@ enum ReviewsDebugScenes {
         default:
             return nil
         }
+    }
+
+    /// Lumen's reviews with what Apple says of them.
+    @MainActor
+    private static func summaryScene(launch: ReviewsDebugLaunch = ReviewsDebugLaunch(), isFree: Bool = false) -> AnyView {
+        scene(
+            store: Data.store(archive: Data.archiveWithSummaries), services: SampleReviewsServices(hasAppleSummaries: true), launch: launch, isFree: isFree
+        )
     }
 
     /// Nothing read yet, so the section asks its services.

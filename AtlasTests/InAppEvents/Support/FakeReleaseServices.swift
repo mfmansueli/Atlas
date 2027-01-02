@@ -18,6 +18,8 @@ final class FakeReleaseServices: ReleaseServices {
     private(set) var plans: [SubmissionPlan] = []
     private(set) var actions: [String] = []
     private(set) var reviewReads = 0
+    /// The review's read tells these parts, then waits for its end.
+    var reviewHold: (steps: [ReviewReadingStep], end: AsyncStream<Void>)?
 
     /// The next read of the version ends with this, and answers what was
     /// true when it began.
@@ -30,6 +32,19 @@ final class FakeReleaseServices: ReleaseServices {
             for await _ in hold {}
         }
         return read
+    }
+
+    func review(
+        for app: StoreApp, platform: String?, arrived: @escaping @Sendable (ReviewReadingStep) -> Void
+    ) async throws -> ReviewSnapshot {
+        if let hold = reviewHold {
+            reviewHold = nil
+            hold.steps.forEach(arrived)
+            for await _ in hold.end {}
+        }
+        let snapshot = try await review(for: app, platform: platform)
+        ReviewReadingStep.allCases.forEach(arrived)
+        return snapshot
     }
 
     func review(for _: StoreApp, platform _: String?) async throws -> ReviewSnapshot {
@@ -76,6 +91,16 @@ final class FakeReleaseServices: ReleaseServices {
     func builds(for _: StoreApp, versionID: String, versionString _: String, platform _: String?) async throws -> ReleaseVersionBuilds {
         if failingBuilds.contains(versionID) { throw AppStoreConnectError.forbidden(detail: nil) }
         return versionBuilds[versionID] ?? ReleaseVersionBuilds()
+    }
+
+    /// Each version's uploads, by version number; nil can't be read.
+    var versionUploads: [String: [BuildUpload]] = [:]
+    /// The versions whose uploads were asked for.
+    private(set) var uploadReads: [String] = []
+
+    func uploads(for _: StoreApp, versionString: String, platform _: String?) async -> [BuildUpload]? {
+        uploadReads.append(versionString)
+        return versionUploads[versionString]
     }
 
     /// What every write throws instead, when set: a refusal at a step.

@@ -31,6 +31,14 @@ protocol AppInformationServices {
     /// Each locale's Privacy Policy URL and User Privacy Choices URL.
     func privacyURLs(for app: StoreApp) async throws -> PrivacyURLsContent
 
+    /// The app's own license agreement, or Apple's standard one. App
+    /// Review's checks read it here too.
+    func licenseAgreement(for app: StoreApp) async throws -> LicenseAgreementContent
+
+    /// Every country and region App Store Connect has, by name: where an
+    /// agreement of your own can apply.
+    func storeTerritories() async throws -> [AppTerritory]
+
     /// The files kept for the reviewer with App Review details `detailID`.
     /// Only the App Review page asks: assistants never read them.
     func reviewerFiles(detailID: String) async throws -> [ReviewerFile]
@@ -68,6 +76,11 @@ extension AppInformationServices {
     var today: Date { .now }
 
     func reviewerFiles(detailID _: String) async throws -> [ReviewerFile] { [] }
+
+    /// Apple's standard agreement.
+    func licenseAgreement(for _: StoreApp) async throws -> LicenseAgreementContent { .standard }
+
+    func storeTerritories() async throws -> [AppTerritory] { [] }
 
     /// Previews and tests keep nothing.
     func saveAgeRating(_: [AgeRatingQuestion: AgeRatingAnswer], declarationID _: String) async throws {}

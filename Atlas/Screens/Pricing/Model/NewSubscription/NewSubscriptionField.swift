@@ -11,6 +11,8 @@ import Foundation
 enum NewSubscriptionField: String, CaseIterable, Hashable, Sendable {
     case groupReferenceName
     case groupDisplayName
+    /// Its level in the group.
+    case level
     case referenceName
     case productID
     case displayName
@@ -24,6 +26,7 @@ enum NewSubscriptionField: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .groupReferenceName: String(localized: "Group reference name")
         case .groupDisplayName: String(localized: "Group display name")
+        case .level: String(localized: "Level", comment: "kind:field-label · a subscription's place in its group")
         case .referenceName: String(localized: "Reference name")
         case .productID: String(localized: "Product ID")
         case .displayName, .purchaseName: String(localized: "Display name")
@@ -42,7 +45,7 @@ enum NewSubscriptionField: String, CaseIterable, Hashable, Sendable {
         case .description: .subscriptionDescription
         case .purchaseName: .purchaseName
         case .purchaseDescription: .purchaseDescription
-        case .groupReferenceName, .referenceName, .productID, .price, .reviewNote: nil
+        case .groupReferenceName, .level, .referenceName, .productID, .price, .reviewNote: nil
         }
     }
 
@@ -58,7 +61,7 @@ enum NewSubscriptionField: String, CaseIterable, Hashable, Sendable {
         case .purchaseName: InAppTextField.purchaseName.limit.maximum
         case .purchaseDescription: InAppTextField.purchaseDescription.limit.maximum
         case .reviewNote: 4000
-        case .price: nil
+        case .level, .price: nil
         }
     }
 }

@@ -12,6 +12,8 @@ extension VersionStatusSummary {
     struct Needs: Hashable, Sendable {
         /// No build is ready.
         var build = false
+        /// Apple has one and is still processing it.
+        var isProcessingBuild = false
         /// Apple's questions without an answer.
         var answers = 0
         /// Every question is answered and none is saved.
@@ -27,7 +29,9 @@ extension VersionStatusSummary {
         summary.action = .submit
         summary.tone = .warning
         if needs.build {
-            summary.text = String(localized: "Needs a build", comment: "kind:status · the sidebar’s version card")
+            summary.text = needs.isProcessingBuild
+                ? String(localized: "Processing build", comment: "kind:status · the sidebar’s version card, Apple has the build and isn’t done with it")
+                : String(localized: "Needs a build", comment: "kind:status · the sidebar’s version card")
             summary.tone = .neutral
             summary.action = nil
         } else if needs.answers > 0, needs.others == 0 {

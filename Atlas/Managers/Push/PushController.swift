@@ -561,6 +561,10 @@ extension PushController {
     /// Sends the app's price schedule or first availability; false for any
     /// other request.
     private func sendAppSaleStep(_ request: PushRequest, transport: any PushTransport) async throws -> Bool {
+        if let prices = PriceScheduleWrite(request) {
+            try await prices.send(via: transport, today: now()) { noteRequest($0) }
+            return true
+        }
         guard let write = AppPriceAvailabilityWrite(request) else { return false }
         let response = try await write.send(via: transport)
         noteRequest(response.rateLimit)

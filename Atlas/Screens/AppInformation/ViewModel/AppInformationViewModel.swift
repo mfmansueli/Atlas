@@ -62,6 +62,21 @@ final class AppInformationViewModel {
     private(set) var tags: LoadState<AppTagsContent> = .idle
     /// The status, Apple's code and the request of a failed tags load.
     private(set) var tagsErrorLine: String?
+    /// The app's license agreement and the countries App Store Connect has,
+    /// read once General shows (`+LicenseAgreement`).
+    var licenseAgreement: LoadState<LicenseAgreementState> = .idle
+    /// The status, Apple's code and the request of a failed license
+    /// agreement load.
+    var licenseAgreementErrorLine: String?
+    /// Choose Countries… for your own agreement is open.
+    var choosesLicenseCountries = false
+    /// "Use Apple's standard agreement?" is open.
+    var confirmsStandardAgreement = false
+    /// Why the chosen encryption document can't go.
+    var encryptionDocumentProblem: String?
+    /// The chosen encryption document is being copied.
+    var isAddingEncryptionDocument = false
+    @ObservationIgnored var encryptionDocumentFolder = ReviewerFileFolder.encryptionDocuments
     /// What's kept on this Mac: the override's reason, export answers,
     /// assistants' evidence. Read from the store every time, so evidence an
     /// assistant sends over MCP shows up, and an edit here never writes back
@@ -169,11 +184,12 @@ final class AppInformationViewModel {
     }
 
     /// The pages, then what needs to know which app info and version they
-    /// show: Apple's tags, and the reviewer's files if App Review showed
-    /// them.
+    /// show: Apple's tags, and the license agreement and the reviewer's
+    /// files if their pages showed them.
     private func loadPages() async {
         await loadContent()
         await loadTags()
+        if licenseAgreement.isSettled { await loadLicenseAgreement() }
         if reviewerFiles.value != nil { await loadReviewerFiles() }
     }
 
@@ -248,6 +264,12 @@ final class AppInformationViewModel {
     /// overview's numbers; nil until they have loaded.
     var sellsInApp: Bool? {
         summaries?.pricing[app.id]?.value.map { $0.subscriptionCount + $0.inAppPurchaseCount > 0 }
+    }
+
+    /// Whether the app sells subscriptions, from the same numbers; nil until
+    /// they have loaded.
+    var sellsSubscriptions: Bool? {
+        summaries?.pricing[app.id]?.value.map { $0.subscriptionCount > 0 }
     }
 
     /// Another platform's versions, for an app on several. Which of the two

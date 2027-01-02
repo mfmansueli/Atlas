@@ -19,14 +19,16 @@ struct GetSubscriptionsTool: MCPTool {
         title: "Get subscriptions",
         description: """
         Reads what an app sells in App Store Connect: each subscription group (id, referenceName) with its \
-        subscriptions (id, productId, name, duration, state, price in the United States, introductoryOffer, \
+        subscriptions (id, productId, name, duration, state, level in the group (1 offers the most; queuedLevel when \
+        another waits), price in the United States, introductoryOffer, \
         promotionalOffers, winBackOffers and offerCodes with every attribute, their territories, US price, \
         territoryPrices priced apart (promotional offers), custom codes and one-time code batches, queuedOffers \
         waiting in Review & Push, reviewScreenshot), its in-app purchases (type, state, offerCodes with every \
         attribute, territories, US price, custom codes and one-time code batches, queuedOffers, reviewScreenshot), \
         and the new subscriptions (queued, each with the queuedOffers that wait for it) and in-app purchases \
         (queuedInAppPurchases) already waiting in Review & Push. reviewScreenshot.state MISSING keeps a product in \
-        Missing Metadata. Use it before propose_subscription, propose_in_app_purchase, propose_introductory_offer, \
+        Missing Metadata. Use it before propose_subscription, propose_subscription_levels, propose_in_app_purchase, \
+        propose_introductory_offer, \
         propose_end_introductory_offer, propose_promotional_offer, propose_win_back_offer, propose_offer_code, \
         propose_in_app_purchase_offer_code and \
         propose_purchase_review_screenshot; reviewScreenshotUploadURL is where review screenshots go first, \
@@ -60,10 +62,11 @@ struct GetSubscriptionsTool: MCPTool {
         let ways = asksWays ? await MCPWaysToPayJSON.read(subscriptions, reader: waysReader(context.workspace.services.push)) : [:]
         var groups: [JSONValue] = []
         for group in catalog.catalog.groups where !group.isInAppPurchases {
+            let levels = SubscriptionLevels.make(group: group, in: queue, appID: app.id)
             let subscriptions = group.products.map { product -> JSONValue in
-                guard asksWays, case var .object(json) = Self.product(product, extras: extras[product.id], setup: setup) else {
-                    return Self.product(product, extras: extras[product.id], setup: setup)
-                }
+                guard case var .object(json) = Self.product(product, extras: extras[product.id], setup: setup) else { return .null }
+                json.merge(Self.level(of: product, in: levels)) { $1 }
+                guard asksWays else { return .object(json) }
                 json["waysToPay"] = MCPWaysToPayJSON.json(ways[product.id], product: product, app: app, queue: queue, suggestions: suggestions())
                 return .object(json)
             }
@@ -176,6 +179,14 @@ struct GetSubscriptionsTool: MCPTool {
         return .object(json)
     }
 
+    /// `level`, null when App Store Connect gave none, and `queuedLevel`
+    /// while another waits in Review & Push.
+    private static func level(of product: PricingProduct, in levels: SubscriptionLevels) -> [String: JSONValue] {
+        var json: [String: JSONValue] = ["level": product.groupLevel.map { .int($0) } ?? .null]
+        if let plan = levels.plan(id: product.id), plan.isMoving, let level = plan.level { json["queuedLevel"] = .int(level) }
+        return json
+    }
+
     private static func queued(_ change: PendingChange, offers: [PendingChange]? = nil) -> JSONValue {
         let fields = Dictionary((change.creation?.fields ?? []).map { ($0.id, $0.newValue) }, uniquingKeysWith: { first, _ in first })
         var json: [String: JSONValue] = [
@@ -189,6 +200,7 @@ struct GetSubscriptionsTool: MCPTool {
         if let offer = IntroductoryOfferChangeBuilder.offer(in: change) {
             json["introductoryOffer"] = .string("\(offer.summary) · \(offer.territories.title)")
         }
+        if let level = NewSubscriptionChangeBuilder.placement(of: change)?.level { json["level"] = .int(level) }
         json["reviewScreenshot"] = PurchaseReviewScreenshotChangeBuilder.screenshot(in: change).map { .string($0.fileName) } ?? "MISSING"
         if let offers { json["queuedOffers"] = .array(offers.map(MCPSubscriptionOffersJSON.queued)) }
         if let blocked = change.blockedReason { json["blockedReason"] = .string(blocked) }

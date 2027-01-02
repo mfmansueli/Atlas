@@ -13,7 +13,10 @@ struct ReviewsDebugLaunch {
     @MainActor static var pending: ReviewsDebugLaunch?
 
     var filter = ReviewFilter.needsReply
-    /// Reviews shown as written, although translation is on.
+    /// One country only (alpha-2).
+    var territory: String?
+    /// Reviews, and Apple's summaries, shown as written although
+    /// translation is on.
     var originals: [AppReview.ID] = []
     /// The review whose reply is being edited, and the draft.
     var editing: AppReview.ID?
@@ -29,6 +32,7 @@ struct ReviewsDebugLaunch {
     @MainActor
     func apply(to model: ReviewsViewModel) {
         model.filter = filter
+        model.territoryFilter = territory
         for id in originals { model.translationOverrides[id] = false }
         for id in sent {
             guard let review = model.archive.review(id: id), let suggestion = model.archive.suggestions[id] else { continue }

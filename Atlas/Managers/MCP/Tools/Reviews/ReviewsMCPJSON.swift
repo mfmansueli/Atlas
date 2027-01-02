@@ -36,6 +36,17 @@ enum ReviewsMCPJSON {
         return .object(object)
     }
 
+    /// Apple's own summary, as Apple wrote it.
+    static func summary(_ summary: AppleReviewSummary) -> JSONValue {
+        [
+            "territory": .string(summary.territory),
+            "platform": .string(summary.platform),
+            "locale": .string(summary.locale),
+            "date": .string(summary.date.formatted(.iso8601)),
+            "text": .string(summary.text),
+        ]
+    }
+
     static func theme(_ theme: ReviewTheme) -> JSONValue {
         self.theme(theme, includesReviewIDs: false)
     }

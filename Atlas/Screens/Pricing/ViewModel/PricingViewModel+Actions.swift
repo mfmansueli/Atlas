@@ -44,7 +44,7 @@ extension PricingViewModel {
             if let id { await select(productID: id) }
             // Review & Push's sheet is still closing; macOS shows one sheet at a time.
             try? await Task.sleep(for: .milliseconds(400))
-            if (matrix?.pendingCount ?? 0) > 0 { openSchedule() }
+            if let matrix, matrix.pendingCount > 0 || !inAppPurchaseQueued(matrix).isEmpty { openSchedule() }
             return true
         case .pageAction:
             startPageAction()

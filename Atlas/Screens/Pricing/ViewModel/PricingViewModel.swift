@@ -32,6 +32,9 @@ final class PricingViewModel {
     var isScheduleSheetPresented = false
     /// Create Subscription, from the empty state or the product browser.
     var isNewSubscriptionSheetPresented = false
+    /// The subscription group whose order of plans is open, or nil
+    /// (`PricingViewModel+SubscriptionLevels`).
+    var levelsGroupID: String?
     /// The product whose recommendations Review… shows (a new subscription
     /// added with Review Later), or nil.
     var reviewLaterProductID: String?
@@ -156,6 +159,7 @@ final class PricingViewModel {
     static func isPriceChange(_ change: PendingChange) -> Bool {
         change.waysToPay == nil && !NewSubscriptionChangeBuilder.owns(change) && !PurchaseSetupQueue.isSetup(change) && !RetentionChangeBuilder.owns(change)
             && !AppPriceChangeBuilder.owns(change) && !AppAvailabilityChangeBuilder.owns(change) && !PromotedPurchaseChangeBuilder.owns(change)
+            && !SubscriptionLevelsChangeBuilder.owns(change)
     }
 
     // MARK: - Loading
@@ -385,8 +389,16 @@ final class PricingViewModel {
 
     /// The schedule sheet's Save.
     func saveSchedule(_ schedule: PriceSchedule) {
-        matrix?.setSchedule(schedule)
+        if let id = matrix?.product.id { setSchedule(schedule, productID: id) }
         isScheduleSheetPresented = false
+    }
+
+    /// When a product's price changes start, on its card and on its page.
+    func setSchedule(_ schedule: PriceSchedule, productID: PricingProduct.ID) {
+        for matrix in gridMatrices(productID: productID) {
+            matrix.setSchedule(schedule)
+        }
+        productsQueueDidChange()
     }
 
     // MARK: - Offers and Results

@@ -351,12 +351,12 @@ struct MainView: View {
         let kept = sectionModels.models(for: app.id)
         if let model = kept.release { return model }
         let model = ReleaseViewModel(
-            app: app, services: services, store: releases, queue: changes, suggestions: suggestions, push: push, versions: versions, events: events
+            app: app, services: sharing, store: releases, queue: changes, suggestions: suggestions, push: push, versions: versions, events: events
         )
-        model.storePageModel = { [sectionModels, services, changes, versions, suggestions, summaries] in
+        model.storePageModel = { [sectionModels, sharing, changes, versions, suggestions, summaries] in
             await sectionModels.models(for: app.id).loadedStorePage {
                 StorePageViewModel(
-                    app: app, services: services.storePage, queue: changes, versions: versions, suggestions: suggestions, summaries: summaries
+                    app: app, services: sharing.storePage, queue: changes, versions: versions, suggestions: suggestions, summaries: summaries
                 )
             }
         }
@@ -370,11 +370,11 @@ struct MainView: View {
 
     private func loadSelectedRelease() async {
         guard let release = selectedRelease else { return }
-        await release.load()
         #if DEBUG
-        ReleaseDebugLaunch.applyPending(to: release, navigator: navigator)
+        await release.loadWithReview(refreshCount: navigator.refreshCount) { ReleaseDebugLaunch.applyPending(to: release, navigator: navigator) }
+        #else
+        await release.loadWithReview(refreshCount: navigator.refreshCount)
         #endif
-        await release.readReview(refreshCount: navigator.refreshCount)
     }
 
     /// Review & Push for the selected app, or for every app's proposals
@@ -493,20 +493,19 @@ extension MainView {
 
     /// The sidebar's footer: the one thing the version waits for.
     private func openVersion() {
-        guard let app = viewModel.selectedApp else { return }
-        navigator.openVersion(selectedRelease?.status == nil ? nil : versionSummary(app)?.action)
+        guard let app = viewModel.selectedApp, let release = selectedRelease else { return }
+        navigator.openVersion(versionSummary(app)?.action, isRead: release.status != nil)
+        if release.status == nil { Task { await release.loadIfUnread() } }
     }
 
     /// The age rating answers Apple wants from every app by a day.
     private var ageRatingDeadlines: AgeRatingDeadlineReader {
-        AgeRatingDeadlineReader(summaries: summaries, queue: changes, now: releases.now) { [sectionModels] in
-            sectionModels.models(for: $0).appInformation
-        }
+        AgeRatingDeadlineReader(summaries: summaries, queue: changes, now: releases.now, model: sectionModels.keptAppInformation)
     }
 
     /// Where Apple keeps an app off sale.
     private var offSale: OffSaleReader {
-        OffSaleReader(summaries: summaries) { [sectionModels] in sectionModels.models(for: $0).appInformation }
+        OffSaleReader(summaries: summaries, model: sectionModels.keptAppInformation)
     }
 
     /// Lets the menu bar check this account and open its places, while

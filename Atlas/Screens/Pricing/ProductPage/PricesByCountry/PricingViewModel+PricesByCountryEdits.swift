@@ -18,6 +18,8 @@ extension PricingViewModel {
             String(localized: "\(row.territory.name): Apple’s automatic price is in Review & Push.", comment: "kind:toast")
         case let .price(price):
             String(localized: "\(row.territory.name): \(row.currency.format(price)) is in Review & Push.", comment: "kind:toast")
+        case .today:
+            String(localized: "\(row.territory.name): \(row.scheduledText ?? "") goes when you push.", comment: "kind:toast")
         }
         await change(productID: productID, edits: [territoryID: edit], source: source, toast: text)
     }
@@ -26,7 +28,7 @@ extension PricingViewModel {
     func cancelScheduledPrice(productID: String, territoryID: String) async {
         guard let row = countryRow(productID: productID, territoryID: territoryID), row.canCancelScheduled, let scheduled = row.scheduledText else { return }
         let text = String(localized: "\(row.territory.name): \(scheduled) goes when you push.", comment: "kind:toast")
-        await change(productID: productID, edits: [territoryID: .price(row.current.customerPrice)], source: .you, toast: text, needsPoints: false)
+        await change(productID: productID, edits: [territoryID: .today], source: .you, toast: text, needsPoints: false)
     }
 
     /// A row's Accept: that country's suggested price.
@@ -100,7 +102,7 @@ extension PricingViewModel {
             guard let queued = queue.change(id: id) else { return }
             var edits = InAppPurchaseCountryPrices.edits(of: queued)
             edits[territoryID] = nil
-            writeInAppPurchase(edits, matrix: matrix, source: queued.source)
+            matrix.writeInAppPurchase(edits, source: queued.source)
         } else {
             queue.discard(id: PriceChangeFactory.changeID(productID: productID, territoryID: territoryID))
             PricesByCountryChanges.refreshSummary(in: queue, appID: app.id, product: product)
@@ -142,7 +144,7 @@ extension PricingViewModel {
             for (territoryID, edit) in edits {
                 all[territoryID] = builder.isToday(edit, territoryID: territoryID) ? nil : edit
             }
-            writeInAppPurchase(all, matrix: matrix, source: source)
+            matrix.writeInAppPurchase(all, source: source)
         } else {
             writeSubscription(edits, matrix: matrix, source: source)
         }
@@ -160,6 +162,7 @@ extension PricingViewModel {
             guard let row = matrix.row(id: territoryID), let price = matrix.sheet.prices[territoryID] else { continue }
             let point: PricePoint? = switch edit {
             case .automatic: price.equalized
+            case .today: price.current
             case let .price(value) where !PricingRow.differs(value, price.current.customerPrice): price.current
             case let .price(value): matrix.ladder(for: row).point(at: value)
             }
@@ -173,19 +176,6 @@ extension PricingViewModel {
         queue.discard(ids: discards)
         queue.upsert(contentsOf: upserts.sorted { $0.title < $1.title })
         PricesByCountryChanges.refreshSummary(in: queue, appID: app.id, product: product)
-    }
-
-    /// The purchase's whole price schedule as one change, or none when
-    /// every country is back to today's.
-    private func writeInAppPurchase(_ edits: [String: CountryPriceEdit], matrix: PriceMatrixModel, source: ChangeSource) {
-        let id = InAppPurchaseCountryPrices.changeID(productID: matrix.product.id)
-        let builder = InAppPurchaseCountryPrices(appID: app.id, product: matrix.product, sheet: matrix.sheet)
-        let ladder = { (territoryID: String) in matrix.row(id: territoryID).map(matrix.ladder(for:)) }
-        if let change = builder.change(edits: edits, ladder: ladder, source: source) {
-            queue.upsert(change)
-        } else {
-            queue.discard(id: id)
-        }
     }
 
     /// The product's rows, its card and the selected matrix read the queue again.

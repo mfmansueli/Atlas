@@ -11,6 +11,8 @@ struct GetReviewsTool: MCPTool {
 
     static let defaultLimit = 60
     static let maximumLimit = 200
+    /// Apple's summaries at most, unless every one is asked for.
+    static let summaryLimit = 10
 
     let definition = MCPToolDefinition(
         name: "get_reviews",
@@ -27,6 +29,10 @@ struct GetReviewsTool: MCPTool {
         A review whose suggestion the person dismissed has suggestionDismissed; one with a replacement waiting has \
         suggestedReplacement. groupId lists only that group's reviews (and its reviewIds); older: true reads the next \
         page of older reviews from App Store Connect first, as Show More does (olderLeft says whether more exist). \
+        appleSummaries has Apple's own summaries of the reviews, one per country and platform (territory, platform, locale, \
+        date, text): Apple's AI wrote them, not the reviewers, so count reviews yourself before you quote one. The countries \
+        with the most reviews come first, \(Self.summaryLimit) at most; allSummaries: true gives every country's. Empty when Apple has none, \
+        null when they couldn't be read. \
         autoReply has the person's whole Reply Automatically rule and its history (what went out by itself, newest \
         first), which you can't change.
         """,
@@ -37,6 +43,7 @@ struct GetReviewsTool: MCPTool {
                 "limit": ["type": "integer", "description": "How many reviews at most. 60 unless given; 200 at most."],
                 "groupId": MCPToolDefinition.string("Only the reviews of this group (get_reviews' groups[].id)."),
                 "older": ["type": "boolean", "description": "true: read the next page of older reviews from App Store Connect first."],
+                "allSummaries": ["type": "boolean", "description": "true: Apple's summaries of every country, not only the ones with the most reviews."],
             ],
             required: ["appId"]
         )
@@ -47,6 +54,7 @@ struct GetReviewsTool: MCPTool {
         let show = try Self.filter(arguments)
         let limit = try min(max(arguments.optionalInt("limit") ?? Self.defaultLimit, 1), Self.maximumLimit)
         await store.refreshIfStale(app, services: context.workspace.services.reviews)
+        await store.refreshAppleSummaries(app, services: context.workspace.services.reviews)
         var notes: [JSONValue] = []
         if try arguments.optionalBool("older") == true {
             await notes.append(Self.readOlder(app, store: store, services: context.workspace.services.reviews))
@@ -66,6 +74,11 @@ struct GetReviewsTool: MCPTool {
             .sorted { $0.date > $1.date }
         if matching.count > limit { notes.append(.string("\(matching.count - limit) more match; raise limit to read them.")) }
         if archive.next != nil { notes.append("Older reviews exist that Atlas hasn’t read yet: call again with older: true to read the next page.") }
+        let summaries = archive.appleSummariesByReviews
+        let shownSummaries = try arguments.optionalBool("allSummaries") == true ? summaries : summaries.map { Array($0.prefix(Self.summaryLimit)) }
+        if let summaries, let shownSummaries, summaries.count > shownSummaries.count {
+            notes.append(.string("\(summaries.count - shownSummaries.count) more of Apple's summaries exist; allSummaries: true reads them."))
+        }
         var result: [String: JSONValue] = [
             "appId": .string(app.id),
             "app": .string(app.name),
@@ -82,6 +95,7 @@ struct GetReviewsTool: MCPTool {
             "textRules": StoreTextGuidelinePlace.reviewReply.rulesJSON,
             "reviews": .array(matching.prefix(limit).map { ReviewsMCPJSON.review($0, in: archive) }),
             "groups": .array(archive.themes.map(ReviewsMCPJSON.theme)),
+            "appleSummaries": shownSummaries.map { .array($0.map(ReviewsMCPJSON.summary)) } ?? .null,
             "autoReply": Self.autoReply(autoReply.archive(for: app.id)),
             "olderLeft": .bool(archive.next != nil),
             "notes": .array(notes),

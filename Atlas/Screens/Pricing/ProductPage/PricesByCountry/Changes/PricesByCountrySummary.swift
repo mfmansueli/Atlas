@@ -7,7 +7,8 @@ import Foundation
 
 /// The line under a product's row in Review & Push: "Brazil R$ 199,90,
 /// Japan back to automatic. Applies when you push." The first few countries
-/// by name, then how many more.
+/// by name, then how many more. An in-app purchase's prices for a later
+/// day say which: "… Starts on Feb 1, 2027."
 enum PricesByCountrySummary {
     struct Item: Hashable, Sendable {
         var name: String
@@ -21,7 +22,7 @@ enum PricesByCountrySummary {
     /// How many countries the line names before "and N more".
     static let listedCount = 3
 
-    static func text(_ items: [Item]) -> String {
+    static func text(_ items: [Item], startDay: String? = nil) -> String {
         let sorted = items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         var parts = sorted.prefix(listedCount).map(part)
         let more = sorted.count - listedCount
@@ -29,7 +30,10 @@ enum PricesByCountrySummary {
             parts.append(String(localized: "and \(more) more", comment: "kind:label"))
         }
         let list = parts.joined(separator: ", ")
-        return String(localized: "\(list). Applies when you push.", comment: "kind:label")
+        guard let day = PriceSchedule(startDay: startDay).startDate, items.contains(where: { !$0.staysToday }) else {
+            return String(localized: "\(list). Applies when you push.", comment: "kind:label")
+        }
+        return String(localized: "\(list). Starts on \(PricingText.date(day)).", comment: "kind:label")
     }
 
     private static func part(_ item: Item) -> String {

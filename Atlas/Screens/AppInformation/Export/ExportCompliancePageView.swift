@@ -6,7 +6,9 @@
 import SwiftUI
 
 /// Export Compliance: the encryption questions, an assistant's answers
-/// with their evidence, and the Info.plist key that skips the question.
+/// with their evidence, the encryption declaration with its document when
+/// the encryption isn't exempt, and the Info.plist key that skips the
+/// question.
 struct ExportCompliancePageView: View {
     @Bindable var viewModel: AppInformationViewModel
 
@@ -49,11 +51,15 @@ struct ExportCompliancePageView: View {
                 if viewModel.exportAnswersAreFromBuild, let build = viewModel.content?.export.buildNumber {
                     fromBuildNote(build: build)
                 }
-                if let declaration = viewModel.queuedDeclaration {
+                if let declaration = viewModel.exportDeclaration {
+                    EncryptionDeclarationSection(viewModel: viewModel, state: declaration)
+                }
+                // A new one shows in the section.
+                if let declaration = viewModel.queuedDeclaration, viewModel.exportDeclaration?.queued == nil {
                     Text("\(declaration.title): \(declaration.newValue), waiting in Review & Push.")
                         .font(.subheadline)
                         .foregroundStyle(Palette.label2)
-                        .accessibilityIdentifier("appInformation.export.declaration")
+                        .accessibilityIdentifier("appInformation.export.declarationLink")
                 }
                 if let build = viewModel.content?.export.buildNumber, let usesNonExempt = answers.usesNonExemptEncryption {
                     (usesNonExempt

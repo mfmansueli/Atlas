@@ -19,6 +19,18 @@ struct MCPExportComplianceState {
     let queuedEncryption: PendingChange?
     /// The encryption declaration change, if one waits.
     let queuedDeclaration: PendingChange?
+    /// The document waiting for a declaration App Store Connect has.
+    let queuedDocument: PendingChange?
+
+    init(app: StoreApp, content: AppInformationContent, builder: AppInformationChangeBuilder, notes: AppInformationNotes, queue: ChangeQueue) {
+        self.app = app
+        self.content = content
+        self.builder = builder
+        self.notes = notes
+        queuedEncryption = queue.change(id: builder.encryptionChangeID)
+        queuedDeclaration = queue.change(id: builder.declarationChangeID)
+        queuedDocument = queue.change(id: builder.declarationDocumentChangeID)
+    }
 
     var export: ExportComplianceValues { content.export }
 
@@ -33,18 +45,18 @@ struct MCPExportComplianceState {
         notes.exportAnswers == nil && export.declaredAnswers == nil && export.usesNonExemptEncryption != nil
     }
 
+    /// The declaration as the page shows it; nil when the encryption is
+    /// exempt or not answered.
+    var declarationState: ExportDeclarationState? {
+        builder.declarationState(export, answers: answers, with: [queuedDeclaration, queuedDocument].compactMap(\.self))
+    }
+
     static func load(_ app: StoreApp, in context: MCPToolContext) async throws -> MCPExportComplianceState {
         let services = context.workspace.services.appInformation
         let content = try await services.content(for: app, versionID: nil)
         let builder = AppInformationChangeBuilder(appID: app.id, ids: content.ids, versionString: content.version?.versionString)
-        let queue = context.workspace.changes
         return MCPExportComplianceState(
-            app: app,
-            content: content,
-            builder: builder,
-            notes: services.notes.notes(for: app.id),
-            queuedEncryption: queue.change(id: builder.encryptionChangeID),
-            queuedDeclaration: queue.change(id: builder.declarationChangeID)
+            app: app, content: content, builder: builder, notes: services.notes.notes(for: app.id), queue: context.workspace.changes
         )
     }
 
@@ -76,7 +88,31 @@ struct MCPExportComplianceState {
             "containsProprietaryCryptography": value(.proprietary),
             "containsThirdPartyCryptography": value(.thirdParty),
             "availableOnFrenchStore": value(.availableInFrance),
+            "document": .string(documentStatus(declaration.document)),
         ]
+    }
+
+    /// The declaration in use, its document's state and what's missing. The
+    /// document's name stays on this Mac.
+    static func json(_ state: ExportDeclarationState) -> JSONValue {
+        [
+            "state": .string(state.title),
+            "needsNewDeclaration": .bool(state.needsNew),
+            "document": .string(state.waitingDocument == nil ? documentStatus(state.document) : "waitingInReviewAndPush"),
+            "documentsAppleAsksFor": .array(EncryptionDocumentKind.needed(for: state.answers).map { .string($0.rawValue) }),
+            "canAddDocument": .bool(state.canChooseDocument),
+            "next": .string(state.next),
+        ]
+    }
+
+    private static func documentStatus(_ document: EncryptionDocument?) -> String {
+        guard let document else { return "none" }
+        switch document.state {
+        case "AWAITING_UPLOAD"?: return "uploadStopped"
+        case "UPLOAD_COMPLETE"?: return "processing"
+        case "FAILED"?: return "failed"
+        default: return "inAppStoreConnect"
+        }
     }
 
     /// `{changeId, value, by}` of a queued change, or null.

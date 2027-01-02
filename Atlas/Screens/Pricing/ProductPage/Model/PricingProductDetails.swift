@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// The Details tab's rows (board 73): type, product ID, subscription group,
-/// base price, where it's available, the plan paid monthly when there's
+/// The Details tab's rows (board 73): type, product ID, subscription group
+/// and its level there, base price, where it's available, the plan paid monthly when there's
 /// one (Ways to Pay sets it), Family Sharing, Apple's commission
 /// (the rate Proceeds use, from Settings), the exchange rates In US$ and
 /// Proceeds use (board 76: here and in the footer, never in the banner)
@@ -21,6 +21,8 @@ struct PricingProductDetails: Equatable, Sendable {
         var title: String
         /// Nil while it's being read.
         var value: String?
+        /// The value waits in Review & Push.
+        var isNotPushed = false
 
         var id: String { kind.rawValue }
     }
@@ -33,6 +35,7 @@ struct PricingProductDetails: Equatable, Sendable {
     static func make(
         product: PricingProduct,
         group: PricingProductGroup?,
+        levels: SubscriptionLevels? = nil,
         basePrice: String?,
         isReadingPrices: Bool,
         facts: LoadState<PricingProductFacts>,
@@ -46,6 +49,12 @@ struct PricingProductDetails: Equatable, Sendable {
         ]
         if !product.isInAppPurchase, let group, !group.isInAppPurchases {
             rows.append(Row(kind: .group, title: String(localized: "Subscription group", comment: "kind:label"), value: group.name))
+            if let levels, let plan = levels.plan(id: product.id) {
+                rows.append(Row(
+                    kind: .level, title: String(localized: "Level in the group", comment: "kind:label · a subscription's place among the plans"),
+                    value: SubscriptionLevelText.place(plan, in: levels), isNotPushed: plan.isMoving
+                ))
+            }
         }
         if let basePrice {
             rows.append(Row(kind: .basePrice, title: basePriceTitle, value: basePrice))

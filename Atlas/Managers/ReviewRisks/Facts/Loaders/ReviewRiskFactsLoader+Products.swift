@@ -22,17 +22,28 @@ extension ReviewRiskFactsLoader {
             reads += 1
             facts.products[index].hasReviewScreenshot = await hasReviewScreenshot(facts.products[index])
         }
-        facts.hasCustomEULA = await ReviewRiskEULAReader(transport: services.push).hasCustomEULA(appID: app.id)
+        // As App Information reads it; nil when it couldn't.
+        facts.hasCustomEULA = await (try? services.appInformation.licenseAgreement(for: app)).map { $0.custom?.hasText == true }
         return facts
     }
 
-    /// The next version written on this Mac, before App Store Connect has
+    /// What this Mac knows on top: the license agreement waiting in Review &
+    /// Push, and the next version written here before App Store Connect has
     /// it.
     func preparing(_ products: ReviewRiskProductFacts, for app: StoreApp) -> ReviewRiskProductFacts {
-        guard products.preparedVersion == nil, let context = versions?.context(for: app.id), context.stage == .writing else { return products }
         var facts = products
+        if let queued = Self.queuesOwnAgreement(changes.changes(for: app.id, section: .appInformation), appID: app.id) { facts.hasCustomEULA = queued }
+        guard facts.preparedVersion == nil, let context = versions?.context(for: app.id), context.stage == .writing else { return facts }
         facts.preparedVersion = context.nextNumber
         return facts
+    }
+
+    /// Whether the change waiting leaves the app with an agreement of its
+    /// own; nil without one, or with one that can't go yet (no text).
+    static func queuesOwnAgreement(_ changes: [PendingChange], appID: StoreApp.ID) -> Bool? {
+        let builder = AppInformationChangeBuilder(appID: appID, ids: AppInformationResourceIDs(appID: appID, appInfoID: ""))
+        guard AppInformationChangeBuilder.change(builder.licenseAgreementChangeID, in: changes)?.blockedReason == nil else { return nil }
+        return builder.queuedLicenseAgreement(over: nil, in: changes).map { $0 != .standard }
     }
 
     /// Everything but the reads: the products, their state codes, the

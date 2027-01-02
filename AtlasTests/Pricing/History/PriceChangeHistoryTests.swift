@@ -140,7 +140,7 @@ struct PriceChangeHistoryTests {
     /// A push that takes a scheduled price away sets none.
     @Test func aCancelledPriceIsNoRecord() throws {
         var push = try push()
-        push.pushed[0].requests = [ScheduledPriceRemoval(price: SubscriptionPricesFixtures.scheduled(territoryID: "BRA").resource).request]
+        push.pushed[0].requests = [ScheduledPriceRemoval(price: SubscriptionPricesFixtures.scheduledResource(territoryID: "BRA")).request]
         #expect(PriceChangeHistory.records(in: push).isEmpty)
         #expect(PriceChangeHistory.rescheduled(in: push) == [Data.annual.id: ["BRA"]])
     }
