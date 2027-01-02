@@ -20,7 +20,7 @@ struct TakeOutOfDraftButton: View {
         let isWorking = drafts.isTakingOut(items)
         Button {
             Task {
-                if await drafts.takeOut(items, appID: appID) { navigator.refreshAfterChange() }
+                if await drafts.takeOut(items, appID: appID) { navigator.refreshAfterChange(.version(of: appID)) }
             }
         } label: {
             if isWorking {

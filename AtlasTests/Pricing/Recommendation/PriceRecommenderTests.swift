@@ -29,17 +29,18 @@ struct PriceRecommenderTests {
         #expect(brazil.currentPrice == money("219.90"))
         #expect(brazil.confidence == .low)
         #expect(!brazil.howSureReason.isEmpty)
-        #expect(brazil.reason == "Feels like 2.0× the US price · many page views, few starts")
+        #expect(brazil.reason == "Feels like \(PricingText.ratio(2.0)) the US price · many page views, few starts")
         #expect(brazil.feelsLikeText == "$80")
         #expect(brazil.feelsLikeSuggestedText == "$40")
-        #expect(brazil.ratioText == "2.0×")
-        #expect(brazil.suggestedRatioText == "1.0×")
+        #expect(brazil.ratioText == PricingText.ratio(2.0))
+        #expect(brazil.suggestedRatioText == PricingText.ratio(1.0))
         #expect(brazil.factor == money("0.5"))
         #expect(brazil.likelyHoldsPeopleBack)
-        #expect(brazil.summary == "R$ 219,90 equalized × 0.5 = R$ 109,95 → above floor → R$ 109,90")
+        #expect(brazil.summary == "R$ 219,90 equalized × \(money("0.5").trimmed(maxPlaces: 3)) = R$ 109,95 → above floor → R$ 109,90")
         #expect(brazil.basis == [
-            "Purchasing power: World Bank 2024 price level 0.50",
-            "Your sales, last 90 days: 4,800 page views · 31 starts · 0.65% (US 2.39%)",
+            "Purchasing power: World Bank 2024 price level \(money("0.5").text(2))",
+            "Your sales, last 90 days: \(PricingText.grouped(4800)) page views · 31 starts · "
+                + "\(PricingText.percent(0.0065)) (US \(PricingText.percent(0.0239)))",
         ])
     }
 
@@ -49,9 +50,10 @@ struct PriceRecommenderTests {
         #expect(mexico.price.customerPrice == 439)
         // 16 → 22 starts: under 30 a side, and the grid is simulated.
         #expect(mexico.confidence == .low)
-        #expect(mexico.reason == "Feels like 1.2× the US price")
+        #expect(mexico.reason == "Feels like \(PricingText.ratio(1.2)) the US price")
         #expect(!mexico.isHolding)
-        #expect(mexico.basis.last == "Earlier change, Jul 14, 2026: MX$ 739.00 → MX$ 549.00, starts 16 → 22 in 28 days")
+        let july = PricingText.date(PricingSampleData.date("2026-07-14"))
+        #expect(mexico.basis.last == "Earlier change, \(july): MX$ 739.00 → MX$ 549.00, starts 16 → 22 in 28 days")
     }
 
     @Test func turkiyeHoldsBecauseTheLastCutDidNotLiftStarts() throws {
@@ -70,14 +72,14 @@ struct PriceRecommenderTests {
         let japan = try recommendation("JP")
         #expect(japan.isSoftStep)
         #expect(japan.price.customerPrice == 4800)
-        #expect(japan.reason == "Feels like 1.7× the US price · converts well, smaller step")
+        #expect(japan.reason == "Feels like \(PricingText.ratio(1.7)) the US price · converts well, smaller step")
         #expect(japan.calculation?.multiplier == money("0.8"))
     }
 
     @Test func indiaIsHeldAtTheFloor() throws {
         let india = try recommendation("IN")
         #expect(india.price.customerPrice == 1049)
-        #expect(india.reason == "Feels like 2.9× the US price · many page views, few starts · held at the floor")
+        #expect(india.reason == "Feels like \(PricingText.ratio(2.9)) the US price · many page views, few starts · held at the floor")
         #expect(india.feelsLikeText == "$118")
     }
 
@@ -95,7 +97,7 @@ struct PriceRecommenderTests {
         let brazil = try recommendation("BR", canReadSales: false)
         #expect(brazil.price.customerPrice == money("109.90"))
         #expect(brazil.confidence == .low)
-        #expect(brazil.reason == "Feels like 2.0× the US price")
+        #expect(brazil.reason == "Feels like \(PricingText.ratio(2.0)) the US price")
         #expect(brazil.basis.last == "Sales: this key’s role can’t read Sales and Trends")
         #expect(brazil.howSureReason == "Purchasing power only: this key’s role can’t read sales.")
         #expect(brazil.evidence == nil)
@@ -116,7 +118,8 @@ struct PriceRecommenderTests {
 
     @Test func territoriesWithoutWorldBankDataSayWhereTheFactorCameFrom() throws {
         let anguilla = try recommendation("AI")
-        #expect(anguilla.basis.first == "Purchasing power: World Bank 2024 price level 0.55 (region median, no World Bank data)")
+        let level = money("0.55").text(2)
+        #expect(anguilla.basis.first == "Purchasing power: World Bank 2024 price level \(level) (region median, no World Bank data)")
     }
 
     @Test func feelsLikeDividesByMultiplierAndFactor() {
@@ -162,7 +165,7 @@ struct PriceRecommenderTests {
         let far = try ecuador(current: "7.99")
         #expect(!far.isUnchanged)
         #expect(far.price.customerPrice < money("7.99"))
-        #expect(far.reason.hasPrefix("Feels like 1.6× the US price"))
+        #expect(far.reason.hasPrefix("Feels like \(PricingText.ratio(1.6)) the US price"))
     }
 
     @Test func aMeaningfulChangeIsFivePercentOfTodaysPrice() {

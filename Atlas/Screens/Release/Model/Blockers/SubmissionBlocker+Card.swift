@@ -46,10 +46,12 @@ extension SubmissionBlocker {
                 detail: String(localized: "Apple sets the age rating from them, and App Review needs every one.", comment: "kind:description · version card"),
                 buttonTitle: String(localized: "Answer"), destination: destination
             )
-        case let .screenshots(primary, _):
+        case let .screenshots(primary, display):
             ReleaseCheck(
                 kind: .screenshots, isOK: false,
-                title: String(localized: "No screenshots in \(primary.name)", comment: "kind:title · version card"),
+                title: display == .iPhone
+                    ? String(localized: "No screenshots in \(primary.name)", comment: "kind:title · version card")
+                    : String(localized: "No \(display.title) screenshots in \(primary.name)", comment: "kind:title · version card, a device, then a language"),
                 detail: String(localized: "App Review needs at least one set in the primary language.", comment: "kind:description · version card"),
                 buttonTitle: String(localized: "Open"), destination: destination
             )

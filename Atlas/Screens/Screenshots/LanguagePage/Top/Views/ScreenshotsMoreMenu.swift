@@ -14,11 +14,7 @@ struct ScreenshotsMoreMenu: View {
     var body: some View {
         let title = String(localized: "More", comment: "kind:button · Screenshots' row, the Sets, Template, Captions and Captures views")
         Menu {
-            Button(String(localized: "App Store Preview & Autopilot", comment: "kind:menu · Screenshots' More menu")) { viewModel.tab = .preview }
-            Divider()
-            ForEach(ScreenshotsTab.allCases.filter { $0 != .preview }) { tab in
-                Button(tab.title) { viewModel.tab = tab }
-            }
+            ScreenshotsViewItems(viewModel: viewModel)
         } label: {
             Label(title, systemImage: "ellipsis")
                 .labelStyle(.iconOnly)

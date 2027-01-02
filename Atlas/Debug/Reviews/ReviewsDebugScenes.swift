@@ -31,7 +31,7 @@ enum ReviewsDebugScenes {
     ]
 
     /// The Japanese reply as the person changed it, with the monthly price.
-    static let editedDraft = "あたたかいレビューをありがとうございます。月額プラン（¥600）もご用意しています。「設定」→「Lumen Pro」からお選びいただけます。"
+    static let editedDraft = "あたたかいレビューをありがとうございます。月額プラン（¥600）もご用意しています。「設定」→「Lumen Plus」からお選びいただけます。"
 
     @MainActor
     static func view(for id: String) -> AnyView? {

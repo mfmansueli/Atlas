@@ -34,7 +34,7 @@ struct GuidedTemplatePreviewBuilder {
             starter: starter, device: device, locale: locale, items: items,
             sizeTitle: GuidedTemplatePreviewDevices.sizeTitle(device, size: items.first?.pixelSize),
             note: note(device, items: items, locale: locale),
-            isInRun: device == .iPhone || plan.displayTypes.contains(device)
+            isInRun: device == plan.mainDisplay || plan.displayTypes.contains(device)
         )
     }
 
@@ -85,7 +85,8 @@ struct GuidedTemplatePreviewBuilder {
                 return Screen(slot: slot, name: screen.name, captionSlot: source ?? slot)
             }
         }
-        return Array(setScreens().prefix(AutopilotPlanner.visionScreenCount))
+        // A visionOS app's windows are the set itself.
+        return plan.takesSetScreens(.visionPro) ? setScreens() : Array(setScreens().prefix(AutopilotPlanner.visionScreenCount))
     }
 
     // MARK: - Items

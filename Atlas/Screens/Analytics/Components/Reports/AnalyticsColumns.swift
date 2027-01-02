@@ -6,16 +6,21 @@
 import SwiftUI
 
 /// A table row (or its header) inside an `AnalyticsBox`: the first cell
-/// takes what's left, the others the given widths.
+/// takes what's left, the others the given widths, less in a narrow box
+/// (`AnalyticsColumnsLayout`). A name too long for its column wraps, so it
+/// always reads whole.
 struct AnalyticsColumns: View {
     let cells: [AnyView]
     let widths: [CGFloat]
     var isHeader = false
+    /// Off for a row with a button in it, which VoiceOver reaches itself.
+    var isOneElement = true
 
-    init(_ cells: [AnyView], widths: [CGFloat], isHeader: Bool = false) {
+    init(_ cells: [AnyView], widths: [CGFloat], isHeader: Bool = false, isOneElement: Bool = true) {
         self.cells = cells
         self.widths = widths
         self.isHeader = isHeader
+        self.isOneElement = isOneElement
     }
 
     /// A header of plain titles.
@@ -24,21 +29,16 @@ struct AnalyticsColumns: View {
     }
 
     var body: some View {
-        HStack(spacing: Spacing.small) {
+        AnalyticsColumnsLayout(widths: widths) {
             ForEach(Array(cells.enumerated()), id: \.offset) { index, cell in
-                if index == 0 {
-                    cell.frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    cell.frame(width: widths.indices.contains(index - 1) ? widths[index - 1] : 90, alignment: .trailing)
-                }
+                cell.multilineTextAlignment(index == 0 ? .leading : .trailing)
             }
         }
         .font(isHeader ? .subheadline.weight(.semibold) : .callout)
         .foregroundStyle(isHeader ? Palette.label2 : Palette.label)
         .monospacedDigit()
-        .lineLimit(1)
         .padding(.horizontal, Spacing.medium)
         .padding(.vertical, isHeader ? Spacing.small : Spacing.xSmall)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: isOneElement ? .combine : .contain)
     }
 }

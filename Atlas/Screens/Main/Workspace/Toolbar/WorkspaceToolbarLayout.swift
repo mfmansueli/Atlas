@@ -41,6 +41,13 @@ struct WorkspaceToolbarLayout: Equatable {
     /// Narrower than this, the title goes.
     static let titleWidth: CGFloat = 620
     static let maxTitleWidth: CGFloat = 320
+    /// Room for the one sentence of a wait for Apple (README-DS §35).
+    static let maxWaitingTitleWidth: CGFloat = 420
+
+    static func maxTitleWidth(isWaiting: Bool) -> CGFloat {
+        isWaiting ? maxWaitingTitleWidth : maxTitleWidth
+    }
+
     /// The title truncates down to this before the labels fold.
     static let minimumTitleWidth: CGFloat = 180
     /// The least the title is offered when even folded labels leave less
@@ -87,12 +94,20 @@ struct WorkspaceToolbarLayout: Equatable {
         detailWidth == 0 || detailWidth >= Self.titleWidth
     }
 
+    /// A wait for Apple is told in the status line alone when the page has
+    /// its content, so a narrow column has the title too.
+    func showsTitle(isWaiting: Bool) -> Bool {
+        isWaiting || showsTitle
+    }
+
     /// The most the title may take, so the actions keep their place at the
     /// trailing edge; nil before the column is measured.
-    var titleRoom: CGFloat? {
+    var titleRoom: CGFloat? { titleRoom(isWaiting: false) }
+
+    func titleRoom(isWaiting: Bool) -> CGFloat? {
         guard detailWidth > 0 else { return nil }
         let actions = Self.fixedRoom + leadRoom + reported(labels: false) + (isCompact ? 0 : reported(labels: true))
-        return min(Self.maxTitleWidth, max(Self.leastTitleWidth, (detailWidth - actions).rounded(.down)))
+        return min(Self.maxTitleWidth(isWaiting: isWaiting), max(Self.leastTitleWidth, (detailWidth - actions).rounded(.down)))
     }
 
     /// Review & Push without its label.

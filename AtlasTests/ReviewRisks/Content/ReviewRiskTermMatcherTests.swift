@@ -35,6 +35,10 @@ struct ReviewRiskTermMatcherTests {
         let exclusions = ReviewRiskSignalTopic.simulatedGambling.exclusions
         #expect(ReviewRiskTermMatcher.range(of: "poker", in: "Planning poker for your team", excluding: exclusions) == nil)
         #expect(ReviewRiskTermMatcher.range(of: "poker", in: "Texas poker nights", excluding: exclusions) != nil)
+        // The first one is excluded, the second isn't.
+        let text = "Planning poker by day, poker by night"
+        let found = ReviewRiskTermMatcher.range(of: "poker", in: text, excluding: exclusions)
+        #expect(found.map { String(text[$0.lowerBound...]) } == "poker by night")
     }
 
     @Test func excerptKeepsTheWordsAround() {

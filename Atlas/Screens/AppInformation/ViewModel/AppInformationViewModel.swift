@@ -156,16 +156,24 @@ final class AppInformationViewModel {
 
     // MARK: - Loading
 
-    /// Loads the pages, then Apple's tags, then the accessibility
-    /// declarations, then where the app is sold for App Compliance, then the
-    /// privacy URLs if App Privacy showed them, and the reviewer's files if
-    /// App Review did.
+    /// Loads the pages and, at the same time, what doesn't need them: the
+    /// accessibility declarations, where the app is sold for App Compliance
+    /// and the privacy URLs if App Privacy showed them. Each fails on its
+    /// own.
     func load() async {
+        async let pages: Void = loadPages()
+        async let accessibility: Void = loadAccessibility()
+        async let compliance: Void = loadCompliance()
+        async let urls: Void = privacy.reloadURLsIfLoaded()
+        _ = await (pages, accessibility, compliance, urls)
+    }
+
+    /// The pages, then what needs to know which app info and version they
+    /// show: Apple's tags, and the reviewer's files if App Review showed
+    /// them.
+    private func loadPages() async {
         await loadContent()
         await loadTags()
-        await loadAccessibility()
-        await loadCompliance()
-        await privacy.reloadURLsIfLoaded()
         if reviewerFiles.value != nil { await loadReviewerFiles() }
     }
 

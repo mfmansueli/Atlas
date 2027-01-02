@@ -16,9 +16,18 @@ struct AutopilotWaitStageView: View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
             Text("Capture").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
             if let launched = studio.launchedRun {
-                Text("""
-                Claude Code is building \(studio.app.name) in \(launched.displayDirectory), starting the simulators and sending back each capture.
-                """)
+                Group {
+                    if studio.run?.plan.capturesOnlyOnMac == true {
+                        Text(
+                            "Claude Code is building \(studio.app.name) in \(launched.displayDirectory) and sending back each capture.",
+                            comment: "kind:description · Autopilot's Capture step, for a Mac app"
+                        )
+                    } else {
+                        Text("""
+                        Claude Code is building \(studio.app.name) in \(launched.displayDirectory), starting the simulators and sending back each capture.
+                        """)
+                    }
+                }
                 .font(.callout)
                 .foregroundStyle(Palette.label2)
                 .fixedSize(horizontal: false, vertical: true)

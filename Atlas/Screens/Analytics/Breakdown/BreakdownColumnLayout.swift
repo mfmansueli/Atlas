@@ -51,8 +51,8 @@ struct BreakdownColumnLayout: Equatable {
         highlighted == column
     }
 
-    /// The name column never gets narrower than this.
-    static let nameMinimum: CGFloat = 110
+    /// The name column never gets narrower than this: a long name wraps.
+    static let nameMinimum = Metrics.analyticsNameMinWidth
 
     func width(of column: BreakdownColumn) -> CGFloat {
         switch column {

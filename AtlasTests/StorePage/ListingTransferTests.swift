@@ -90,7 +90,7 @@ struct ListingTransferTests {
 
     @Test func xliffMarksStateAndLimits() throws {
         let text = try #require(String(data: ListingTransfer.export(StorePageSampleData.fetchedListing, as: .xliff), encoding: .utf8))
-        #expect(text.contains("<trans-unit id=\"keywords\" xml:space=\"preserve\" maxwidth=\"100\" size-unit=\"byte\">"))
+        #expect(text.contains("<trans-unit id=\"keywords\" xml:space=\"preserve\" maxwidth=\"100\" size-unit=\"char\">"))
         #expect(text.contains("<trans-unit id=\"subtitle\" xml:space=\"preserve\" maxwidth=\"30\" size-unit=\"char\">"))
         #expect(text.contains("state=\"needs-review-translation\""))
         #expect(text.contains("state=\"needs-translation\"></target>"))

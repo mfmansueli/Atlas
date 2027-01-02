@@ -8,12 +8,20 @@ import Foundation
 /// Reads one app's App Information from App Store Connect: its versions,
 /// the app info being prepared (else the live one) with categories and the
 /// age rating questionnaire, content rights, and for the chosen version its
-/// copyright, release, review details and build.
+/// copyright, release, review details and build. What doesn't need another
+/// answer first is asked at the same time; the client says how many at once
+/// (`AppStoreConnectReadSlots`). The answers are taken in a fixed order, so
+/// when several fail the same one is always the page's error.
 struct AppInformationContentLoader: Sendable {
     let client: AppStoreConnectClient
 
     func content(for app: StoreApp, versionID: String?) async throws -> AppInformationContent {
-        let versionResources = try await client.appStoreVersionReleases(appID: app.id)
+        async let versionReads = client.appStoreVersionReleases(appID: app.id)
+        async let appInfoReads = client.appInfos(appID: app.id)
+        async let appRead = client.appInformationApp(appID: app.id)
+        async let declarationReads = encryptionDeclarations(appID: app.id)
+
+        let versionResources = try await versionReads
         let platforms = versionResources.map(\.attributes.platform)
         let versions = StorePageVersion.pickerVersions(from: versionResources.compactMap {
             Self.version($0, isFirstVersion: StorePageVersion.isOnlyVersion(of: $0.attributes.platform, among: platforms))
@@ -21,35 +29,39 @@ struct AppInformationContentLoader: Sendable {
         let version = versions.first { $0.id == versionID } ?? StorePageVersion.preferred(in: versions)
         let release = versionResources.first { $0.id == version?.id }?.attributes
 
-        let appInfos = try await client.appInfos(appID: app.id)
+        // Both need only the version, so they don't wait for the app infos.
+        async let detailRead = reviewDetail(versionID: version?.id)
+        async let buildRead = build(versionID: version?.id)
+
+        let appInfos = try await appInfoReads
         guard let preferredInfo = StorePageContentLoader.preferredAppInfo(in: appInfos) else {
             throw AppStoreConnectError.notFound(detail: String(localized: "This app has no app information yet."))
         }
         let appInfoID = preferredInfo.id
-        let appInfo = try await client.appInfoDetail(appInfoID: appInfoID)
-        let appResource = try await client.appInformationApp(appID: app.id)
-        let declaration = try await client.ageRatingDeclaration(appInfoID: appInfoID)
+        async let appInfoRead = client.appInfoDetail(appInfoID: appInfoID)
+        async let ageRatingRead = ageRating(appInfoID: appInfoID)
+
+        let appInfo = try await appInfoRead
+        let appResource = try await appRead
+        let (declaration, territories) = try await ageRatingRead
 
         var ids = AppInformationResourceIDs(appID: app.id, appInfoID: appInfoID, ageRatingDeclarationID: declaration?.id, versionID: version?.id)
         var review = AppReviewValues()
         var export = ExportComplianceValues()
-        if let versionID = version?.id {
-            let detail = try await client.appStoreReviewDetail(versionID: versionID)
-            ids.reviewDetailID = detail?.id
-            review = detail.map { Self.review($0.attributes) } ?? AppReviewValues()
-            let build = try await client.versionBuild(versionID: versionID)
+        if let detail = try await detailRead {
+            ids.reviewDetailID = detail.id
+            review = Self.review(detail.attributes)
+        }
+        if let build = try await buildRead {
             export = ExportComplianceValues(
-                buildID: build?.id,
-                buildNumber: build?.attributes.version,
-                usesNonExemptEncryption: build?.attributes.usesNonExemptEncryption
+                buildID: build.id,
+                buildNumber: build.attributes.version,
+                usesNonExemptEncryption: build.attributes.usesNonExemptEncryption
             )
         }
-        let declarations = try await encryptionDeclarations(appID: app.id)
+        let declarations = try await declarationReads
         export.declaredAnswers = Self.declaredAnswers(declarations)
         export.declarations = Self.declarations(declarations)
-
-        // Only the page's second opinion: without it, the calculation stands.
-        let territories = declaration == nil ? nil : try? await client.territoryAgeRatings(appInfoID: appInfoID)
 
         return AppInformationContent(
             versions: versions,
@@ -65,6 +77,25 @@ struct AppInformationContentLoader: Sendable {
             export: export,
             appInfoState: preferredInfo.attributes.infoState
         )
+    }
+
+    private func reviewDetail(versionID: String?) async throws -> AppInformationResourceDocument<AppStoreReviewDetailAttributes>.Resource? {
+        guard let versionID else { return nil }
+        return try await client.appStoreReviewDetail(versionID: versionID)
+    }
+
+    private func build(versionID: String?) async throws -> AppInformationResourceDocument<BuildEncryptionAttributes>.Resource? {
+        guard let versionID else { return nil }
+        return try await client.versionBuild(versionID: versionID)
+    }
+
+    /// The questionnaire, and with one Apple's rating in each country: only
+    /// the page's second opinion, so without it the calculation stands.
+    private func ageRating(
+        appInfoID: String
+    ) async throws -> (declaration: AppInformationResourceDocument<AgeRatingDeclarationAttributes>.Resource?, territories: [String: String]?) {
+        guard let declaration = try await client.ageRatingDeclaration(appInfoID: appInfoID) else { return (nil, nil) }
+        return await (declaration, try? client.territoryAgeRatings(appInfoID: appInfoID))
     }
 
     /// Declared answers only fill in Export Compliance, so a list App Store

@@ -81,7 +81,10 @@ struct SampleAppDebugScene: View {
     private func prepare(_ workspace: SampleWorkspace) {
         let state = workspace.releaseState
         switch id {
-        case "sm-wait": state.phase = .waiting
+        case "sm-wait":
+            state.phase = .waiting
+            // The answer is to a review, which Submit would have made.
+            if let sent = SampleReleaseData.status(.waiting).submission { state.review?.submissions.append(sent) }
         case "sm-rejected":
             state.phase = .rejected
             RejectionStore.shared.set(SampleRejection.report(version: SampleReleaseData.versionString))

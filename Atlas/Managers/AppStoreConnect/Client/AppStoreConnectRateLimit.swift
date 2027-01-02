@@ -12,7 +12,8 @@ struct AppStoreConnectRateLimit: Hashable, Sendable {
     var remaining: Int
     /// App information's requests also have a limit per minute
     /// (`user-minute-lim:150`), and an hourly count of their own
-    /// (`RateLimitReadings`).
+    /// (`RateLimitReadings`). Here it only tells that count from the
+    /// other; what's left of the minute is `AppStoreConnectMinuteCount`.
     var minuteLimit: Int?
 
     static let defaultHourlyLimit = 3600
@@ -39,13 +40,8 @@ struct AppStoreConnectRateLimit: Hashable, Sendable {
 
     /// Parses the header value; nil when it's missing or malformed.
     init?(header: String?) {
-        guard let header else { return nil }
-        var values: [String: Int] = [:]
-        for pair in header.split(separator: ";") {
-            let parts = pair.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            if parts.count == 2, let value = Int(parts[1]) { values[parts[0]] = value }
-        }
-        guard let limit = values["user-hour-lim"], let remaining = values["user-hour-rem"] else { return nil }
-        self.init(limit: limit, remaining: remaining, minuteLimit: values["user-minute-lim"])
+        let header = AppStoreConnectRateLimitHeader(header)
+        guard let limit = header.hourLimit, let remaining = header.hourRemaining else { return nil }
+        self.init(limit: limit, remaining: remaining, minuteLimit: header.minuteLimit)
     }
 }

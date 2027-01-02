@@ -104,7 +104,7 @@ struct AppStorePreviewSearchCard: View {
                 ForEach(0..<StoreArtworkRules.searchShotCount, id: \.self) { _ in
                     let width = Metrics.storePreviewSearchShotWidth
                     ImageLoadingTile(isLoading: false, systemImage: nil)
-                        .frame(width: width, height: (width * PreviewShotsStrip.placeholderAspect).rounded())
+                        .frame(width: width, height: (width * PreviewShotsStrip.placeholderAspect(for: artwork.searchDisplay)).rounded())
                         .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                 }
             }

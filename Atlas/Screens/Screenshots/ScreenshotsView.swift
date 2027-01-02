@@ -10,8 +10,10 @@ import SwiftUI
 /// Languages), the App Store preview with Autopilot (Preview), or the bar
 /// and the chosen view — the Sets matrix, the template editor, the captions
 /// table or the captures, or what comes before them (no captures, no
-/// template) — plus the full-size viewer, the Locale Scope and Accept All
-/// sheets and the captions' toast.
+/// template; on Apple Watch and Apple Vision Pro their own Captures page) —
+/// plus the full-size viewer, the Locale Scope and Accept All
+/// sheets and the captions' toast. The page test (board 122) takes the
+/// place of all of it while it's open.
 struct ScreenshotsView: View {
     @Bindable var viewModel: ScreenshotsViewModel
     /// Nil in previews and scenes without the main window.
@@ -22,19 +24,10 @@ struct ScreenshotsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            banners
-            if viewModel.showsEmptyState {
-                ScreenshotsEmptyView(viewModel: viewModel)
-            } else if viewModel.showsLanguagePage, viewModel.isLoaded {
-                ScreenshotsLanguagePage(viewModel: viewModel)
+            if let pageTest = viewModel.pageTest, viewModel.showsPageTest {
+                PageTestPage(model: pageTest) { viewModel.showsPageTest = false }
             } else {
-                if viewModel.tab != .preview {
-                    ScreenshotsBar(viewModel: viewModel)
-                    Divider()
-                } else if viewModel.isLoaded {
-                    backBar
-                }
-                content
+                screenshots
             }
         }
         .background(Palette.content)
@@ -74,7 +67,9 @@ struct ScreenshotsView: View {
             if !viewModel.isLoaded, !viewModel.isLoading { await viewModel.load() }
             #if DEBUG
             let debug = viewModel.services as? SampleScreenshotsServices
-            await (debug?.opening ?? (viewModel.services as? DebugPushingScreenshotsServices)?.opening)?.run(on: viewModel)
+            let pushing = (viewModel.services as? DebugPushingScreenshotsServices)?.opening
+            let sample = (viewModel.services as? SamplePushingScreenshotsServices)?.opening
+            await (debug?.opening ?? pushing ?? sample)?.run(on: viewModel)
             #endif
         }
         .modifier(ScreenshotPushHooks(viewModel: viewModel))
@@ -90,6 +85,26 @@ struct ScreenshotsView: View {
         .onDisappear { navigator?.hideSidebar(false, for: sidebarToken) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screenshots.root")
+    }
+
+    @ViewBuilder
+    private var screenshots: some View {
+        banners
+        if viewModel.showsEmptyState {
+            ScreenshotsEmptyView(viewModel: viewModel)
+        } else if viewModel.showsLanguagePage, viewModel.isLoaded {
+            ScreenshotsLanguagePage(viewModel: viewModel)
+        } else if viewModel.showsDeviceCaptures {
+            DeviceCapturesView(viewModel: viewModel)
+        } else {
+            if viewModel.tab != .preview {
+                ScreenshotsBar(viewModel: viewModel)
+                Divider()
+            } else if viewModel.isLoaded {
+                backBar
+            }
+            content
+        }
     }
 
     @ViewBuilder
@@ -124,7 +139,7 @@ struct ScreenshotsView: View {
     @ViewBuilder
     private func prerequisites(@ViewBuilder _ content: () -> some View) -> some View {
         if !viewModel.hasCaptures {
-            NoCapturesView(appName: viewModel.app.name) {
+            NoCapturesView(appName: viewModel.app.name, symbolName: viewModel.context.family.mainDisplay.symbolName) {
                 viewModel.tab = .captures
                 viewModel.captures.isImporterPresented = true
             } onUseLive: {

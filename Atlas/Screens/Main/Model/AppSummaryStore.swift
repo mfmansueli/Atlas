@@ -8,15 +8,15 @@ import Observation
 
 /// Each app's overview numbers (pricing, store page, App Information),
 /// fetched once and shared by the sidebar's row indicators and the overview
-/// cards. Refresh (⌘R) and a push invalidate them.
+/// cards. Refresh (⌘R) invalidates them, and a push those it changed.
 @MainActor
 @Observable
 final class AppSummaryStore {
     private(set) var pricing: [StoreApp.ID: LoadState<PricingSummary>] = [:]
     private(set) var storePage: [StoreApp.ID: LoadState<StorePageSummary>] = [:]
     private(set) var appInformation: [StoreApp.ID: LoadState<AppInformationSummary>] = [:]
-    /// Products with a price suggestion still open, counted by Pricing once
-    /// it has read every product's prices this launch.
+    /// Products with a price suggestion still open, once every product's
+    /// prices were read this launch, ahead off screen or in Pricing.
     private(set) var pricingSuggestionCounts: [StoreApp.ID: Int] = [:]
 
     private let services: WorkspaceServices
@@ -82,6 +82,20 @@ final class AppSummaryStore {
         pricing[appID] = nil
         storePage[appID] = nil
         appInformation[appID] = nil
+    }
+
+    /// Forgets the numbers `scope` reads again: each of the three comes
+    /// from its section's own reads.
+    func invalidate(_ scope: RefreshScope) {
+        guard case let .sections(apps) = scope else { return invalidateAll() }
+        for appID in apps.keys {
+            if scope.includes(.subscriptionPricing, of: appID) {
+                pricingSuggestionCounts[appID] = nil
+                pricing[appID] = nil
+            }
+            if scope.includes(.storePage, of: appID) { storePage[appID] = nil }
+            if scope.includes(.appInformation, of: appID) { appInformation[appID] = nil }
+        }
     }
 
     func invalidateAll() {

@@ -44,11 +44,15 @@ extension ScreenshotsViewModel {
         file.loop.map { services.extrasFileURL($0.fileID, pathExtension: ExtrasArtworkLoop.pathExtension, for: app) }
     }
 
+    /// The device whose screenshots search shows: iPhone, or the app's own
+    /// when it isn't on iPhone.
+    var searchDisplay: ScreenshotDisplayType { context.family.mainDisplay }
+
     /// The screenshots search shows without artwork: the language's first
     /// three on iPhone (the primary language's when it has none).
     func searchFallbackItems(locale: String) -> [ScreenshotHandPageItem] {
-        let own = handPageItems(locale: locale, displayType: .iPhone).filter { !$0.isDeleted }
-        let items = own.isEmpty ? handPageItems(locale: context.primaryLocale.code, displayType: .iPhone).filter { !$0.isDeleted } : own
+        let own = handPageItems(locale: locale, displayType: searchDisplay).filter { !$0.isDeleted }
+        let items = own.isEmpty ? handPageItems(locale: context.primaryLocale.code, displayType: searchDisplay).filter { !$0.isDeleted } : own
         return Array(items.prefix(StoreArtworkRules.searchShotCount))
     }
 

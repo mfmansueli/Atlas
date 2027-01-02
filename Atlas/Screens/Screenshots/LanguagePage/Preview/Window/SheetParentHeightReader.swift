@@ -19,6 +19,14 @@ struct SheetParentHeightReader: NSViewRepresentable {
         return (window.sheetParent ?? window).frame.height
     }
 
+    /// How wide the main window under the sheets is, when one opens.
+    @MainActor
+    static func currentWindowWidth() -> CGFloat? {
+        var window = NSApp.keyWindow
+        while let parent = window?.sheetParent { window = parent }
+        return window?.frame.width
+    }
+
     func makeNSView(context _: Context) -> ReaderView {
         let view = ReaderView()
         view.onChange = report

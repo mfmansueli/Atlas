@@ -23,6 +23,14 @@ struct AppStoreConnectClientBuildsTests {
         return CannedHTTPResponse(body: #"{"data":[\#(data.joined(separator: ","))]}"#)
     }
 
+    private static func bundles(_ types: [String?]) -> CannedHTTPResponse {
+        let included = types.enumerated().map { index, type in
+            let attributes = type.map { #"{"bundleType":"\#($0)"}"# } ?? "{}"
+            return #"{"type":"buildBundles","id":"bundle\#(index)","attributes":\#(attributes)}"#
+        }
+        return CannedHTTPResponse(body: #"{"data":{"type":"builds","id":"b42"},"included":[\#(included.joined(separator: ","))]}"#)
+    }
+
     private func client(_ transport: FakeHTTPTransport) -> AppStoreConnectClient {
         AppStoreConnectClient(credentials: TestKeys.credentials(), transport: transport)
     }
@@ -52,6 +60,31 @@ struct AppStoreConnectClientBuildsTests {
     @Test func withNoBuildAttachedNothingMoreIsAsked() async throws {
         let transport = FakeHTTPTransport([Self.noBuild])
         #expect(try await !client(transport).versionHasWatchApp(versionID: "v14"))
+        #expect(transport.requests.count == 1)
+    }
+
+    // MARK: - Only for Apple Watch
+
+    @Test func aBuildWithNothingButAWatchAppIsWatchOnly() async throws {
+        let transport = FakeHTTPTransport([Self.build, Self.bundles(["WATCH_APP"])])
+        #expect(try await client(transport).versionIsWatchOnly(versionID: "v14"))
+        #expect(transport.requests.map { $0.url?.path() } == ["/v1/appStoreVersions/v14/build", "/v1/builds/b42"])
+        let query = transport.requests.last?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
+        #expect(query.contains(URLQueryItem(name: "include", value: "buildBundles")))
+        #expect(query.contains(URLQueryItem(name: "limit[buildBundles]", value: "50")))
+    }
+
+    /// An app beside the watch's, a bundle without a type, an empty list and
+    /// one that may be cut all leave it an iPhone app.
+    @Test(arguments: [["APP", "WATCH_APP"], ["WATCH_APP", nil], ["WATCH_APP", "SOMETHING_NEW"], [], Array(repeating: "WATCH_APP", count: 50)])
+    func anythingLessIsnt(types: [String?]) async throws {
+        let transport = FakeHTTPTransport([Self.build, Self.bundles(types)])
+        #expect(try await !client(transport).versionIsWatchOnly(versionID: "v14"))
+    }
+
+    @Test func aVersionWithoutABuildIsntWatchOnly() async throws {
+        let transport = FakeHTTPTransport([Self.noBuild])
+        #expect(try await !client(transport).versionIsWatchOnly(versionID: "v14"))
         #expect(transport.requests.count == 1)
     }
 

@@ -5,11 +5,12 @@
 
 import Foundation
 
-/// Gathers `ReviewRiskFacts` for one app from App Store Connect (through
-/// the workspace's services), Review & Push, the project folder and the
-/// person's other apps. Each part is read by its own extension
-/// (`ReviewRiskFactsLoader+Texts.swift` and the rest), so a part that
-/// fails leaves the others standing.
+/// Gathers `ReviewRiskFacts` for one app in two steps: `read` asks App
+/// Store Connect (through the workspace's services), the links, the project
+/// folder and the person's other apps; `facts(for:from:)` lays what waits
+/// in Review & Push on top, and asks nobody. Each part is read by its own
+/// extension (`ReviewRiskFactsLoader+Texts.swift` and the rest), so a part
+/// that fails leaves the others standing.
 @MainActor
 struct ReviewRiskFactsLoader {
     var services: WorkspaceServices
@@ -24,20 +25,47 @@ struct ReviewRiskFactsLoader {
     var urlProbe: any ReviewRiskURLProbing = LiveReviewRiskURLProbe()
     var now: @MainActor () -> Date = { .now }
 
-    func facts(for app: StoreApp) async -> ReviewRiskFacts {
-        var facts = ReviewRiskFacts(appID: app.id, appName: app.name, bundleID: app.bundleID, now: now())
-        let shared = await ReviewRiskSharedContent.load(app, services: services)
+    /// Everything the checks need that isn't on this Mac. Nil when it was
+    /// cancelled, and with `needsStorePage` when the store page couldn't be
+    /// read: nothing else is asked then.
+    func read(_ app: StoreApp, needsStorePage: Bool = false) async -> ReviewRiskRead? {
+        let readAt = now()
+        let shared = await ReviewRiskSharedContent.load(app, services: services, needsStorePage: needsStorePage)
+        guard !Task.isCancelled, !needsStorePage || shared.storePage != nil else { return nil }
         if let storePage = shared.storePage { versions?.note(storePage, for: app.id) }
-        facts.version = await versionFacts(for: app, shared: shared)
-        facts.texts = await textFacts(for: app, shared: shared)
-        facts.siblings = await siblingApps(for: app)
-        facts.products = await productFacts(for: app, shared: shared)
-        facts.links = await linkFacts(for: app, shared: shared)
-        facts.project = await projectFacts(for: app)
-        facts.content = await contentFacts(for: app, shared: shared)
-        facts.screenshots = await screenshotFacts(for: app, shared: shared)
-        facts.readGaps = Self.gaps(from: shared)
+        var read = ReviewRiskRead(shared: shared, readAt: readAt)
+        read.otherTexts = await otherTexts(for: app, shared: shared)
+        read.siblings = await siblingApps(for: app)
+        read.products = await productFacts(for: app, shared: shared)
+        read.links = await linkFacts(shared: shared)
+        guard !Task.isCancelled else { return nil }
+        read.project = await projectFacts(for: app)
+        read.screenshots = await screenshotFacts(for: app, shared: shared)
+        return Task.isCancelled ? nil : read
+    }
+
+    /// What the checks look at now: `read`, with what waits in Review &
+    /// Push and the App Compliance answers kept on this Mac on top.
+    func facts(for app: StoreApp, from read: ReviewRiskRead) -> ReviewRiskFacts {
+        var facts = ReviewRiskFacts(appID: app.id, appName: app.name, bundleID: app.bundleID, now: now())
+        if let content = read.shared.storePage {
+            let listing = Self.queuedListing(content: content, changes: changes.changes(for: app.id), appID: app.id)
+            facts.version = Self.versionFacts(content: content, listing: listing)
+            facts.texts = textFacts(for: app, content: content, listing: listing, read: read)
+            facts.links = read.links.map { Self.laying(listing, over: $0) }
+        }
+        facts.siblings = read.siblings
+        facts.products = read.products.map { preparing($0, for: app) }
+        facts.project = read.project
+        facts.content = contentFacts(for: app, shared: read.shared)
+        facts.screenshots = read.screenshots
+        facts.readGaps = Self.gaps(from: read.shared)
         return facts
+    }
+
+    /// The mark of what `facts(for:from:)` lays on top now.
+    func queueStamp(for appID: StoreApp.ID) -> String {
+        ReviewRiskQueueStamp.make(for: appID, changes: changes, notes: services.appInformation.notes)
     }
 
     /// The checks a part that couldn't be read stops, with Apple's reason.

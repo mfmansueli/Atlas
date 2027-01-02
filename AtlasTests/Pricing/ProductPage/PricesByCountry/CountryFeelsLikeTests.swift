@@ -20,7 +20,7 @@ struct CountryFeelsLikeTests {
         let value = try #require(feels.value(PricingFixtures.money("249.90")))
         #expect(abs(value.doubleValue - 82.64) < 0.01)
         #expect(feels.valueText(PricingFixtures.money("249.90")) == "$83")
-        #expect(feels.ratioText(PricingFixtures.money("249.90")) == "2.1×")
+        #expect(feels.ratioText(PricingFixtures.money("249.90")) == PricingText.ratio(2.1))
     }
 
     @Test func theRatioPicksThePriceLevel() {

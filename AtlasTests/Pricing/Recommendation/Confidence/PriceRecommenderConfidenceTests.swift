@@ -111,7 +111,7 @@ struct PriceRecommenderConfidenceTests {
         let input = try ecuador()
         let recent = SalesSignal(pageViews: 1240, starts: 33, trialStarts: 31, paidStarts: 12)
         let recommendation = recommender().recommend(input, evidence: evidence(recent: recent))
-        #expect(recommendation.evidence?.tip == "\(input.territory.name) · 28 days: 1,240 page views, 31 trials, 12 paid")
+        #expect(recommendation.evidence?.tip == "\(input.territory.name) · 28 days: \(PricingText.grouped(1240)) page views, 31 trials, 12 paid")
     }
 
     @Test func convertingWellWithItsOwnEvidenceHalvesTheStep() throws {

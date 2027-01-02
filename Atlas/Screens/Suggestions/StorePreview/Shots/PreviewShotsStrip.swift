@@ -20,6 +20,14 @@ struct PreviewShotsStrip {
     /// screenshot's own is known.
     static let placeholderAspect: CGFloat = 2.16
 
+    /// The tile's shape while `displayType`'s set is read: its own on Mac,
+    /// Apple Vision Pro and Apple Watch, else an iPhone's.
+    static func placeholderAspect(for displayType: ScreenshotDisplayType?) -> CGFloat {
+        guard let displayType, !displayType.isStandard else { return placeholderAspect }
+        let size = displayType.defaultPixelSize
+        return CGFloat(size.height) / CGFloat(size.width)
+    }
+
     private(set) var slots: [PreviewShotSlot]
     /// The set's App Previews, which the App Store plays before the
     /// screenshots.
@@ -58,7 +66,7 @@ struct PreviewShotsStrip {
         let shown = Self.shownSet(in: live, locale: locale, primary: primary, displayType: displayType)
         let shots = shown?.set.screenshots ?? []
         guard let set = shown?.set, !shots.isEmpty else {
-            slots = Self.placeholders(.unavailable)
+            slots = Self.placeholders(.unavailable, aspect: Self.placeholderAspect(for: displayType))
             return
         }
         isBorrowed = shown?.isBorrowed ?? false
@@ -155,7 +163,7 @@ struct PreviewShotsStrip {
 
     /// `locale`'s set of `displayType`, when it has screenshots.
     private static func set(in live: LiveScreenshots, locale: StoreLocale, displayType: ScreenshotDisplayType) -> LiveScreenshotSet? {
-        live.screenshotSets.first { $0.locale == locale.code && $0.displayType == displayType && !$0.screenshots.isEmpty }
+        live.set(locale: locale.code, displayType: displayType)
     }
 
     /// An iPhone set first: it's what most people see.
@@ -181,8 +189,8 @@ struct PreviewShotsStrip {
         }
     }
 
-    private static func placeholders(_ phase: ImageLoadPhase) -> [PreviewShotSlot] {
-        (0..<placeholderCount).map { PreviewShotSlot(id: "placeholder.\($0)", aspect: placeholderAspect, phase: phase, isPlaceholder: true) }
+    private static func placeholders(_ phase: ImageLoadPhase, aspect: CGFloat = placeholderAspect) -> [PreviewShotSlot] {
+        (0..<placeholderCount).map { PreviewShotSlot(id: "placeholder.\($0)", aspect: aspect, phase: phase, isPlaceholder: true) }
     }
 
     private static func aspect(of shot: LiveScreenshot) -> CGFloat {

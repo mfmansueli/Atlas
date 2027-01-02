@@ -46,7 +46,7 @@ struct EncryptionKeyViewModelTests {
         #expect(answers[.usesEncryption] == true)
         #expect(answers[.isExempt] == true)
         #expect(answers.visibleQuestions == [.usesEncryption, .isExempt])
-        #expect(vm.encryptionKeyReadiness?.answer?.basis == .build(number: "42"))
+        #expect(vm.encryptionKeyReadiness?.answer?.basis == .build(number: SampleFacts.buildNumber))
         // Answering it yourself keeps the build's flag: no change to push.
         vm.setExportAnswer(false, for: .usesEncryption)
         #expect(!vm.exportAnswersAreFromBuild)

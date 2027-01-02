@@ -38,7 +38,7 @@ extension SampleAppInformationContent {
                 client: assistant,
                 summary: "Trader, with these details",
                 why: "Lumen sells a subscription in the EU, and the website’s imprint names the company and its address.",
-                evidence: ["Lumen/Store/Products.storekit:4 — lumen.pro.yearly", "Website/imprint.html:12 — Northpier Studio Ltd, 14 Harbour Road"],
+                evidence: ["Lumen/Store/Products.storekit:4 — lumen.plus.annual", "Website/imprint.html:12 — Northpier Studio Ltd, 14 Harbour Road"],
                 couldNotSee: "Whether the phone number on the imprint still answers."
             )),
             ComplianceSuggestion(answer: .stopSellingInChina, evidence: AssistantEvidence(

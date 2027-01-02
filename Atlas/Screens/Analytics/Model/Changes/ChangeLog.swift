@@ -114,7 +114,9 @@ enum ChangeLog {
             let regions = Set(changes.compactMap(\.flagRegion)).count
             return regions > 1 ? String(localized: "Prices · \(regions) countries") : String(localized: "Prices")
         case .inAppTexts:
-            return String(localized: "Paywall text · \(changes.count) texts")
+            return changes.count == 1
+                ? String(localized: "Paywall text", comment: "kind:title · a push of one in-app text, in Analytics")
+                : String(localized: "Paywall text · \(changes.count) texts")
         case .searchText, .pageText:
             let fields = orderedUnique(changes.compactMap { $0.title.components(separatedBy: " · ").last })
             let what = fields.count == 1 ? String(localized: "New \(fields[0].localizedLowercase)") : String(localized: "\(fields.count) store page texts")

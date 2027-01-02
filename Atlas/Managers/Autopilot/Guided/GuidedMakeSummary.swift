@@ -74,7 +74,7 @@ enum GuidedMakeSummary {
         // Nothing to capture (the last run's captures reused) takes no time.
         var minutes = plan.makesScreenshots || !plan.artworkTargets.isEmpty ? AutopilotEstimate.captureMinutes(for: plan, kept: kept) : 0
         minutes += AutopilotEstimate.recordingMinutes(for: plan)
-        minutes += AutopilotEstimate.designMinutes(for: design) + AutopilotEstimate.extrasDesignMinutes(for: plan)
+        minutes += AutopilotEstimate.designMinutes(for: plan, by: design)
         minutes += localizeMinutes(plan)
         return max(1, minutes)
     }

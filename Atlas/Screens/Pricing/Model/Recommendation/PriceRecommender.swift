@@ -320,7 +320,7 @@ struct PriceRecommender: Sendable {
         // else World Bank's for the region median and equalized lines.
         let edition = resolved.provenance.edition != nil ? resolved.provenance.label
             : calculator.snapshot.index(.worldBank)?.edition.provenanceLabel ?? PriceIndexSource.worldBank.shortName
-        let level = resolved.factor.fixed(2)
+        let level = resolved.factor.text(2)
         var power = String(localized: "Purchasing power: \(edition) price level \(level)", comment: "kind:other")
         switch resolved.provenance.kind {
         case .regionMedian: power = String(localized: "\(power) (region median, no World Bank data)", comment: "kind:description")

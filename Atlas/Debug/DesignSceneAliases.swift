@@ -10,6 +10,8 @@ import Foundation
 /// another DEBUG id, so `-AtlasDebugScene` takes the canvas's name too.
 enum DesignSceneAliases {
     static let aliases = [
+        // Board 119: the template gallery of an Apple Vision Pro app.
+        "ic-vgl": "gl-vision",
         // Settings: Connect goes through the sheet, whose step 2 lists the
         // same three steps the canvas draws under the row.
         "set-assistants-busy": "set-wiz-busy",

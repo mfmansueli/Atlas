@@ -14,20 +14,20 @@ enum FindingEvidenceMetric: String, Hashable, Sendable, CaseIterable {
     case trialStarts
     case paidStarts
     case subscriptionStarts
-    /// Page views per impression.
+    /// Page views per impression, without the ones from links.
     case viewRate
-    /// Downloads per page view.
+    /// Downloads that opened the page first, per page view.
     case downloadRate
     /// Trial starts per download.
     case trialRate
-    /// Paid starts per trial start.
+    /// Trials that became paid, of the trials that ended.
     case paidRate
     /// Subscription starts per download.
     case startRate
 
     static var names: String { allCases.map(\.rawValue).joined(separator: ", ") }
 
-    var isRate: Bool { totalKind != nil }
+    var isRate: Bool { totalNoun != nil }
 
     /// Whether it needs Sales and Trends, which Apple doesn't split by
     /// source or product page.
@@ -38,27 +38,37 @@ enum FindingEvidenceMetric: String, Hashable, Sendable, CaseIterable {
         }
     }
 
+    /// The funnel step whose rate it is: counted the way the step is
+    /// (`FunnelTotals.rateCount`), so evidence is checked against the rate
+    /// the tools gave.
+    private var step: FunnelStage? {
+        switch self {
+        case .viewRate: .pageViews
+        case .downloadRate: .downloads
+        case .trialRate: .trials
+        case .paidRate: .paid
+        default: nil
+        }
+    }
+
     /// The count, as the totals hold it.
     func count(in totals: FunnelTotals) -> Int? {
-        switch self {
+        if let step { return totals.rateCount(step) }
+        return switch self {
         case .impressions: totals.impressions
-        case .pageViews, .viewRate: totals.pageViews
-        case .downloads, .downloadRate: totals.downloads
-        case .trialStarts, .trialRate: totals.trials
-        case .paidStarts, .paidRate: totals.paid
+        case .pageViews: totals.pageViews
+        case .downloads: totals.downloads
+        case .trialStarts: totals.trials
+        case .paidStarts: totals.paid
         case .subscriptionStarts, .startRate: totals.starts
+        case .viewRate, .downloadRate, .trialRate, .paidRate: nil
         }
     }
 
     /// What the count is out of, for a rate; nil for a plain count.
     func total(in totals: FunnelTotals) -> Int? {
-        switch totalKind {
-        case .impressions: totals.impressions
-        case .pageViews: totals.pageViews
-        case .downloads: totals.downloads
-        case .trialStarts: totals.trials
-        default: nil
-        }
+        if let step { return totals.rateTotal(step) }
+        return self == .startRate ? totals.downloads : nil
     }
 
     /// "page views", "downloads"… for the refusal's sentence.
@@ -66,21 +76,22 @@ enum FindingEvidenceMetric: String, Hashable, Sendable, CaseIterable {
         switch self {
         case .impressions: "impressions"
         case .pageViews, .viewRate: "page views"
-        case .downloads, .downloadRate: "downloads"
+        case .downloads: "downloads"
+        case .downloadRate: "downloads from the page"
         case .trialStarts, .trialRate: "trial starts"
-        case .paidStarts, .paidRate: "paid starts"
+        case .paidStarts: "paid starts"
+        case .paidRate: "trials that became paid"
         case .subscriptionStarts, .startRate: "subscription starts"
         }
     }
 
-    var totalNoun: String? { totalKind?.countNoun }
-
-    private var totalKind: FindingEvidenceMetric? {
+    /// What a rate is out of; nil for a plain count.
+    var totalNoun: String? {
         switch self {
-        case .viewRate: .impressions
-        case .downloadRate: .pageViews
-        case .trialRate, .startRate: .downloads
-        case .paidRate: .trialStarts
+        case .viewRate: "impressions"
+        case .downloadRate: "page views"
+        case .trialRate, .startRate: "downloads"
+        case .paidRate: "trials that ended"
         default: nil
         }
     }

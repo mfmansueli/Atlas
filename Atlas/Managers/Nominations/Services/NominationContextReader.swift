@@ -50,8 +50,7 @@ struct NominationContextReader {
         var parts: [String] = []
         if let badge = event.badge { parts.append(badge.title) }
         if let start = schedule?.eventStart {
-            let range = schedule?.eventEnd.map { (start..<max(start, $0)).formatted(.interval.month(.abbreviated).day()) }
-            parts.append(range ?? start.formatted(.dateTime.month(.abbreviated).day()))
+            parts.append(schedule?.eventEnd == nil ? start.formatted(.dateTime.month(.abbreviated).day()) : event.datesText)
         }
         if event.state.isOver { parts.append(String(localized: "Ended", comment: "kind:pill")) }
         return NominationContext.Event(

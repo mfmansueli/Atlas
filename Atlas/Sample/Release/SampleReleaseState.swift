@@ -19,6 +19,10 @@ final class SampleReleaseState {
     var approved: Set<String> = []
     /// The pages and events taken back from a review, by resource ID.
     var takenBack: Set<String> = []
+    /// What happens once App Review approves 1.4, and whether it then goes
+    /// to a few people at a time: as App Information or Submit left it.
+    private(set) var timing = ReleaseTiming(releaseType: SampleFacts.release.rawValue, earliestReleaseDate: nil)
+    private(set) var isPhased = true
     /// What was submitted last, for tests.
     private(set) var submittedPlans: [SubmissionPlan] = []
     /// Told after every step, so the Sample App saves where it is.
@@ -39,7 +43,11 @@ final class SampleReleaseState {
         defer { onChange?() }
         submittedPlans.append(plan)
         takenBack.subtract(plan.parts.map(\.resourceID))
-        if plan.version != nil { phase = .waiting }
+        if let version = plan.version {
+            phase = .waiting
+            timing = version.timing
+            isPhased = version.isPhased ?? false
+        }
         guard review != nil else { return }
         let id = "submission-\(submittedPlans.count)"
         let items = plan.orderedParts.enumerated().map { index, part in
@@ -51,6 +59,21 @@ final class SampleReleaseState {
             id: id, state: "WAITING_FOR_REVIEW", submitted: SampleReleaseData.today, versionID: plan.version?.id, items: items
         ))
     }
+
+    /// How 1.4 goes out, chosen in App Information or read back.
+    func setRelease(_ timing: ReleaseTiming, isPhased: Bool? = nil) {
+        defer { onChange?() }
+        self.timing = timing
+        if let isPhased { self.isPhased = isPhased }
+    }
+
+    /// Where an approved 1.4 is: waiting for Release Now or its day, or on
+    /// the App Store already.
+    var approvedPhase: SampleReleasePhase {
+        timing == .afterApproval ? releasedPhase : .pending
+    }
+
+    var releasedPhase: SampleReleasePhase { isPhased ? .phased : .live }
 
     /// Released, paused or out to everyone.
     func move(to phase: SampleReleasePhase) {
@@ -89,7 +112,7 @@ final class SampleReleaseState {
         left.state = "COMPLETE"
         guard left.versionID != nil else { return }
         finished = left
-        phase = .pending
+        phase = approvedPhase
     }
 
     private func change(_ id: VersionSubmission.ID, _ edit: (inout VersionSubmission) -> Void) {

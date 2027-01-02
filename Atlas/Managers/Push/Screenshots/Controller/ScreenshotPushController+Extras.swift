@@ -16,6 +16,12 @@ extension ScreenshotPushController {
 
     var canPushExtras: Bool { extrasProvider != nil }
 
+    /// Whether Screenshots has a page test for the app (board 122): one on
+    /// iPhone or iPad.
+    func offersPageTest(for appID: StoreApp.ID) -> Bool {
+        workspace?.screenshots is any PageTestProviding && contexts[appID]?.family.hasIPhoneAndIPad == true
+    }
+
     /// Plans `app`'s extras from its saved document.
     func planExtras(for app: StoreApp, document: ScreenshotsDocument, context: ScreenshotsContext) {
         guard let screenshots = workspace?.screenshots else { return }

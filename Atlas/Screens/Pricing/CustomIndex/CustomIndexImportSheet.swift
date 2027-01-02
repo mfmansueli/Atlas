@@ -81,7 +81,7 @@ struct CustomIndexImportSheet: View {
                     GridRow {
                         Text(row.code).font(.callout.monospaced())
                         Text(row.territory.name).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(row.factor.fixed(2)).monospacedDigit()
+                        Text(row.factor.text(2)).monospacedDigit()
                     }
                     .frame(height: Metrics.tableRowHeight)
                     .accessibilityElement(children: .combine)

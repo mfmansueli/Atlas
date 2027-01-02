@@ -46,6 +46,10 @@ struct SubmitFacts: Hashable, Sendable {
     /// The version people have now, "1.3".
     var liveVersion: String?
     var sentFirst: SubmitSentFirst?
+    /// App Review's made-up message, once the person chose Show a Rejection
+    /// in the Sample App. Nil in an account: Apple's API doesn't give its
+    /// message, so the sheet says where it is.
+    var sampleMessage: String?
     /// What Apple may reject the version for, as the Overview counts it.
     var riskCount = 0
     /// A list Atlas couldn't read.

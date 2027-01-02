@@ -45,6 +45,9 @@ final class SampleScreenshotsServices: ScreenshotsServices {
     /// Draws the sets Atlas pushed on Oct 12 too, as the App Store
     /// preview shows them; otherwise only English (U.K.)'s.
     var drawsPushedLiveSets = false
+    /// Lumen's live sets instead of the scenario's, for an app that isn't on
+    /// iPhone.
+    var live: LiveScreenshots?
     /// The live sets without App Previews, as for an app that has none.
     var hidesAppPreviews = false
     /// Where Apple's processing of the live App Previews is; nil once done.
@@ -88,7 +91,9 @@ final class SampleScreenshotsServices: ScreenshotsServices {
     }
 
     func liveScreenshots(for app: StoreApp, localizations _: [StoreLocale: String]) async throws -> LiveScreenshots {
-        guard app.id == SampleApps.AppID.lumen, scenario != .noCaptures else { return LiveScreenshots() }
+        guard app.id == SampleApps.AppID.lumen else { return LiveScreenshots() }
+        if let live { return live }
+        guard scenario != .noCaptures else { return LiveScreenshots() }
         var live = scenario == .everyDevice ? SampleEveryDevice.live : ScreenshotsSampleDocuments.live
         if hidesAppPreviews { live.previewSets = [] }
         if let appPreviewDelivery {

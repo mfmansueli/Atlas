@@ -28,7 +28,7 @@ struct PriceCalculatorLimitTests {
         #expect(result.adjustment == .raisedToFloor)
         #expect(result.price.customerPrice == 1049)
         #expect(result.price.customerPrice >= money("1019.73"))
-        #expect(result.summary == "₹3,399 equalized × 0.25 = ₹850 → raised to floor → ₹1,049")
+        #expect(result.summary == "₹3,399 equalized × \(money("0.25").trimmed(maxPlaces: 3)) = ₹850 → raised to floor → ₹1,049")
         #expect(result.steps.suffix(2) == [
             "Below the floor (30% of base = ₹1,020) → raised to the floor",
             "Nearest price point at or above the floor → ₹1,049",

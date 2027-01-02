@@ -34,7 +34,7 @@ final class OverviewFixedStore: AppKeyedStore {
     /// same thing again is right, and the checkmark goes.
     func rows(for appID: StoreApp.ID, report: ReviewRiskReport?) -> [OverviewRowContent] {
         (fixed[appID] ?? []).filter { fixed in
-            guard let report, report.checkedAt > fixed.date else { return true }
+            guard let report, report.updatedAt ?? report.checkedAt > fixed.date else { return true }
             return !report.risks.contains { fixed.row.id == "risk.\($0.id)" }
         }.map(\.row)
     }

@@ -54,9 +54,12 @@ struct SectionPrefetcherTests {
         _ warmer: FakeSectionWarmer,
         shown: Screen = Screen(.overview),
         quota: @escaping () -> AppStoreConnectRateLimit? = { nil },
+        minute: @escaping () -> AppStoreConnectMinuteCount? = { nil },
         prefetcher: SectionPrefetcher? = nil
     ) async {
-        await (prefetcher ?? self.prefetcher()).prefetch(app, refreshCount: 0, using: warmer, shown: { shown.section }, quota: quota)
+        await (prefetcher ?? self.prefetcher()).prefetch(
+            app, refreshCount: 0, using: warmer, shown: { shown.section }, quota: quota, minute: minute
+        )
     }
 
     @Test func readsEverySectionButTheOneOnScreenInTheSidebarsOrder() async {
@@ -125,6 +128,19 @@ struct SectionPrefetcherTests {
         warmer.onWarm = { _ in remaining -= 60 }
         await run(warmer, quota: { AppStoreConnectRateLimit(limit: 3600, remaining: remaining) })
         #expect(warmer.warmed == [.storePage, .screenshots])
+    }
+
+    /// The minute's limit comes back by itself: it waits and reads the rest.
+    @Test func waitsWhileTheMinuteIsInItsLastQuarter() async {
+        let waits = Waits()
+        let warmer = FakeSectionWarmer()
+        var counts = [30, 30, 140].map { AppStoreConnectMinuteCount(limit: 150, remaining: $0) }
+        await run(
+            warmer, minute: { counts.count > 1 ? counts.removeFirst() : counts.first },
+            prefetcher: prefetcher { waits.note($0) }
+        )
+        #expect(waits.all == [.seconds(2), SectionPrefetcher.minutePause, SectionPrefetcher.minutePause])
+        #expect(warmer.warmed.count == AppWorkspaceSection.allCases.count - 1)
     }
 
     @Test func anUnknownQuotaDoesntStopIt() async {

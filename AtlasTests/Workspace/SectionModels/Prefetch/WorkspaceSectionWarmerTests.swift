@@ -96,6 +96,25 @@ struct WorkspaceSectionWarmerTests {
         #expect(kept.retention != nil)
     }
 
+    /// The sidebar's Pricing number before anyone opened Pricing: the one
+    /// Pricing shows.
+    @Test func pricingReadAheadCountsItsSuggestions() async throws {
+        let warmer = warmer()
+        let kept = kept()
+        _ = await warm(.subscriptionPricing, with: warmer, kept: kept)
+        let pricing = try #require(kept.pricing)
+        await pricing.productsTask?.value
+        #expect(pricing.openPriceSuggestionCount > 0)
+        #expect(warmer.summaries.pricingSuggestionCounts[app.id] == pricing.suggestionCount)
+        #expect(warmer.summaries.pricingSuggestionCounts[app.id] == pricing.openPriceSuggestionCount)
+
+        // A push forgets it: the next read ahead counts again.
+        warmer.summaries.invalidate(app.id)
+        _ = await warm(.subscriptionPricing, with: warmer, kept: kept, refreshCount: 1)
+        await pricing.productsTask?.value
+        #expect(warmer.summaries.pricingSuggestionCounts[app.id] == pricing.suggestionCount)
+    }
+
     @Test func keptPricesAreReadAgainAfterRefresh() async {
         let warmer = warmer()
         let kept = kept()

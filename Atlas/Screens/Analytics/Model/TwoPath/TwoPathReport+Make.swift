@@ -17,12 +17,16 @@ extension TwoPathReport {
             let first = max(arriving.first, period.first), last = min(arriving.last, period.last)
             return first <= last ? AnalyticsPeriod(first: first, last: last) : nil
         }
-        report.isComplete = !dataset.daysWithoutInputs.contains { period.contains($0) }
+        report.isComplete = dataset.hasInputs(in: period)
+        report.totals = .storePage(facts, isComplete: report.isComplete)
         let current = rows(facts)
         let before = rows(earlier)
         report.rows = TwoPathSource.allCases.compactMap { source in
             guard var row = current[source], row.impressions + row.pageViews + row.downloads > 0 else { return nil }
-            row.cell = TwoPathRateCell.make(downloads: row.downloads, impressions: row.impressions, pageViews: row.pageViews)
+            row.cell = TwoPathRateCell.make(
+                downloads: row.downloads, impressions: row.impressions, pageViews: row.pageViews,
+                pageDownloads: report.isComplete ? row.fromPage : nil
+            )
             if previous != nil, let old = before[source] { judge(&row, against: old) }
             return row
         }
@@ -35,7 +39,10 @@ extension TwoPathReport {
             source: nil, impressions: report.impressions, pageViews: report.pageViews, downloads: report.downloads, straight: report.straight,
             cell: without > 0
                 ? .notARate(sourcesWithout: without)
-                : TwoPathRateCell.make(downloads: report.downloads, impressions: report.impressions, pageViews: report.pageViews)
+                : TwoPathRateCell.make(
+                    downloads: report.downloads, impressions: report.impressions, pageViews: report.pageViews,
+                    pageDownloads: report.totals.pageDownloads
+                )
         )
         report.days = days(facts, period: period, dataset: dataset)
         return report
@@ -50,7 +57,7 @@ extension TwoPathReport {
             row.impressions += fact.impressions
             row.pageViews += fact.pageViews
             row.downloads += fact.downloads
-            row.straight += min(fact.downloadsWithoutPage, fact.downloads)
+            row.straight += fact.straightDownloads
             rows[source] = row
         }
         return rows
@@ -81,7 +88,10 @@ extension TwoPathReport {
         let arriving = dataset.arriving
         return AnalyticsPeriod(first: first, last: period.last).days.map { day in
             let direct = straight[day] ?? 0
-            return TwoPathDay(day: day, fromPage: max(0, (downloads[day] ?? 0) - direct), straight: direct, isArriving: arriving?.contains(day) ?? false)
+            return TwoPathDay(
+                day: day, fromPage: max(0, (downloads[day] ?? 0) - direct), straight: direct,
+                isArriving: arriving?.contains(day) ?? false, saysWhichWay: !dataset.daysWithoutInputs.contains(day)
+            )
         }
     }
 }

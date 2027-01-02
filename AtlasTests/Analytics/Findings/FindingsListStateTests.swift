@@ -37,7 +37,7 @@ struct FindingsListStateTests {
         let nov29 = SampleAnalyticsData.date(month: 11, day: 29)
         let notYet = FindingsListState.notYet(days: 9, firstOn: nov29)
         #expect(notYet.title == "No findings yet")
-        #expect(notYet.text(appName: "Parcel Pal") == "Findings need a full 28 days to compare. Parcel Pal has 9; the first ones come around \(AnalyticsText.day(nov29)).")
+        #expect(notYet.text(appName: "Parcel Pal") == "Few findings show before 28 days of data. Parcel Pal has 9; most start around \(AnalyticsText.day(nov29)).")
         #expect(FindingsListState.tooQuiet.text(appName: "Quiet Timer")?.hasPrefix("Quiet Timer has too few page views") == true)
         #expect(FindingsListState.nothingStandsOut.text(appName: "Tempo") == "Nothing stands out: every step is near Tempo’s average.")
         #expect(FindingsListState.list.text(appName: "Lumen") == nil)

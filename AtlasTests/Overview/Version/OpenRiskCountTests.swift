@@ -48,6 +48,21 @@ struct OpenRiskCountTests {
         #expect(await count() == 1)
     }
 
+    /// Saved from the Overview, answers go to Apple at once: the last
+    /// check still says they're missing until it runs again.
+    @Test func aQuestionAnsweredSinceTheCheckDoesntCount() async throws {
+        let (release, services) = await fixtures.model(isWhatsNewComplete: true, encryption: .exempt)
+        let information = AppInformationViewModel(app: fixtures.app, services: services.appInformation, queue: fixtures.queue)
+        await information.load()
+        release.appInformationModel = { information }
+        let builder = OverviewQuestionBuilder(appName: fixtures.app.name)
+        let open = try #require(information.unansweredAgeRatingQuestions)
+        try await information.save(Dictionary(uniqueKeysWithValues: open.map { (builder.question($0), AgeRatingAnswer.negative.rawValue) }))
+        #expect(information.unansweredAgeRatingQuestions == [])
+        report([Support.risk(.ageRating, "unanswered", level: .blocksReview), Support.whatsNewRisk()])
+        #expect(release.openRiskCount(center: center, fixed: fixed, putOffs: putOffs) == 1)
+    }
+
     /// Apple has it already: the line would come too late.
     @Test func aVersionWithAppleHasNoLine() async {
         report([Support.whatsNewRisk()])

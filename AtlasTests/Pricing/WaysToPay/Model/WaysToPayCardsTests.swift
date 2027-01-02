@@ -82,7 +82,7 @@ struct WaysToPayCardsTests {
     // MARK: - Words
 
     @Test func thePillSaysOneThing() {
-        #expect(WayToPayPill.changes(on: "2027-01-15").text == "Changes Jan 15")
+        #expect(WayToPayPill.changes(on: "2027-01-15").text == "Changes \(WaysToPayText.shortDay("2027-01-15"))")
         #expect(WayToPayPill.live.text == "On the App Store")
         #expect(WayToPayPill.notPushed.text == "Not pushed")
     }

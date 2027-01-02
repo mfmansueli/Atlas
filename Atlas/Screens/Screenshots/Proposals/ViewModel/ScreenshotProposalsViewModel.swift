@@ -29,6 +29,8 @@ final class ScreenshotProposalsViewModel: Identifiable {
     var selectedID: String?
     /// The slot the before-and-after strip shows, 0-based.
     var stressSlot = 2
+    /// The device the previews draw: iPhone, or Mac for an app that only has
+    /// Mac captures.
     var displayType: ScreenshotDisplayType = .iPhone
     /// The captions ticked per caption proposal; all of them until the
     /// person unticks one.
@@ -64,6 +66,8 @@ final class ScreenshotProposalsViewModel: Identifiable {
         self.document = document
         if selected == nil { selectedID = document.waitingProposals.first?.id ?? document.proposals.last?.id }
         stressSlot = min(stressSlot, max(0, document.slotCount - 1))
+        let hasOthers = ScreenshotDisplayType.standard.contains { document.captures.hasCaptures(on: $0) }
+        displayType = document.captures.hasCaptures(on: .mac) && !hasOthers ? .mac : .iPhone
     }
 
     // MARK: - The list

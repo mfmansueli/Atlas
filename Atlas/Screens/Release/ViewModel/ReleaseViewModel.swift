@@ -175,7 +175,11 @@ final class ReleaseViewModel {
             hasLoaded = true
         }
         do {
-            let loaded = try await services.release.status(for: app, platform: platform ?? status?.version.platform)
+            // Asked for fewer requests, Apple is asked again by itself: the
+            // Overview says so meanwhile.
+            let loaded = try await services.outlasting(as: .overview) {
+                try await services.release.status(for: app, platform: platform ?? status?.version.platform)
+            }
             status = loaded
             errorMessage = nil
             loadError = nil
@@ -191,6 +195,18 @@ final class ReleaseViewModel {
             loadError = error
             errorMessage = AppleErrorCopy(String(localized: "The version didn’t load.", comment: "kind:error"), error: error).text
         }
+    }
+
+    /// After a write: a read that started before it doesn't have what it
+    /// changed. It's waited for, then the version is read again.
+    func loadAfterWrite() async {
+        while isLoading { await Self.pause() }
+        await load()
+    }
+
+    /// A moment that also passes once the task that waits was cancelled.
+    static func pause() async {
+        await Task { try? await Task.sleep(for: .milliseconds(50)) }.value
     }
 
     /// Reads the version again for the Submit sheet: its builds, which

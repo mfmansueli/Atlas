@@ -87,27 +87,8 @@ enum SampleAnalyticsData {
                 }
             }
         }
-        var pages: [EngagementFact] = []
-        for back in 0..<180 {
-            for (page, share) in [("Default product page", 0.85), ("Prompts", 0.10), ("Mood tracking", 0.05)] {
-                var fact = EngagementFact(day: through.adding(-back), territory: "", source: "", device: "", page: page)
-                fact.impressions = random.count(6500 * share)
-                fact.pageViews = random.count(350 * share)
-                fact.downloads = random.count(111 * share * (page == "Mood tracking" ? 0.8 : 1))
-                pages.append(fact)
-            }
-            // Where the Prompts page's link is used: a campaign and two sites.
-            for (referrer, campaign, views) in [("instagram.com", "spring_ig", 14.0), ("reddit.com", nil, 6.0), ("Notion", "notion_tpl", 4.0)] {
-                var fact = EngagementFact(
-                    day: through.adding(-back), territory: "", source: referrer == "Notion" ? "App Referrer" : "Web Referrer", device: "",
-                    page: "Prompts", referrer: referrer, campaign: campaign
-                )
-                fact.pageViews = random.count(views)
-                fact.downloads = random.count(views * 0.3)
-                pages.append(fact)
-            }
-        }
-        return EngagementArchive(facts: EngagementFact.merged(facts), pageFacts: pages)
+        let app = EngagementFact.merged(facts)
+        return EngagementArchive(facts: app, pageFacts: SampleProductPageFacts.facts(from: app))
     }
 
     /// A small app's archive from daily averages.
@@ -136,7 +117,7 @@ enum SampleAnalyticsData {
             for territory in territories {
                 let (code, trials, proceeds, paidRate) = (territory.code, territory.trials, territory.proceeds, territory.paidRate)
                 let started = random.count(trials / 28 * (back < 7 ? 1.06 : 1))
-                for (name, share) in [("Lumen Plus Annual", 0.62), ("Lumen Plus Monthly", 0.38)] {
+                for (name, share) in [(SampleFacts.annual, 0.62), (SampleFacts.monthly, 0.38)] {
                     let trialCount = random.count(Double(started) * share)
                     let paid = random.count(trials / 28 * share * paidRate)
                     let lapsed = random.count(trials / 28 * share * (1 - paidRate))
@@ -174,10 +155,10 @@ enum SampleAnalyticsData {
             for territory in territories {
                 let (code, trials) = (territory.code, territory.trials)
                 archive.active.append(ActiveSubscriptionsFact(
-                    day: day, appID: AppIDs.lumen, subscription: "Lumen Plus Annual", territory: code, paid: Int(742 * trials / 381 * scale), trials: 0
+                    day: day, appID: AppIDs.lumen, subscription: SampleFacts.annual, territory: code, paid: Int(742 * trials / 381 * scale), trials: 0
                 ))
                 archive.active.append(ActiveSubscriptionsFact(
-                    day: day, appID: AppIDs.lumen, subscription: "Lumen Plus Monthly", territory: code, paid: Int(520 * trials / 381 * scale),
+                    day: day, appID: AppIDs.lumen, subscription: SampleFacts.monthly, territory: code, paid: Int(520 * trials / 381 * scale),
                     trials: Int(22 * trials / 381)
                 ))
             }
@@ -263,23 +244,35 @@ enum SampleAnalyticsData {
         ]
     }
 
-    /// Claude Code's finding about search, as `add_finding` would leave it.
-    static var assistantFinding: AnalyticsFinding {
-        let shots = SampleStage.dayText(date(month: 10, day: 21)), end = SampleStage.dayText(date(month: 11, day: 18))
+    /// The day Lumen's new screenshots went live.
+    static var newScreenshotsDay: Date { date(month: 10, day: 21) }
+
+    /// Claude Code's finding about search, as `add_finding` would leave it,
+    /// with `archive`'s own numbers.
+    static func assistantFinding(in archive: EngagementArchive) -> AnalyticsFinding {
+        let search = SampleSearchNumbers(archive.facts, through: through, changedOn: AnalyticsDay(newScreenshotsDay))
+        let (share, tapThrough) = (AnalyticsText.wholePercent(search.share), AnalyticsText.percent(search.tapThrough))
+        let shots = SampleStage.dayText(newScreenshotsDay), end = SampleStage.dayText(date(month: 11, day: 18))
+        let (views, impressions) = (AnalyticsText.count(search.pageViews), AnalyticsText.count(search.impressions))
         return AnalyticsFinding(
             id: "assistant.search-tap-through", source: .assistant(SampleStage.client),
-            title: "Search brings 87% of impressions, but only 2.1% tap through to the page.",
+            title: "Search brings \(share) of impressions, but only \(tapThrough) tap through to the page.",
             why: """
             In search results people see the first three screenshots and nothing else, so those three carry the decision. \
             Tap-through fell after the new screenshots on \(shots).
             """,
             numbers: [
-                FindingNumber(label: "Share of impressions", value: "87%"),
-                FindingNumber(label: "Tap-through from search", value: "2.1%", note: "Lumen 5.4% overall"),
-                FindingNumber(label: "Before and after \(shots)", value: "2.4% → 1.9%"),
+                FindingNumber(label: "Share of impressions", value: share),
+                FindingNumber(label: "Tap-through from search", value: tapThrough, note: "Browse \(AnalyticsText.percent(search.browse))"),
+                FindingNumber(
+                    label: "Before and after \(shots)", value: "\(AnalyticsText.percent(search.before)) → \(AnalyticsText.percent(search.since))"
+                ),
             ],
             sureness: .fairlySure,
-            surenessDetail: "3,094 page views from 147,360 search impressions. The drop after \(shots) is 20 days old; the full 28 days end \(end).",
+            surenessDetail: """
+            \(views) page views from \(impressions) search impressions. The drop after \(shots) is \(search.daysSince) days old; \
+            the full 28 days end \(end).
+            """,
             action: .screenshots(locale: "en-US"), date: date(month: 11, day: 10)
         )
     }
@@ -287,17 +280,22 @@ enum SampleAnalyticsData {
     /// Lumen 1.4 is out, in phases: Apple's reports are about it and 1.3.
     @MainActor static let release = SampleReleaseState(.phased)
 
-    /// Lumen's numbers alone, for the Sample App.
+    /// Lumen's numbers alone, for the Sample App: its reports say no more
+    /// than its downloads and sales do.
     @MainActor
     static func lumenStore() -> AnalyticsStore {
         let store = AnalyticsStore()
+        let archive = lumenArchive
+        var sold = sales
+        let story = SampleReportsStory.sampleApp(archive: archive, sales: sold)
+        story.addOffers(to: &sold)
         var findings = AnalyticsFindingsState()
-        findings.fromAssistants = [assistantFinding]
+        findings.fromAssistants = [assistantFinding(in: archive)]
         store.load(
             appID: AppIDs.lumen, record: AnalyticsAppRecord(askedOn: date(month: 5, day: 10), lastChecked: today, announcedArrival: true),
-            archive: lumenArchive, findings: findings, reports: SampleReportsData.lumen, gracePeriod: SampleReportsData.lumenGracePeriod
+            archive: archive, findings: findings, reports: SampleReportsData.reports(story), gracePeriod: SampleReportsData.lumenGracePeriod
         )
-        store.load(sales: sales, vendorNumber: "85012345")
+        store.load(sales: sold, vendorNumber: "85012345")
         return store
     }
 
@@ -309,10 +307,11 @@ enum SampleAnalyticsData {
         let store = AnalyticsStore()
         store.now = { today }
         let asked = AnalyticsAppRecord(askedOn: date(month: 5, day: 10), lastChecked: today, announcedArrival: true)
+        let lumen = lumenArchive
         var findings = AnalyticsFindingsState()
-        findings.fromAssistants = [assistantFinding]
+        findings.fromAssistants = [assistantFinding(in: lumen)]
         store.load(
-            appID: AppIDs.lumen, record: asked, archive: lumenArchive, findings: findings, reports: SampleReportsData.lumen,
+            appID: AppIDs.lumen, record: asked, archive: lumen, findings: findings, reports: SampleReportsData.lumen,
             gracePeriod: SampleReportsData.lumenGracePeriod
         )
         store.load(

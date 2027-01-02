@@ -170,9 +170,12 @@ extension AnalyticsKPI {
             )
         }
         let value = AnalyticsText.perThousand(rate)
-        let perThousand = String(localized: "per 1,000 sessions", comment: "kind:label · Analytics Overview: crash rate")
+        let perThousand = String(localized: "per \(AnalyticsText.thousand) sessions", comment: "kind:label · Analytics Overview: crash rate")
         var detail = perThousand
-        var spoken = String(localized: "Crashes on version \(report.latest.version): \(value) per 1,000 sessions", comment: "kind:accessibility-label")
+        var spoken = String(
+            localized: "Crashes on version \(report.latest.version): \(value) per \(AnalyticsText.thousand) sessions",
+            comment: "kind:accessibility-label"
+        )
         // "3.0× 1.2.0" only when the rates surely differ: otherwise it's chance.
         if let previous = report.previous, let times = report.times, report.comparison.isReal {
             detail = "\(AnalyticsText.times(times)) \(previous.version) · \(perThousand)"

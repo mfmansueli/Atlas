@@ -61,7 +61,7 @@ extension ScreenshotStudioModel {
             return StudioViewerItem(
                 id: "direction.\(offset)",
                 title: asNewSet ? String(localized: "New screenshot \(offset + 1) · \(name)") : "\(direction.name) · \(offset + 1)",
-                subtitle: directionSubtitle(direction, size: layout.canvas.pixelSize, display: .iPhone, language: primary, asNewSet: asNewSet),
+                subtitle: directionSubtitle(direction, size: layout.canvas.pixelSize, display: run.plan.mainDisplay, language: primary, asNewSet: asNewSet),
                 content: .layout(layout, capture: capture, behind: behindCapture(in: direction, slot: offset))
             )
         }

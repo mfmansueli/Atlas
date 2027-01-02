@@ -47,7 +47,7 @@ extension ScreenshotsViewModel {
     }
 
     func acceptHandArrangement(_ arrangement: ScreenshotHandArrangement) async {
-        guard var document else { return }
+        guard var document, !waitsForRestore(arrangement.locale, on: arrangement.displayType) else { return }
         let before = document
         let set = document.handSetOrStart(locale: arrangement.locale, displayType: arrangement.displayType, live: live)
         let isPrimary = arrangement.locale == context.primaryLocale.code

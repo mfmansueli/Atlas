@@ -69,7 +69,13 @@ struct GetOverviewTool: MCPTool {
         if let status = try? read.get(), let draft = Self.writtenDraft(after: status, app: app, in: queue), let storePage = result["storePage"] {
             result["storePage"] = Self.adding(draft, live: status.version.versionString, to: storePage)
         }
-        result["appReview"] = Self.appReview(ReviewRiskCenter.shared.lastReport(for: app.id))
+        let risks = ReviewRiskCenter.shared
+        result["appReview"] = Self.appReview(
+            risks.lastReport(for: app.id),
+            isOutOfDate: risks.isBehind(
+                app.id, stamp: ReviewRiskQueueStamp.make(for: app.id, changes: queue, notes: services.appInformation.notes)
+            )
+        )
         result["forAPlan"] = await Self.forAPlan(app: app, release: read, in: context, analytics: analytics, now: today)
         if archive.fetchedAt != nil {
             result["reviews"] = ["needReply": .int(archive.needsReplyCount), "repliesSuggested": .int(archive.openSuggestionCount)]
@@ -79,7 +85,9 @@ struct GetOverviewTool: MCPTool {
 
     /// The App Review checks' last report, short: how many risks, the most
     /// serious three, and when it ran. get_review_risks has the rest.
-    static func appReview(_ report: ReviewRiskReport?) -> JSONValue {
+    /// Out of date, it says so: a change waiting in Review & Push may have
+    /// fixed one.
+    static func appReview(_ report: ReviewRiskReport?, isOutOfDate: Bool = false) -> JSONValue {
         guard let report else {
             return ["checked": false, "next": "Call get_review_risks to check what App Review may reject."]
         }
@@ -93,7 +101,10 @@ struct GetOverviewTool: MCPTool {
             "top": .array(report.risks.prefix(3).map { risk in
                 ["title": .string(risk.title), "guideline": .string(risk.guideline), "level": .string(risk.level.rawValue)]
             }),
-            "next": "Call get_review_risks for the evidence and the fix of each.",
+            "upToDate": .bool(!isOutOfDate),
+            "next": isOutOfDate
+                ? "What waits in Review & Push changed since: call get_review_risks for the risks as they are now."
+                : "Call get_review_risks for the evidence and the fix of each.",
         ]
     }
 

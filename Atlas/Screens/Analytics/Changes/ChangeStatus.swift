@@ -22,7 +22,8 @@ enum ChangeStatus: Hashable, Sendable {
     case notLive(version: String)
     /// Prices are measured per territory in Pricing → Results.
     case pricing
-    /// Apple's reports miss the change's dates or its step.
+    /// Apple's reports miss the change's dates or its step, or Atlas read
+    /// them before it counted that step.
     case noData
 
     static func make(_ change: MeasuredChange, result: ChangeResult?) -> ChangeStatus {
@@ -32,6 +33,7 @@ enum ChangeStatus: Hashable, Sendable {
         switch result.state {
         case let .measuring(day, _): return .waiting(day: day)
         case .noBefore: return .noBefore
+        case .final where result.main.isUnknown: return .noData
         case .final:
             switch result.main.comparison.outcome {
             case .tooFew: return .tooFew

@@ -242,8 +242,9 @@ struct GetEventArtworkBriefTool: MCPTool {
             return .string("none yet: \(app.name) has no captures in Atlas. Design from the look and the project.")
         }
         var list: [JSONValue] = []
-        for display in draft.document.renderedDisplays {
-            for slot in 0..<draft.document.slotCount {
+        // Apple Watch's and Apple Vision Pro's too: an app may be only for one.
+        for display in draft.document.displays {
+            for slot in 0..<(draft.document.screens(on: display)?.count ?? draft.document.slotCount) {
                 guard let resolved = draft.document.captures.capture(locale: locale, displayType: display, slot: slot, primary: draft.primary.code)
                 else { continue }
                 list.append(["captureId": .string(resolved.capture.id), "displayType": .string(display.mcpValue), "slot": .int(slot + 1)])

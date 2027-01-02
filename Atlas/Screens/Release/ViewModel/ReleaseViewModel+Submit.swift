@@ -204,7 +204,7 @@ extension ReleaseViewModel {
         }
         ReleaseNotifier.shared.requestAuthorization()
         onMessage(sampleText ?? Self.sentText(count, version: count == 1 && plan.version != nil ? versionString : nil))
-        await load()
+        await loadAfterWrite()
         await readReview(force: true)
         justSentID = plan.orderedParts.first.flatMap { review?.submission(containing: $0)?.id }
         onChanged()

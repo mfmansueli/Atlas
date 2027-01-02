@@ -23,7 +23,7 @@ extension ScreenshotsSampleData {
         .template(
             id: "p1", client: assistant, receivedAt: today(10, 42), title: "Smaller headline, hyphenation on",
             reason: """
-            German and Finnish shrink to the smallest size or overflow in three slots. A slightly smaller headline with \
+            German and French shrink to the smallest size or overflow in three slots. A slightly smaller headline with \
             hyphenation for long words keeps every locale on two lines, and English stays at full size.
             """,
             proposal: TemplateProposal(basedOn: 4, operations: [

@@ -16,8 +16,8 @@ struct MeasureCaptionTool: MCPTool {
         description: """
         Measures a caption on a slot (from 1) with Atlas's fit engine, the same one the renders use: \
         {fits, size, lines, maxLines, fill, label, glyphsMissing}. Sizes are in u; the headline shrinks from \
-        the template's size to its smallest before it overflows. Pass displayType (iphone, the default, or ipad) \
-        and templatePatch to measure against a template change you're considering.
+        the template's size to its smallest before it overflows. Pass displayType (iphone by default, or \
+        the device of an app that isn't on iPhone) and templatePatch to measure against a template change you're considering.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -26,7 +26,7 @@ struct MeasureCaptionTool: MCPTool {
                 "slot": ["type": "integer", "description": "The slot, from 1."],
                 "headline": MCPToolDefinition.string("The headline to measure."),
                 "subhead": MCPToolDefinition.string("A subhead, for slots that show one."),
-                "displayType": MCPToolDefinition.string("iphone, iphone_duo or ipad."),
+                "displayType": MCPToolDefinition.string("One of get_screenshot_context's displayTypes, e.g. ipad."),
                 "templatePatch": ["description": .string(Self.patchDescription)],
             ],
             required: ["appId", "locale", "slot", "headline"]
@@ -39,7 +39,9 @@ struct MeasureCaptionTool: MCPTool {
         guard let number = arguments.values["slot"]?.intValue else { throw MCPToolError.invalidArgument(name: "slot", expected: String(localized: "a number")) }
         let slot = try draft.slot(number)
         let template = try draft.patched(draft.template(), with: arguments.values["templatePatch"])
-        let display = try draft.displayType(arguments.optionalString("displayType"))
+        let devices = await MCPScreenshotDevices.load(for: draft, in: context.workspace)
+        let display = try devices.drawnDisplay(arguments.optionalString("displayType"))
+        guard display.hasCaptions else { throw MCPToolError.unavailable(ProposeCaptionsTool.noCaptions) }
         let caption = try ScreenshotCaption(headline: arguments.string("headline"), subhead: arguments.optionalString("subhead"))
         let layout = draft.layout(template, locale: locale, slot: slot, displayType: display, caption: caption)
         var result = layout.headline.mcpJSON.objectValue ?? [:]

@@ -76,6 +76,34 @@ struct SubmitInsideTests {
         #expect(!content.rows.contains { row in if case .askTakeOut? = row.button?.action { true } else { false } })
     }
 
+    /// Apple's API doesn't give its message: an account reads it in App
+    /// Store Connect. The Sample App has no page there, so its sheet shows
+    /// the made-up one.
+    @Test func whatAppleWroteIsAPlaceInAnAccountAndAMessageInTheSample() {
+        let submission = Fixtures.review("with", state: "UNRESOLVED_ISSUES", [(Fixtures.versionPart, .rejected)])
+        let account = inside(submission) { $0.resubmitBuild = "213" }
+        #expect(account.note?.text == "It’s in App Store Connect, under App Review.")
+        #expect(account.note?.button?.action == .readMessage)
+
+        let sample = inside(submission) {
+            $0.resubmitBuild = "213"
+            $0.sampleMessage = SampleRejection.message
+        }
+        #expect(sample.note?.title == "What Apple wrote")
+        #expect(sample.note?.text == "“We couldn’t find where to buy \(SampleFacts.subscription).” Made up for the sample.")
+        #expect(sample.note?.button == nil)
+    }
+
+    @Test func nothingRejectedInTheSampleOpensApplesSite() {
+        let parts: [ReviewItemPart] = [Fixtures.versionPart, Fixtures.part(Fixtures.diary), Fixtures.part(Fixtures.mood)]
+        for part in parts {
+            let content = inside(Fixtures.review("alone", state: "UNRESOLVED_ISSUES", [(part, .rejected)])) { $0.sampleMessage = SampleRejection.message }
+            #expect(!content.rows.contains { $0.button?.action == .readMessage }, "\(part.kind)")
+            #expect(content.note?.button?.action != .readMessage, "\(part.kind)")
+            #expect(!content.rows.flatMap(\.lines).contains { $0.text == "Apple’s reason is in its message." }, "\(part.kind)")
+        }
+    }
+
     @Test func severalRejectedItemsAreTakenOutOneByOne() {
         let submission = Fixtures.review("with", state: "UNRESOLVED_ISSUES", [
             (Fixtures.versionPart, .accepted), (Fixtures.part(Fixtures.diary), .rejected), (Fixtures.part(Fixtures.mood), .rejected),

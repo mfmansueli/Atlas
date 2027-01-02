@@ -115,7 +115,7 @@ struct PriceTestSetupForm: View {
         let rate = plan.sample.conversion.map { PricingText.percent($0, places: 1) } ?? "—"
         let line = String(localized: "Last 28 days: \(views) page views, \(starts) starts (\(rate)).", comment: "kind:sheet-body")
         guard let points = plan.detectablePoints else { return line }
-        let size = String(format: "%.1f", points)
+        let size = points.formatted(.number.precision(.fractionLength(1)))
         return line + " " + String(localized: "Enough to tell a change of about \(size) points.", comment: "kind:sheet-body")
     }
 

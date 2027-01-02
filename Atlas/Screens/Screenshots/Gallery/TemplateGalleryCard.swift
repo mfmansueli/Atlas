@@ -7,15 +7,15 @@ import SwiftUI
 
 /// One gallery template: its five slots rendered with the app's captions
 /// and captures, its name (and In use), tags, what it's like, which
-/// scripts its font draws, and the button that picks it. Autopilot's
-/// template picker numbers the ones picked.
+/// scripts its font draws, and the Secondary button that picks it (the
+/// sheet's one blue button is in its footer). Autopilot's template picker
+/// numbers the ones picked.
 struct TemplateGalleryCard: View {
     let starter: TemplateStarter
     let images: [CGImage?]
     let fontNote: String
     let isInUse: Bool
     let buttonTitle: String
-    let isProminent: Bool
     /// 1, 2, 3 when picked for an Autopilot run.
     var pickNumber: Int?
     /// Part of Pro in Free: the button carries the PRO chip and opens the
@@ -83,23 +83,18 @@ struct TemplateGalleryCard: View {
         .accessibilityIdentifier("screenshots.gallery.card.\(starter.rawValue)")
     }
 
-    @ViewBuilder
     private var button: some View {
-        let button = Button(action: onUse) {
+        Button(action: onUse) {
             HStack(spacing: Spacing.xSmall) {
                 Text(buttonTitle)
-                if isLocked || showsProMark { ProChip(isOnAccent: isProminent) }
+                if isLocked || showsProMark { ProChip(isOnAccent: false) }
             }
         }
+        .buttonStyle(.bordered)
         .controlSize(.regular)
         .accessibilityLabel(Text("\(buttonTitle): \(starter.title)"))
         .accessibilityValue(isLocked ? Text(String(localized: "Part of Pro", comment: "kind:accessibility-label")) : Text(verbatim: ""))
         .accessibilityIdentifier("screenshots.starter.\(starter.rawValue)")
-        if isProminent {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button
-        }
     }
 
     private func thumbnail(_ image: CGImage?, slot: Int) -> some View {

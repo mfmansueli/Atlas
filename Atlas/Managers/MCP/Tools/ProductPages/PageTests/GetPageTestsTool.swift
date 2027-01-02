@@ -13,12 +13,14 @@ import Foundation
 /// proposed. Results aren't in the API: it says so.
 struct GetPageTestsTool: MCPTool {
     var provider: MCPPageTests.Provider = MCPPageTests.provider(in:)
+    var pageProvider: MCPPageTests.PageProvider = MCPPageTests.pageServices(in:)
+    var suggestions: PageTestSuggestionStore = .shared
 
     let definition = MCPToolDefinition(
         name: "get_page_tests",
         title: "Get Product Page Optimization tests",
         description: """
-        Reads an app's Product Page Optimization (A/B) tests of the header and search results artwork. tests: App \
+        Reads an app's Product Page Optimization (A/B) tests. tests: App \
         Store Connect's tests (testId, name, state, isOver, trafficProportion, reviewRequired, startDate, endDate), \
         with the treatments, languages and placed artwork (assetId) of the tests not over, or of the one testId \
         names; noTests says so when there are none. results is always null: the API doesn't give results (resultsNote). \
@@ -26,7 +28,10 @@ struct GetPageTestsTool: MCPTool {
         searchResults): the artwork Autopilot made (languages, those still waiting in Review & Push), the run's \
         variant (change, languages, errors) or why there's none, and library: images already in the app's App Asset \
         Library a treatment can use (assetId, size, the locale its name carries). proposals: the tests assistants \
-        proposed and their status (pending, made, dismissed, withdrawn). Then propose one with propose_page_test.
+        proposed and their status (pending, made, dismissed, withdrawn). page, for tests of the icon, screenshots and App \
+        Previews: testIcons (icons of the build on the App Store a version can show), languages, test (the app's test now \
+        with each version's versionId, percentOfPeople, iconName, screenshots and appPreviews counts) and suggestion (the one \
+        waiting for the person). Then propose one with propose_page_test.
         """,
         inputSchema: MCPToolDefinition.schema(
             [
@@ -84,6 +89,15 @@ struct GetPageTestsTool: MCPTool {
             result["canProposeNow"] = true
         }
         if let error = library.error { result["libraryError"] = .string(error) }
+        if let services = pageProvider(context.workspace) {
+            do {
+                result["page"] = try await MCPPageTestsJSON.page(
+                    services.snapshot(for: pageTests.app), suggestion: suggestions.suggestion(for: pageTests.app.id)
+                )
+            } catch {
+                result["pageError"] = .string(ProductPageTestRun.text(for: error))
+            }
+        }
         return .read(.object(result), target: pageTests.target)
     }
 }

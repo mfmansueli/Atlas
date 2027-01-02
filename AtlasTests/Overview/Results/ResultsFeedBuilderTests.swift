@@ -96,6 +96,42 @@ struct ResultsFeedBuilderTests {
         #expect(entry.why == "Apple’s reports for these days haven’t arrived yet.")
     }
 
+    /// Page text that went live 31 days before the newest day, with `views`
+    /// page views, a tenth of them downloads, in the 28 days on each side.
+    private func pageText(views: Int, unread: Set<AnalyticsDay> = []) throws -> ResultEntry {
+        typealias Data = AnalyticsTestData
+        var dataset = AnalyticsDataset(appID: Data.appID, appName: "Alba")
+        dataset.engagement = [
+            Data.fact(impressions: 1), Data.fact(back: 10, impressions: 9000, views: views, downloads: views / 10),
+            Data.fact(back: 40, impressions: 9000, views: views, downloads: views / 10), Data.fact(back: 90, impressions: 1),
+        ]
+        dataset.daysWithoutInputs = unread
+        let text = change("t", kind: .pageText, live: Data.through.adding(-31).date.addingTimeInterval(12 * 3600))
+        var input = input([text], now: Data.through.adding(2).date)
+        input.dataset = dataset
+        return try #require(ResultsFeedBuilder.entry(for: text, input: input))
+    }
+
+    /// An older Atlas read those days without saying which downloads opened
+    /// the page: nobody can tell yet, and it isn't for lack of people.
+    @Test func daysNotReadYetAreUnknownAndNotTooFew() throws {
+        let unknown = try pageText(views: 4000, unread: [AnalyticsTestData.through.adding(-40)])
+        #expect(unknown.why == EngagementInputs.incompleteText)
+        #expect(unknown.verdict == .tooEarly)
+        #expect(unknown.howSure == nil)
+        #expect(unknown.title == "New screenshots · English (U.S.)")
+        #expect(!unknown.needsDecision)
+        #expect(unknown.result?.main.isUnknown == true)
+    }
+
+    @Test func tooFewPeopleStillSaysTooFew() throws {
+        let few = try pageText(views: 20)
+        #expect(few.verdict == .tooFew)
+        #expect(few.why != EngagementInputs.incompleteText)
+        // The same days read, with enough people: a verdict.
+        #expect(try pageText(views: 4000).verdict == .same)
+    }
+
     // MARK: - Verdicts and context
 
     /// A lean isn't a reason to go back to the old text.

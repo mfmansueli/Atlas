@@ -61,11 +61,7 @@ struct FindingRecount: Hashable, Sendable {
             period.contains(fact.day) && fact.page.caseInsensitiveCompare(page) == .orderedSame
                 && (evidence.source.map { $0 == fact.source } ?? true)
         }
-        return FunnelTotals(
-            impressions: facts.reduce(0) { $0 + $1.impressions },
-            pageViews: facts.reduce(0) { $0 + $1.pageViews },
-            downloads: facts.reduce(0) { $0 + $1.downloads }
-        )
+        return .storePage(facts, isComplete: dataset.hasInputs(in: period))
     }
 
     /// Where the assistant's counts and the stored ones part.

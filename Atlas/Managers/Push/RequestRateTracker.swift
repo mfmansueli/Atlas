@@ -31,6 +31,10 @@ final class RequestRateTracker {
         return AppStoreConnectRateLimit(limit: limit, remaining: max(0, limit - used))
     }
 
+    /// What's left of the hour by Apple's own count; nil when no response
+    /// said in the last hour.
+    var reportedRemaining: Int? { reported.fullest(at: now())?.remaining }
+
     /// Notes one request, with the quota its response reported, if any.
     func note(_ rateLimit: AppStoreConnectRateLimit?) {
         let date = now()

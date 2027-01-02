@@ -21,6 +21,7 @@ extension ExtrasReviewSection {
                     .atlasTextStyle(.callout)
                     .fontWeight(.semibold)
                 Spacer(minLength: Spacing.small)
+                pageTestButton
                 testButton(plan.testPlacements)
             }
             .padding(.horizontal, Spacing.medium)

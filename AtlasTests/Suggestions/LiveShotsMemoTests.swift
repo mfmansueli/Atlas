@@ -53,6 +53,39 @@ struct LiveShotsMemoTests {
         #expect(memo.needsRead(other))
     }
 
+    @Test func aPushMakesTheNextPreviewReadAgain() async {
+        let memo = LiveShotsMemo()
+        _ = await memo.read(key) { live("old") }
+        memo.expire(appID: "2")
+        #expect(!memo.needsRead(key), "another app's push")
+        memo.expire(appID: key.appID)
+        #expect(memo.needsRead(key))
+        #expect(memo.kept(key) == live("old"), "still draws meanwhile")
+        #expect(await memo.read(key) { live("new") } == live("new"))
+        #expect(!memo.needsRead(key))
+    }
+
+    /// It may have read the sets before the push changed them.
+    @Test func aReadFromBeforeAPushIsNotKept() async {
+        let memo = LiveShotsMemo()
+        let counter = Counter()
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        async let before = memo.read(key) {
+            counter.reads += 1
+            for await _ in gate { break }
+            return live("old")
+        }
+        // The read started and waits at the gate.
+        while counter.reads == 0 { await Task.yield() }
+        memo.expire(appID: key.appID)
+        let after = await memo.read(key) { live("new") }
+        open.yield()
+        #expect(await before == live("old"))
+        #expect(after == live("new"))
+        #expect(memo.kept(key) == live("new"))
+        #expect(!memo.needsRead(key))
+    }
+
     @Test func aFailedReadKeepsWhatWasRead() async {
         let memo = LiveShotsMemo(freshFor: 0)
         _ = await memo.read(key) { live("a") }

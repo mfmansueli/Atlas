@@ -48,15 +48,35 @@ struct StarterDirectionMaker {
     /// own name ("Caption above device"), with the new captures and
     /// captions; nil when the set has none. Named "Template v2", it saved
     /// Alba's set as "Alba: Daily Motivation · Template v2" in version 3.
-    func keptDirection(for _: AutopilotRun) async -> AutopilotDirection? {
-        guard let document = try? await context.services.loadDocument(for: context.app, primaryLocale: context.primaryLocale),
-              let template = document.template
-        else { return nil }
+    func keptDirection(for run: AutopilotRun) async -> AutopilotDirection? {
+        let document = try? await context.services.loadDocument(for: context.app, primaryLocale: context.primaryLocale)
+        guard !run.plan.showsOnlyCaptures else { return capturesDirection(keeping: document?.template) }
+        guard let document, let template = document.template else { return nil }
         let version = document.history?.currentNumber ?? 1
         return AutopilotDirection(
             id: "kept-v\(version)", name: Self.keptName(of: template, app: context.app.name),
             rationale: String(localized: "Your current template, with the new captures and captions."), source: .none,
             template: template, receivedAt: now()
+        )
+    }
+
+    /// Apple Watch alone: the captures are the screenshots, so nothing is
+    /// designed or chosen. The set still needs a template to have
+    /// screenshots to push: its own, else a starter nobody sees.
+    private func capturesDirection(keeping template: ScreenshotTemplate?) -> AutopilotDirection {
+        AutopilotDirection(
+            id: "captures",
+            name: String(
+                localized: "Apple Watch captures",
+                comment: "kind:label · the look of a set only for Apple Watch: the captures, with no frame or caption"
+            ),
+            rationale: String(
+                localized: "Apple Watch screenshots are the captures themselves.",
+                comment: "kind:description · why a run only for Apple Watch has no look to choose"
+            ),
+            source: .none,
+            template: template ?? .starter(TemplateStarter.simple[0], id: context.app.id, title: context.app.name, slotCount: 1),
+            receivedAt: now()
         )
     }
 

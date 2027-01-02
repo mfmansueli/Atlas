@@ -187,6 +187,7 @@ struct AnalyticsReportsToolsTests {
         var reports = SampleReportsData.lumen
         reports.reader = nil
         reports.detailed = nil
+        reports.processed = reports.processed.filter { !$0.key.contains("detailed") }
         reports.rereadForNewerReader()
         store.load(
             appID: DebugFixtures.AppID.lumen, record: AnalyticsAppRecord(askedOn: SampleAnalyticsData.today, lastChecked: SampleAnalyticsData.today),

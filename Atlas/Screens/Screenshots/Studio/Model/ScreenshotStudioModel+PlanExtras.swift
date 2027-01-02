@@ -76,7 +76,7 @@ extension ScreenshotStudioModel {
             return String(localized: "\(screens) to record for the App Preview. Show them to edit how \(client) reaches each one.")
         }
         // The set's screens once, plus Apple Watch's and Apple Vision Pro's own.
-        let count = plan.screens.count + plan.displayTypes.filter(\.hasOwnScreens).reduce(0) { $0 + plan.screens(on: $1).count }
+        let count = plan.distinctScreenCount
         let screens = count == 1 ? String(localized: "1 screen") : String(localized: "\(count) screens")
         let place = plan.writtenFrom.map { String(localized: "\(screens) on \(plan.devicesTitle), from \($0).") }
             ?? String(localized: "\(screens) on \(plan.devicesTitle).")

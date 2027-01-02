@@ -23,7 +23,4 @@ enum GuidedPickToggle {
     static func systemImage(number: Int?) -> String? {
         number == nil ? nil : "checkmark"
     }
-
-    /// Adding is the prominent action; Remove isn't.
-    static func isProminent(number: Int?) -> Bool { number == nil }
 }

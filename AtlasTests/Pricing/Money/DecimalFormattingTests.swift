@@ -9,6 +9,8 @@ import Testing
 
 @Suite("Decimal formatting and PricingText")
 struct DecimalFormattingTests {
+    private let decimal = Locale.autoupdatingCurrent.decimalSeparator ?? "."
+
     private func money(_ text: String) -> Decimal {
         PricingFixtures.money(text)
     }
@@ -24,14 +26,22 @@ struct DecimalFormattingTests {
         #expect(money("0.5").fixed(2) == "0.50")
         #expect(money("5").fixed(1) == "5.0")
         #expect(money("0.8").fixed(3) == "0.800")
-        #expect(money("0.800").trimmed(maxPlaces: 3) == "0.8")
+        #expect(money("0.800").trimmed(maxPlaces: 3) == "0\(decimal)8")
         #expect(money("1.000").trimmed(maxPlaces: 3) == "1")
-        #expect(money("0.976").trimmed(maxPlaces: 2) == "0.98")
+        #expect(money("0.976").trimmed(maxPlaces: 2) == "0\(decimal)98")
+    }
+
+    /// Statistics are written by the person's region (README-DS §9); only
+    /// `fixed`, under the prices, always has a dot.
+    @Test func textUsesTheRegionsSeparatorAndKeepsItsPlaces() {
+        #expect(money("0.5").text(2) == "0\(decimal)50")
+        #expect(money("2.345").text(2) == "2\(decimal)35")
+        #expect(money("1049").text(1) == "1049\(decimal)0")
     }
 
     @Test func percentTextIsTheShareTimesAHundred() {
         #expect(money("0.3").percentText == "30")
-        #expect(money("0.325").percentText == "32.5")
+        #expect(money("0.325").percentText == "32\(decimal)5")
         #expect(money("1.5").percentText == "150")
     }
 
@@ -42,17 +52,17 @@ struct DecimalFormattingTests {
     }
 
     @Test func groupedAndPercent() {
-        #expect(PricingText.grouped(4800) == "4,800")
-        #expect(PricingText.grouped(21400) == "21,400")
-        #expect(PricingText.percent(31.0 / 4800) == "0.65%")
-        #expect(PricingText.percent(512.0 / 21400) == "2.39%")
-        #expect(PricingText.percent(0.5, places: 0) == "50%")
+        #expect(PricingText.grouped(4800) == 4800.formatted())
+        #expect(PricingText.grouped(21400) == AnalyticsText.count(21400))
+        #expect(PricingText.percent(31.0 / 4800) == 0.0065.formatted(.percent.precision(.fractionLength(2))))
+        #expect(PricingText.percent(512.0 / 21400) == 0.0239.formatted(.percent.precision(.fractionLength(2))))
+        #expect(PricingText.percent(0.5, places: 0) == 0.5.formatted(.percent.precision(.fractionLength(0))))
     }
 
     @Test func ratiosRoundHalvesUp() {
-        #expect(PricingText.ratio(money("1.9996")) == "2.0×")
-        #expect(PricingText.ratio(money("1.25")) == "1.3×")
-        #expect(PricingText.ratio(1) == "1.0×")
+        #expect(PricingText.ratio(money("1.9996")) == "2\(decimal)0×")
+        #expect(PricingText.ratio(money("1.25")) == "1\(decimal)3×")
+        #expect(PricingText.ratio(1) == "1\(decimal)0×")
     }
 
     @Test func signedPercentUsesATrueMinus() {
@@ -62,8 +72,12 @@ struct DecimalFormattingTests {
     }
 
     @Test func datesAreWrittenInGMT() {
-        #expect(PricingText.date(PricingSampleData.date("2026-07-14")) == "Jul 14, 2026")
-        #expect(PricingText.date(PricingSampleData.date("2026-11-23")) == "Nov 23, 2026")
+        let style = Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)
+        let july = PricingSampleData.date("2026-07-14")
+        #expect(PricingText.date(july) == july.formatted(style))
+        #expect(PricingText.date(july).contains("14") && PricingText.date(july).contains("2026"))
+        #expect(PriceTestText.shortDate(july) == AnalyticsText.day(july), "One way to write a day without its year")
+        #expect(WaysToPayText.shortDay("2026-07-14") == AnalyticsText.day(july))
     }
 
     @Test func exchangeRatesConvertToDollars() {

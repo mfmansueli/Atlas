@@ -60,8 +60,11 @@ struct PricingSectionView: View {
         .accessibilityIdentifier("workspace.subscriptionPricing")
         // Add Subscription… in the toolbar: off until the products are read.
         .reportsPageAction(shownModel?.pageActionState ?? .disabled(reason: nil), for: .subscriptionPricing)
+        // Nothing read yet: a wait for Apple is told over the page.
+        .preference(key: PageSkeletonKey.self, value: shownModel?.catalogState.isSettled != true)
         .task { await start() }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.subscriptionPricing, of: app.id) else { return }
             Task {
                 await reload()
                 await handlePendingIntent()
@@ -78,20 +81,14 @@ struct PricingSectionView: View {
             Task { await viewModel?.setCommission(Commission(preferenceRate: rate)) }
         }
         .onChange(of: changes.changes(for: app.id, section: .subscriptionPricing)) { queueDidChange() }
-        // The tab bar's and Overview's Pricing count, once every product's
-        // prices are read.
-        .onChange(of: suggestionCount, initial: true) { _, count in
+        // The sidebar's and the Overview's Pricing count, as suggestions are
+        // accepted, dismissed and restored here.
+        .onChange(of: viewModel?.suggestionCount, initial: true) { _, count in
             if let count { summaries.setPricingSuggestionCount(count, for: app.id) }
         }
         .onChange(of: history.records.count) {
             viewModel?.resultsDidChange()
         }
-    }
-
-    private var suggestionCount: Int? {
-        guard let viewModel, viewModel.areProductsLoaded else { return nil }
-        // A price test's verdict counts once it arrives (board 76).
-        return viewModel.openPriceSuggestionCount + viewModel.priceTests.readyCount(on: viewModel.today())
     }
 
     /// The kept models before `start()` has run, so prices read ahead (or
@@ -140,7 +137,7 @@ struct PricingSectionView: View {
             commission: Commission(preferenceRate: preferences.commissionRate)
         )
         let retentionModel = RetentionModel(app: app, services: retention, queue: changes)
-        Self.connect(model, retention: retentionModel, push: push, navigator: navigator, history: history)
+        Self.connect(model, retention: retentionModel, push: push, navigator: navigator, history: history, summaries: summaries)
         Self.attachAppPriceAvailability(to: model, services: appPriceAvailability, queue: changes, navigator: navigator)
         attachPromoted(to: model)
         #if DEBUG
@@ -179,9 +176,14 @@ struct PricingSectionView: View {
 
     /// Connects new models to the window, as opening the section or
     /// reading it ahead makes them: a failed read's banner, Review & Push,
-    /// and the push history Results reads.
-    static func connect(_ model: PricingViewModel, retention: RetentionModel, push: PushController, navigator: WorkspaceNavigator, history: PushHistory) {
+    /// the push history Results reads, and the sidebar's count, so it's the
+    /// same number before Pricing is opened and after.
+    static func connect(
+        _ model: PricingViewModel, retention: RetentionModel, push: PushController, navigator: WorkspaceNavigator, history: PushHistory,
+        summaries: AppSummaryStore
+    ) {
         let appID = model.app.id
+        model.onSuggestionCount = { [weak summaries] count in summaries?.setPricingSuggestionCount(count, for: appID) }
         model.onNotice = { [push] notice in push.report(notice) }
         model.onOpenReview = { [navigator] in navigator.isReviewPresented = true }
         model.pushRecords = { [history] in history.records(for: appID) }

@@ -18,6 +18,11 @@ struct ScreenshotHandSet: Codable, Hashable, Sendable, Identifiable {
     var displayType: ScreenshotDisplayType
     /// Every place, in order, the deleted ones included until they're gone.
     var slots: [ScreenshotHandSlot]
+    /// The checksums of files that left their place, so a push or a restore
+    /// tells one of them that's live from a screenshot the set never had.
+    /// Nil until a place changes on Apple Watch, where sizes have their own
+    /// sets, or until changes are dropped for a restore.
+    var removedFiles: [String]?
 
     var id: String { Self.key(locale: locale, displayType: displayType) }
 
@@ -58,6 +63,7 @@ struct ScreenshotHandSet: Codable, Hashable, Sendable, Identifiable {
     @discardableResult
     mutating func replace(_ slotID: String, with file: ScreenshotHandFile) -> Bool {
         guard let index = index(of: slotID), !slots[index].isDeleted else { return false }
+        noteRemoved(slots[index].file)
         slots[index].file = file
         return true
     }
@@ -75,6 +81,7 @@ struct ScreenshotHandSet: Codable, Hashable, Sendable, Identifiable {
     @discardableResult
     mutating func delete(_ slotID: String) -> Bool {
         guard let index = index(of: slotID), !slots[index].isDeleted else { return false }
+        noteRemoved(slots[index].file)
         if slots[index].isAdded {
             slots.remove(at: index)
         } else {
@@ -147,6 +154,7 @@ struct ScreenshotHandSet: Codable, Hashable, Sendable, Identifiable {
     @discardableResult
     mutating func undo(_ slotID: String) -> Bool {
         guard let index = index(of: slotID), slots[index].isChanged else { return false }
+        noteRemoved(slots[index].file)
         if slots[index].isAdded {
             slots.remove(at: index)
         } else {
@@ -154,6 +162,21 @@ struct ScreenshotHandSet: Codable, Hashable, Sendable, Identifiable {
             slots[index].isDeleted = false
         }
         return true
+    }
+
+    private mutating func noteRemoved(_ file: ScreenshotHandFile?) {
+        guard displayType == .watch else { return }
+        let removed = removedFiles ?? []
+        removedFiles = removed + [file?.checksum].compactMap(\.self).filter { !removed.contains($0) }
+    }
+
+    /// Whether the set had a place for a live screenshot and the person
+    /// deleted or replaced it there. False for one it still shows, and for
+    /// one it never listed.
+    func gaveUp(_ shot: LiveScreenshot) -> Bool {
+        if kept.contains(where: { $0.file != nil && $0.file?.checksum == shot.checksum }) { return false }
+        if let place = slots.first(where: { $0.base?.liveID == shot.id }) { return place.isChanged }
+        return shot.checksum.map { removedFiles?.contains($0) == true } ?? false
     }
 
     /// Forgets deleted places once they're gone from App Store Connect.

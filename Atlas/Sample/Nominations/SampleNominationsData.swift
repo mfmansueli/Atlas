@@ -8,7 +8,8 @@ import Foundation
 /// Lumen's nominations on board 70, on Nov 24, 2026: a draft on this Mac
 /// (Lumen 1.4, starting in 9 days), Winter Journaling Week submitted on
 /// Nov 20, the Japan launch archived, and Claude Code's Mood Calendar
-/// suggestion.
+/// suggestion. In the Sample App the submitted one is about its own
+/// reflection event, on the event's days.
 enum SampleNominationsData {
     static let lumen = SampleApps.AppID.lumen
     static let quiet = SampleApps.AppID.quiet
@@ -29,11 +30,18 @@ enum SampleNominationsData {
     }
 
     /// The days the events start, for the sentences that name them.
-    private static var winterDay: String { SampleStage.dayText(day(2026, 12, 15)) }
+    private static var winterDay: String { SampleStage.dayText(winter.content.publishStart ?? day(2026, 12, 15)) }
     private static var moodDay: String { SampleStage.dayText(day(2027, 2, 2)) }
 
+    /// The reflection event the submitted nomination is about.
+    private static var reflection: InAppEvent { SampleInAppEventsData.winter }
+    /// Who writes them: App Review's contact too.
+    private static var author: String { SampleAppInformationContent.review.firstName }
+
     static let appStorePage = "https://apps.apple.com/app/id\(lumen)"
-    static let locales = ["en-US", "en-GB", "de-DE", "fr-FR", "es-MX", "es-ES", "it", "pt-BR", "ja", "ko", "zh-Hans", "nl-NL"]
+    static var locales: [String] {
+        SampleFacts.languages(boards: ["en-US", "en-GB", "de-DE", "fr-FR", "es-MX", "es-ES", "it", "pt-BR", "ja", "ko", "zh-Hans", "nl-NL"])
+    }
 
     // MARK: - Nominations
 
@@ -53,13 +61,13 @@ enum SampleNominationsData {
                 eventIDs: [SampleInAppEventsData.winterID],
                 materials: [appStorePage],
                 notes: """
-                Weekly reflections is the feature people asked for most in this year’s reviews. Winter Journaling Week starts \(winterDay) \
+                Weekly reflections is the feature people asked for most in our reviews. \(winter.content.name) starts \(winterDay) \
                 and is built around it.
                 """,
                 appIDs: [lumen]
             ),
             createdDate: day(2026, 11, 18),
-            createdBy: "Mateus"
+            createdBy: author
         )
     }
 
@@ -69,7 +77,7 @@ enum SampleNominationsData {
         var content = winter.content
         content.name = "Winter Journaling Week: fifteen evenings, fifteen prompts, one line a day"
         content.publishEnd = day(2027, 1, 11)
-        content.materials += (1...4).map { "https://lumen.app/press/winter-\($0)" }
+        content.materials += (1...4).map { SampleFacts.website("press/winter-\($0)") }
         return content
     }
 
@@ -77,28 +85,54 @@ enum SampleNominationsData {
         Nomination(
             id: winterID,
             state: .submitted,
-            content: NominationContent(
-                name: "Winter Journaling Week",
-                type: .newContent,
-                description: """
-                Fifteen evenings, fifteen prompts: Winter Journaling Week is a quiet challenge to write one line a day through the \
-                holidays, with a weekly reflection at the end of each week.
-                """,
-                publishStart: day(2026, 12, 15),
-                publishEnd: day(2027, 1, 4),
-                devices: [.iPhone, .iPad],
-                locales: locales,
-                eventIDs: [SampleInAppEventsData.winterID],
-                materials: [appStorePage, "https://lumen.app/press/winter-journaling-week"],
-                notes: "Our biggest event of the year. Last year’s Gratitude Week brought 312 downloads in one week.",
-                appIDs: [lumen]
-            ),
+            content: SampleStage.isOpen ? reflectionContent : winterContent,
             createdDate: day(2026, 11, 12),
             submittedDate: day(2026, 11, 20),
-            createdBy: "Mateus",
-            submittedBy: "Mateus",
-            appNames: [lumen: "Lumen Journal"],
-            eventNames: [SampleInAppEventsData.winterID: SampleInAppEventsData.winter.referenceName]
+            createdBy: author,
+            submittedBy: author,
+            appNames: [lumen: SampleApps.lumen.name],
+            eventNames: [reflection.id: reflection.referenceName]
+        )
+    }
+
+    /// Board 70's.
+    private static var winterContent: NominationContent {
+        NominationContent(
+            name: "Winter Journaling Week",
+            type: .newContent,
+            description: """
+            Fifteen evenings, fifteen prompts: Winter Journaling Week is a quiet challenge to write one line a day through the \
+            holidays, with a weekly reflection at the end of each week.
+            """,
+            publishStart: day(2026, 12, 15),
+            publishEnd: day(2027, 1, 4),
+            devices: [.iPhone, .iPad],
+            locales: locales,
+            eventIDs: [reflection.id],
+            materials: [appStorePage, SampleFacts.website("press/winter-journaling-week")],
+            notes: "Our biggest event of the year. Last year’s Gratitude Week brought \(SampleInAppEventsData.gratitudeDownloads) downloads in one week.",
+            appIDs: [lumen]
+        )
+    }
+
+    /// The Sample App's: the event under its own name, on its own days.
+    private static var reflectionContent: NominationContent {
+        let name = reflection.localization("en-US")?.name ?? reflection.referenceName
+        return NominationContent(
+            name: name,
+            type: .newContent,
+            description: """
+            Thirty-one evenings, thirty-one prompts: the \(name) is a quiet invitation to write three lines a day, with a weekly \
+            reflection at the end of each week.
+            """,
+            publishStart: reflection.schedules.first?.eventStart,
+            publishEnd: reflection.schedules.first?.eventEnd,
+            devices: [.iPhone, .iPad],
+            locales: locales,
+            eventIDs: [reflection.id],
+            materials: [appStorePage, SampleFacts.website("press/reflection-challenge")],
+            notes: "Our longest event yet. Gratitude Week brought \(SampleInAppEventsData.gratitudeDownloads) downloads in one week.",
+            appIDs: [lumen]
         )
     }
 
@@ -126,9 +160,9 @@ enum SampleNominationsData {
             createdDate: day(2026, 1, 8),
             lastModifiedDate: day(2026, 4, 30),
             submittedDate: day(2026, 1, 14),
-            createdBy: "Mateus",
-            submittedBy: "Mateus",
-            appNames: [lumen: "Lumen Journal", quiet: "Quiet Timer"]
+            createdBy: author,
+            submittedBy: author,
+            appNames: [lumen: SampleApps.lumen.name, quiet: "Quiet Timer"]
         )
     }
 
@@ -178,24 +212,32 @@ enum SampleNominationsData {
             teamName: "Northpier Studio",
             locales: locales,
             version: NominationContext.Version(
-                versionString: "1.4",
+                versionString: SampleFacts.nextVersion,
                 isFirstVersion: false,
-                whatsNew: """
-                • Weekly reflections: each Sunday, one calm page with your week’s entries, moods and a question to close it.
-                • Search is now faster across years of writing.
-                """
+                whatsNew: whatsNew
             ),
             events: SampleInAppEventsData.events.map(NominationContextReader.event),
             links: [
                 NominationContext.appStoreLink(for: SampleApps.lumen),
-                NominationContext.KnownLink(
-                    title: "Custom product page · Prompts", detail: "Approved · 12 languages", url: "\(appStorePage)?ppid=7c1e04b2-prompts"
-                ),
-                NominationContext.KnownLink(
-                    title: "Custom product page · Mood tracking", detail: "Approved · 6 languages", url: "\(appStorePage)?ppid=2d9a71f0-mood"
-                ),
-            ]
+            ] + [SampleProductPagesData.PageID.prompts, SampleProductPagesData.PageID.mood].compactMap(link)
         )
+    }
+
+    /// One of Product Pages' own pages.
+    private static func link(pageID: ProductPage.ID) -> NominationContext.KnownLink? {
+        guard let page = SampleProductPagesData.pages.first(where: { $0.id == pageID }), let url = page.url else { return nil }
+        return NominationContext.KnownLink(
+            title: "Custom product page · \(page.name)", detail: "Approved · \(page.locales.count) languages", url: url.absoluteString
+        )
+    }
+
+    /// 1.4's What's New in English: the Store Page's in the Sample App.
+    private static var whatsNew: String {
+        guard !SampleStage.isOpen else { return SampleReleaseData.whatsNew[.englishUS] ?? "" }
+        return """
+        • Weekly reflections: each Sunday, one calm page with your week’s entries, moods and a question to close it.
+        • Search is now faster across years of writing.
+        """
     }
 
     /// Apple's 422 for a link in the description.

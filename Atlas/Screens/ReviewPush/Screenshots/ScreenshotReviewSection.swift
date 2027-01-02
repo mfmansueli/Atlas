@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// One app's screenshots in review: "LUMEN JOURNAL · SCREENSHOTS · VERSION
-/// 1.4", why nothing can go when the version is live, and a group per set.
+/// 1.4", why nothing can go when the version is live, Apple Watch's new size
+/// in one group when it changes, and a group per set.
 struct ScreenshotReviewSection: View {
     let plan: ScreenshotPushPlan
     let viewModel: ReviewPushViewModel
@@ -33,7 +34,11 @@ struct ScreenshotReviewSection: View {
                         .padding(.horizontal, Spacing.small)
                 }
             }
-            ForEach(plan.groups) { group in
+            let swap = plan.sizeSwap
+            if let swap {
+                ScreenshotSizeSwapView(swap: swap, viewModel: viewModel, primaryLocaleName: plan.primaryLocaleName)
+            }
+            ForEach(plan.groups.filter { swap == nil || $0.displayType != .watch }) { group in
                 ScreenshotReviewGroupView(group: group, viewModel: viewModel, primaryLocaleName: plan.primaryLocaleName)
             }
         }

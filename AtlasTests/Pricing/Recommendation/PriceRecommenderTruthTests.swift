@@ -53,7 +53,7 @@ struct PriceRecommenderTruthTests {
     @Test func theFloorIsSaidWhateverThePriceFeelsLike() throws {
         let recommendation = try recommender().recommend(ecuador(current: "0.99"), evidence: evidence())
         #expect(recommendation.calculation?.raisedToFloor == true)
-        #expect(recommendation.reason.hasPrefix("Feels like 0.5× the US price"))
+        #expect(recommendation.reason.hasPrefix("Feels like \(PricingText.ratio(0.5)) the US price"))
         #expect(recommendation.reason.hasSuffix(" · held at the floor"))
     }
 

@@ -95,7 +95,8 @@ extension ScreenshotPushController {
             guard !items.isEmpty else { continue }
             let done = items.filter { $0.status == .done }
             if !done.isEmpty {
-                await savePushed(done, appID: appID)
+                await savePushed(done, appID: appID, waiting: run.restoresWaiting(appID: appID))
+                LiveShotsMemo.shared.expire(appID: appID)
                 changed.insert(appID)
             }
             history.add(PushRecord(
@@ -118,8 +119,9 @@ extension ScreenshotPushController {
     }
 
     /// Records the renders that went live, and clears restores and
-    /// discards they settled.
-    private func savePushed(_ done: [ScreenshotUploadItem], appID: StoreApp.ID) async {
+    /// discards they settled. `waiting` are the languages whose restore still
+    /// has screenshots to delete.
+    private func savePushed(_ done: [ScreenshotUploadItem], appID: StoreApp.ID, waiting: Set<String>) async {
         guard let workspace, let pushing = workspace.pushing, let app = apps[appID],
               let primary = contexts[appID]?.primaryLocale ?? StoreLocaleCatalog.locale(code: "en-US") else { return }
         let date = now()
@@ -131,20 +133,15 @@ extension ScreenshotPushController {
                 document.pushed.append(PushedRender(cell: item.plan.cell, renderKey: key, checksum: checksum, date: date))
             }
             settleHandSets(&document, done: done)
+            forgetRestoredSets(&document, done: done, waiting: waiting, state: pushing.state.state(appID: appID))
             try await workspace.screenshots.saveDocument(document, for: app)
             workspace.screenshots.handFiles.prune(appID: appID, keeping: document.handFileIDs)
         } catch {
             notice = String(localized: "The push went through, but this Mac couldn’t note it: \(error.localizedDescription)")
         }
         var state = pushing.state.state(appID: appID)
-        for item in done {
-            state.kept[item.plan.cell] = nil
-            guard let image = item.plan.content.backupImage,
-                  let index = state.restores.firstIndex(where: { $0.locale == image.locale && $0.backupID == image.backupID }) else { continue }
-            state.restores[index].images.removeAll { $0.id == image.id }
-            let left = state.restores[index].images.filter { !state.keptRestores.contains($0.id) }
-            if left.isEmpty { state.removeRestore(for: image.locale) }
-        }
+        for item in done { state.kept[item.plan.cell] = nil }
+        state.settleRestores(done: done.map(\.plan), waiting: waiting)
         try? pushing.state.save(state, appID: appID)
         invalidateLive(for: appID)
         bumpRevision(for: appID)
@@ -160,6 +157,25 @@ extension ScreenshotPushController {
             let bases = document.rendersByTemplate(locale: set.locale, displayType: set.displayType)
                 ? document.startingHandBases(locale: set.locale, displayType: set.displayType, live: LiveScreenshots()) : nil
             document.setHandSet(bases.map(set.isUnchanged(from:)) == true ? nil : set, locale: set.locale, displayType: set.displayType)
+        }
+    }
+
+    /// Screenshots put back replace the set changed by hand: kept, it would
+    /// send the files they took the place of again. A device whose kept
+    /// screenshots didn't all go waits for the rest.
+    private func forgetRestoredSets(
+        _ document: inout ScreenshotsDocument, done: [ScreenshotUploadItem], waiting: Set<String>, state: ScreenshotPushState
+    ) {
+        var state = state
+        state.settleRestores(done: done.map(\.plan), waiting: waiting)
+        for (locale, items) in Dictionary(grouping: done.filter(\.plan.isRestore), by: \.plan.cell.locale) {
+            for display in Set(items.map(\.plan.cell.displayType)) {
+                let request = state.restore(for: locale, on: display)
+                let waits = request?.images.contains { $0.displayType == display && !state.keptRestores.contains($0.id) } ?? false
+                // Apple Watch's also waits for the other size's to leave.
+                guard !waits, request == nil || display != .watch else { continue }
+                document.setHandSet(nil, locale: locale, displayType: display)
+            }
         }
     }
 

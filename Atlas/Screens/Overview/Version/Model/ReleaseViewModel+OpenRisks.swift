@@ -13,7 +13,7 @@ extension ReleaseViewModel {
         guard phase == .prepare, writtenDraft == nil else { return 0 }
         let report = center.lastReport(for: app.id)
         let hidden = Set(fixed.rows(for: app.id, report: report).map(\.id))
-            .union(OverviewVersionFacts.askedAbove(submissionBlockers, compliance: appInformationModel()?.complianceReport))
+            .union(OverviewVersionFacts.saidAbove(submissionBlockers, information: appInformationModel()))
         let primary = content?.primaryLocale.code ?? app.primaryLocale
         return OverviewVersionFacts.openRisks(in: report, primary: primary, hidden: hidden) { putOffs.isPutOff($0, appID: app.id) }.count
     }

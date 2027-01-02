@@ -452,12 +452,14 @@
     "lift": 48
   },
   "analytics": {
-    "$description": "Board 92 / README-DS §16: under 940 pt Break It Down hides Impressions, Downloads and Starts, and its 300 pt inspector slides over the table from the right; After Changes' chart is 200 tall, and its three results stack under 640 pt (so at 860 × 560). The From Analytics bar starts with the section's 22 pt tile.",
+    "$description": "Board 92 / README-DS §16: under 940 pt Break It Down hides Impressions, Downloads and Starts, and its 300 pt inspector slides over the table from the right; After Changes' chart is 200 tall, and its three results stack under 640 pt (so at 860 × 560). Tables sit side by side from 440 pt each; a table's name column keeps 120 pt and wraps, the other columns shrink. The From Analytics bar starts with the section's 22 pt tile.",
     "breakdownCompactWidth": 940,
     "inspectorWidth": 300,
     "breakdownFooterMinWidth": 280,
     "changeChartHeight": 200,
     "changeResultsRowWidth": 640,
+    "tableMinWidth": 440,
+    "nameMinWidth": 120,
     "originTile": 22
   },
   "campaignLinks": {
@@ -771,19 +773,58 @@
     "flag": 16
   },
   "screenshots": {
-    "$description": "Boards 93A and 94 / README-DS §17: Screenshots. Make… and Preview show their names from a 940 pt page; thumbnails keep each device's proportions at these widths; the empty slot is as wide as an iPhone thumbnail with a 1 pt dashed edge (4 on, 3 off); Sizes is a 380 popover. Header and Search's open language shows the header 470 × 201 and search 302 × 201 (screenshots 1–3 at 80 without search artwork); 'In every language' gives the language column at least 120 and Open 88. The copy sheet is 480 wide, its language list at most 260 tall. Preview's sheet is 400 wide, at most 760 tall, 48 under the window's height.",
+    "$description": "Boards 93A and 94 / README-DS §17: Screenshots. Make… and Preview show their names from a 940 pt page; thumbnails keep each device's proportions at these widths; the empty slot is as wide as an iPhone thumbnail with a 1 pt dashed edge (4 on, 3 off); Sizes is a 380 popover. Header and Search's open language shows the header 470 × 201 and search 302 × 201 (screenshots 1–3 at 80 without search artwork); 'In every language' gives the language column at least 120 and Open 88. The copy sheet is 480 wide, its language list at most 260 tall. Preview's sheet is 400 wide, at most 760 tall, 48 under the window's height. Board 115 / README-DS §30, without an iPhone or iPad version: the set's line is at least 32 tall and shows Make Screenshots… and Preview as icons under a 760 pt page, where Mac and Apple Vision Pro thumbnails are 186 wide; corners 10 (Apple Watch 22 on black); the number is 18 tall, 7 from the top left (Apple Watch: 6 from the bottom, centred); the state 7 under it; rows 14 apart; the edge of Caption suggested and Not pushed is 2.5.",
     "rowLabelsMinWidth": 940,
+    "setLine": {
+      "minHeight": 32,
+      "namesMinWidth": 760
+    },
     "thumbWidth": {
       "iPhone": 112,
       "iPhoneDuoOuter": 150,
       "iPhoneDuoInner": 156,
       "iPad": 150,
-      "mac": 220,
-      "visionPro": 250,
-      "watch": 112,
-      "appleTV": 250
+      "mac": 232,
+      "visionPro": 248,
+      "watch": 124,
+      "appleTV": 248,
+      "compact": 186
+    },
+    "captures": {
+      "importSheetWidth": 640,
+      "sizeSheetWidth": 560,
+      "captionSheetWidth": 480,
+      "importListMaxHeight": 360,
+      "file": {
+        "watch": [34, 41],
+        "visionPro": [64, 36]
+      },
+      "flow": {
+        "watch": [100, 122],
+        "watchRadius": 20,
+        "visionPro": [204, 115],
+        "textMaxWidth": 210,
+        "gap": 18
+      },
+      "empty": {
+        "textMaxWidth": 460,
+        "topPadding": 30,
+        "bottomPadding": 26
+      },
+      "result": [128, 72]
+    },
+    "thumbRadius": 10,
+    "thumbRadiusWatch": 22,
+    "stateGap": 7,
+    "rowGap": 14,
+    "stateRing": 2.5,
+    "number": {
+      "height": 18,
+      "inset": 7,
+      "bottomInset": 6
     },
     "addTileWidth": 112,
+    "addTileWidthWatch": 142,
     "dropZoneLineWidth": 1,
     "dropZoneDash": [
       4,
@@ -852,15 +893,27 @@
     "partMinWidth": 150
   },
   "reviewSheet": {
-    "$description": "README-DS §15. Review & Push's sheet: 800 × 660, or 860 × 690 with images, and never taller than the window less 52 pt, where only its list scrolls (at 860 × 560 it's 508 tall). The title and the footer's sentence keep 200 pt; the controls beside them give way first. Restore Previous Screenshots opens over it at 760 × 540 and is never taller than it.",
+    "$description": "README-DS §15. Review & Push's sheet: 800 × 660, or 860 × 690 with images, and never taller than the window less 52 pt, where only its list scrolls (at 860 × 560 it's 508 tall). The title and the footer's sentence keep 200 pt; the controls beside them give way first. Restore previous screenshots (§33) opens over it at 720 × 540 and is never taller than it: languages in 210 pt at the left, a strip on top with less than 760 pt beside the sidebar; thumbnails 54 pt wide, 92 for landscape and iPad.",
     "width": 800,
     "height": 660,
     "imagesWidth": 860,
     "imagesHeight": 690,
     "windowMargin": 52,
     "textMinWidth": 200,
-    "restoreWidth": 760,
-    "restoreHeight": 540
+    "restoreWidth": 720,
+    "restoreHeight": 540,
+    "restoreStripWidth": 760,
+    "restoreLanguagesWidth": 210,
+    "restoreThumbWidth": 54,
+    "restoreTabletThumbWidth": 92
+  },
+  "watchSize": {
+    "$description": "README-DS §33. Changing the Apple Watch size: the size sheet is 560 pt wide and 300 to 544 tall; in Review & Push each side of the change has a 34 pt wide screenshot, and what comes off is dimmed to 45%.",
+    "sheetWidth": 560,
+    "sheetMinHeight": 300,
+    "sheetHeight": 544,
+    "swapThumbWidth": 34,
+    "comesOffOpacity": 0.45
   },
   "overview": {
     "$description": "README-DS §19. The Overview page: at most 760 pt wide and centred; the version card's padding (18, 20 at the sides from spacing), its three 18 pt steps joined by 34 pt lines (16 on a narrow page) 1.5 pt thick; number tiles with 14 pt above and below; rows with a 26 pt lead and a 14 pt symbol whose hover reaches 8 pt past the text; an open row's text at most 600 pt wide. QuestionSheet: 560 pt, 5 pt progress parts, 48 pt choices with a 16 pt radio and a 1.5 pt accent edge when chosen.",
@@ -886,12 +939,45 @@
     "skeletonCardHeight": 148,
     "skeletonTileHeight": 104
   },
+  "appleWait": {
+    "$description": "README-DS §35 (board 120). A section waiting for Apple: the sentence's 14 pt clock in label-2, over the grey rows; Why Atlas is waiting, 480 pt wide, with a 22 pt round accent-tint symbol (12 pt) on each row.",
+    "leadSize": 22,
+    "leadSymbol": 12,
+    "sheetWidth": 480,
+    "symbol": 14
+  },
   "sample": {
     "$description": "README-DS §29 (board 114). The Sample App's mark: 16 pt high, radius.sampleMark, an 11 pt semibold label on fill-3 with a .5 pt edge. What needs your own app: a 560 pt sheet with five 88 pt screenshots. The PRO mark says what is Pro's without offering it: fill-3 and label-2, white at 24% on a filled blue button.",
     "markHeight": 16,
     "needsWidth": 560,
     "proMarkOnAccentOpacity": 0.24,
     "shotWidth": 88
+  },
+  "templates": {
+    "$description": "README-DS §34 (board 119). Screenshot templates on a landscape screen. The gallery: a 900 pt sheet, two columns 18 pt apart; a card's preview on fill-1, radius 14, 10 pt inside, one large screenshot and two small 6 pt apart, a 2 pt accent edge in use. The looks: 820 pt, three columns 14 pt apart, a tile with radius.card, 4 pt inside, the shot's radius 9, a 2.5 pt accent edge when chosen. One thing to make: 720 pt, a picture of 240 pt (200 to 300) and rows never lower than 36 with an 84 pt label. Steps are 18 pt circles 14 pt apart. Sheets leave 40 × 48 pt of a smaller window.",
+    "galleryWidth": 900,
+    "galleryHeight": 720,
+    "lookWidth": 820,
+    "makeWidth": 720,
+    "capturesHeight": 640,
+    "capturesChrome": 190,
+    "languagesWidth": 340,
+    "sheetMarginWidth": 40,
+    "sheetMarginHeight": 48,
+    "cardRadius": 14,
+    "cardPadding": 10,
+    "cardColumnGap": 18,
+    "shotGap": 6,
+    "shotRadius": 4,
+    "lookTileEdge": 2.5,
+    "lookTilePadding": 4,
+    "lookShotRadius": 9,
+    "lookTileGap": 14,
+    "stepSize": 18,
+    "stepGap": 14,
+    "oneThingPictureWidth": 240,
+    "oneThingRowHeight": 36,
+    "oneThingLabelWidth": 84
   },
   "submit": {
     "$description": "README-DS §21 (board 107). The Submit sheet: 620 pt wide for the list and what's inside a review, 520 for the build and the release, 440 for Take It Out's question. Rows never lower than 48 pt, a 16 pt checkbox (radius.checkbox) or a 22 pt lead with a 12 pt symbol. At 860 × 560 the sheet leaves 52 pt of the window and only its list scrolls. What's New is written in 120 pt.",
@@ -951,7 +1037,7 @@
     "stopNoteWidth": 320
   },
   "words": {
-    "$description": "README-DS §25 (board 111), Check Words. A word's chip: 24 pt high, 10 pt at its sides, 6 pt between chips. Popularity: a 34 × 4 bar in accent, 7 pt before its number, in a column of at least 96. The table: the word's column is 1.1 of the others, 8 pt above and below a row and 6 around the header. The word's apps are 284 wide, 16 from the table, and go right below the words when the table would get under 460 (a 760 pt page). 14 pt between cards, 2 pt between a note's title and text. Sheets: Try a word 520, Connect Apple Ads 500, Change Country 420 with a 260 pt list.",
+    "$description": "README-DS §25 and §36 (boards 111 and 121), Check Words. A word's chip: 24 pt high, 10 pt at its sides, 6 pt between chips. Popularity: a 34 × 4 bar in accent, 7 pt before its number, in a column of at least 96. The table: the word's column is 1.1 of the others, 8 pt above and below a row and 6 around the header. The word's apps are 284 wide, 16 from the table, and go right below the words when the table would get under 460 (a 760 pt page). 14 pt between cards, 2 pt between a note's title and text. Sheets: Try a word 520, Connect Apple Ads 500, Change Country and Change Category 420 with a 260 pt list, Make Room 540. 10 pt above and below a category's word. From 92 of the field's 100 characters, its count is in warn.",
     "chipHeight": 24,
     "chipPadding": 10,
     "chipSpacing": 6,
@@ -970,7 +1056,10 @@
     "tryWordWidth": 520,
     "connectWidth": 500,
     "countryWidth": 420,
-    "countryListHeight": 260
+    "countryListHeight": 260,
+    "makeRoomWidth": 540,
+    "categoryRowPadding": 10,
+    "nearLimitCount": 92
   },
   "promoted": {
     "$description": "README-DS §24 (board 110). Pricing → Promoted: a purchase's picture is 44 pt with a 10 pt radius in the list and in the App Store preview, which is 284 wide and hides under a 760 pt page; rows start with a 14 pt handle, and a rejected row's buttons go below its text when they don't fit beside it. The sheets are 560 wide with a 112 pt picture, radius 22, two buttons 150 wide, at most 220 pt of purchases before they scroll, and at most 460 pt above the footer before that scrolls too.",
@@ -999,5 +1088,77 @@
     "previewButton": 24,
     "chipHeight": 20,
     "chipSpacing": 5
+  },
+  "devicePreview": {
+    "$description": "README-DS §31 (board 116). Preview for an app without an iPhone version: a 720 sheet on Apple Watch, 820 on the Mac and Apple Vision Pro, 584 when the window is under 996 wide or 660 tall. The watch page is 211 × 257, black in Light too, radius 46 with an 8 pt edge; Show Larger is 1.5 times it. Beside it every screenshot is 70 × 85, 58 × 70.5 in a small window. The landscape page's are 320 × 200 on the Mac and 355 × 200 on Vision, 240 × 150 and 267 × 150 in a small window. What isn't pushed has the accent's edge.",
+    "watchSheetWidth": 720,
+    "landscapeSheetWidth": 820,
+    "smallSheetWidth": 584,
+    "wideWindow": 996,
+    "tallWindow": 660,
+    "frameHeight": 172,
+    "hairline": 0.5,
+    "newEdge": 2.5,
+    "watchPageWidth": 211,
+    "watchPageHeight": 257,
+    "watchPageRadius": 46,
+    "watchPageEdge": 8,
+    "watchPageLargerScale": 1.5,
+    "watchPageBottomPadding": 26,
+    "watchPageTopInset": 14,
+    "watchPageIcon": 38,
+    "watchPageIconGap": 9,
+    "watchPageGetHeight": 34,
+    "watchPageShotWidth": 112,
+    "watchPageShotHeight": 136,
+    "watchPageShotRadius": 16,
+    "watchPageShotGap": 7,
+    "watchPageSlotHeight": 96,
+    "watchPageNewEdge": 2,
+    "watchGap": 26,
+    "watchGapSmall": 18,
+    "listShotWidth": 70,
+    "listShotHeight": 85,
+    "listShotSmallWidth": 58,
+    "listShotSmallHeight": 70.5,
+    "listShotRadius": 12,
+    "listGap": 9,
+    "macShotWidth": 320,
+    "macShotHeight": 200,
+    "macShotSmallWidth": 240,
+    "macShotSmallHeight": 150,
+    "macShotRadius": 10,
+    "visionShotWidth": 355,
+    "visionShotHeight": 200,
+    "visionShotSmallWidth": 267,
+    "visionShotSmallHeight": 150,
+    "visionShotRadius": 18,
+    "landscapeShotGap": 10,
+    "landscapeGap": 14,
+    "landscapeTopPadding": 18,
+    "landscapeIcon": 64,
+    "landscapeGetHeight": 28,
+    "landscapeGetPadding": 18,
+    "landscapeDescriptionLines": 3
+  },
+  "pageTest": {
+    "$description": "README-DS §38 (board 122). The page test's version cards: side by side while each has 168, 14 apart, radius 14, 12 of padding and 9 between their parts; a 40 icon and three screenshots 84 tall, 60 on a page under 760 wide; 1.5 of err-mark around a version that can't start. Use Version B… is a 560 sheet.",
+    "cardMinWidth": 168,
+    "cardGap": 14,
+    "cardRadius": 14,
+    "cardPadding": 12,
+    "cardSpacing": 9,
+    "problemEdge": 1.5,
+    "iconSide": 40,
+    "shotHeight": 84,
+    "shotCompactHeight": 60,
+    "compactWidth": 760,
+    "textMinWidth": 220,
+    "useSheetWidth": 560,
+    "sheetListHeight": 340,
+    "sheetWidth": 480,
+    "confirmSheetWidth": 420,
+    "stripHeight": 96,
+    "symbolColumn": 20
   }
 }

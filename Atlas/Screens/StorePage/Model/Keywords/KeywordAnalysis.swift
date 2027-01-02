@@ -103,7 +103,8 @@ struct KeywordAnalysis: Hashable, Sendable {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
-    private static func words(in text: String) -> [String] {
+    /// The words of a text, without case, accents or width.
+    static func words(in text: String) -> [String] {
         let folded = fold(text)
         var words: [String] = []
         folded.enumerateSubstrings(in: folded.startIndex..., options: .byWords) { word, _, _, _ in

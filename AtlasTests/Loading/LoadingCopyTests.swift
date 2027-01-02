@@ -38,6 +38,14 @@ struct LoadingCopyTests {
         }
     }
 
+    /// A whole page also says why it takes longer; a part of one doesn't.
+    @Test func aWholePageSaysWhyItWaits() {
+        let why = "Paused: Apple asked for fewer requests. Resumes in about a minute."
+        #expect(LoadingCopy.reviews.spoken(waiting: why) == "Loading the reviews. \(why)")
+        #expect(LoadingCopy.reviews.spoken(waiting: nil) == "Loading the reviews")
+        #expect(LoadingCopy.apps.spoken(waiting: why) == LoadingCopy.apps.spoken)
+    }
+
     @Test func noBannedWords() {
         let banned = ["simply", "just", "easily", "seamlessly", "powerful", "leverage", "magic", "please", "oops", "successfully", "!"]
         for message in messages {

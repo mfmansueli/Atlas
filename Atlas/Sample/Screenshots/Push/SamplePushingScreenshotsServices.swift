@@ -7,16 +7,21 @@ import CoreGraphics
 import Foundation
 
 /// The Sample App's Screenshots: Lumen's made-up set, with a made-up App
-/// Store Connect behind it that takes what's pushed.
+/// Store Connect behind it that takes what's pushed, and its page test.
 @MainActor
-final class SamplePushingScreenshotsServices: ScreenshotsServices, ScreenshotPushProviding {
+final class SamplePushingScreenshotsServices: ScreenshotsServices, ScreenshotPushProviding, PageTestProviding {
     private let base: SampleScreenshotsServices
     private let push: SampleScreenshotPushServices
+    let pageTests: any PageTestServices
 
-    init(base: SampleScreenshotsServices, push: SampleScreenshotPushServices) {
+    init(base: SampleScreenshotsServices, push: SampleScreenshotPushServices, pageTests: any PageTestServices) {
         self.base = base
         self.push = push
+        self.pageTests = pageTests
     }
+
+    /// A scene's setup, when it has one.
+    var opening: ScreenshotsSampleOpening? { base.opening }
 
     var pushing: any ScreenshotPushServices { push }
     var fonts: ScreenshotFontCatalog { base.fonts }

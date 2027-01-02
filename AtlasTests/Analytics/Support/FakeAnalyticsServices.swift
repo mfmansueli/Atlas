@@ -21,6 +21,11 @@ final class FakeAnalyticsServices: AnalyticsServices {
     var made = ["r1"]
     /// The one-time snapshot's request; nil when Apple refuses it.
     var snapshot: String?
+    /// How many times Apple's limit is waited out; 0, it's for the next
+    /// check. `onOutlast` is what changes meanwhile.
+    var waitsLeft = 0
+    var onOutlast: () -> Void = {}
+    private(set) var reportLooks = 0
     private(set) var asked: [StoreApp.ID] = []
     /// Whether each ask wanted another one-time snapshot.
     private(set) var askedAgain: [Bool] = []
@@ -54,9 +59,17 @@ final class FakeAnalyticsServices: AnalyticsServices {
     }
 
     func downloadReports(appID _: StoreApp.ID, known: Set<String>) async throws -> ReportsDownload {
+        reportLooks += 1
         var download = reports
         download.batches.removeAll { known.contains($0.instanceID) }
         return download
+    }
+
+    func outlastWait() async throws -> Bool {
+        guard waitsLeft > 0 else { return false }
+        waitsLeft -= 1
+        onOutlast()
+        return true
     }
 
     func downloadPeriods(appID _: StoreApp.ID, granularities: [ReportGranularity], known: Set<String>) async throws -> PeriodDownload {

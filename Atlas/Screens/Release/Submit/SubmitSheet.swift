@@ -52,7 +52,7 @@ struct SubmitSheet: View {
             .onChange(of: model.opensMessage) { _, opens in
                 guard opens else { return }
                 model.opensMessage = false
-                openURL(release.appStoreConnectURL)
+                if !SampleGuide.stops(release.appStoreConnectURL) { openURL(release.appStoreConnectURL) }
             }
             .onChange(of: release.busyAction) { old, new in
                 if old == .cancelSubmission, new == nil, release.actionError == nil { model.canceled() }

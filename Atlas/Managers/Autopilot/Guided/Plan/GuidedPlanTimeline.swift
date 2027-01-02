@@ -30,7 +30,8 @@ enum GuidedPlanTimeline {
                 detail: String(localized: "\(client) tries each screen up to 3 times; you pick the best before the design starts."), time: ""
             ))
         }
-        rows.append(designRow(plan: plan, design: design, brand: brand))
+        // Apple Watch's screenshots are the captures: nothing to design.
+        if !plan.showsOnlyCaptures { rows.append(designRow(plan: plan, design: design, brand: brand)) }
         if plan.stopsToChoose, hasLookToChoose(plan) {
             rows.append(GuidedTimelineRow(
                 kind: .choose, who: .you, title: String(localized: "Choose the look"),
@@ -117,6 +118,7 @@ enum GuidedPlanTimeline {
     /// more in Simulator" (`kept` > 0: only part is reused), "Reuses the
     /// last captures".
     private static func captureTitle(plan: AutopilotPlan, screens: Int, kept: Int, toCapture: Int, records: Bool) -> String {
+        if plan.capturesOnlyOnMac, toCapture > 0 { return macCaptureTitle(plan: plan, screens: screens, kept: kept, toCapture: toCapture) }
         if kept > 0 {
             return records
                 ? String(localized: "Reuses \(kept) captures, captures \(toCapture) more and records the App Preview in Simulator")
@@ -132,6 +134,23 @@ enum GuidedPlanTimeline {
         case (false, true): String(localized: "Records the App Preview in Simulator")
         case (false, false): String(localized: "Reuses the last captures")
         }
+    }
+
+    /// "Captures 5 screens on this Mac": a Mac app runs here, with no
+    /// simulator, and has no App Preview to record.
+    private static func macCaptureTitle(plan: AutopilotPlan, screens: Int, kept: Int, toCapture: Int) -> String {
+        if kept > 0 {
+            return String(
+                localized: "Reuses \(kept) captures, captures \(toCapture) more on this Mac",
+                comment: "kind:title · the plan's capture step, for a Mac app"
+            )
+        }
+        if plan.awaitsScreens {
+            return String(localized: "Captures the screens on this Mac", comment: "kind:title · the plan's capture step, for a Mac app")
+        }
+        return screens == 1
+            ? String(localized: "Captures 1 screen on this Mac", comment: "kind:title · the plan's capture step, for a Mac app")
+            : String(localized: "Captures \(screens) screens on this Mac", comment: "kind:title · the plan's capture step, for a Mac app")
     }
 
     /// "It also fills a gap: Lumen’s iPad screens exist in only 4
@@ -170,7 +189,7 @@ enum GuidedPlanTimeline {
             ? String(localized: "Keeps your current look, with the new captures and captions")
             : String(localized: "Designs \(parts.formatted(.list(type: .and)))")
         let detail = designDetail(plan: plan, design: design, brand: brand)
-        let minutes = AutopilotEstimate.designMinutes(for: design) + AutopilotEstimate.extrasDesignMinutes(for: plan)
+        let minutes = AutopilotEstimate.designMinutes(for: plan, by: design)
         return GuidedTimelineRow(
             kind: .design, who: design.usesDesignAI ? .designer(designer) : .atlas, title: title, detail: detail,
             time: String(localized: "about \(minutes) min")
@@ -198,6 +217,7 @@ enum GuidedPlanTimeline {
 
     private static func localizeRow(plan: AutopilotPlan, client: String) -> GuidedTimelineRow {
         let count = plan.localeCodes.count
+        guard !plan.showsOnlyCaptures else { return captureCheckRow(plan: plan) }
         let title = count == 1
             ? String(localized: "Checks everything in \(GuidedMakeSummary.primaryName(plan))")
             : String(localized: "Localizes and checks everything in \(count) languages")
@@ -210,10 +230,35 @@ enum GuidedPlanTimeline {
         )
     }
 
+    /// Apple Watch alone: no caption to localize or shorten, only the
+    /// captures to check.
+    private static func captureCheckRow(plan: AutopilotPlan) -> GuidedTimelineRow {
+        let count = plan.localeCodes.count
+        let title = count == 1
+            ? String(
+                localized: "Checks every capture in \(GuidedMakeSummary.primaryName(plan))",
+                comment: "kind:title · the plan's check step, for an app only for Apple Watch in one language"
+            )
+            : String(
+                localized: "Checks every capture in \(count) languages",
+                comment: "kind:title · the plan's check step, for an app only for Apple Watch"
+            )
+        return GuidedTimelineRow(
+            kind: .localize, who: .atlas, title: title,
+            detail: String(
+                localized: "Its size, its language and labels that are cut off. Apple Watch screenshots have no captions.",
+                comment: "kind:description · the plan's check step, for an app only for Apple Watch"
+            ),
+            time: String(localized: "about \(GuidedMakeSummary.localizeMinutes(plan)) min")
+        )
+    }
+
     // MARK: - Simulator
 
-    /// "Simulator: status bar 9:41, sample data, light appearance".
+    /// "Simulator: status bar 9:41, sample data, light appearance"; a Mac
+    /// app alone has no simulator to set up.
     static func simulatorLine(_ plan: AutopilotPlan) -> String {
+        guard !plan.capturesOnlyOnMac else { return macLine(plan) }
         let setup = plan.simulator
         var parts: [String] = []
         if plan.capturesEachLanguage { parts.append(String(localized: "each language")) }
@@ -226,5 +271,16 @@ enum GuidedPlanTimeline {
         if !plan.capturesEachLanguage { parts.append(String(localized: "captured in one language")) }
         guard !parts.isEmpty else { return String(localized: "Simulator: as it is") }
         return String(localized: "Simulator: \(parts.joined(separator: ", "))")
+    }
+
+    /// "This Mac: each language, sample data": what of the setup applies
+    /// without a simulator.
+    private static func macLine(_ plan: AutopilotPlan) -> String {
+        var parts = [plan.capturesEachLanguage ? String(localized: "each language") : String(localized: "captured in one language")]
+        if plan.simulator.usesSampleData { parts.append(String(localized: "sample data")) }
+        return String(
+            localized: "This Mac: \(parts.joined(separator: ", "))",
+            comment: "kind:description · how a Mac app is captured; the placeholder is a list like 'each language, sample data'"
+        )
     }
 }

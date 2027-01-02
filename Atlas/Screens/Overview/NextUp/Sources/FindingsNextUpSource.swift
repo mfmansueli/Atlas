@@ -6,9 +6,9 @@
 import Foundation
 
 /// Analytics' open findings, each with the place that fixes it: prices,
-/// trials and retention first, then the page and screenshots, then the
-/// rest. At most `limit`: the ones that could bring most downloads, then
-/// the newest.
+/// trials and retention first, with what stops or breaks the app, then the
+/// page and screenshots, then the rest. At most `limit`: what stops or breaks the app, then the ones that
+/// could bring most downloads, then the newest.
 struct FindingsNextUpSource: NextUpSource {
     var findings: [AnalyticsFinding]
     /// Findings whose change to the app is already on a branch: that has
@@ -17,11 +17,11 @@ struct FindingsNextUpSource: NextUpSource {
     static let limit = 3
 
     func entries(in _: NextUpContext) -> [NextUpEntry] {
-        findings.filter { !changing.contains($0.id) }.sorted { ($0.gain ?? 0, $0.date) > ($1.gain ?? 0, $1.date) }.prefix(Self.limit).map { finding in
+        findings.filter { !changing.contains($0.id) }.sorted { Self.rank($0) > Self.rank($1) }.prefix(Self.limit).map { finding in
             let assistant: String? = if case let .assistant(name) = finding.source { name } else { nil }
             let line = Self.line(finding)
             return NextUpEntry(
-                impact: Self.impact(of: finding.area),
+                impact: finding.isBreaking ? .revenue : Self.impact(of: finding.area),
                 date: finding.date,
                 row: OverviewRowContent(
                     id: "finding.\(finding.id)", tone: assistant == nil ? .neutral : .ai, lead: .symbol(Self.systemImage(finding.area)),
@@ -30,6 +30,10 @@ struct FindingsNextUpSource: NextUpSource {
                 menuDetail: line
             )
         }
+    }
+
+    private static func rank(_ finding: AnalyticsFinding) -> (Int, Double, Date) {
+        (finding.isBreaking ? 1 : 0, finding.gain ?? 0, finding.date)
     }
 
     /// The finding's own number: "0 of 24 started a trial".

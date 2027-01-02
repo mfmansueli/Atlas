@@ -53,7 +53,7 @@ struct GuidedLanguagesRow: View {
     private var choices: some View {
         StudioSegmentedControl(
             label: String(localized: "Languages"),
-            options: AutopilotLanguageMode.allCases.map { .init(value: $0, title: title($0), key: $0.rawValue) },
+            options: AutopilotLanguageMode.allCases.map { .init(value: $0, title: Self.title($0, plan: plan), key: $0.rawValue) },
             selection: Binding { plan.runChoice.languages } set: { studio.setLanguageMode($0) },
             identifier: "autopilot.guided.make.languages"
         )
@@ -67,7 +67,7 @@ struct GuidedLanguagesRow: View {
     }
 
     /// "All 18 languages", "English only", "Choose…".
-    private func title(_ mode: AutopilotLanguageMode) -> String {
+    static func title(_ mode: AutopilotLanguageMode, plan: AutopilotPlan) -> String {
         switch mode {
         case .all:
             let count = plan.storeLocaleCodes.count + (plan.runChoice.languages == .all ? plan.addedLocaleCodes.count : 0)

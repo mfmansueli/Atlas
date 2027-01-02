@@ -20,15 +20,18 @@ struct BreakdownLeftOutRowView: View {
                 if let region = row.regionCode {
                     FlagTile(regionCode: region).opacity(Metrics.loopDimmedOpacity)
                 }
-                Text(row.name)
-                    .atlasTextStyle(.callout)
-                    .strikethrough()
-                    .foregroundStyle(Palette.label3)
-                    .lineLimit(1)
-                Pill(text: String(localized: "Left out", comment: "kind:pill · Analytics Break It Down"))
-                Button(String(localized: "Include Again", comment: "kind:button"), action: onInclude)
-                    .plainButton()
-                    .accessibilityIdentifier("analytics.breakdown.includeAgain.\(row.id)")
+                // In a narrow column the pill and the button go under the
+                // name, which wraps instead of being cut.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.small) {
+                        name.fixedSize()
+                        controls
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        name.fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: Spacing.small) { controls }
+                    }
+                }
             }
             .frame(minWidth: BreakdownColumnLayout.nameMinimum, maxWidth: .infinity, alignment: .leading)
             ForEach(layout.columns) { column in
@@ -45,6 +48,21 @@ struct BreakdownLeftOutRowView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(String(localized: "\(row.name), left out", comment: "kind:accessibility-label · Analytics Break It Down")))
         .accessibilityIdentifier("analytics.breakdown.leftOut.\(row.id)")
+    }
+
+    private var name: some View {
+        Text(row.name)
+            .atlasTextStyle(.callout)
+            .strikethrough()
+            .foregroundStyle(Palette.label3)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        Pill(text: String(localized: "Left out", comment: "kind:pill · Analytics Break It Down"))
+        Button(String(localized: "Include Again", comment: "kind:button"), action: onInclude)
+            .plainButton()
+            .accessibilityIdentifier("analytics.breakdown.includeAgain.\(row.id)")
     }
 
     private func text(_ column: BreakdownColumn) -> String {

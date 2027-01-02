@@ -23,7 +23,7 @@ extension ScreenshotsViewModel {
     }
 
     func acceptHandProposal(_ proposal: ScreenshotHandProposal) async {
-        guard var document else { return }
+        guard var document, !waitsForRestore(proposal.locale, on: proposal.displayType) else { return }
         let before = document
         var set = document.handSetOrStart(locale: proposal.locale, displayType: proposal.displayType, live: live)
         let isReplace = proposal.position.map { $0 < set.keptCount } ?? false

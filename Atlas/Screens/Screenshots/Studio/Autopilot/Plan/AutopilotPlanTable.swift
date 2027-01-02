@@ -35,10 +35,11 @@ struct AutopilotPlanTable: View {
         .accessibilityIdentifier("autopilot.plan.screens")
     }
 
-    /// The set's screens (iPhone and iPad), then each planned device with
-    /// its own.
+    /// The set's screens (`.iPhone` stands for them, whatever devices take
+    /// them), then each planned device with its own. An app only for Apple
+    /// Watch has no set beside its own.
     private var sections: [ScreenshotDisplayType] {
-        [.iPhone] + plan.displayTypes.filter(\.hasOwnScreens)
+        plan.showsOnlyCaptures ? plan.ownScreenDisplays : [.iPhone] + plan.ownScreenDisplays
     }
 
     /// Sections are headed only when a device has its own screens, or
@@ -104,12 +105,14 @@ struct AutopilotPlanTable: View {
     /// Vision Pro".
     private func sectionTitle(_ display: ScreenshotDisplayType) -> String {
         switch display {
+        case .watch where !plan.displayTypes.contains(.iPhone):
+            return String(localized: "Apple Watch · no captions", comment: "kind:label · the plan's screens of an app only for Apple Watch")
         case .watch:
             return String(localized: "Apple Watch · paired with the iPhone simulator · no captions")
         case .visionPro:
             return ScreenshotDisplayType.visionPro.title
         default:
-            let devices = plan.displayTypes.filter { !$0.hasOwnScreens && $0 != .iPhoneDuo }.map(\.shortTitle).formatted(.list(type: .and))
+            let devices = plan.displayTypes.filter { plan.takesSetScreens($0) && $0 != .iPhoneDuo }.map(\.shortTitle).formatted(.list(type: .and))
             return plan.recordingTargets.isEmpty ? devices : devices + " · " + String(localized: "also recorded for the App Preview")
         }
     }
@@ -215,7 +218,12 @@ struct AutopilotPlanTable: View {
             Text(plan.caption(of: screen))
                 .foregroundStyle(Palette.label2)
                 .lineLimit(1)
-                .help(Text("The caption of the iPhone screen this window shows"))
+                .help(plan.displayTypes.contains(.iPhone)
+                    ? Text("The caption of the iPhone screen this window shows")
+                    : Text(
+                        "The caption of the screen this window shows",
+                        comment: "kind:tooltip · an Apple Vision Pro window's caption in the plan of an app that isn't on iPhone"
+                    ))
                 .accessibilityIdentifier("autopilot.plan.caption.\(tag)")
         } else {
             TextField(screen.origin == nil ? String(localized: "Caption") : String(localized: "\(client) writes it"), text: binding(screen.id, \.caption), axis: .vertical)

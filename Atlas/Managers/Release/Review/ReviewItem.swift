@@ -80,7 +80,8 @@ struct ReviewItem: Identifiable, Hashable, Sendable {
         case .retentionMessage: .section(.subscriptionPricing, .showRetention)
         case .productPage: .section(.productPages, .showProductPage(name: name))
         case .event: .section(.inAppEvents, .showInAppEvents(eventID: ownerID))
-        case .pageTest, .image, .video: .section(.screenshots, .showScreenshots)
+        case .pageTest: .section(.screenshots, .showPageTest)
+        case .image, .video: .section(.screenshots, .showScreenshots)
         }
     }
 

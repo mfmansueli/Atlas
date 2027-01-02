@@ -36,7 +36,7 @@ enum Shots94DeviceDebugScenes {
     @MainActor
     static func view(for id: String) -> AnyView? {
         guard ids.contains(id) else { return nil }
-        ScreenshotDeviceSpecRow.debugOpensSizes = id.hasSuffix("-sizes")
+        ScreenshotDeviceSizesButton.debugOpensSizes = id.hasSuffix("-sizes")
         return scene { model in
             model.viewState.kind = .screenshots
             model.pageShowsAll = false

@@ -12,21 +12,26 @@ extension ReviewRiskFactsLoader {
     /// The products from Pricing's catalog with Apple's state (In-App
     /// Texts has the codes; Pricing only words), the review screenshot of
     /// each still on its way to App Review, the license agreement, the
-    /// descriptions as pushed and the version being prepared. Nil when the
-    /// catalog couldn't be read.
+    /// descriptions as pushed and the version App Store Connect has to
+    /// prepare. Nil when the catalog couldn't be read.
     func productFacts(for app: StoreApp, shared: ReviewRiskSharedContent) async -> ReviewRiskProductFacts? {
         guard let catalog = shared.catalog else { return nil }
         var facts = Self.productFacts(catalog: catalog, inAppTexts: shared.inAppTexts, storePage: shared.storePage)
-        // The next version written on this Mac, before App Store Connect has it.
-        if facts.preparedVersion == nil, let context = versions?.context(for: app.id), context.stage == .writing {
-            facts.preparedVersion = context.nextNumber
-        }
         var reads = 0
         for index in facts.products.indices where facts.products[index].isBeforeReview && reads < Self.reviewScreenshotReads {
             reads += 1
             facts.products[index].hasReviewScreenshot = await hasReviewScreenshot(facts.products[index])
         }
         facts.hasCustomEULA = await ReviewRiskEULAReader(transport: services.push).hasCustomEULA(appID: app.id)
+        return facts
+    }
+
+    /// The next version written on this Mac, before App Store Connect has
+    /// it.
+    func preparing(_ products: ReviewRiskProductFacts, for app: StoreApp) -> ReviewRiskProductFacts {
+        guard products.preparedVersion == nil, let context = versions?.context(for: app.id), context.stage == .writing else { return products }
+        var facts = products
+        facts.preparedVersion = context.nextNumber
         return facts
     }
 

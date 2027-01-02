@@ -9,7 +9,7 @@ import Testing
 @testable import Atlas
 
 /// `get_export_compliance` and `propose_export_compliance` on Lumen's
-/// sample content: build 42 attached to 1.4 says it uses no non-exempt
+/// sample content: build 212 attached to 1.4 says it uses no non-exempt
 /// encryption, and Claude Code's earlier answers (exempt) are kept in the
 /// notes. What App Store Connect takes is queued in Review & Push as the
 /// assistant's; the answers and evidence go to the page.
@@ -56,7 +56,7 @@ struct ExportComplianceToolsTests {
     @Test func getExportComplianceReadsTheBuildAndTheAnswers() async throws {
         let outcome = try await GetExportComplianceTool().call(MCPToolArguments(["appId": "Lumen"]), in: context())
         let result = outcome.result
-        #expect(result["build"]?["number"] == "42")
+        #expect(result["build"]?["number"] == "212")
         #expect(result["build"]?["usesNonExemptEncryption"] == false)
         #expect(result["answers"]?["usesEncryption"] == true)
         #expect(result["answers"]?["exempt"] == true)

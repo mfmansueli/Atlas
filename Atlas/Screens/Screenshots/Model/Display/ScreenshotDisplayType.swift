@@ -75,7 +75,8 @@ enum ScreenshotDisplayType: String, Codable, Hashable, Sendable, CaseIterable, I
         self == .iPhoneDuo ? String(localized: "Required from April 2027 for apps built with the iOS 27.1 SDK") : nil
     }
 
-    /// App Store Connect's `screenshotDisplayType`.
+    /// App Store Connect's `screenshotDisplayType`. Apple Watch has one per
+    /// size (`WatchScreenshotType`); this is the newest watches'.
     var apiValue: String { rawValue }
 
     /// App Store Connect's `previewType` for App Previews of the same size.
@@ -189,9 +190,13 @@ enum ScreenshotDisplayType: String, Codable, Hashable, Sendable, CaseIterable, I
     }
 
     /// The display type a set of App Store Connect counts as, if it's one
-    /// Atlas knows. Smaller iPhone and iPad sizes aren't templates'
-    /// business and return nil.
+    /// Atlas knows. Every Apple Watch size is Apple Watch. Smaller iPhone and
+    /// iPad sizes aren't templates' business and return nil.
     init?(apiValue: String) {
-        self.init(rawValue: apiValue)
+        if WatchScreenshotType(rawValue: apiValue) != nil {
+            self = .watch
+        } else {
+            self.init(rawValue: apiValue)
+        }
     }
 }

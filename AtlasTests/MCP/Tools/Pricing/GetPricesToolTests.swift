@@ -47,7 +47,7 @@ struct GetPricesToolTests {
         #expect(brazil["price"] == .double(219.9))
         #expect(brazil["proceeds"]?.doubleValue ?? 0 > 0)
         #expect(brazil["suggested"] == .double(109.9))
-        #expect(brazil["reason"]?.stringValue?.hasPrefix("Feels like 2.0× the US price") == true)
+        #expect(brazil["reason"]?.stringValue?.hasPrefix("Feels like \(PricingText.ratio(2.0)) the US price") == true)
         #expect(brazil["queued"] == nil)
         let usa = try territory("USA", in: outcome)
         #expect(usa["price"] == .double(39.99))

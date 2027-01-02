@@ -14,8 +14,8 @@ enum AnalyticsRate: Hashable, Sendable {
     /// shown as "1 of 40", with no percentage and no ▲▼. Under 3, `upperBound`
     /// still says how high it could be.
     case tooFew(count: Int, total: Int)
-    /// More in the step than in the one before (more downloads than page
-    /// views: Get in search results skips the page). Not a share.
+    /// More in the step than in the one before: people who did the step
+    /// before on an earlier day, or Apple's noise in small rows. Not a share.
     case moreThanTotal(count: Int, total: Int)
     case measured(MeasuredRate)
 
@@ -79,8 +79,8 @@ enum AnalyticsRate: Hashable, Sendable {
             return String(localized: "Too few to tell: \(AnalyticsText.count(count)) of \(AnalyticsText.count(total)). Rates this small move by chance.")
         case let .moreThanTotal(count, total):
             return String(
-                localized: "More than one each: \(AnalyticsText.count(count)) against \(AnalyticsText.count(total)). Many skip the step before.",
-                comment: "kind:tooltip · an Analytics rate over 100%, e.g. downloads from search results without a page view"
+                localized: "More than one each: \(AnalyticsText.count(count)) against \(AnalyticsText.count(total)). The step before can come days earlier.",
+                comment: "kind:tooltip · an Analytics rate over 100%, e.g. downloads today from pages opened last week"
             )
         case let .measured(rate):
             return Self.measuredDetail(rate, averageName: averageName, average: average)

@@ -15,6 +15,8 @@ struct ScreenshotImportFolderSheet: View {
     @State private var rows: [ScreenshotFolderImportRow]?
     @State private var mode: ScreenshotFolderImportMode = .replace
     @State private var isReading = false
+    /// The size chosen on Apple Watch's sheet, which its files must have.
+    @State private var newWatchSize: PixelSize?
     @State private var isTargeted = false
 
     private var ready: [ScreenshotFolderImportRow] { (rows ?? []).filter(\.isReady) }
@@ -24,13 +26,19 @@ struct ScreenshotImportFolderSheet: View {
         ScreenshotHandSheetLayout(
             viewModel: viewModel,
             title: String(localized: "Import a Folder"),
-            subtitle: String(localized: "Screenshots for several languages and devices at once"),
+            subtitle: newWatchSize.map {
+                String(
+                    localized: "Apple Watch screenshots at \(DeviceSpec.pixelsTitle($0)), for every language",
+                    comment: "kind:sheet-body · Import a Folder after a new Apple Watch size was chosen"
+                )
+            } ?? String(localized: "Screenshots for several languages and devices at once"),
             okTitle: rows == nil ? String(localized: "Import") : String(localized: "Import \(total) Screenshots"),
             isOKDisabled: total == 0
         ) {
             if let rows {
                 table(rows)
-                VStack(alignment: .leading, spacing: Spacing.xxSmall) {
+                // A new Apple Watch size takes the place of the old one.
+                if newWatchSize == nil { VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                     Text("For each language in the folder")
                         .font(.body.weight(.semibold))
                     RadioRow(
@@ -43,7 +51,7 @@ struct ScreenshotImportFolderSheet: View {
                         isSelected: mode == .add
                     ) { mode = .add }
                         .accessibilityIdentifier("screenshots.hand.import.add")
-                }
+                } }
                 ScreenshotHandNote(text: String(localized: "Languages and devices that aren’t in the folder stay as they are."))
                 Button("Choose Another Folder…", action: choose)
                     .controlSize(.regular)
@@ -62,6 +70,8 @@ struct ScreenshotImportFolderSheet: View {
             return true
         } isTargeted: { isTargeted = $0 }
         .accessibilityIdentifier("screenshots.hand.importSheet")
+        .onAppear { newWatchSize = viewModel.watchSizeToImport }
+        .onDisappear { viewModel.watchSizeToImport = nil }
     }
 
     private var explanation: some View {
@@ -158,7 +168,8 @@ struct ScreenshotImportFolderSheet: View {
     private func read(_ folder: URL) {
         isReading = true
         let importer = ScreenshotFolderImporter(
-            pageLocales: viewModel.pageLocales, appName: viewModel.app.name, watchSizes: viewModel.watchSizesByLanguage
+            pageLocales: viewModel.pageLocales, appName: viewModel.app.name, watchSizes: viewModel.watchSizesByLanguage,
+            newWatchSize: newWatchSize
         )
         Task {
             let found = await Task.detached(priority: .userInitiated) { importer.rows(in: folder) }.value

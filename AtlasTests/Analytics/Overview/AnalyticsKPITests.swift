@@ -104,10 +104,10 @@ struct AnalyticsKPITests {
         let number = AnalyticsKPI.crashes(stability(new: 68, old: 21), availability: .available, hasTab: true)
         #expect(number.title == "Crashes on 1.4")
         #expect(number.value == AnalyticsText.perThousand(68))
-        #expect(number.detail?.hasSuffix("1.3 · per 1,000 sessions") == true)
+        #expect(number.detail?.hasSuffix("1.3 · per \(AnalyticsText.thousand) sessions") == true)
         #expect(number.tone == .warning)
         #expect(number.link == "Stability")
-        #expect(number.accessibilityText.contains("per 1,000 sessions"))
+        #expect(number.accessibilityText.contains("per \(AnalyticsText.thousand) sessions"))
     }
 
     @Test func crashTimesShowOnlyWhenTheRatesSurelyDiffer() {
@@ -115,7 +115,7 @@ struct AnalyticsKPITests {
         var report = stability(new: 30, old: 21)
         report.comparison = .same
         let number = AnalyticsKPI.crashes(report, availability: .available, hasTab: true)
-        #expect(number.detail == "per 1,000 sessions")
+        #expect(number.detail == "per \(AnalyticsText.thousand) sessions")
         #expect(!number.accessibilityText.contains("×"))
     }
 

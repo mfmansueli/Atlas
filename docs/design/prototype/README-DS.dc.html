@@ -37,6 +37,7 @@ body{margin:0}
 </helmet>
 <div class="rd" style="width: 100%; min-height: 100vh; padding: 64px 24px 96px">
 <div style="max-width: 920px; margin: 0 auto">
+<sc-if value="{{g1}}" hint-placeholder-val="{{true}}">
 <p style="font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #6B6B70; margin-bottom: 8px">ATLAS · DESIGN SYSTEM · REVIEW AND HANDOFF · 22 NOVEMBER 2026 · MOTION V2 AND RULE ZERO, 23 NOVEMBER</p>
 <h1>The design system, and what the prototype gets wrong</h1>
 <p class="lead">A complete review of the clickable app and the other prototypes: colour, section icons, type, buttons, badges, shape, depth and motion. For each, the rule to build, the SwiftUI to build it with, and every place where the prototype breaks the rule.</p>
@@ -103,11 +104,11 @@ body{margin:0}
 <tr><td><span class="m">label3</span></td><td><span class="sw" style="background:#9A9AA0"></span>#9A9AA0 · 2.8:1</td><td><span class="sw" style="background:#6E6E75"></span>#6E6E75 · 3.6:1</td><td>system</td><td>Placeholders, disabled, separators. <b>Never readable text.</b> Use <span class="m">.tertiary</span>.</td></tr>
 <tr><td><span class="m">accent</span></td><td><span class="sw" style="background:#0071E3"></span>#0071E3</td><td><span class="sw" style="background:#0A72E8"></span>#0A72E8</td><td>#0040DD / #0A64D6</td><td>The primary button, selection, focus, switches, “changed, not pushed”. White on it: 4.7 / 4.6:1. Set as the app’s AccentColor.</td></tr>
 <tr><td><span class="m">accentText</span></td><td><span class="sw" style="background:#0066CC"></span>#0066CC · 5.6:1</td><td><span class="sw" style="background:#4DA3FF"></span>#4DA3FF · 6.9:1</td><td>–</td><td>Links and plain buttons.</td></tr>
-<tr><td><span class="m">accentGlass</span></td><td><span class="sw" style="background:#0071E39E"></span>#0071E3 · 62%</td><td><span class="sw" style="background:#0A72E89E"></span>#0A72E8 · 62%</td><td>#0040DD / #0A64D6 · 88%</td><td>The tint of Review &amp; Push’s Liquid Glass at the bottom while changes wait: see-through, so the page shows behind it. White label. Solid <span class="m">accent</span> with Reduce Transparency.</td></tr>
 <tr><td><span class="m">ai</span> (mt)</td><td><span class="sw" style="background:#7A35B0"></span>#7A35B0 · 7.1:1</td><td><span class="sw" style="background:#D4A3FF"></span>#D4A3FF · 9.0:1</td><td>–</td><td>Text that came from an assistant or Atlas’s checks and waits for you; the sparkles glyph.</td></tr>
 <tr><td><span class="m">aiFill</span> (mtb)</td><td><span class="sw" style="background:#8A3CD6"></span>#8A3CD6</td><td><span class="sw" style="background:#B98CFF"></span>#B98CFF</td><td>#5C1E91 / #E6C8FF</td><td>Suggestion count badges, the Autopilot button when the assistant waits for you, AI motion. Label on it: white 5.7:1 / dark #1B0A2E 7.3:1. <b>Never a section tile, never a filled action button.</b></td></tr>
 <tr><td><span class="m">aiSurface</span> (mt-tint, mt-edge)</td><td>rgba(150,70,210,.08), edge .22</td><td>rgba(200,140,255,.10)</td><td>–</td><td>Suggestion cards and inline suggestions.</td></tr>
 <tr><td><span class="m">ok</span></td><td><span class="sw" style="background:#1D7A3A"></span>#1D7A3A · 4.8:1 on tint</td><td><span class="sw" style="background:#5FD38A"></span>#5FD38A</td><td>–</td><td>Live, Accepted, Connected, a check that passes.</td></tr>
+<tr><td><span class="m">okSurface</span> (ok-tint, ok-edge) · added Nov 25</td><td><span class="sw" style="background:rgba(52,199,89,.14)"></span>rgba(52,199,89,.14), edge rgba(29,122,58,.32)</td><td><span class="sw" style="background:rgba(95,211,138,.16)"></span>rgba(95,211,138,.16), edge .36</td><td>rgba(14,90,38,.16), edge .6 / rgba(155,232,180,.2), edge .6</td><td>Behind a done state: the green check circle, a dropped key file, Connected. Never green with opacity in a view. Numbered steps (“1 2 3”) use accent-tint with accentText, not filled blue: filled blue is only the action.</td></tr>
 <tr><td><span class="m">warn</span></td><td><span class="sw" style="background:#7A5600"></span>#7A5600 · 6.0:1 on tint</td><td><span class="sw" style="background:#FFD34D"></span>#FFD34D</td><td>–</td><td>Needs an answer; close to a limit.</td></tr>
 <tr><td><span class="m">err</span></td><td><span class="sw" style="background:#C8102E"></span>#C8102E · 5.9:1</td><td><span class="sw" style="background:#FF7A70"></span>#FF7A70</td><td>–</td><td>Errors, rejected, destructive button text. Never decoration.</td></tr>
 <tr><td><span class="m">brand</span></td><td colspan="2"><span class="sw" style="background:linear-gradient(135deg,#1FC2FF,#0A5CF2)"></span>#1FC2FF → #0A5CF2</td><td>–</td><td>The app icon, the Welcome header, About, and Atlas Pro (the PRO chip, Upgrade, the paywall). Nowhere else.</td></tr>
@@ -163,11 +164,11 @@ body{margin:0}
 <div class="tw"><table>
 <tr><th>Kind</th><th>Look</th><th>Height</th><th>Where</th><th>SwiftUI (check on macOS 26)</th></tr>
 <tr><td>Hero</td><td>Liquid Glass, deep blue tint</td><td>38</td><td>Welcome Get Started, the paywall’s buy button. One per screen.</td><td><span class="m">.buttonStyle(.glassProminent)</span> · <span class="m">.controlSize(.extraLarge)</span> · <span class="m">.tint(Color("HeroBlue"))</span> (#0B63D6)</td></tr>
-<tr><td>Toolbar</td><td>Glass capsule</td><td>32</td><td>Autopilot, Review &amp; Push, Up to Date.</td><td>Toolbar items; the system gives them glass. Review &amp; Push with pending changes: <span class="m">.buttonStyle(.glassProminent)</span>.</td></tr>
+<tr><td>Toolbar</td><td>Glass capsule</td><td>32</td><td><b>Top:</b> the section menu (sidebar hidden) and the page’s create button (New Page…, New Event…, Add Subscription…). <b>Bottom:</b> Review &amp; Push / Up to Date beside the Autopilot bar. Nothing else is a toolbar button (§15).</td><td>Toolbar items; the system gives them glass. Review &amp; Push with pending changes: <span class="m">.buttonStyle(.glassProminent)</span>.</td></tr>
 <tr><td>Primary</td><td>Filled blue, white label</td><td>28</td><td>The one main action of a card or sheet: Submit for Review…, Accept All Languages, Connect.</td><td><span class="m">.borderedProminent</span> · <span class="m">.controlSize(.large)</span> · <span class="m">.keyboardShortcut(.defaultAction)</span> in sheets</td></tr>
 <tr><td>Secondary</td><td>Neutral capsule</td><td>28</td><td>Everything else: Review, Choose Folder…, Cancel.</td><td><span class="m">.bordered</span> · <span class="m">.controlSize(.large)</span></td></tr>
 <tr><td>Row action</td><td>Tinted blue (Accept, Send Reply); neutral for the rest</td><td>24</td><td>Actions repeated in a list or inside a suggestion.</td><td><span class="m">.bordered</span> · <span class="m">.tint(.accentColor)</span> · <span class="m">.controlSize(.regular)</span></td></tr>
-<tr><td>Plain</td><td>Blue text</td><td>–</td><td>Show Me How, What to Try, links inside text.</td><td><span class="m">.buttonStyle(.link)</span> or <span class="m">.borderless</span></td></tr>
+<tr><td>Plain</td><td>Blue text</td><td>–</td><td>Show Me How, What to Try, links inside text. In the toolbar’s status line: “3 not pushed”, in secondary label colour, not blue. Refresh lives at the top of the sidebar (approved, board 90, §15).</td><td><span class="m">.buttonStyle(.link)</span> or <span class="m">.borderless</span></td></tr>
 <tr><td>Destructive</td><td>Secondary with red label</td><td>28 / 24</td><td>Delete…, Disconnect…, Remove….</td><td><span class="m">Button(role: .destructive)</span>; confirm in place</td></tr>
 </table></div>
 <ul>
@@ -186,6 +187,8 @@ body{margin:0}
 <li><b>Source chip</b> = who made it: Claude Code, Built-in, AI provider, Claude Design. Neutral outline with a monogram; never coloured, so it doesn’t compete with the suggestion itself.</li>
 </ul>
 
+</sc-if><!--part-->
+<sc-if value="{{g2}}" hint-placeholder-val="{{true}}">
 <h2>6 · Shape and depth</h2>
 <ul>
 <li>Radii: 4 tags · 6 menu rows, small tiles · 8 fields, sidebar rows · 10 banners, suggestions · 12 cards · 16 popovers, tips · 20 sheets · capsule for buttons, pills, badges, segmented controls. Use <span class="m">.rect(cornerRadius:, style: .continuous)</span>.</li>
@@ -204,7 +207,7 @@ body{margin:0}
 <tr><td><b>5 · Needs you</b></td><td>The assistant waits for you</td><td>Autopilot fills with aiFill and says what it needs; one scale nudge 1 → 1.06 → 1 (spring), then still. Failure is never purple and never shakes: an amber banner slides in 4 px and stays.</td><td><span class="m">.symbolEffect(.bounce, value:)</span>-like spring once</td><td>Colour only.</td></tr>
 <tr><td>Hero glass (not AI)</td><td>Get Started, the paywall’s buy button</td><td>System Liquid Glass.</td><td><span class="m">.buttonStyle(.glassProminent)</span></td><td>System.</td></tr>
 </table></div>
-<p>Folded in: the count tick (part of Arrived), “assistant is typing” (Working with no units), the arrival light pass (gone). Removed: the first-time glint, replaced by the Trail of the first request.</p>
+<p>Folded in: the count tick (part of Arrived), “assistant is typing” (Working with no units), the arrival light pass (gone). <b>The assistant in the bottom bar (board 80)</b> uses the same five: sending and working, the ✦ breathes (1.5 s, like <span class="m">.symbolEffect(.breathe)</span>) and one sweep passes over the step’s text (motion.sweep); with countable steps, “2 of 3” and a bar that moves one step at a time with the sweep on its filled part only; on arrival, the ✦ blooms once and the pill ticks in; “Needs you” nudges once; a failure slides in 4 pt, amber. Sending has no bar: nothing to count yet. Removed: the first-time glint, replaced by the Trail of the first request.</p>
 <h3>Motion tokens</h3>
 <div class="tw"><table>
 <tr><th>Token</th><th>Value</th><th>SwiftUI</th></tr>
@@ -282,7 +285,7 @@ body{margin:0}
 <p class="lead">Atlas makes many decisions easy. Every word has to make the next decision faster. Short, clear, and enough to decide with full confidence.</p>
 <h3>Voice</h3>
 <ul>
-<li><b>Close and direct</b>, like the Welcome screens: “Your key stays on this Mac.” Second person, active verbs, no hype, no exclamation marks.</li>
+<li><b>Close and direct</b>, like the Welcome screens: “The key never leaves this Mac.” Second person, active verbs, no hype, no exclamation marks.</li>
 <li><b>Lead with the result</b>, never the mechanism: “Lifetime: $79.99 → $59.99”, not “Claude Code analysed your pricing and suggests…”.</li>
 <li><b>One idea per sentence, one number per sentence.</b> Round numbers people read (“a third”, “2.4×”, “9 reviews”); exact numbers live in Details.</li>
 <li><b>The first words earn the rest</b>: put the reason the person cares first (“9 reviews call it too expensive.”).</li>
@@ -328,12 +331,12 @@ body{margin:0}
 <tr><td>Progress step</td><td>Step + count</td><td>≤ 6 words</td><td>Capturing Annual · 2 of 3</td></tr>
 <tr><td>Notification</td><td>Result + where</td><td>Title ≤ 6, body ≤ 14</td><td>Screenshots are ready · 15 languages in Lumen</td></tr>
 <tr><td>History entry</td><td>Past tense + what + Undo</td><td>≤ 10 words</td><td>Accepted Lumen Plus Annual’s price · Undo</td></tr>
-<tr><td>Help article</td><td>Task title, steps, one tip</td><td>Steps ≤ 15 words each</td><td>Get your App Store Connect key</td></tr>
+<tr><td>Help article</td><td>Task title, steps, one tip</td><td>Steps ≤ 15 words each</td><td>Connect to App Store Connect</td></tr>
 </table></div>
 <h3>Words</h3>
 <ul>
 <li><b>Apple’s terms stay</b> where people meet them in App Store Connect (Missing Metadata, Ready to Submit, Phased Release, Product Page, In-App Event), with one tooltip that says what they mean.</li>
-<li><b>Atlas’s terms are one each:</b> suggestion (not proposal, idea or recommendation), push (not upload, sync, publish), Review &amp; Push, Autopilot, assistant, capture, set, template, price test (not experiment or A/B test; “Europe price test” in titles, Test a Price… on the button).</li>
+<li><b>Atlas’s terms are one each:</b> suggestion (not proposal, idea or recommendation), push (not upload, sync, publish), and for what reaches App Store Connect, sent: “Nothing is sent until you push”, “Undone. Nothing was sent.”, for text, prices and images alike (settled Nov 25), Review &amp; Push, Autopilot, assistant, capture, set, template.</li>
 <li><b>Plain words for Apple’s jargon in sentences:</b> “Apple’s automatic prices” for equalized prices; “people who share analytics” for opt-in data.</li>
 <li><b>Never:</b> simply, just, easily, seamlessly, powerful, leverage, AI-powered, magic, please, oops, successfully.</li>
 <li><b>Numbers and variables</b> use ICU plurals and the person’s locale for numbers, dates and currency; prices show the country’s currency.</li>
@@ -370,6 +373,904 @@ body{margin:0}
 <li><b>SwiftUI:</b> a <span class="m">Menu</span> with a custom label, or a popover with a <span class="m">List</span> and a <span class="m">.searchable</span>-style field when there are more than 8 languages; sections for the groups; <span class="m">.keyboardShortcut("[")</span> and <span class="m">("]")</span> on the arrows. Scenes <b>sp-menu</b>, <b>sp-menu-find</b> and <b>sh-menu</b> in Redesign; tiles in “Redesign · every state”.</li>
 </ol>
 
+<h2>13 · Icons: Apple SF Symbols only (approved 24 November · option B)</h2>
+<ol>
+<li><b>Every interface icon is an SF Symbol</b>, drawn by the system with <span class="m">Image(systemName:)</span> or <span class="m">Label(_:systemImage:)</span>. No custom glyphs, no SVG, and no text characters used as icons (✓ ! ↯ ▶ ▼). The canvas draws close copies; each one carries its SF Symbol name in <span class="m">data-sf</span>.</li>
+<li><b>No tiles.</b> No colored squares or gradients behind any icon. Section icons are tinted with their <b>system color</b>: Store Page systemBlue, Screenshots systemOrange, Custom Product Pages systemTeal, In-App Events systemPink, Nominations systemBrown, Pricing systemGreen, Reviews systemYellow, Analytics systemIndigo, Overview and App Information systemGray. Settings categories follow the same rule (General gray, Accounts blue, AI Assistants purple, Suggestions indigo, Pricing green, Screenshots orange, Notifications red, Atlas Pro blue, Privacy &amp; Data blue).</li>
+<li><b>Section symbols:</b> Overview <span class="m">square.grid.2x2</span>, Store Page <span class="m">doc.text</span>, Screenshots <span class="m">iphone</span>, Custom Product Pages <span class="m">rectangle.stack</span>, In-App Events <span class="m">calendar</span>, Nominations <span class="m">rosette</span>, App Information <span class="m">info.circle</span>, Pricing <span class="m">tag</span>, Reviews <span class="m">star</span>, Analytics <span class="m">chart.bar</span>.</li>
+<li><b>Status:</b> done <span class="m">checkmark.circle.fill</span> green · needs you <span class="m">exclamationmark.triangle.fill</span> orange · error <span class="m">exclamationmark.circle.fill</span> red · info <span class="m">info.circle.fill</span> gray · offline <span class="m">wifi.slash</span>. Every banner starts with one.</li>
+<li><b>Controls:</b> Settings <span class="m">gearshape</span>, Help <span class="m">questionmark.circle</span>, Review &amp; Push <span class="m">arrow.up.circle</span>, suggestions and Autopilot <span class="m">sparkles</span> (purple, the only purple icon), find <span class="m">magnifyingglass</span>, hide sidebar <span class="m">sidebar.left</span>, app switcher and pop-up buttons <span class="m">chevron.up.chevron.down</span>, previous/next <span class="m">chevron.left</span>/<span class="m">chevron.right</span>, close <span class="m">xmark</span>, more <span class="m">ellipsis</span>, copy link <span class="m">link</span>, open in browser <span class="m">arrow.up.forward.app</span>.</li>
+<li><b>Menus (macOS 26):</b> menus and context menus show a 16 pt symbol column in secondary label for items with a standard symbol (Copy <span class="m">doc.on.doc</span>, Delete <span class="m">trash</span> in red, Settings <span class="m">gearshape</span>, Quit <span class="m">power</span>…); items without one keep the empty slot so text aligns. Selection menus (one choice ticked) keep only the checkmark.</li>
+<li><b>Empty states:</b> the section’s own symbol, 44 pt in tertiary label (32 pt inside a list or sheet), above the title, like <span class="m">ContentUnavailableView</span>. See §14. Push buttons in sheets stay text only.</li>
+<li><b>Not icons, kept as they are:</b> the person’s app icon, Atlas’s app icon and menu-bar mark, third-party logos (Claude Code, Cursor, VS Code), the macOS menu bar’s own icons, artwork, charts, keyboard glyphs (⌘ ⇧ ⌥) and stars inside review text.</li>
+<li><b>Where:</b> board <b>72</b> (before and after, and the main symbols); every screen of the clickable app, Settings, Help, Welcome, Nominations, Analytics and the real-app screens already use it. The full list of about 460 places, with symbol, color and what changed, is <b>icons-sf-symbols.csv</b> in the Swift handoff, next to <span class="m">SectionStyle</span> and <span class="m">StatusSymbol</span> in Tokens.swift.</li>
+</ol>
+
+</sc-if><!--part-->
+<sc-if value="{{g3}}" hint-placeholder-val="{{true}}">
+<h2>14 · Empty states (proposed 25 November · board 74)</h2>
+<ul>
+<li><b>The create button stays at the top, in its usual place</b> (New Nomination…, New Event…, New Page…, Add Subscription…), whether the list is empty or full. People learn where it is on the empty screen and find it there later.</li>
+<li><b>The middle is a <span class="m">ContentUnavailableView</span>:</b> the section’s symbol (the sidebar one, tertiary label, 44 pt), a title (“No nominations yet”), one or two sentences on what the thing is and how to start, naming the top button and the assistant button (“Click New Nomination to start one, or Suggest a Nomination…”, without the ellipsis in prose), and an optional small line with what to expect (“Apple doesn’t reply…”). Vertically centred, a little above the middle.</li>
+<li><b>Nothing appears twice.</b> The middle gets a button only when the action exists nowhere else on screen: Add Screenshots… (Screenshots has no top button), Check Now, Show All Reviews, Clear Search. No second “New …” button, no “Ask Claude Code…” next to the toolbar’s assistant button.</li>
+<li><b>The assistant button follows the empty state:</b> an empty In-App Events offers Suggest an Event…, not Make Event Artwork….</li>
+<li><b>Inside a list, a table or a sheet</b> (a filter with no results, a search, Review &amp; Push with nothing) the same view is smaller (32 pt, 15 pt title) and sits where the rows would be.</li>
+<li><b>No empty state</b> on Overview, Store Page and App Information: they always have a version, the primary language and the app’s information. There a missing thing is an empty field with a suggestion.</li>
+<li>Swift: <span class="m">ContentUnavailableView { Label(title, systemImage: symbol) } description: { Text(text) } actions: { … }</span>, with the actions block only for the cases above.</li>
+</ul>
+
+<h2>15 · Top and bottom of the window (approved 25 November · board 90)</h2>
+<p>The top of the window is about <b>the page you are reading</b>; the bottom is about <b>what Atlas does and sends</b>; Refresh sits with what it reloads, the sidebar. Every item lives where the thing it acts on lives.</p>
+<div class="tw"><table>
+<tr><th>Where</th><th>What</th><th>Why</th></tr>
+<tr><td>Sidebar, top row</td><td>Refresh (arrow.clockwise), left of Hide Sidebar. With the sidebar hidden it moves to the toolbar, right after the section menu.</td><td>Refresh reloads what the sidebar shows (the app list, the version and builds) and the open section. One fixed place in every section.</td></tr>
+<tr><td>Top, left</td><td>Section menu (only with the sidebar hidden) · section title · status line: what the section says, “N not pushed”, and only when something is wrong “Couldn’t update · Details…”, “Offline · from 14:32” or “View only”</td><td>The title says where you are; the status line says how it stands.</td></tr>
+<tr><td>Top, right</td><td>The page’s create button (glass capsule), then PRO on the Free plan</td><td>Creating belongs to the page. Some sections have none.</td></tr>
+<tr><td>Bottom</td><td>Autopilot bar · Review &amp; Push beside it · undo toasts just above</td><td>Asking, accepting and sending happen in one place. Review &amp; Push stays the only way to push.</td></tr>
+<tr><td>Inside Review &amp; Push</td><td>Two tabs: To Push · Activity</td><td>Activity is the history of pushes, so it sits with the push. It opens on Activity when nothing waits.</td></tr>
+<tr><td>Menus</td><td>View → Refresh ⌘R · Product → Activity ⌘Y · Product → Review &amp; Push ⇧⌘P</td><td>Every item has a menu home and a shortcut.</td></tr>
+</table></div>
+<h3>Refresh</h3>
+<ul>
+<li>A borderless toolbar-style icon button (arrow.clockwise, 28 pt) in the sidebar’s top row. Clicking it (or ⌘R) reads App Store Connect again for the app list, the version and builds and the open section; the other sections reload when next opened. Every push runs it too.</li>
+<li><b>While it reloads</b> the arrow turns (the system rotate symbol effect) and the button is disabled, so a second click does nothing; when it ends the arrow stops and the button works again. With Reduce Motion the arrow doesn’t turn: it dims, and the tooltip and VoiceOver say “Updating”.</li>
+<li><b>Time</b> of the last update is in the tooltip (“Refresh ⌘R · Updated 2 minutes ago, at 14:30”) and in VoiceOver, not on screen when all is well.</li>
+<li><b>Failed</b>: amber dot on the button and, in the status line, amber triangle + “Couldn’t update” and Details… (AppleErrorCopy sheet; the code only under Show Details). <b>Offline</b>: grey dot and “Offline · from 14:32”. <b>Read only</b>: lock + “View only · updated 2 min ago”. The dot alone never explains, the status line does.</li>
+<li>Grey and amber are state, never blue or purple. One turning arrow at most, only after a click. Nothing changes on opening a screen.</li>
+</ul>
+<h3>Activity</h3>
+<ul>
+<li>Every push from this Mac, for all apps, newest first: title · app · date and time · N changes · All succeeded / N failed with the reason in AppleErrorCopy · Results (prices) · Restore Previous Values / Restore Previous Screenshots…. Restoring queues changes in Review &amp; Push; it never pushes.</li>
+<li>Opens from the Review &amp; Push button (also when it says Up to Date), ⌘Y, Product → Activity, and “Show in Activity” at the end of a push, which highlights that push.</li>
+<li>Empty: “Nothing pushed yet”, small <span class="m">ContentUnavailableView</span> (§14).</li>
+<li>The menu bar’s “Check Now” stays separate: it looks for news across every app in the background; Refresh reloads the window.</li>
+</ul>
+<h3>Copy</h3>
+<div class="tw"><table>
+<tr><th>String</th><th>kind:</th></tr>
+<tr><td>Refresh ⌘R · Updated 2 minutes ago, at 14:30 · Updating</td><td>tooltip of the sidebar Refresh button</td></tr>
+<tr><td>Couldn’t update · Details…</td><td>status line, amber · Plain button</td></tr>
+<tr><td>Offline · from 14:32</td><td>status line</td></tr>
+<tr><td>View only · updated 2 min ago</td><td>status line</td></tr>
+<tr><td>Couldn’t Update from App Store Connect</td><td>sheet title</td></tr>
+<tr><td>App Store Connect didn’t answer in time. What you see is from 14:32, and nothing you changed is lost.</td><td>sheet text (AppleErrorCopy)</td></tr>
+<tr><td>Show Details / Hide Details · Try Again · Close</td><td>Plain · Primary · Secondary</td></tr>
+<tr><td>To Push · Activity</td><td>segmented control</td></tr>
+<tr><td>All succeeded · 1 failed</td><td>row state, green / amber</td></tr>
+<tr><td>Results · Restore Previous Values · Restore Previous Screenshots…</td><td>Row action, neutral</td></tr>
+<tr><td>Nothing pushed yet · Pushes from this Mac show here, with what changed and a way to put the old values back.</td><td>empty state title · text</td></tr>
+<tr><td>Show in Activity</td><td>Secondary, push sheet footer</td></tr>
+<tr><td>The previous values for 23 changes are in Review &amp; Push. Nothing was pushed.</td><td>toast</td></tr>
+<tr><td>Refresh, updated 2 minutes ago · Activity, 3 pushes today, 1 failed</td><td>VoiceOver label</td></tr>
+<tr><td>Refresh ⌘R · Activity ⌘Y</td><td>menu item</td></tr>
+</table></div>
+<h3>What changes in code</h3>
+<ul>
+<li>Remove the Refresh and Activity toolbar items. Refresh becomes a button in the sidebar’s top row (and next to the section menu when the sidebar is hidden).</li>
+<li>Add a <span class="m">RefreshState</span> (idle, refreshing, updated(Date), failed(AppleError), offline(since: Date), readOnly(role)) owned by the window, shown by a <span class="m">RefreshButton</span> in the sidebar (<span class="m">.symbolEffect(.rotate, isActive: refreshing)</span>, <span class="m">.disabled(refreshing)</span>, a state dot for failed and offline, relative time in <span class="m">.help</span>) and, for failed, offline and read only, a <span class="m">RefreshStatusLine</span> at the end of the toolbar status line.</li>
+<li>Review &amp; Push sheet: a segmented <span class="m">Picker</span> To Push / Activity; move the Activity list into it; open on Activity when nothing is pending.</li>
+<li>Menus: View → Refresh ⌘R (unchanged); Product → Activity gets ⌘Y and opens Review &amp; Push on Activity.</li>
+<li>Push sheet, done step: add Show in Activity (Secondary), highlighting the push that just ended.</li>
+<li>Accessibility labels and a polite announcement when a refresh ends, as in the copy table.</li>
+<li>Rename “Check now” and “History” to Refresh and Activity in the spec and code comments.</li>
+</ul>
+
+<h2>16 · Analytics (approved 25 November · boards 91 and 92)</h2>
+<ul>
+<li><b>Same layout as App Information (§ board 88):</b> the section’s sentence and, on its second line, the range and “Data through Nov 9”; the period (7, 28, 90 days) at the right; under them a strip of view cards that scrolls sideways: Overview, Break It Down, What to Try, After Changes, Subscriptions, Stability. Each card: icon, name, one short summary (“Fewer page views · crashes up”, “3 new to try”).</li>
+<li><b>Overview:</b> four numbers that the funnel doesn’t show (Rating, Proceeds, Active subscribers, Crashes on the newest version), each with a blue line saying where it goes; the funnel as 5 step cards (“5.4% of impressions opened the page”, Worse / Better / About the same, how sure in the tooltip); the biggest loss; the chart; What to try next; Last push.</li>
+<li><b>Break It Down:</b> the legend sits in the table footer; under 940 pt the counts columns hide and the country panel slides over the table. From the Proceeds number, a banner says where the amount comes from.</li>
+<li><b>Subscriptions:</b> one summary page; Retention, Offers and Billing and Plans open from it with “‹ Subscriptions”.</li>
+<li><b>No data yet</b> (small <span class="m">ContentUnavailableView</span>, §14): no subscription sold yet (reports start the day after the first sale, trials included), no paid subscribers yet, too few to show rates (Apple drops rows under 5 people), a version too new for crash numbers, an app too new, and no crashes reported (fewer than 5 opted-in people had one).</li>
+<li>Before the first reports the toolbar says what Analytics is doing (“Not set up”, “Waiting for Apple’s first reports”, “Downloading Apple’s reports”), the Autopilot bar offers only “Ask What Analytics Shows…”, and the sidebar shows no findings badge.</li>
+<li><b>Tables side by side</b> only when each one has 440 pt or more; if not, one under the other. The name column never gets narrower than 120 pt, and a long name wraps instead of being cut.</li>
+</ul>
+
+<h2>17 · Screenshots (approved 26 November · boards 93, option A, and 94)</h2>
+<ul>
+<li><b>Top like App Information:</b> the section’s sentence and “10 suggestions · about 5 min” at left; “Accept 2 in English” (Secondary) and “Accept All Languages” with its count (Primary) at right. The old language bar (arrows, “8 more in 5 other languages”) and the English · All Languages control are gone.</li>
+<li><b>Language strip</b> that scrolls sideways (same cards as App Information): All Languages first, then each language with its state: “2 suggested” (purple), “3 not pushed” (accent), “Live”, “Uses English (U.S.)”. Opening a language scrolls the strip to it.</li>
+<li><b>One row above the content:</b> Screenshots · Header and Search (segmented) · device menu · Make Screenshots… (AI button) · Preview · Manage. Under 940 pt, Make Screenshots… and Preview show their icon only.</li>
+<li><b>No “On the App Store” column.</b> Preview (eye) opens the App Store page in a sheet, with Now · Suggested; Done, Esc or Space close it.</li>
+<li><b>Make Screenshots…</b> is the same request as the Autopilot bar’s chip; in Header and Search it becomes Make Artwork…. Thumbnails are 112 pt wide on iPhone, so App Preview and five screenshots fit in one row at 1200 pt; the empty slot says “5 more allowed · Drop PNG or JPEG files here · Add Files…”.</li>
+<li><b>Device menu</b>, only the devices the app runs on, each with its size and count: iPhone 6.9″ 1320 × 2868 · iPhone Duo outer 1398 × 2034 and inner 2007 × 2853 (separate sets) · iPad 13″ 2064 × 2752 · Mac 2880 × 1800 · Apple Vision Pro 3840 × 2160 · Apple Watch 422 × 514 (one size in every language). Under the row: name, size, “5 of 10”, Required or Optional, and Sizes, a popover with the accepted sizes and which smaller devices use them, scaled.</li>
+<li><b>Missing screenshots:</b> amber banner when required (Vision Pro: the app can’t go to review), neutral when optional (iPhone Duo: optional until April 2027; adds the Made for iPhone Duo badge).</li>
+<li><b>Header and Search tab:</b> the open language’s header (21:9, 3840 × 1646, image or 5–30 s video) and search results artwork (3:2, 1920 × 1280 up to 3840 × 2560), large, with state; under them “In every language”, each language’s header and search state with Open; “Copy to Other Languages…” (or “Copy from English (U.S.)…”) copies them, each language keeping its own copy, into Review &amp; Push. Apple doesn’t document what shows in a language without its own, so Atlas says “None” and promises nothing more.</li>
+<li><b>Sizes change with new devices:</b> keep them in one table in code (DeviceSpec: name, pixels, also accepted, required rule, fallback) and check Apple’s Screenshot specifications before each release.</li>
+</ul>
+
+<h2>18 · Loop: from “something to do” to “it’s live and it worked” (proposed 29 November · boards 95–105)</h2>
+<p>Three findings from the audit: people don’t know what to do next (Alba 1.2.2 is blocked but sat last on the Overview, while 22 polish suggestions counted the same); numbers mislead with small apps (9 of 28 downloads came straight from search results; Italy’s page-view rate is 8× the rest, probably your own traffic); and nothing closes the loop after a push. The boards are built from §1–§11 and the component <span class="m">Loop</span>; what is new is below, added here first as Rule zero asks.</p>
+<div class="tw"><table>
+<tr><th>New part</th><th>What it is</th><th>Tokens and rules</th><th>Board</th></tr>
+<tr><td><b>18.1 TwoPathFunnel</b></td><td>Impressions → two paths (Opened the page · Got it from search results) → Downloads, with a split bar. Headline is downloads per impression, per source.</td><td>New colour tokens <span class="m">analytics.page</span> #6866E0 / #9E9CFF / HC #3A38A8 / #BDBBFF and <span class="m">analytics.search</span> #0A84C6 / #4CB8F0 / HC #005A8C / #7FD0FF (chart series only, never actions). <span class="m">chart.pending</span>: 45° hatch in label3 for “still arriving” days (newest 3). Sources without impressions (App Referrer, Web Referrer) show “No impressions” and the page-view fraction, never a rate. Under ~10 events: a bound (“Under 1 in 5”) and the pill Too few.</td><td>95</td></tr>
+<tr><td><b>18.2 OwnTrafficCard · QuietFilterLine</b></td><td>“Is this you?”: a built-in suggestion that a country’s traffic is your own or test traffic. After “Leave Italy Out”, one quiet line “Italy left out · Include Again”.</td><td>SuggestionCard (aiSurface), source Built-in, how sure. Leaving out is level 1 (toast + Undo) and changes only Atlas’s totals, Results and Grow plans; Apple’s reports keep it. Break It Down keeps the row greyed with a struck-through name, pill Left out and Include Again.</td><td>96</td></tr>
+<tr><td><b>18.3 Badge.blocker</b></td><td>A section in the sidebar holds something Apple needs before you can submit.</td><td>warn-mark fill, text #3A2A00, same capsule as §5; wins over the purple count; VoiceOver “App Information, 4 answers block App Review”. The list it came with (“Next up”) is gone from the window: §19 replaces it. “Next up” stays only as the name of the menu bar’s list across apps.</td><td>103 · 105</td></tr>
+<tr><td><b>18.4 ResultRow · VerdictPill · notification kinds</b></td><td>“Did it work?”: each pushed change is read for 28 days from the day it goes live (after review). It lives in <b>Analytics → After Changes</b>, not on the Overview, which only says “Atlas is checking how your last 2 changes did · Show”.</td><td>Verdict pills: Better (ok) · Worse (warn) · Same (neutral) · Too early (neutral) · Waiting to go live (accent). Always with how sure and “day N of 28”; context lines: other changes in the same days and territories that didn’t get the change. Worse → Keep / Restore… (level 3 sheet; restoring only queues in Review &amp; Push). <b>Notification kinds:</b> <span class="m">result.first</span> (day 7) and <span class="m">result.final</span> (day 28), title ≤ 6 words, body ≤ 14, ends with the app; only when the window isn’t in front.</td><td>98</td></tr>
+<tr><td><b>18.5 Grow plan</b></td><td>Up to 5 steps from the assistant. It isn’t a card: it puts “When you have time” (§19) in order, numbers it and retitles it “Plan to grow {App}”. Compact “Plan of 3” card in the Autopilot bar’s panel (board 80).</td><td>Numbered ai leads (22–26 pt). While it runs, only the Autopilot bar moves (§7 Working) and the old list stays. If it fails, an amber banner inside the list; the old list stays. A finished step turns ok and Atlas starts checking it.</td><td>105</td></tr>
+<tr><td><b>18.6 ChangeAppSheet · DiffSummary · NextStep</b></td><td>“Change the App…” (secondary AI button) asks Claude Code to change the code on a new branch, then hands the build to Xcode; Atlas watches for the build and follows it into Results.</td><td>Sheet 540 pt; kv rows on fill-1 (monospaced paths and branches); 4 countable steps; file list with +N in ok and −N in err; NextStep on accent-tint (“Next: upload a build in Xcode”). Failure is an amber banner inside the sheet; Try Again is the AI button. Project-not-linked shows the project found and “Use This Project”.</td><td>100</td></tr>
+<tr><td><b>18.7 MetricTile</b></td><td>A number card for Results: label, value, hint, verdict and how sure.</td><td>Card; value Title 1 (Title 2 when it’s words, like “Under 1 in 10”); never “0%” for a small count: a bound and Too few, plus “About 6 weeks to Fairly sure at today’s traffic”.</td><td>101</td></tr>
+<tr><td><b>18.8 FoundFileCard</b></td><td>First run: “Found AuthKey_ABC123.p8 in Downloads · Use It”.</td><td>fill-1 card, key icon on a raised tile, Primary Use It + Plain Choose Another…; okSurface after use. Looks only for AuthKey_*.p8 in ~/Downloads.</td><td>102</td></tr>
+<tr><td><b>18.9 LockedVersion</b></td><td>Replaced by §20 on 29 December. The Store Page no longer hides the texts behind a lock: it shows them, to read only.</td><td>What stays: Cancel Submission works in Waiting for Review and In Review, with the same level 3 confirmation that names the events that come out with it. Screenshots still says it in its banner and opens the Overview.</td><td>103 → 106</td></tr>
+<tr><td><b>18.10 PushProgressRow, opened</b></td><td>Review &amp; Push, while it sends and after: a change with several steps opens to them, and a step sent country by country (or language by language) opens to its countries.</td><td>Chevron 24 pt before the title, only on rows that open; the column stays so titles line up. State icon 18 pt, 10 pt to the title: ok checkmark, still arrow for on its way, empty circle for waiting, err for refused; only the row’s own spinner moves. Refused countries first with Apple’s reason, then the others in columns of 150 pt or more. Counts from what went (“Prices · 40 of 175”), and the bar counts them too. The only change starts open; among several they start closed.</td><td>—</td></tr>
+</table></div>
+<ul>
+<li><b>Every board</b> shows done, loading (grey skeleton), empty and error (AppleErrorCopy); the four verdicts are on board 98 with the sample app, light, dark, Increase Contrast (light and dark), 860 × 560, German, and Reduce Motion, with a handoff table of components, tokens, states and every string with its kind.</li>
+<li><b>The tour (board 63) gets a 6th step</b>, “Start here”, that points at the version card (§19). Steps 3 and 4 now point at the bar at the bottom.</li>
+<li><b>Boards 64, 68 and 69 no longer exist on the canvas.</b> This README holds what they held; the assistant chat is the Autopilot bar (board 80) and the tour is board 63.</li>
+<li><b>Copy rules stay §9:</b> title ≤ 8 words, result first; why ≤ 110 characters with one number; details on demand; how sure in its fixed words. A check in the prototype counts both.</li>
+</ul>
+
+<h2>19 · Overview (approved 29 December · board 105)</h2>
+<p>The page answers three questions, always in this order: <b>Can I submit?</b> · <b>How is the app doing?</b> · <b>What can I do when I have time?</b> It replaces “Waiting for you”, “After release”, the App Store preview column, Next up, Results and the Grow plan card. One filled blue button at most, in the version card. Rows have no pills, no meters and no buttons: they open.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>VersionCard</b></td><td>Track of 3 steps (Get it ready · Apple reviews it · On the App Store), a title that says the one thing to do, one sentence, one or two buttons, and rows only when something is missing.</td><td>Card, padding 18/20. Track: 18 pt circles; done = ok with checkmark, now = label on content, rejected = err with “!”. Title 1 (22/28 semibold), text 13/18 label2. Rows in two groups: “Apple needs this” (warn lead) and “Apple may reject {version} for this” (neutral lead). With no rows the card shrinks.</td></tr>
+<tr><td><b>OverviewRow</b></td><td>26 pt lead, title, one line, chevron. Click opens it in place: why, what happens next, one action, “Not Now”, and who suggested it with how sure.</td><td>Headline + Callout label2; hover fill-1, radius 10; chevron rotates 90° in .2 s (none with Reduce Motion). Purple lead only when the assistant brought it. A row that belongs to another section goes there instead of opening.</td></tr>
+<tr><td><b>NumberTile × 3</b></td><td>Downloads · Opened the page (from search) · Started a free trial. Each opens its view in Analytics.</td><td>Headline label, 26/32 semibold tabular value; “14% → 7%” with the old value in label2; “Fell by half” in warn + words. Under about 20 downloads: “Too early”, never a rate.</td></tr>
+<tr><td><b>When you have time</b></td><td>3 rows, then Show N More. Order: revenue → reach → polish. Grouped decisions are one row (“Add the support link in 22 languages”).</td><td>Same row. Empty: the section is hidden.</td></tr>
+<tr><td><b>QuestionSheet</b></td><td>One question at a time: 4-part progress, “1 of 4 · Age Rating”, the question in plain words, Apple’s own name for it, two choices, and what a Yes changes.</td><td>560 pt sheet, level 2. Choices are 48 pt radio rows (fill-1; selected accent-tint + 1.5 pt accent). Continue is off until there’s an answer. Finish Later keeps the answers. Last step: Check your answers, with Change on each. <b>Nothing is ever preselected or suggested by the assistant:</b> they’re the person’s statements to Apple. Save Answers writes to App Store Connect right away, without Review &amp; Push.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>Version state</th><th>Title</th><th>Buttons</th></tr>
+<tr><td>Answers missing</td><td>Answer 4 questions to submit 1.2.2 · Answer 2 more questions…</td><td>Answer 4 Questions… · Continue… (Primary)</td></tr>
+<tr><td>Only risks left</td><td>Fix 2 things before you submit 1.2.2</td><td>Submit Anyway… (Secondary)</td></tr>
+<tr><td>Ready</td><td>1.2.2 is ready to submit</td><td>Submit for Review… (Primary)</td></tr>
+<tr><td>Waiting · In review</td><td>1.4 is waiting for Apple · Apple is reviewing 1.2.2</td><td>Cancel Submission…</td></tr>
+<tr><td>Rejected</td><td>Apple rejected 1.2.2, then Read 3 fixes, then submit 1.2.2 again</td><td>Open App Store Connect · Paste Message… (Primary), then Submit Again…</td></tr>
+<tr><td>Approved, you release</td><td>Apple approved 1.2.2</td><td>Release 1.2.2… (Primary)</td></tr>
+<tr><td>Phased release</td><td>1.4 is reaching people little by little · 1.4 is paused on day 3</td><td>Pause… · Release to Everyone; Resume (Primary)</td></tr>
+<tr><td>On the App Store</td><td>1.2.2 is on the App Store</td><td>Edit for 1.2.3 (opens Next Version on the Store Page)</td></tr>
+<tr><td>No build yet</td><td>Upload a build to start 1.2.3</td><td>Open Xcode (Primary)</td></tr>
+</table></div>
+<ul>
+<li><b>Apple doesn’t send the rejection message to apps like Atlas</b>, so the card never guesses the reason before the person pastes it. The old rejection card in “From today’s check” is gone; the version card does that job.</li>
+<li><b>“From today’s check”</b> (Look for Improvements) sits right under the version card when it’s about crashes, and above “When you have time” otherwise.</li>
+<li><b>On the Overview the sidebar’s version button is neutral</b>, so the card’s blue button is the only one of its kind.</li>
+<li><b>Words:</b> no “Next up”, “Reach”, “Not pushed”, “Search taps” or “What’s New names 1.2.1” in the window. Say what it means for people: “People keep getting 1.2.1”.</li>
+</ul>
+
+</sc-if><!--part-->
+<sc-if value="{{g4}}" hint-placeholder-val="{{true}}">
+<h2>20 · Store Page: which version am I looking at (approved 29 December · board 106, option A)</h2>
+<p>Two tabs name the version, and each shows its own texts: <b>On the App Store</b> (what people see now, to read) and <b>Next Version</b> (what you’re writing, to edit). The page is never empty: “No version to edit” and the “Live · read-only” pill are gone, and so is the version pop-up button on this page.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>VersionTabs</b></td><td>“On the App Store” with “1.3 · what people see”; “Next Version” with “1.4 · ” and its state: nothing changed yet · 32 suggestions · 3 changes · waiting for Apple · Apple is reviewing it · approved, not out yet · Apple rejected it.</td><td>Segmented track fill-2, radius 14, padding 3. Tab 46 pt, at least 190 pt wide, radius 11; selected = knob. Icon 16 pt: checkmark.circle in ok, doc.text (clock while Apple has it) in accent when selected. Headline + Callout label2 (label on the selected tab). Left of the Editor | In-App Texts control. A first version has no tabs.</td></tr>
+<tr><td><b>VersionBar</b></td><td>One bar under the tabs: language picker, one sentence that says what you’re looking at, and the buttons for it. The language picker doesn’t move when you switch tabs.</td><td>Radius 16, padding 6/10. raised to read, accent-tint to write, warn-tint while Apple has it or rejected it. One filled blue button at most. Accept All Languages and the arrows show only while you can edit.</td></tr>
+<tr><td><b>Texts, to read</b></td><td>One card, a row per text: label and the whole text. No field borders, so nothing looks editable.</td><td>Body 13/19, name 15/21 semibold, .5 pt sep between rows. Empty: “Not filled in” in label3. Text can be selected and copied.</td></tr>
+<tr><td><b>Texts, to write</b></td><td>The fields as before (§9). A text that’s different from the App Store shows the live one below it, with Undo.</td><td>“On the App Store:” Callout semibold + the live text, 2 lines at most. What’s New says “In 1.3:”. Undo puts the live text back and brings the suggestion back if it came from one.</td></tr>
+<tr><td><b>Promotional Text</b></td><td>The one text you can change on the App Store tab: Edit Now opens the field in place.</td><td>“Goes live without a new version” in ok, live text and Undo below. In Review &amp; Push it’s its own row: “Store Page · English (U.S.) · On the App Store”.</td></tr>
+<tr><td><b>Preview</b></td><td>“On the App Store · What people see now” or “Preview · How 1.4 will look”. As Is | Suggested shows only when this language has suggestions.</td><td>290 pt; hidden when the content is under 900 pt.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>Opens on</th><th>Bar</th><th>Buttons</th></tr>
+<tr><td>Live, nothing started</td><td>On the App Store</td><td>This is what people see now · You can only change Promotional Text here. Everything else goes in 1.4.</td><td>Edit for 1.4 (Primary)</td></tr>
+<tr><td>Next version started</td><td>Next Version</td><td>You’re writing 1.4 · Nobody sees it until you push it and Apple approves it. (or “27 more in 5 other languages”)</td><td>Accept All Languages…</td></tr>
+<tr><td>Waiting · In review</td><td>Next Version, to read</td><td>1.4 is waiting for Apple · Apple is reviewing 1.4 · These are the texts you sent. To change one, cancel the submission first.</td><td>Cancel Submission… (level 3)</td></tr>
+<tr><td>Approved, not out</td><td>Next Version, to read</td><td>Apple approved 1.4 · It isn’t out yet. These texts go out when you release it.</td><td>Release 1.4 Now</td></tr>
+<tr><td>Rejected</td><td>Next Version</td><td>Apple rejected 1.4 · Change what Apple asked for, then submit it again.</td><td>See Why (opens the Overview)</td></tr>
+<tr><td>First version ever</td><td>No tabs</td><td>You’re writing 1.0, your first version</td><td>—</td></tr>
+<tr><td>A language that isn’t live</td><td>As above</td><td>Hebrew isn’t on the App Store yet · People see the English (U.S.) page, below.</td><td>Write It for 1.4</td></tr>
+</table></div>
+<h3>The same version on the other pages</h3>
+<div class="tw"><table>
+<tr><th>Page</th><th>While you can edit</th><th>While Apple has the version, or it’s approved and not out</th></tr>
+<tr><td><b>Screenshots</b></td><td>The line under the title says “You’re editing 1.4. People see 1.3 until it’s out.” No tabs here: Preview shows the App Store.</td><td>The bar “Apple is reviewing 1.4 · These are the screenshots you sent. To change one, cancel the submission first.” with Cancel Submission… (or Release 1.4 Now). Screenshots stay visible, marked “Sent”. Accept, Add Screenshots…, Make Screenshots…, Manage and the empty place are gone. <b>Header and Search stays editable:</b> it’s reviewed on its own.</td></tr>
+<tr><td><b>App Information · General</b></td><td>“Version Release · 1.4” and the page’s description name the next version.</td><td>Same bar: “This page goes with the version.” Fields disabled. The other pages stay as they are. To confirm field by field in App Store Connect.</td></tr>
+<tr><td><b>Overview</b></td><td>§19.</td><td>§19. On the App Store: See Reviews of 1.4 · Edit for 1.5.</td></tr>
+<tr><td><b>In-App Events</b></td><td>“Goes with 1.4 · Goes to Apple with Lumen 1.4”.</td><td>“Submitted with Lumen 1.4”; once it’s out, “On the App Store”.</td></tr>
+<tr><td><b>Analytics, Reviews</b></td><td>Compare the version on the App Store with the one before it. Nothing about 1.4 until people have it.</td><td>Same. Once it’s out: 1.4 against 1.3.</td></tr>
+</table></div>
+<ul>
+<li><b>Suggestions that can’t be used wait.</b> While Apple has the version, suggestions for its texts, screenshots and General page leave the badges, the Overview and Accept All. The bar says how many wait. They come back when you can edit again.</li>
+<li><b>One place knows the version.</b> Every page asks the same model which version is live, which is next and what can change. No page writes a version number by hand.</li>
+<li><b>The next version starts in Atlas.</b> It’s a local copy of the live texts, with an empty What’s New and the next number (last part + 1; Change Number… changes it). Atlas creates it in App Store Connect on the first Review &amp; Push, never before. If someone already created it there, Atlas uses that one and its number.</li>
+<li><b>Suggestions always go to Next Version.</b> Suggest Texts and Translate from the App Store tab switch to it. While Apple has the version, both leave the Autopilot bar.</li>
+<li><b>Atlas remembers the tab</b> while you stay on the page; coming back, the table above decides.</li>
+<li><b>Words:</b> “On the App Store”, never “Ready for Distribution”, “Live” or “read-only”. The sidebar’s version card uses the same words.</li>
+<li><b>What Apple lets you change without a version:</b> Promotional Text. The name needs a new version or an editable status, so “Name, Subtitle and Privacy Policy URL … stay editable” has to go. Subtitle and Privacy Policy URL aren’t confirmed: read each field’s state from App Store Connect, don’t hard-code it.</li>
+<li><b>Selected row in the sidebar:</b> if the selection is accent-filled, the icon and the label turn white. A blue icon on a blue row can’t be seen.</li>
+<li><b>VoiceOver:</b> tabs read “On the App Store, 1.3, what people see, selected”; the bar’s sentence is announced when the tab changes.</li>
+</ul>
+
+<h2>21 · Submit: everything in one review (approved 29 December · board 107)</h2>
+<p>One sheet lists everything that’s ready for Apple and sends it with one button: the version, new purchases, new texts of approved purchases, product pages and events. It replaces the three separate paths, and the sheet in §19 that only had the version. It opens from the VersionCard in the Overview (§19) and from Submit… in the sidebar.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>SentFirst</b></td><td>“4 changes from Review &amp; Push”, with Read Them…. Only when something isn’t pushed.</td><td>First group in the sheet. Submitting pushes them first, then submits, as in §19. If the push fails, nothing is submitted.</td></tr>
+<tr><td><b>SubmitSheet</b></td><td>“Ready to submit”, one sentence, the list, one note, the footer.</td><td>Sheet 620 pt; at 860 × 560 it fills the content and only the list scrolls. Title 17/22 semibold. Footer: one fact on the left in label2, Cancel and one Primary.</td></tr>
+<tr><td><b>SubmitRow</b></td><td>Checkbox, name, a pill with the kind (New, New texts, Product page, In-App Event), one line of facts, one button at most.</td><td>Row 48 pt min, .5 pt sep. Checkbox 16 pt, radius 5, accent when on. Kind pills are neutral, never coloured.</td></tr>
+<tr><td><b>In the VersionCard</b></td><td>“Can go without 1.4 · 3 more things are ready”, or “With Apple now · 3 things without a version”.</td><td>OverviewRow (§19), in its own group. Click opens the sheet. The card’s title is always about the version.</td></tr>
+<tr><td><b>Build, release</b></td><td>Change Build… and When Apple approves it (right away, myself, on a date, a few people at a time).</td><td>520 pt sheets over the same page; Cancel and Done go back to the list with nothing lost. The latest processed build comes chosen.</td></tr>
+<tr><td><b>Groups</b></td><td>Needs something first · Version · Purchases · Pages and events. Short lists use Ready.</td><td>Subheadline semibold in label2. A group with nothing in it doesn’t show.</td></tr>
+<tr><td><b>OneAnswerNote</b></td><td>“One answer for all 5 · Apple approves them together. If it rejects one, the others wait for it.”</td><td>Neutral note, fill-1, radius 12. The number follows the checkboxes. Always there before you submit 2 or more.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Everything ready</td><td>All rows checked. “When Apple approves it · You release 1.4 yourself”.</td><td>Submit 5 for Review</td></tr>
+<tr><td>One item has a problem</td><td>It moves to the top, unchecked and locked, with the reason in warn.</td><td>Its fix (Add Screenshot…) · Submit 4 for Review</td></tr>
+<tr><td>Only items without a version</td><td>“These can go without a new version.” The version sits under Not in this one with what’s missing. Note: “Checked against 1.3”.</td><td>Finish 1.4 · Submit 3 for Review</td></tr>
+<tr><td>One submission is in review</td><td>With Apple now, then Ready, without a version. Note: “Two reviews at most”.</td><td>Submit 3 for Review</td></tr>
+<tr><td>Both are taken</td><td>New things sit under Next in line and can’t be checked.</td><td>Done</td></tr>
+<tr><td>Apple rejected one</td><td>The rejected item first, with what Apple said. The rest: “Accepted. Waits for Mood Calendar.”</td><td>Fix Mood Calendar… · Take It Out… · Read the Message</td></tr>
+<tr><td>Taking one out</td><td>“Take Mood Calendar out?” and what happens to it and to the others.</td><td>Cancel · Take It Out</td></tr>
+<tr><td>Sent</td><td>Overview: “Apple is reviewing 1.4 and 4 more”.</td><td>See What’s Inside</td></tr>
+</table></div>
+<ul>
+<li><b>Everything that’s ready comes checked.</b> The problem today is what gets forgotten. Unchecking is one click, and the item says “Stays here. You can submit it later.”</li>
+<li><b>Questions come before.</b> When What’s New, encryption or the age rating is missing, Submit… asks first, one sheet per question: “What’s New in Swedish · 1 of 2”, Accept and Continue; “Does 1.4 use encryption?”, Continue. Then the list opens with everything checked. The list never has a question.</li>
+<li><b>The button carries the number.</b> “Submit 5 for Review”, never just “Submit”.</li>
+<li><b>Two submissions per platform:</b> one with a version, one without. Atlas picks the right one; the sheet says “review”. “Submission” stays only in Cancel Submission… (§20).</li>
+<li><b>A submission with a rejected item can’t take new things.</b> New items wait for the next one, and the sheet says so.</li>
+<li><b>Take It Out… asks first:</b> name the item, say the others go ahead, and that it goes back to its own page.</li>
+<li><b>The checkbox reads</b> “Lumen Plus Monthly, new texts, selected”. Turning one on or off announces the new total.</li>
+</ul>
+<h3>To confirm: Submit</h3>
+<ul>
+<li>If new texts of an approved purchase can go without a version. A first purchase of its kind has to go with one.</li>
+<li>Removing one rejected item through the API, for each kind of item.</li>
+</ul>
+
+<h2>22 · App Tags (approved 29 December · board 108)</h2>
+<p>The second page of App Information. Apple makes the tags from the English (U.S.) texts and may show them in the U.S. App Store. You can only hide one.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>TagRow</b></td><td>Name, “Shown” or “Hidden”, a switch.</td><td>Row 48 pt. Switch 30 × 18, accent when on. The state is always written, never only the switch.</td></tr>
+<tr><td><b>Suggestion</b></td><td>§5 suggestion inside the row: why, Now, Suggested, Dismiss, Accept.</td><td>ai-tint. A tag with a suggestion is first in the list, so it shows at 860 × 560.</td></tr>
+<tr><td><b>Preview</b></td><td>“In search · United States” with the visible tags and “An example. Apple chooses which tags appear, and where.”</td><td>284 pt column; hidden when the content is under 760 pt.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>With tags</td><td>The list, all shown.</td><td>A switch per tag</td></tr>
+<tr><td>AI suggests hiding one</td><td>“1 suggestion · under a minute” under the title.</td><td>Dismiss · Accept (tinted)</td></tr>
+<tr><td>One hidden, not sent</td><td>“Not pushed” next to its name.</td><td>Review &amp; Push 1</td></tr>
+<tr><td>Only one visible</td><td>Its switch is on and locked: “This one stays. With no tags, Lumen can be harder to find.”</td><td>—</td></tr>
+<tr><td>No tags yet</td><td>“Apple makes them on its own from your English (U.S.) texts. There’s nothing to do here.”</td><td>—</td></tr>
+</table></div>
+<ul>
+<li><b>Never offer to hide them all</b>, in the list, in Accept All or by an assistant.</li>
+<li><b>Suggest hiding only when the app doesn’t do what the tag says.</b> Never because a tag “performs badly”: there’s no such data.</li>
+<li><b>Tags aren’t part of a version.</b> No version bar here.</li>
+<li><b>In Review &amp; Push:</b> “App Information · App Tags”, “Hide Meditation in the United States”.</li>
+<li>If the English (U.S.) texts change in the same push, say it in Review &amp; Push: “Apple may change the tags.”</li>
+</ul>
+<h3>To confirm: App Tags</h3>
+<ul>
+<li>When a change shows on the App Store.</li>
+<li>If a tag can change while Apple reviews a version.</li>
+<li>How many tags Apple shows. A forum answer says up to four; the app doesn’t promise a number.</li>
+</ul>
+
+<h2>23 · Campaign links (approved 29 December · board 109)</h2>
+<p>The third view in Analytics. One link for each place, with the first downloads each one brought.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>ProviderNumber</b></td><td>A card with three steps and one field, shown once for the account.</td><td>Steps numbered in accent-tint circles, 18 pt. Field accepts a whole campaign link or only the number; “Found 118834, for Northpier Studio.” in ok.</td></tr>
+<tr><td><b>LinkTable</b></td><td>Link · Opens · Downloads · Copy.</td><td>Numbers right-aligned, monospaced digits. Under 5: “—” and “Fewer than 5” in label2.</td></tr>
+<tr><td><b>NewLinkSheet</b></td><td>Name with a counter, Opens (default page or a product page), the link as it changes.</td><td>520 pt. Counter “19 / 30”; at 30 it stops typing. The link is monospaced, on fill-1.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>First time</td><td>“First, your provider number”, with the steps.</td><td>Open App Store Connect · Save Number (off until a number is found)</td></tr>
+<tr><td>Create</td><td>New Link sheet. “Nothing is sent to Apple.”</td><td>Copy Link (makes it and copies it)</td></tr>
+<tr><td>For a product page</td><td>Opens is one of your product pages: “People see its screenshots and texts.” The link gets its ppid.</td><td>Copy Link</td></tr>
+<tr><td>With results</td><td>Links in order of downloads.</td><td>New Link… · Copy per row</td></tr>
+<tr><td>Not enough yet</td><td>“Too early for numbers · Apple shows them from 5 first downloads, and usually a day after the first one.”</td><td>Copy</td></tr>
+</table></div>
+<ul>
+<li><b>Never write 0 for a link without data.</b> It’s “Fewer than 5”.</li>
+<li><b>Names:</b> up to 30 characters, no space at the start or the end. Trim them and don’t complain.</li>
+<li><b>Same name, same link.</b> If the name exists, open that one instead of making another.</li>
+<li><b>The provider number is for the account</b>, so it’s kept with it, not with the app. You can change it in Settings → Accounts, Links and keywords.</li>
+<li><b>What counts</b> is written once: “First downloads within a day of tapping the link.”</li>
+</ul>
+<h3>To confirm: Campaign links</h3>
+<ul>
+<li>A link with a product page (ppid) and a campaign (ct) together. Apple describes them on separate pages.</li>
+<li>Which Analytics report brings the campaign, and how late.</li>
+<li>Campaigns appears in App Store Connect only after the app has data.</li>
+</ul>
+
+<h2>24 · Promoted purchases (approved 29 December · board 110)</h2>
+<p>The third segment in Pricing: Prices, Retention, Promoted. Up to 20 purchases people can buy from App Store search and the app’s page.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>PromotedRow</b></td><td>Handle, picture, name, state, what it is and its price, Edit….</td><td>Picture 44 pt, radius 10. States: Not pushed (accent), In review (accent), On the App Store (ok), Rejected (err), Waiting for the app (neutral).</td></tr>
+<tr><td><b>PromoteSheet</b></td><td>Choose the purchase, then the picture.</td><td>560 pt. Radio rows; one Apple hasn’t approved is listed, off, with the reason. Picture 1024 × 1024 JPG or PNG, no rounded corners, checked right away.</td></tr>
+<tr><td><b>Preview</b></td><td>“On the App Store · In search and on Lumen’s page”.</td><td>284 pt; hidden under 760 pt. Only what people can see: rejected and in-review ones aren’t in it.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>None</td><td>“Nothing promoted yet” and what it does.</td><td>Promote a Purchase…</td></tr>
+<tr><td>Choosing</td><td>The sheet. “Apple reviews the picture first.”</td><td>Add to Review &amp; Push</td></tr>
+<tr><td>New order</td><td>“1st, was 2nd”, with “Order not pushed” and Undo.</td><td>Review &amp; Push 1</td></tr>
+<tr><td>In review</td><td>“Apple is looking at the picture. It shows up once it’s approved.”</td><td>Edit…</td></tr>
+<tr><td>Rejected</td><td>What Apple said, in the row.</td><td>Replace Picture… (Primary) · Make the Picture…</td></tr>
+<tr><td>Editing one</td><td>Its picture, and Stop promoting it: “It leaves search and Lumen’s page. People can still buy it in the app.”</td><td>Stop Promoting… (level 3, red text) · Add to Review &amp; Push</td></tr>
+<tr><td>Stopped, not sent</td><td>The row dims and says “Leaves when you push”. The preview already shows it gone.</td><td>Undo · Review &amp; Push 1</td></tr>
+<tr><td>The app can’t do it yet</td><td>warn note on top: “Lumen can’t finish these purchases yet”.</td><td>Change the App…</td></tr>
+</table></div>
+<ul>
+<li><b>Order:</b> drag, or ⌥↑ and ⌥↓ on the selected row. VoiceOver has Move Up and Move Down.</li>
+<li><b>In Review &amp; Push:</b> “Pricing · Promoted”, one row per purchase added or stopped. A new order is one change, however many rows moved, and lists the whole order.</li>
+<li><b>Without the code, nothing is lost.</b> You can choose, add pictures and order; the row says “Waiting for the app”.</li>
+<li><b>At 20,</b> Promote Another… turns off and says “20 is the most Apple takes”.</li>
+<li><b>Make the Picture… is AI</b>: purple, and it never draws a price, because Apple rejects it.</li>
+</ul>
+<h3>To confirm: Promoted purchases</h3>
+<ul>
+<li>How to know the app supports it. The API doesn’t say: look in the project if it’s linked, ask if it isn’t.</li>
+<li>If the reason for a rejected picture comes in the API.</li>
+</ul>
+
+</sc-if><!--part-->
+<sc-if value="{{g5}}" hint-placeholder-val="{{true}}">
+<h2>25 · Keywords: words and apps (approved 29 December · board 111)</h2>
+<p>Next to the Keywords field in Store Page: Apple’s popularity score for each word, if Apple Ads is connected, and the apps Apple’s public search shows for it.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>WordChips</b></td><td>The field’s words as chips, with the count of 100. The chosen one opens its apps.</td><td>Chip 24 pt, fill-2; chosen = accent-tint + accent edge. Suggested in = ai-tint; suggested out = struck through. Add a Word… is a link chip. Editing as text stays available.</td></tr>
+<tr><td><b>WordTable</b></td><td>Popularity (with Apple Ads) · With 1,000+ ratings · Word in the name.</td><td>“9 of 10 apps”. Bar 34 × 4 pt in accent, always with its number. Chosen row accent-tint.</td></tr>
+<tr><td><b>TryAWord</b></td><td>Add a Word… opens a sheet: the word, what Apple shows for it, and how many of the 100 characters it leaves.</td><td>520 pt. “Fits: 96 of 100 with the comma.” in ok. Too long: how many characters over, in err, and Add stays off.</td></tr>
+<tr><td><b>AppsForWord</b></td><td>“Some apps Apple shows for it, by number of ratings.” Name, ratings, “In the name”.</td><td>284 pt on the right; under 760 pt it goes right below the words. Names only: no icons of other apps.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Apple Ads not connected</td><td>The table without Popularity, and a quiet card: “Add Apple’s popularity score”.</td><td>Connect Apple Ads… (Secondary)</td></tr>
+<tr><td>Connected</td><td>“Popularity is Apple’s score, 1 to 100, for November. It isn’t a number of searches.”</td><td>Change Country…</td></tr>
+<tr><td>Another country</td><td>The same words in that country, with its own scores and apps, and which page people there see.</td><td>Change Country…</td></tr>
+<tr><td>A word without a score</td><td>“No score”, and why: “Apple scores only the words people search most. It doesn’t mean nobody searches this one.”</td><td>—</td></tr>
+<tr><td>AI suggests a swap</td><td>The two words, the reason and both scores.</td><td>Dismiss · Accept (tinted)</td></tr>
+<tr><td>Too many searches</td><td>“Apple’s search asked for a pause · 8 of 11 words are done.” The rest say Waiting.</td><td>— (it goes on by itself)</td></tr>
+</table></div>
+<ul>
+<li><b>Never say</b> ranking, position, difficulty, easy, hard, competition or volume. Say what was counted: apps, ratings, words in the name.</li>
+<li><b>Sort apps by ratings, and say so.</b> Apple’s order isn’t shown anywhere, not even as a number in a tooltip.</li>
+<li><b>Popularity goes from 1 to 100</b> and changes by country and by month. Always show both.</li>
+<li><b>An assistant follows the same rules.</b> “Popularity 36, against 29 for ‘memories’” is fine; “easier to rank” isn’t.</li>
+<li><b>Apple Ads is read-only.</b> The key goes in the Keychain. Atlas never makes or changes an ad.</li>
+<li><b>In Review &amp; Push:</b> “Store Page · English (U.S.)”, “Keywords: “prompts” in place of “memories””. Keywords go with the next version (§20).</li>
+<li><b>Keep a day’s results</b> and say “From Apple’s public search, today.”</li>
+</ul>
+<h3>To confirm: Keywords</h3>
+<ul>
+<li>Which countries read the keywords of each language, and what they fall back to.</li>
+<li>The limit of the public search. Apple doesn’t promise a fixed number.</li>
+<li>The lowest Apple Ads role that can read popularity.</li>
+<li>If the terms allow showing the score in the app and sending it to an assistant.</li>
+</ul>
+
+<h2>26 · Ways to Pay: monthly for 12 months, and groups (approved 29 December · board 112)</h2>
+<p>A second tab in a subscription’s page, after Prices by Country. Two cards, each off until you set it up.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>PayMonthlyCard</b></td><td>“Pay monthly, stay 12 months”. Price for one country, the allowed range, then the table by country.</td><td>Only on 1-year subscriptions. Slider track 6 pt in accent-tint with the lowest and highest price written; it doesn’t go past them.</td></tr>
+<tr><td><b>GroupPriceCard</b></td><td>“Lower price for groups”. From how many seats, price of each seat, how much less than the first.</td><td>2 to 5 steps with the first one, each cheaper than the one before. The first seat is the normal price, to read.</td></tr>
+<tr><td><b>Countries</b></td><td>Choose Countries… in the first card: everywhere Apple allows, or only some.</td><td>520 pt sheet. The United States and Singapore are listed as not offered, with why, so nobody looks for them.</td></tr>
+<tr><td><b>StartsRow</b></td><td>“New prices start”: right away when you push, or on a date.</td><td>Only when it’s already on the App Store. A first set-up has no date.</td></tr>
+<tr><td><b>Example line</b></td><td>“12 seats cost $423.88 a year: 1 at $39.99, 8 at $35.99 and 3 at $31.99.”</td><td>Callout in label2, updated as you type. Each seat pays the price of its own step.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Off</td><td>Both cards with one sentence.</td><td>Set Up… · Set Up…</td></tr>
+<tr><td>Setting up monthly</td><td>All at once · Each month · After 12 months. The United States is there as “Not offered”.</td><td>Cancel · Add to Review &amp; Push</td></tr>
+<tr><td>Setting up groups</td><td>The steps and the example.</td><td>Add a Step · Cancel · Add to Review &amp; Push</td></tr>
+<tr><td>Both live</td><td>“On the App Store” on each card, with its table.</td><td>Edit… · Edit…</td></tr>
+<tr><td>Changing a live price</td><td>The fields, StartsRow and the example for that date.</td><td>Cancel · Add to Review &amp; Push</td></tr>
+<tr><td>Scheduled, not pushed</td><td>“You can still edit it. After you push, Apple only lets you cancel it.”</td><td>Edit… · Review &amp; Push 1</td></tr>
+<tr><td>Scheduled price</td><td>Today · From Jan 15 · Change. “Apple can’t edit a price that’s scheduled.”</td><td>Cancel the Change… (level 3, red text)</td></tr>
+<tr><td>AI suggestion</td><td>Inside the card it’s about, with the reason.</td><td>Show Prices · Dismiss · Accept (tinted)</td></tr>
+</table></div>
+<ul>
+<li><b>Apple’s limits for monthly:</b> not in the United States or Singapore; the yearly price has to exist there first; 12 payments add up to at least the yearly price and at most 1.5 times it.</li>
+<li><b>Apple’s limits for groups:</b> 5 steps with the first seat, 100 seats per person on the App Store, only for people who pay all at once.</li>
+<li><b>A subscription that isn’t yearly</b> only has the groups card, and a note that points to the yearly one.</li>
+<li><b>In Review &amp; Push:</b> “Pricing · Lumen Plus Annual”, with the countries and the start date in words.</li>
+<li><b>Stop Offering…</b> stops new people only. Say it in the row and in the confirmation: “People already paying monthly finish their 12 months.”</li>
+<li><b>Both need a new build.</b> The note sits under the card, neutral, with Change the App….</li>
+<li><b>Words:</b> not “billing plan”, “commitment”, “upfront”, “volume pricing” or “tier”.</li>
+<li><b>Suggestions never promise money.</b> They say what was seen in the app’s data and what would change.</li>
+</ul>
+<h3>To confirm: Ways to Pay</h3>
+<ul>
+<li>The prices Apple accepts in each country, from the API. The ones on the board are examples.</li>
+<li>If one scheduled change per country counts both ways to pay together.</li>
+<li>Which app version people need for each.</li>
+</ul>
+
+<h2>27 · Connect: Apple’s model and your own key (approved 29 December · board 113)</h2>
+<p>Two ways in that ask for less. Apple’s model on this Mac writes review replies, summaries and short texts with no key. An individual key connects someone who isn’t an Admin.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>AssistantChoice</b></td><td>Three options: Your assistant · An API key · Apple, on this Mac. Apple replaces “Built-in only”.</td><td>Radio rows in one card, same in Connect and in Settings → AI Assistants. The first one found is chosen; Apple is chosen only when nothing else is there.</td></tr>
+<tr><td><b>KeyKind</b></td><td>Team key | My own key, above FoundFileCard (§18.8).</td><td>Segmented control. Remembers the last one. My own key has no Issuer ID field, and says so: “That’s the only thing it needs.” The Key ID is read from the file’s name.</td></tr>
+<tr><td><b>KeyLimits</b></td><td>After connecting: what works, then what doesn’t.</td><td>Check in ok, minus in label2. Not red: nothing is broken.</td></tr>
+<tr><td><b>NeedsTeamKey</b></td><td>Empty state (§14) in the place of a page or view the key can’t read.</td><td>Icon key. The page stays in the sidebar; the view stays in its row with “Needs a team key”.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>This Mac can’t run it</td><td>The option is off: “This Mac can’t run Apple Intelligence.”</td><td>—</td></tr>
+<tr><td>Apple Intelligence is off</td><td>“Apple Intelligence is off on this Mac.”</td><td>Open System Settings</td></tr>
+<tr><td>Still getting ready</td><td>You can choose it: “macOS is still preparing Apple’s model. You can continue; it starts working on its own.”</td><td>Continue</td></tr>
+<tr><td>Ready</td><td>What it doesn’t do: keywords, prices, screenshots and changes to the app.</td><td>Continue</td></tr>
+<tr><td>My own key</td><td>The file found in Downloads, then in ok once you use it.</td><td>Choose Another… · Use It · Connect</td></tr>
+<tr><td>No file yet</td><td>Three steps: name → Edit Profile, Individual API Key, download.</td><td>Choose File… · Open App Store Connect</td></tr>
+<tr><td>In Settings</td><td>AI Assistants: the same three options, and “Also use Apple’s model for” replies and summaries beside an assistant. Accounts: “Your own key”, and what it can’t read.</td><td>Add a Team Key…</td></tr>
+<tr><td>Connected with it</td><td>“Connected with your own key · Marketing at Northpier Studio”.</td><td>Continue</td></tr>
+<tr><td>A page it can’t read</td><td>“Subscriptions need a team key”, and what still works.</td><td>Copy a Message for Your Admin · Add a Team Key…</td></tr>
+</table></div>
+<ul>
+<li><b>Say what stays on the Mac.</b> “No key, and nothing leaves this Mac” is only for Apple’s on-device model. Never for an assistant or an API key.</li>
+<li><b>No progress bar while the model gets ready.</b> The system doesn’t say how much is left. The suggestions that need it say “Waiting for Apple’s model”.</li>
+<li><b>Text from Apple’s model is still AI:</b> purple, with “Apple, on this Mac” where the assistant’s name goes, and you read it before it goes anywhere.</li>
+<li><b>An individual key does what its owner can do.</b> If the role can’t change prices, the fields are there to read, with one sentence on top.</li>
+<li><b>Check with the API, not with a list.</b> A page says “Needs a team key” when Apple refuses the request, so a change in Apple’s rules doesn’t need a new Atlas.</li>
+<li>An own key can’t read Sales and Finance or use Provisioning. Each person has one active key at a time.</li>
+</ul>
+<h3>To confirm: Connect</h3>
+<ul>
+<li>Page by page, what an individual key loses. Subscription and Analytics reports most of all.</li>
+<li>Apple’s model in each review language, before turning it on for all of them.</li>
+</ul>
+
+<h2>28 · Where the new screens open (approved 29 December)</h2>
+<p>All seven are in the clickable app, component Redesign, scenes that start with nv-. Their content is the component Novas.</p>
+<div class="tw"><table>
+<tr><th>Screen</th><th>Opens from</th><th>Scene</th></tr>
+<tr><td><b>Submit</b></td><td>The VersionCard button in the Overview, its row “3 more things can go without 1.4”, See What’s Inside after sending, and Submit… in the sidebar.</td><td>nv-submit-ask, nv-submit, nv-submit-nover</td></tr>
+<tr><td><b>App Tags</b></td><td>App Information, second page.</td><td>nv-tags</td></tr>
+<tr><td><b>Links</b></td><td>Analytics, third view, after Break It Down.</td><td>nv-links, nv-links-list</td></tr>
+<tr><td><b>Promoted</b></td><td>Pricing, third segment.</td><td>nv-promoted, nv-promoted-list</td></tr>
+<tr><td><b>Keywords</b></td><td>Store Page → Next Version → Check Words… beside the Keywords field. “‹ Store Page” goes back.</td><td>nv-words, nv-words-ads</td></tr>
+<tr><td><b>Ways to Pay</b></td><td>Pricing → a subscription → second tab.</td><td>nv-pay, nv-pay-live, nv-pay-monthly</td></tr>
+<tr><td><b>Connect</b></td><td>Get Started in Welcome, and Add Another Key… in Settings → Accounts and in the app switcher. Without the steps “1 of 2” in the second case.</td><td>Welcome: connect-2, addkey-2</td></tr>
+<tr><td><b>Apple, on this Mac</b></td><td>Settings → AI Assistants, and the second step of Welcome.</td><td>Settings: set-assistants-apple</td></tr>
+</table></div>
+<ul>
+<li><b>Submit for Review… in a product page or an event</b> opens the same sheet, with that item checked. In the prototype those two still show their older dialog; the older dialog isn’t the design anymore.</li>
+<li><b>Changes wait in the same place as all others.</b> A hidden tag, a promoted purchase, a price and a word each count as one change in Review &amp; Push.</li>
+<li>More views than fit: Analytics shows the same arrow at the end of the row as App Information.</li>
+</ul>
+
+</sc-if><!--part-->
+<sc-if value="{{g6}}" hint-placeholder-val="{{true}}">
+<h2>29 · Sample App: Atlas without a key (approved 30 December · board 114)</h2>
+<p>The whole app with an invented one, Lumen Journal, filled in on every page. For App Review, and for people who want to look before they connect. Everything works as it does with a real app, except that nothing leaves the Mac. In the components it’s the prop <code>sample</code>: yes (no account) and acct (opened next to a real account); main only adds Open Sample App to the Help menu. In the clickable app: Welcome → Try a Sample App, and Help ▾ → Open Sample App.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>SampleMark</b></td><td>“Sample”, before “Made-up data”, on the second line of the app card.</td><td>16 pt high, radius 5, 11 pt semibold in label, fill-3, .5 pt edge. Neutral: never purple, orange or blue. It takes the place of the team’s name, so the card keeps its height. Up to 12 letters fit beside it.</td></tr>
+<tr><td><b>Mark without the sidebar</b></td><td>The same mark after the page’s title, and “Made-up data · ” before its subtitle.</td><td>Only when the sidebar is hidden. A picture of any page has one of the two.</td></tr>
+<tr><td><b>Overview</b></td><td>The subtitle is “Sample app. Nothing here reaches Apple.” On the right, Connect Your Account….</td><td>Secondary button, in the toolbar. No banner and no extra height. The filled blue button is still the version’s.</td></tr>
+<tr><td><b>Card menu</b></td><td>Lumen Journal, then Connect Your Account…, Start Over and Close Sample App.</td><td>Next to a real account: Start Over and “Back to” with the name of the app or the team that was open. No Add App… and no Switch Account or Key… here.</td></tr>
+<tr><td><b>Footer line</b></td><td>“Sample app. Nothing reaches Apple.” on the left of Review &amp; Push and of Submit.</td><td>Callout in label2, in the place where the sheet’s one fact goes. The buttons keep their real names.</td></tr>
+<tr><td><b>Origin of a suggestion</b></td><td>“Sample”, in the place of Claude Code or Atlas.</td><td>Still purple, because it’s AI’s kind of thing. Never “Claude Code wrote it” or “just now”.</td></tr>
+<tr><td><b>PRO</b></td><td>The mark Free shows, in the same places.</td><td>fill-3 and label2; white at 24% on a blue button. It does nothing when clicked. No price and no upgrade button on a page.</td></tr>
+<tr><td><b>NeedsSheet</b></td><td>A finished result, then “To make your own, Autopilot needs:” and what’s missing.</td><td>Sheet 560 pt. One button, Done.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Welcome</td><td>Get Started, then Try a Sample App under it.</td><td>Get Started (Primary) · Try a Sample App (Secondary)</td></tr>
+<tr><td>Connect</td><td>“No key yet? Try a Sample App”, under the cards, in both kinds of key.</td><td>Try a Sample App (link)</td></tr>
+<tr><td>The push</td><td>The same three steps. The second is “Skipping App Store Connect”, and the title ends as “Nothing was sent to Apple”.</td><td>Submit 1.4 for Review… · Done</td></tr>
+<tr><td>After the push</td><td>Not pushed goes away, Undo too, and the count goes back to Up to Date, as with a real app.</td><td>—</td></tr>
+<tr><td>After Submit</td><td>“1.4 is waiting for an answer · Nobody at Apple gets it. Choose the answer you want to see.”</td><td>Show a Rejection · Show an Approval</td></tr>
+<tr><td>A product page</td><td>Its push ends as “Nothing was sent to Apple. In the sample, the page is pushed.” After Submit for Review: “Waiting for an answer.”</td><td>Cancel Submission · Show a Rejection · Show an Approval</td></tr>
+<tr><td>Store Page and Screenshots after Submit</td><td>“Submitted with 1.4, in the sample”, and “1.4 is waiting for an answer”. Each language and picture says Submitted, not Sent.</td><td>Cancel Submission…</td></tr>
+<tr><td>Activity</td><td>Only the sample: the pushes that came with it, and yours on top.</td><td>Restore Previous Values</td></tr>
+<tr><td>Autopilot</td><td>Any action that makes pictures opens NeedsSheet with 5 finished screenshots.</td><td>Done</td></tr>
+<tr><td>Change the App…</td><td>NeedsSheet with a real-looking change: file, lines added.</td><td>Done</td></tr>
+<tr><td>Other Autopilot actions, and typing in the bar</td><td>Toast: “The suggestions here came with the sample. To write new ones, Autopilot needs an assistant.”</td><td>AI Assistants…</td></tr>
+<tr><td>A link that opens App Store Connect</td><td>Toast: “Lumen isn’t in App Store Connect. With your own app, this opens its page there.”</td><td>—</td></tr>
+<tr><td>A reply to a review</td><td>Toast: “Reply kept in the sample. Nobody got it.” The review goes to Replied.</td><td>Undo</td></tr>
+<tr><td>Releasing the version</td><td>Toast: “Released in the sample. Nothing changes on the App Store.”</td><td>—</td></tr>
+<tr><td>Refresh</td><td>Toast: “Nothing to refresh. The sample only changes when you change it.”</td><td>—</td></tr>
+<tr><td>Settings → Accounts, no account</td><td>Your account: “No account connected”. Sample app: “Open now”.</td><td>Connect Your Account… (Primary) · Start Over</td></tr>
+<tr><td>Settings → Accounts, with an account</td><td>The sample first, then the keys as always. “In use” hides while the sample is open.</td><td>Start Over · Back to Habitat</td></tr>
+<tr><td>Settings → Atlas Pro</td><td>“Everything is open in the sample app · In your own apps, Free does it one at a time and Pro does it all at once.”</td><td>See Atlas Pro…</td></tr>
+<tr><td>The Pro sheet</td><td>Its subtitle is “The sample app is free. A plan is for your own apps.”</td><td>Start 7-Day Free Trial</td></tr>
+<tr><td>After the purchase</td><td>“Your free trial has started”. The PRO marks go away and Settings → Atlas Pro shows the plan.</td><td>Stay in the Sample · Connect Your Account… (Primary)</td></tr>
+<tr><td>Settings → AI Assistants</td><td>No account: “Until you connect your account, an assistant sees only the sample app, marked as a sample.” With one: “Assistants see your own apps, never the sample.”</td><td>Connect</td></tr>
+</table></div>
+<ul>
+<li><b>Leaving never asks.</b> Nothing is lost: the sample keeps what you changed, also after you quit Atlas. Connect Your Account… goes straight to Connect, and Back there says Back to Sample App.</li>
+<li><b>Start Over doesn’t ask either.</b> It says “Lumen Journal is back to how it started.” with Undo.</li>
+<li><b>Connecting closes the sample.</b> Atlas opens on the real apps. The sample stays in Help → Open Sample App.</li>
+<li><b>One at a time.</b> The sample takes over the window; real apps aren’t listed in its menu and it isn’t listed in theirs. Going back finds the same page, the same changes and any run still going.</li>
+<li><b>A toast never claims more than what happened.</b> Anything that would say sent, released or asked Apple has its own words here.</li>
+<li><b>No request to App Store Connect, at all.</b> The sample runs without a key and without the internet. Tests check it: a request while the sample is open is a failure.</li>
+<li><b>Everything the sample says is made up, and dates follow today.</b> Reviews, events, charts and the version’s history are written as days from now, never as fixed dates.</li>
+<li><b>Two more sentences.</b> A rejection in the sample reads “We couldn’t find where to buy Lumen Plus.” with “Made up for the sample.” right after it. Where the app would show Apple’s reason, the sample says “In your own app, Apple’s message says why.”</li>
+<li><b>Nothing outside the window.</b> No menu bar item, no notification, no number on the Dock icon, no Spotlight, no widget. The window’s name is “Lumen Journal (Sample)”. With only the sample, closing the window leaves nothing running.</li>
+<li><b>An assistant sees the sample only when no account is connected.</b> Every answer to it has “sample: true” and the name “Lumen Journal (Sample)”. With an account, the sample isn’t in its list.</li>
+<li><b>Nothing offers to work on its own.</b> Look for Improvements doesn’t invite, and Auto-Reply only marks replies in the sample.</li>
+<li><b>A purchase is real.</b> It’s for the person’s own apps, and Atlas Pro stays on after they connect.</li>
+<li><b>Reviewer’s path:</b> Welcome, a full push, a submission with both answers, and the Pro purchase, with no key.</li>
+</ul>
+<h3>Words, Sample App</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th><th>German, to check the fit</th></tr>
+<tr><td>Welcome</td><td>Try a Sample App</td><td>Beispiel-App ausprobieren</td></tr>
+<tr><td>Welcome, last line</td><td>To connect, you’ll need an App Store Connect key. It never leaves this Mac.</td><td>Zum Verbinden brauchst du einen App Store Connect-Schlüssel. Er verlässt diesen Mac nie.</td></tr>
+<tr><td>Connect</td><td>No key yet? Try a Sample App</td><td>Noch keinen Schlüssel? Beispiel-App ausprobieren</td></tr>
+<tr><td>The mark</td><td>Sample · Made-up data</td><td>Beispiel · Erfunden</td></tr>
+<tr><td>Overview</td><td>Sample app. Nothing here reaches Apple.</td><td>Beispiel-App. Nichts davon geht an Apple.</td></tr>
+<tr><td>Buttons</td><td>Connect Your Account… · Start Over · Close Sample App · Open Sample App · Back to Habitat</td><td>Eigenen Account verbinden … · Von vorn beginnen · Beispiel-App schließen · Beispiel-App öffnen · Zurück zu Habitat</td></tr>
+<tr><td>End of the push</td><td>Nothing was sent to Apple · In the sample, they show as pushed. In your own app, they’d be in App Store Connect now.</td><td>Es wurde nichts an Apple gesendet</td></tr>
+<tr><td>After Submit</td><td>Submitted 5 in the sample. Nothing was sent to Apple.</td><td>—</td></tr>
+<tr><td>After Submit, the card</td><td>1.4 is waiting for an answer · Nobody at Apple gets it. Choose the answer you want to see.</td><td>1.4 wartet auf eine Antwort · Niemand bei Apple erhält etwas. Wähle, welche Antwort du sehen möchtest.</td></tr>
+<tr><td>Autopilot</td><td>Made earlier by Autopilot · To make your own, Autopilot needs: Your app’s Xcode project · An assistant, like Claude Code</td><td>Vorab von Autopilot erstellt · Für eigene Screenshots braucht Autopilot: …</td></tr>
+<tr><td>Change the App</td><td>How a change to the app looks · To change your own app, Atlas needs: … · An example. No file on this Mac changes.</td><td>—</td></tr>
+<tr><td>Product page</td><td>Pushed, only in the sample. Submit it when you’re ready. · Approved in the sample, and visible. · Rejected in the sample.</td><td>—</td></tr>
+<tr><td>Activity</td><td>What you pushed in the sample. Restoring puts the old values in Review &amp; Push.</td><td>—</td></tr>
+<tr><td>After the purchase</td><td>Stay in the Sample · Connect Your Account…</td><td>Im Beispiel bleiben · Eigenen Account verbinden …</td></tr>
+<tr><td>VoiceOver, app card</td><td>Sample app: Lumen Journal. Made-up data. Nothing here reaches Apple. App menu</td><td>—</td></tr>
+<tr><td>VoiceOver, mark after the title</td><td>Sample app, made-up data</td><td>—</td></tr>
+</table></div>
+<h3>Notes for App Review</h3>
+<p>For the Notes field, in App Review Information:</p>
+<ol>
+<li>Open Atlas and click Try a Sample App. No sign-in or key is needed.</li>
+<li>Every section is in the sidebar, filled in with an invented app, Lumen Journal. To test a push, open Store Page, accept a suggestion, then choose Review &amp; Push → Push to App Store…. To test a submission, choose Submit… in the sidebar; you can then show an approval or a rejection. Nothing is sent to App Store Connect.</li>
+<li>To test the purchase, open Settings → Atlas Pro → See Atlas Pro….</li>
+</ol>
+<p>“We can’t provide a test account: Atlas signs in with an App Store Connect API key, which gives access to live apps and their sales. The sample app shows all features without one.”</p>
+<h3>To confirm: Sample App</h3>
+<ul>
+<li><b>Ask Apple before sending.</b> Guideline 2.1(a) accepts a demo mode in place of a test account only when a legal or security obligation prevents the account, and with Apple’s approval first. The checklist “Before You Submit” accepts either one and doesn’t mention approval. Checked on 30 December 2026.</li>
+<li>If leaving should ask after all. It doesn’t, because nothing is lost. If you decide not to keep changes, use: “Leave the sample app? · What you changed in Lumen Journal won’t be kept.” Stay · Leave.</li>
+</ul>
+
+<h2>30 · Screenshots without an iPhone version: one page, no tabs (approved 1 January 2027 · board 115)</h2>
+<p>For an app that runs only on the Mac, only on Apple Watch or only on Apple Vision Pro. Header and Search artwork exists only for iPhone and iPad, so the tab doesn’t show, and nothing explains its absence.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>SetLine</b></td><td>One line in the place of the tabs and the device menu: name, size, count, Required, and the shape. “Mac · 2880 × 1800 px · 5 of 10 · Required · 16:10”.</td><td>Name 13/18 semibold in label, the rest 12/16 in label2. 32 pt min. The size line that used to sit under the controls moves here, so it isn’t written twice.</td></tr>
+<tr><td><b>Actions</b></td><td>Sizes (Plain) · Make Screenshots… (AI) · Preview · Manage.</td><td>Under 760 pt of content, Make Screenshots… and Preview show their icon only (sparkles, eye), as in §17. Their names stay for VoiceOver and the tooltip.</td></tr>
+<tr><td><b>Thumbnails</b></td><td>Mac 232 × 145 pt · Apple Vision Pro 248 × 139.5 pt · Apple Watch 124 × 151 pt.</td><td>Small window: 186 pt wide for Mac and Vision, 3 in a row. Radius 10; Apple Watch 22 on black, because the capture has no frame. The number of an Apple Watch image sits at the bottom, away from its clock.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>App only for the Mac</td><td>SetLine, 5 screenshots, captions and App Previews.</td><td>Make Screenshots… · Preview · Manage</td></tr>
+<tr><td>App only for Apple Watch</td><td>SetLine ends with “The same size in every language”. No captions and no App Preview.</td><td>Bottom bar: Make Screenshots only</td></tr>
+<tr><td>App only for Apple Vision Pro</td><td>SetLine with 16:9.</td><td>As for the Mac</td></tr>
+<tr><td>The app gets an iPhone or iPad version</td><td>The tabs and the device menu come back.</td><td>—</td></tr>
+</table></div>
+<ul>
+<li>Ask one place which pieces a device has: header art, App Preview, captions, sizes. Use the same table as the sizes (<span class="m">DeviceSpec</span>, §17), never a check for iPhone inside a view.</li>
+<li>With one device there is no device menu: a menu with one item is a label.</li>
+<li>Suggestions, the bottom bar and the Autopilot menu follow the same table, so none offers Header Art here.</li>
+</ul>
+<h3>Words: Screenshots without an iPhone version</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>VoiceOver, SetLine</td><td>Mac set, 5 of 10 screenshots, 2880 by 1800 pixels, required</td></tr>
+<tr><td>VoiceOver, other devices</td><td>Apple Watch set, 5 of 10 screenshots, 422 by 514 pixels, required, the same size in every language · Apple Vision Pro set, 4 of 10 screenshots, 3840 by 2160 pixels, required</td></tr>
+<tr><td>VoiceOver, a screenshot</td><td>Screenshot 2, caption suggested · Screenshot 1, live</td></tr>
+<tr><td>VoiceOver, icon-only buttons</td><td>Make Screenshots · Preview on the App Store</td></tr>
+<tr><td>Add tile</td><td>5 more allowed · Drop PNG or JPEG files here · Add Files…</td></tr>
+</table></div>
+
+<h2>31 · App Store preview without an iPhone version (approved 1 January 2027 · board 116)</h2>
+<p>The preview draws the page of the app’s own device. On Apple Watch, at the size of the wrist. On the Mac and Apple Vision Pro, a landscape page. It never draws the iPhone page.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>WatchPage</b></td><td>Icon (round), name, subtitle, Get, rating, screenshots, description. It scrolls.</td><td>211 × 257 pt, black, radius 46, an 8 pt edge. No crown, no strap: it’s a page, not a drawing of the watch. Always dark, also in Light.</td></tr>
+<tr><td><b>Order</b></td><td>All the screenshots, small, in their order.</td><td>70 × 85 pt, 58 × 70.5 in a small window. New ones have the accent edge of Not pushed.</td></tr>
+<tr><td><b>LandscapePage</b></td><td>Mac and Apple Vision Pro: icon, name, subtitle, rating, Get, the screenshots in a row that scrolls, and the description.</td><td>Sheet of 820 pt. Screenshots 320 × 200 on the Mac and 355 × 200 on Vision; 240 × 150 and 267 × 150 in a small window. Round icon on Vision. Follows Light and Dark.</td></tr>
+<tr><td><b>Now · After the Push</b></td><td>Only when something waits in Review &amp; Push, with the count.</td><td>Segmented. Opens on After the Push.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>With screenshots</td><td>The page at real size. “If you can’t read a word there, people can’t either.”</td><td>Show Larger · Done</td></tr>
+<tr><td>Larger</td><td>One and a half times.</td><td>Show Real Size · Done</td></tr>
+<tr><td>No screenshots</td><td>An empty slot in the page: “No screenshots yet”.</td><td>Add Screenshots… · Done</td></tr>
+<tr><td>Changes waiting</td><td>What changes has the accent edge, and one line counts it.</td><td>Now · After the Push · Done</td></tr>
+<tr><td>App only for the Mac or Apple Vision Pro</td><td>LandscapePage. No larger size: it’s already easy to read.</td><td>Done; with changes, Now · After the Push</td></tr>
+</table></div>
+<ul>
+<li>Real size is the default. Larger is a choice, never remembered.</li>
+<li>Space and Esc close the sheet, as in §17.</li>
+<li>Say that Apple decides the layout. Don’t promise where anything goes.</li>
+</ul>
+<h3>Words: App Store preview without an iPhone version</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Sheet</td><td>On the App Store · English (U.S.) · the page people open on Apple Watch</td></tr>
+<tr><td>Right side</td><td>The size people see · The page on the left is as small as on the wrist. If you can’t read a word there, people can’t either.</td></tr>
+<tr><td>None</td><td>Nothing to show yet · This app needs at least one Apple Watch screenshot before you can submit it.</td></tr>
+<tr><td>Changes</td><td>Outlined: 2 new screenshots. The subtitle is new too.</td></tr>
+<tr><td>Footer</td><td>Apple decides the exact layout.</td></tr>
+<tr><td>Mac and Vision</td><td>On the App Store · English (U.S.) · the page people open on a Mac. · … on Apple Vision Pro.</td></tr>
+<tr><td>Mac, changes</td><td>Outlined: screenshot 2, with its new caption. · What people see today. Screenshot 2 still has its old caption.</td></tr>
+<tr><td>VoiceOver, page</td><td>App Store page on Apple Watch. Quiet Timer, A timer for your wrist, 4.7 stars, 1,204 ratings</td></tr>
+<tr><td>VoiceOver, screenshots</td><td>Screenshot 1 of 5 · Screenshot 1 of 5, not pushed</td></tr>
+<tr><td>VoiceOver, none</td><td>No screenshots yet. Add Screenshots</td></tr>
+<tr><td>VoiceOver, size</td><td>Show Larger, one and a half times · Show Real Size</td></tr>
+</table></div>
+<h3>To confirm: App Store preview without an iPhone version</h3>
+<ul>
+<li>A watch-only app is also in the App Store on iPhone. It was left out on purpose: no Screenshots page shows an iPhone. If it should be there, add it as a second view.</li>
+<li>Compare the order of the page with a real Apple Watch.</li>
+</ul>
+
+</sc-if><!--part-->
+<sc-if value="{{g7}}" hint-placeholder-val="{{true}}">
+<h2>32 · Import captures for Apple Watch and Apple Vision Pro (approved 1 January 2027 · board 117)</h2>
+<p>The same screen and sheet for both, with one difference that shows before any text: on Apple Watch the capture is the screenshot; on Apple Vision Pro Atlas adds a window and a caption.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>CaptureFlow</b></td><td>Apple Watch: one picture, “Your capture · It’s already the screenshot”. Apple Vision Pro: two pictures and an arrow, “Your capture” and “What Atlas makes”.</td><td>In the empty state, above the title. Real captures when there are any, drawn examples when there aren’t.</td></tr>
+<tr><td><b>ImportSheet</b></td><td>Files in groups: Wrong size first, then Ready. Thumbnail, file name, one fact.</td><td>640 pt. Ready is a pill in ok. A problem is one line in warn. Only the list scrolls.</td></tr>
+<tr><td><b>OneSize</b></td><td>Radio rows, one for each size found, with the number of files and what choosing it means.</td><td>560 pt. The size the app uses comes chosen, with In use.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Nothing yet, Apple Watch</td><td>“On Apple Watch, the capture is the finished screenshot. Atlas adds no text and no frame.”</td><td>Import Captures… (Primary) · Capture with Claude Code… (AI)</td></tr>
+<tr><td>Nothing yet, Apple Vision Pro</td><td>“Atlas puts each capture in a window and writes its caption on top, in every language.”</td><td>Import Captures… (Primary) · Capture with Claude Code… (AI)</td></tr>
+<tr><td>Recognized, Apple Watch</td><td>Title “Import 5 captures”. They become screenshots and wait in Review &amp; Push.</td><td>Cancel · Add 5 Screenshots</td></tr>
+<tr><td>Recognized, Apple Vision Pro</td><td>Each file with the caption it gets, or “No caption yet”. Then a page with what Atlas made.</td><td>Cancel · Continue, then Use 4 Screenshots</td></tr>
+<tr><td>Some files have the wrong size</td><td>The good ones go on. “Half the size Apple needs. Capture it again.”</td><td>Cancel · Choose Other Files… · Continue with 2</td></tr>
+<tr><td>No file fits</td><td>“None of these fit”, with the sizes that work.</td><td>Cancel · Choose Other Files…</td></tr>
+<tr><td>Two Apple Watch sizes</td><td>“Choose one size”, and what each choice asks of the other languages.</td><td>Cancel · Continue</td></tr>
+</table></div>
+<ul>
+<li>Atlas never stretches, crops or pads a capture to make it fit.</li>
+<li>Say what the wrong size is when Atlas knows: half size, an iPad size. If it doesn’t, show only the size.</li>
+<li>Import Captures… never opens something that can’t take the app’s own device.</li>
+</ul>
+<h3>Words: Import captures for Apple Watch and Apple Vision Pro</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Notes under the buttons</td><td>PNG or JPEG, all in one of the 6 Apple Watch sizes. · PNG or JPEG, 3840 × 2160 px.</td></tr>
+<tr><td>Wrong size</td><td>Apple takes only 3840 × 2160 px for Apple Vision Pro. Atlas doesn’t stretch images.</td></tr>
+<tr><td>Two sizes</td><td>Apple keeps one Apple Watch size per app, the same in every language. Your files have two.</td></tr>
+<tr><td>Toast</td><td>Added 5 screenshots. Nothing is sent yet.</td></tr>
+<tr><td>VoiceOver, empty, Apple Watch</td><td>Your capture. It’s already the screenshot.</td></tr>
+<tr><td>VoiceOver, empty, Apple Vision Pro</td><td>Your capture becomes a screenshot with a window and a caption above it.</td></tr>
+<tr><td>VoiceOver, one size</td><td>422 by 514 pixels, 5 files, in use, selected, 1 of 2</td></tr>
+<tr><td>VoiceOver, sheet opens</td><td>Import 2 of 4 captures. 2 have the wrong size.</td></tr>
+<tr><td>VoiceOver, a row</td><td>focus.png, screenshot 1, ready · dusk.png, wrong size, 1920 by 1080 pixels</td></tr>
+</table></div>
+<h3>To confirm: Import captures for Apple Watch and Apple Vision Pro</h3>
+<ul>
+<li>That Claude Code can capture in the watchOS and visionOS simulators.</li>
+</ul>
+
+<h2>33 · Changing the Apple Watch size (approved 1 January 2027 · board 118)</h2>
+<p>Each size is its own set at Apple. Changing it adds one set and takes off another, and restoring does the same in reverse. Both sheets say what goes up, what comes off and in which order.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>SetSwap</b></td><td>Two rows in one group: “Adds 15 at 422 × 514 px” (New) and “Takes off 15 at 396 × 484 px” (Comes off).</td><td>Same group in Review &amp; Push, never two places. The second thumbnail is dimmed to 45%.</td></tr>
+<tr><td><b>OrderNote</b></td><td>“The new set goes up first · The old one comes off only when every new screenshot has arrived. If one fails, the old set stays.”</td><td>Neutral note, fill-1, under the rows.</td></tr>
+<tr><td><b>RestoreSheet</b></td><td>Languages at left; at right, Comes back and Comes off, each with its pictures and size.</td><td>720 pt. Under 760 pt the languages become a strip on top. Comes off is dimmed.</td></tr>
+<tr><td><b>LostChanges</b></td><td>“3 changes you haven’t pushed will be lost”, and which ones.</td><td>Warn note at the top, with See Them…. Only when there are some.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Changing the size (Sizes)</td><td>Six sizes with their watches, In use on the current one, and how many screenshots the new one needs.</td><td>Cancel · Import Captures…</td></tr>
+<tr><td>The page after the change</td><td>A note: “New size: 422 × 514 px · When you push, the old set at 396 × 484 px comes off the App Store page.”</td><td>Keep the Old Size</td></tr>
+<tr><td>Review &amp; Push</td><td>SetSwap and OrderNote.</td><td>Close · Push to App Store…</td></tr>
+<tr><td>Restore</td><td>All languages go back together, because the size is one for the app.</td><td>Cancel · Restore 15 Screenshots</td></tr>
+<tr><td>Restore with changes not pushed</td><td>LostChanges on top.</td><td>Cancel · Restore Anyway</td></tr>
+</table></div>
+<ul>
+<li>Comes off also covers what Atlas put in the other size with that push, not only the restored size.</li>
+<li>Restoring queues, never pushes (§15).</li>
+<li>Count all languages together: 15, not 5 three times.</li>
+</ul>
+<h3>Words: Changing the Apple Watch size</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Restore</td><td>Restore previous screenshots · From before the push of December 28, 14:32. Apple Watch has one size, so all 3 languages go back together.</td></tr>
+<tr><td>Lost changes</td><td>3 changes you haven’t pushed will be lost · The new order in English (U.S.) and a replaced screenshot in German. Restoring puts the whole set back.</td></tr>
+<tr><td>Toasts</td><td>15 old screenshots are in Review &amp; Push. Nothing was pushed. · 15 old screenshots are in Review &amp; Push. 3 changes were dropped.</td></tr>
+<tr><td>Sizes</td><td>Apple Watch size · One size for the whole app, the same in every language. · 15 new screenshots to add · 5 in each of your 3 languages. The ones you have now stay on the App Store until you push.</td></tr>
+<tr><td>Review &amp; Push, going back</td><td>Brings back 15 at 396 × 484 px · Takes off 15 at 422 × 514 px · The previous set goes up first</td></tr>
+<tr><td>After the push</td><td>Sent. The new size is in every language, and the old set is off.</td></tr>
+<tr><td>VoiceOver, sizes</td><td>422 by 514 pixels, Ultra 3 and Ultra 4, 1 of 6 · 396 by 484 pixels, in use</td></tr>
+<tr><td>VoiceOver, Review &amp; Push</td><td>New: adds 15 screenshots at 422 by 514 pixels · Comes off: 15 screenshots at 396 by 484 pixels</td></tr>
+<tr><td>VoiceOver, Restore</td><td>Comes back: 5 screenshots at 396 by 484 pixels · Comes off: 5 screenshots at 422 by 514 pixels</td></tr>
+<tr><td>VoiceOver, lost changes</td><td>Warning. 3 changes you haven’t pushed will be lost. See Them</td></tr>
+</table></div>
+<h3>To confirm: Changing the Apple Watch size</h3>
+<ul>
+<li>That the push really sends the new set before it takes off the old one, also when the connection drops.</li>
+<li>Whether ⌘Z brings the dropped changes back. If it does, say so in LostChanges and keep Restore 15 Screenshots.</li>
+</ul>
+
+<h2>34 · Templates and looks on the Mac (approved 1 January 2027 · board 119)</h2>
+<p>Templates, the Look step and What to Make for landscape screens. Nothing shows an iPhone in an app that runs only on the Mac. Apple Vision Pro uses the same gallery, with its own templates.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>TemplateCard, landscape</b></td><td>One large screen and two small ones beside it, in the app’s own windows.</td><td>Two columns in a 900 pt sheet, also in a small window. Preview on fill-1, radius 14, 10 pt inside. In use has a 2 pt accent edge and a pill.</td></tr>
+<tr><td><b>LookTile</b></td><td>One screen in each look, always the same screen.</td><td>Three columns, about 235 pt wide at 1200 and 120 pt or more at 860, never 62. 16:10, radius 12. Radio and name under it.</td></tr>
+<tr><td><b>OneThing</b></td><td>What to Make when there’s only one thing: a picture, and How many, Size and Languages.</td><td>No radio and no card to choose. Rows of 36 pt with Change… where it can change.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Gallery</td><td>“Templates for Mac · Shown with Parcel Pal’s own windows and captions. Changing keeps both.”</td><td>Use This Template (Secondary) on each card · Done</td></tr>
+<tr><td>Look</td><td>Steps, three looks, and “Shown with …, from your captures.”</td><td>All 14 Templates… · Back · Make 60 Screenshots</td></tr>
+<tr><td>What to Make, one option</td><td>OneThing</td><td>Cancel · Continue</td></tr>
+</table></div>
+<ul>
+<li>One filled blue button for the sheet, in the footer. Cards use Secondary: the old gallery had one filled button on each.</li>
+<li>Use the person’s captures. With none yet, use the drawn example and say “Example”.</li>
+<li>On the Mac the templates say window: “Caption above window”.</li>
+<li>The step stays in the list even with one option, because it’s where the number and the languages change.</li>
+</ul>
+<h3>Words: Templates and looks on the Mac</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>VoiceOver, a card</td><td>Bold Stack, template, not in use. Heavy type, and a window that leans in.</td></tr>
+<tr><td>VoiceOver, a look</td><td>Caption above window, selected, 1 of 3</td></tr>
+<tr><td>Footer of Look</td><td>60 screenshots, about 6 minutes</td></tr>
+<tr><td>Gallery, Apple Vision Pro</td><td>Templates for Apple Vision Pro · Shown with Driftwood’s own captures and captions. Changing keeps both.</td></tr>
+<tr><td>VoiceOver, What to Make</td><td>Screenshots. How many, 5, the number you have now. Change how many</td></tr>
+<tr><td>VoiceOver, steps</td><td>Step 1 of 3, What to Make, current</td></tr>
+</table></div>
+<h3>To confirm: Templates and looks on the Mac</h3>
+<ul>
+<li>How many of the 14 templates work in landscape. Hide the ones that don’t, and use that number.</li>
+</ul>
+
+</sc-if><!--part-->
+<sc-if value="{{g8}}" hint-placeholder-val="{{true}}">
+<h2>35 · Waiting because Apple asked (approved 1 January 2027 · board 120)</h2>
+<p>Sometimes Apple asks for fewer requests and a section takes about a minute. One calm line says why and when it goes on. It isn’t an error.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>WaitLine</b></td><td>Clock symbol and one sentence, above the grey rows.</td><td>13/18 in label2, symbol 14 pt. No fill, no colour, no button.</td></tr>
+<tr><td><b>Status line</b></td><td>The same sentence under the section’s title, when the content is already there.</td><td>Footnote in label2 (§15). The page doesn’t move. The sidebar’s Refresh keeps turning.</td></tr>
+<tr><td><b>LongWait</b></td><td>A neutral note with the hour: “Paused until 15:10”.</td><td>fill-1, radius 12, one Plain button. Never warn or err.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>The whole page is loading</td><td>WaitLine over the grey rows.</td><td>—</td></tr>
+<tr><td>The section is open and updating</td><td>The sentence in the status line. Everything on the page still works.</td><td>—</td></tr>
+<tr><td>Long wait, with content</td><td>LongWait, and the status line says “From 14:32 · updates at 15:10”.</td><td>Why This Happens</td></tr>
+<tr><td>Long wait, never opened</td><td>Small empty state (§14) with a clock: “Reviews load at 15:10”.</td><td>Why This Happens</td></tr>
+<tr><td>It’s over</td><td>The line goes away and the data arrives. No toast.</td><td>—</td></tr>
+</table></div>
+<ul>
+<li>Show it after 5 seconds without an answer. Hide it as soon as data arrives.</li>
+<li>Up to 2 minutes: “in about a minute”, “in about 2 minutes”. Longer: the time, in the person’s format.</li>
+<li>It goes on by itself, starting with the section on screen. No Try Again: one more request makes it longer.</li>
+<li>One wait, one line: if several sections wait, each shows the same time.</li>
+<li>Editing, accepting and Review &amp; Push keep working.</li>
+<li>VoiceOver hears it once, politely. With Reduce Motion, the grey rows don’t pulse.</li>
+</ul>
+<h3>Words: Waiting because Apple asked</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Short</td><td>Paused: Apple asked for fewer requests. Resumes in about a minute.</td></tr>
+<tr><td>Long</td><td>Paused until 15:10 · This key used up its requests to Apple for the hour. You can keep working: these reviews are from 14:32.</td></tr>
+<tr><td>Never opened</td><td>Reviews load at 15:10 · This key used up its requests to Apple for the hour. It goes on by itself, and what’s already here still works.</td></tr>
+<tr><td>VoiceOver, whole page</td><td>Loading reviews. Paused: Apple asked for fewer requests. Resumes in about a minute.</td></tr>
+<tr><td>VoiceOver, open section</td><td>Updating. Paused: Apple asked for fewer requests. Resumes in about a minute.</td></tr>
+<tr><td>VoiceOver, long</td><td>Paused until 15:10. You can keep working. Why this happens, button</td></tr>
+<tr><td>Section’s status line</td><td>Reading reviews from Apple… · From 14:32 · updates at 15:10 · Waiting for Apple until 15:10</td></tr>
+<tr><td>Why This Happens, lines</td><td>Nothing is lost · Your edits stay on this Mac. It goes on by itself · At 15:10, with the section you have open first. A key only for Atlas helps · Then other tools don’t use up its requests. Buttons: Open Accounts… · Done</td></tr>
+<tr><td>Why This Happens</td><td>Why Atlas is waiting · Apple lets each key make a set number of requests an hour. Other tools with the same key count too.</td></tr>
+</table></div>
+<h3>To confirm: Waiting because Apple asked</h3>
+<ul>
+<li>How Atlas knows when the hour of a key ends. If it’s an estimate, say “around 15:10”.</li>
+</ul>
+
+<h2>36 · Check Words: ideas from Apple (approved 1 January 2027 · board 121)</h2>
+<p>A second tab in Check Words, with words and phrases Apple Ads suggests for the app, and the most searched words of a category. The Keywords field stays above both tabs, so its count changes as you add.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>Tabs</b></td><td>Your Words · Ideas from Apple</td><td>Segmented, under the Keywords card (§25).</td></tr>
+<tr><td><b>IdeasTable</b></td><td>Word · Popularity · what you can do.</td><td>Same bar and number as WordTable (§25), in accent. Nothing here is purple: the ideas are Apple’s, not AI’s.</td></tr>
+<tr><td><b>PhraseTable</b></td><td>The phrase, its popularity, and the word you don’t have: Add “tracker”.</td><td>Second line in label2: You have “mood”. Both already there: Nothing to add.</td></tr>
+<tr><td><b>CategoryList</b></td><td>“Most searched in Lifestyle · United States · week of December 20 to 26”.</td><td>284 pt at right; under 760 pt, below the tables. Highest score first, without position numbers.</td></tr>
+<tr><td><b>MakeRoom</b></td><td>A sheet that swaps one word for another, with the count done.</td><td>540 pt. Your 4 words with the lowest score, and the characters each one frees. The footer says if it fits.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Apple Ads not connected</td><td>Empty state: “Connect Apple Ads for ideas”.</td><td>Connect Apple Ads… (Primary)</td></tr>
+<tr><td>Searching</td><td>“Asking Apple Ads for ideas…” and grey rows.</td><td>—</td></tr>
+<tr><td>With ideas</td><td>Words, phrases and the category.</td><td>Add · Change Country… · Change Category…</td></tr>
+<tr><td>No ideas</td><td>“No ideas for Lumen here”. The category stays.</td><td>Try Another Country…</td></tr>
+<tr><td>Limit</td><td>“Apple Ads asked for a pause · 4 words are here. The rest come in about a minute, on their own.”</td><td>— (it goes on by itself)</td></tr>
+<tr><td>It fits</td><td>Add. Toast with Undo.</td><td>Add (Secondary)</td></tr>
+<tr><td>It doesn’t fit</td><td>The button says so before the click.</td><td>Make Room… (Plain), then Swap Words</td></tr>
+<tr><td>Already there</td><td>In your field · In the app’s name · Added</td><td>—</td></tr>
+</table></div>
+<ul>
+<li>The words of §25 still apply: never ranking, position, easy, hard or volume. Popularity isn’t a number of searches, and the page says so.</li>
+<li>Changing tabs keeps the field as it is, added words and all, and connecting from Ideas from Apple comes back to it.</li>
+<li>The count includes the comma. 92 or more of 100 turns the pill to warn.</li>
+<li>Words the app already has stay in the list, without a button.</li>
+<li>Swapping counts as one change in Review &amp; Push.</li>
+</ul>
+<h3>Words: Check Words</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Connect</td><td>Apple suggests words and phrases for your app, with its popularity score. You don’t need to run an ad. · Atlas only reads. It never makes or changes an ad.</td></tr>
+<tr><td>Words</td><td>Words for Lumen · Popularity is Apple’s score, 0 to 100. It isn’t a number of searches.</td></tr>
+<tr><td>Phrases</td><td>Phrases people search · To cover a phrase, add only the word you don’t have.</td></tr>
+<tr><td>No ideas</td><td>Apple Ads has no words for this app in the United States. Your own words still work as before.</td></tr>
+<tr><td>Near the limit</td><td>4 characters left · Every idea here needs more. Make Room… lets you choose a word to take out.</td></tr>
+<tr><td>MakeRoom</td><td>Make room for “entries” · It needs 8 characters with the comma, and 4 are left. Choose a word to take out.</td></tr>
+<tr><td>Toasts</td><td>Added “notebook”. Nothing is sent yet. · Swapped “reflection” for “entries”. Nothing is sent yet. Both with Undo.</td></tr>
+<tr><td>Review &amp; Push</td><td>Store Page · English (U.S.) · Keywords · “entries” in place of “reflection”</td></tr>
+<tr><td>Limit</td><td>Apple Ads asked for a pause · 4 words are here. The rest come in about a minute, on their own.</td></tr>
+<tr><td>VoiceOver, tabs</td><td>Ideas from Apple, selected, 2 of 2</td></tr>
+<tr><td>VoiceOver, field</td><td>Keywords, 96 of 100 characters, not pushed</td></tr>
+<tr><td>VoiceOver, searching</td><td>Asking Apple Ads for ideas</td></tr>
+<tr><td>VoiceOver, already there</td><td>journal, popularity 62, in your field · daily, popularity 34, in the app’s name</td></tr>
+<tr><td>VoiceOver, category</td><td>journal, popularity 62, in your field. Most searched in Lifestyle</td></tr>
+<tr><td>VoiceOver, Make Room</td><td>reflection, popularity 18, frees 11 characters, selected, 1 of 4. Fits, 93 of 100</td></tr>
+<tr><td>VoiceOver, words</td><td>notebook, popularity 49, not in your field. Add · entries, popularity 24, doesn’t fit. Make room</td></tr>
+</table></div>
+<h3>To confirm: Check Words</h3>
+<ul>
+<li>Apple Ads has two scores: one for a country, from 1 to 100 (§25), and one for suggestions, from 0 to 100. They can differ for the same word. Use one source in both tabs.</li>
+<li>That the connection Atlas has uses the Apple Ads Platform API, where suggestions live, and its limits.</li>
+<li>That the words of a phrase count together when they’re apart in the field.</li>
+</ul>
+
+<h2>37 · Chart tooltip (approved 1 January 2027)</h2>
+<p>What shows next to a bar or a point when the pointer is over it. Already in the app, in seven charts: the funnel, downloads per day, Break It Down, After Changes, Stability, Retention and prices per country. Approved as it is.</p>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 18px"><div style="background: #F5F5F7; border-radius: 12px; padding: 20px 24px; display: flex; align-items: flex-end; gap: 6px; height: 176px; position: relative; width: 420px"><span style="width: 18px; height: 62px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 74px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 58px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 83px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 118px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 1"></span><span style="width: 18px; height: 71px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 90px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 84px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 66px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 79px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 92px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 60px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><span style="width: 18px; height: 70px; border-radius: 4px 4px 0 0; background: #0071E3; opacity: 0.35"></span><div style="position: absolute; left: 148px; top: 18px; width: 212px; background: #FFFFFF; border-radius: 12px; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 8px 24px rgba(0,0,0,.18); padding: 9px 12px 10px; font-size: 12px; line-height: 16px; color: #1D1D1F"><span style="color: #55555A">Thursday, November 6</span><br><b style="font-size: 15px; line-height: 20px">131 downloads</b><br><span style="display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: #0071E3; margin-right: 6px"></span>Search 104<br><span style="display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: #9CC4F2; margin-right: 6px"></span>Other 27<br><span style="color: #55555A">Apple can still add to this day.</span></div></div><div style="background: #1E1E20; border-radius: 12px; padding: 20px 24px; display: flex; align-items: flex-end; gap: 6px; height: 176px; position: relative; width: 420px"><span style="width: 18px; height: 62px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 74px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 58px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 83px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 118px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 1"></span><span style="width: 18px; height: 71px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 90px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 84px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 66px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 79px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 92px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 60px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><span style="width: 18px; height: 70px; border-radius: 4px 4px 0 0; background: #0A84FF; opacity: 0.35"></span><div style="position: absolute; left: 148px; top: 18px; width: 212px; background: #2C2C2E; border-radius: 12px; box-shadow: 0 0 0 .5px rgba(255,255,255,.18), 0 8px 24px rgba(0,0,0,.18); padding: 9px 12px 10px; font-size: 12px; line-height: 16px; color: #F5F5F7"><span style="color: #A1A1A6">Thursday, November 6</span><br><b style="font-size: 15px; line-height: 20px">131 downloads</b><br><span style="display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: #0A84FF; margin-right: 6px"></span>Search 104<br><span style="display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: #4A6F99; margin-right: 6px"></span>Other 27<br><span style="color: #A1A1A6">Apple can still add to this day.</span></div></div></div>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>ChartTip</b></td><td>Date or range on top, one number, the series with their legend colour, and a short note when it’s needed.</td><td>Toast surface, banner radius (12). Date and notes 12/16 in label2, the number 15/20 semibold in label. 8 pt from the mark, on the side with more room, always inside the chart’s card.</td></tr>
+<tr><td><b>Other marks</b></td><td>They get lighter while one is shown.</td><td>The opacity the app already uses (drawn here at 35%). No movement: it appears and goes away with the pointer, without its own animation.</td></tr>
+</table></div>
+<ul>
+<li>One number in large type. With several series, the total is the number, and the series go under it in the order of the legend.</li>
+<li>A note only when the number could mislead: “Apple can still add to this day.”, “Fewer than 5”. One note, one sentence.</li>
+<li>Never a button or a link inside: the tooltip goes away with the pointer. What needs a click goes on the page.</li>
+<li>The keyboard reaches the same facts: Tab enters the chart, ← and → move from mark to mark, Esc leaves. VoiceOver reads the tooltip’s text as the value of the mark.</li>
+<li>Numbers in the person’s format, with the same rounding as the chart’s axis.</li>
+</ul>
+<h3>Words: Chart tooltip</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Downloads per day</td><td>Thursday, November 6 · 131 downloads · Search 104 · Other 27 · Apple can still add to this day.</td></tr>
+<tr><td>VoiceOver</td><td>November 6, 131 downloads, search 104, other 27. Apple can still add to this day.</td></tr>
+</table></div>
+
+<h2>38 · Page tests: icon, screenshots and App Previews (optional, confirm before building · board 122)</h2>
+<p>Optional, to confirm before building. Up to three versions against the page now, and a way to use the best one. Today Atlas tests only header and search artwork.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th><th>Tokens and rules</th></tr>
+<tr><td><b>VersionCard</b></td><td>Name, share of people, the icon and three screenshots, and what’s different.</td><td>Cards of 168 pt or more, side by side. A problem has an err edge, one sentence and two ways out.</td></tr>
+<tr><td><b>ApplySheet</b></td><td>Changes now · Doesn’t change · Also use it in.</td><td>560 pt. Risk levels 3 and 4 (§9): public, and it can’t be undone. Both are said in the first line.</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>When</th><th>What you see</th><th>Buttons</th></tr>
+<tr><td>Setting it up</td><td>Versions, how many people, and up to 90 days.</td><td>Add Version… · Save for Later · Submit the Test…</td></tr>
+<tr><td>Running</td><td>“Results are only in App Store Connect.” Day 12 of 90 at most.</td><td>Open Results · Use Version B… · Stop Test…</td></tr>
+<tr><td>Using a version</td><td>ApplySheet. The version in preparation comes checked.</td><td>Cancel · Use Version B</td></tr>
+<tr><td>An icon that isn’t in the build</td><td>“This icon isn’t in build 204, the one on the App Store.”</td><td>Add It to the App… · Use the Icon You Have</td></tr>
+<tr><td>After</td><td>“One thing left: the icon”.</td><td>Change the App…</td></tr>
+</table></div>
+<ul>
+<li>Never show a winner, a percentage or a guess: Apple gives the results only in App Store Connect.</li>
+<li>Using a version ends the test, can’t be undone, and takes only screenshots and App Previews. The icon goes with the next build.</li>
+<li>Not offered for Apple Watch pages or for custom product pages: Apple doesn’t test them.</li>
+</ul>
+<h3>Words: Page tests</h3>
+<div class="tw"><table>
+<tr><th>Where</th><th>Text</th></tr>
+<tr><td>Running</td><td>Results are only in App Store Connect · Apple doesn’t give them to other apps. Wait for “Performing better” there before you choose.</td></tr>
+<tr><td>ApplySheet</td><td>Use Version B on your page? · Everyone sees its screenshots from now on. You can’t undo this.</td></tr>
+<tr><td>Setting it up</td><td>New page test · Some people see another version of your page. You learn which one gets more downloads.</td></tr>
+<tr><td>VoiceOver, a version</td><td>Version B, 25 percent of people, new screenshots and icon</td></tr>
+<tr><td>VoiceOver, the icon</td><td>Version B can’t start. This icon isn’t in build 204, the one on the App Store.</td></tr>
+<tr><td>Version in preparation</td><td>Version 1.4 · In preparation. Otherwise it goes out with the old screenshots.</td></tr>
+</table></div>
+<h3>To confirm: Page tests</h3>
+<ul>
+<li>Where it opens: from the place where header and search artwork is tested today.</li>
+<li>Whether Restore Previous Screenshots could bring the old images back after a version is used. Apple’s own action can’t be undone.</li>
+</ul>
+
 <h2>For Claude Code: building it</h2>
 <ul>
 <li>An asset catalogue with Color Sets named as the tokens above (Any, Dark, and High Contrast for accent and aiFill), and <span class="m">AccentColor</span> = accent.</li>
@@ -379,12 +1280,13 @@ body{margin:0}
 <li><b>Check before building:</b> SF Symbol names, macOS 26 control heights and the Liquid Glass and symbol-effect API names are written from memory.</li>
 </ul>
 <div class="warn"><b>Still to check in the real app:</b> SF Symbol names, macOS 26 control heights, and the Liquid Glass and symbol-effect API names, all written from memory. The App Store and event-card mockups inside the prototype keep Apple’s own sizes on purpose: they copy Apple’s pages, not Atlas’s UI.</div>
+</sc-if><!--part-->
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":16900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"part": {"editor": "int", "min": 0, "max": 8, "default": 0}, "$preview":{"width":1280,"height":48400}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() { const p = Number(this.props.part || 0), r = {}; for (let i = 1; i < 9; i++) r['g' + i] = !p || p === i; return r; }
 }
 </script>
 </body>

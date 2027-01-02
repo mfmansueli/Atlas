@@ -50,6 +50,13 @@ struct ChangeLogTests {
         #expect(changes[3].stage == .trials)
     }
 
+    @Test func onePaywallTextIsntCounted() {
+        let name = change("storePage.1.inApp.annual.en-US.name", section: .storePage, title: "English (U.S.) · Annual · Name")
+        let german = change("storePage.1.inApp.annual.de-DE.name", section: .storePage, title: "German · Annual · Name", region: "DE")
+        #expect(ChangeLog.changes(in: record([name])).map(\.title) == ["Paywall text"])
+        #expect(ChangeLog.changes(in: record([name, german])).map(\.title) == ["Paywall text · 2 texts"])
+    }
+
     /// Creating a version isn't something people see: its texts are.
     @Test func aNewVersionIsntAChangeToMeasure() {
         let version = change("appStoreVersion.1.IOS", section: .storePage, title: "Version 1.4")

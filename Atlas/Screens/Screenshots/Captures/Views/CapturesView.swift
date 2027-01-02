@@ -7,7 +7,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The Captures tab: the drop zone before any import, the matching step
-/// while one is open, the coverage after.
+/// while one is open, the coverage after. Import More… on Apple Watch and
+/// Apple Vision Pro opens their own sheet (`DeviceCaptureSheets`).
 struct CapturesView: View {
     @Bindable var viewModel: ScreenshotsViewModel
 
@@ -31,13 +32,19 @@ struct CapturesView: View {
             content
         }
         .fileImporter(
-            isPresented: $captures.isImporterPresented, allowedContentTypes: [.folder, .png, .package], allowsMultipleSelection: true
+            isPresented: $captures.isImporterPresented, allowedContentTypes: contentTypes, allowsMultipleSelection: true
         ) { result in
             guard case let .success(urls) = result else { return }
             Task { await captures.scan(urls, securityScoped: true) }
         }
+        .modifier(DeviceCaptureSheets(viewModel: viewModel))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("captures.root")
+    }
+
+    /// Xcode results only where the matching step reads them.
+    private var contentTypes: [UTType] {
+        viewModel.usesDeviceCaptures ? [.folder, .png, .jpeg] : [.folder, .png, .package]
     }
 
     @ViewBuilder

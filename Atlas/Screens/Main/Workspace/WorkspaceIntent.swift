@@ -49,6 +49,9 @@ enum WorkspaceIntent: Hashable, Sendable {
     /// Screenshots: one language's page on one device, from the App Store
     /// preview's App Preview (a locale code such as `de-DE`).
     case showScreenshotsLanguage(String, displayType: ScreenshotDisplayType)
+    /// Screenshots: the app's page test (board 122), from Review & Push's
+    /// Page Test and the Submit sheet's row of a test.
+    case showPageTest
     /// Store Page: one language's page in the editor, from an Analytics
     /// finding (a locale code such as `de-DE`).
     case showLanguage(String)

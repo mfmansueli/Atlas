@@ -23,11 +23,14 @@ struct ReviewRiskSharedContent: Sendable {
 
     init() {}
 
+    /// With `needsStorePage`, nothing else is asked when the store page
+    /// couldn't be read.
     @MainActor
-    static func load(_ app: StoreApp, services: WorkspaceServices) async -> ReviewRiskSharedContent {
+    static func load(_ app: StoreApp, services: WorkspaceServices, needsStorePage: Bool = false) async -> ReviewRiskSharedContent {
         var shared = ReviewRiskSharedContent()
         do { shared.storePage = try await services.storePage.content(for: app, versionID: nil) } catch {
             shared.errors["storePage"] = reason(error)
+            if needsStorePage { return shared }
         }
         do {
             shared.appInformation = try await services.appInformation.content(for: app, versionID: shared.storePage?.version.id)

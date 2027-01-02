@@ -45,6 +45,41 @@ enum AppleAdsAnswer {
         return AppleAdsPopularity(country: country.uppercased(), month: month, scores: scores)
     }
 
+    /// The words of one category's week, each once, highest score first. Two
+    /// words with the same score keep Apple's order.
+    static func mostSearched(in data: Data) -> [AppleAdsIdea]? {
+        guard let body = try? JSONDecoder().decode(PopularityBody.self, from: data) else { return nil }
+        let words = (body.result?.rows ?? []).compactMap { row -> AppleAdsIdea? in
+            guard let term = row.searchTerm, let score = row.searchPopularity1to100, (1...100).contains(score) else { return nil }
+            return AppleAdsIdea(text: term, popularity: score)
+        }
+        return inOrder(words)
+    }
+
+    /// The words Apple suggests for an app, each once, highest first.
+    static func ideas(in data: Data) -> [AppleAdsIdea]? {
+        guard let body = try? JSONDecoder().decode(IdeasBody.self, from: data) else { return nil }
+        return inOrder((body.result ?? []).compactMap { entry in entry.text.map { AppleAdsIdea(text: $0, popularity: entry.popularity) } })
+    }
+
+    /// The phrases Apple suggests for an app, each once, highest first.
+    static func phrases(in data: Data) -> [AppleAdsIdea]? {
+        guard let body = try? JSONDecoder().decode(IdeasBody.self, from: data) else { return nil }
+        return inOrder((body.result ?? []).compactMap { entry in entry.phrase.map { AppleAdsIdea(text: $0, popularity: entry.popularity) } })
+    }
+
+    private static func inOrder(_ ideas: [AppleAdsIdea]) -> [AppleAdsIdea] {
+        var seen: Set<String> = []
+        return ideas
+            .filter { !StoreSearchQuery.key($0.text).isEmpty && seen.insert(StoreSearchQuery.key($0.text)).inserted }
+            .enumerated()
+            .sorted { lhs, rhs in
+                let left = lhs.element.popularity ?? 0, right = rhs.element.popularity ?? 0
+                return left == right ? lhs.offset < rhs.offset : left > right
+            }
+            .map(\.element)
+    }
+
     /// Apple's code and message, for Details: the API's `error` object, or
     /// the token request's `error` word.
     static func errorDetails(in data: Data, statusCode: Int) -> String {
@@ -90,6 +125,17 @@ enum AppleAdsAnswer {
         var countryOrRegion: String?
         var searchTerm: String?
         var searchPopularity1to100: Int?
+    }
+
+    private struct IdeasBody: Decodable {
+        var result: [IdeaEntry]?
+    }
+
+    /// A word has `text`, a phrase `phrase`.
+    private struct IdeaEntry: Decodable {
+        var text: String?
+        var phrase: String?
+        var popularity: Int?
     }
 
     private struct ErrorBody: Decodable {

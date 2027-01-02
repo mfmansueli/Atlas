@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// The gallery's cards for the chosen style, three to a row where there's
-/// room, shared by the first-run picker and the Templates sheet. In Free,
+/// room, shared by the first-run picker and the Templates sheet, for an
+/// app on iPhone or iPad (`LandscapeTemplateGrid` for the others). In Free,
 /// the templates past Free's three carry the PRO chip, and picking one
 /// goes to `onLocked` instead (the template in use stays usable).
 struct TemplateGalleryGrid: View {
@@ -33,7 +34,6 @@ struct TemplateGalleryGrid: View {
                     fontNote: viewModel.starterFontNote(starter),
                     isInUse: isInUse,
                     buttonTitle: isFirstRun ? String(localized: "Use This Template") : viewModel.templateEditor.starterButtonTitle(starter),
-                    isProminent: !isInUse,
                     isLocked: isLocked,
                     showsProMark: isLocked || pro.marks(starter)
                 ) {

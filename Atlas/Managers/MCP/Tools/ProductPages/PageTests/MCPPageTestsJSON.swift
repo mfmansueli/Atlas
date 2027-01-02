@@ -19,11 +19,11 @@ enum MCPPageTestsJSON {
     /// The rules every proposal follows.
     static let rules = String(localized: """
     App Store Connect runs one test at a time: a test that isn’t over (a draft included) refuses another until it ends \
-    or the draft is deleted. Atlas tests one placement at a time (header or searchResults) with one treatment against \
-    the live page; trafficProportion is the percent of visitors who see the treatment (1 to 100). The person creates \
-    the test from Review & Push; it stays a draft unless they send it to App Review. Atlas proposes deleting a draft \
-    only: a running test is stopped in App Store Connect (the API can’t).
-    """)
+    or the draft is deleted. A test changes one placement (header or searchResults) with one treatment against the live \
+    page, or the icon, screenshots and App Previews with up to 3 versions; trafficProportion is the percent of visitors \
+    who see them (1 to 100), and it runs at most 90 days on iPhone and iPad. The person creates, submits, stops and uses \
+    each one: action stop and action useVersion only suggest it, and using a version can’t be undone.
+    """, comment: "kind:other")
 
     static func test(_ test: ProductPageExperiment, treatments: [(ProductPageTreatment, [ProductPageTreatmentLocalization])]?) -> JSONValue {
         var json: [String: JSONValue] = [
@@ -46,6 +46,7 @@ enum MCPPageTestsJSON {
                     "name": treatment.name.map(JSONValue.string) ?? .null,
                     "languages": .array(localizations.map(language)),
                 ]
+                if let icon = treatment.iconName { item["iconName"] = .string(icon) }
                 if let promoted = treatment.promotedDate { item["appliedToPage"] = .string(promoted.formatted(.iso8601)) }
                 return .object(item)
             })

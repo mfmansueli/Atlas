@@ -92,7 +92,8 @@ struct AnalyticsView: View {
             subtitle: subtitle
         ) {
             if let funnel = viewModel.funnel, viewModel.availability.showsStrip {
-                HStack(spacing: Spacing.small) {
+                // On two lines in a narrow window, rather than cut.
+                FlowLayout(spacing: Spacing.small, lineSpacing: Spacing.xxSmall) {
                     Text(funnel.rangeText)
                         .atlasTextStyle(.subheadline)
                         .monospacedDigit()

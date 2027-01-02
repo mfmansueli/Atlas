@@ -36,8 +36,8 @@ enum ProductPageMedia: String, Codable, Hashable, Sendable {
 
     // MARK: - Requests
 
-    func setsPath(localizationID: String, displayType: ScreenshotDisplayType) -> String {
-        "/v1/appCustomProductPageLocalizations/\(localizationID)/\(setType)"
+    func setsPath(localizationID: String, displayType: ScreenshotDisplayType, owner: MediaSetOwner = .customProductPage) -> String {
+        "/v1/\(owner.resourceType)/\(localizationID)/\(setType)"
             + "?filter%5B\(kindField)%5D=\(setKind(displayType))&include=\(itemType)"
             + "&fields%5B\(setType)%5D=\(kindField),\(itemType)&\(itemFields)&limit=50&limit%5B\(itemType)%5D=\(limit)"
     }
@@ -49,14 +49,12 @@ enum ProductPageMedia: String, Codable, Hashable, Sendable {
     /// `assetDeliveryState` is deprecated for it.
     private var stateFields: String { self == .screenshots ? "assetDeliveryState" : "assetDeliveryState,videoDeliveryState" }
 
-    func createSet(localizationID: String, displayType: ScreenshotDisplayType) -> PushRequest {
+    func createSet(localizationID: String, displayType: ScreenshotDisplayType, owner: MediaSetOwner = .customProductPage) -> PushRequest {
         Self.request(.post, "/v1/\(setType)", [
             "data": [
                 "type": setType,
                 "attributes": [kindField: setKind(displayType)],
-                "relationships": [
-                    "appCustomProductPageLocalization": ["data": ["type": "appCustomProductPageLocalizations", "id": localizationID]],
-                ],
+                "relationships": [owner.relationship: ["data": ["type": owner.resourceType, "id": localizationID]]],
             ],
         ])
     }

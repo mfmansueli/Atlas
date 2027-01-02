@@ -25,7 +25,10 @@ struct ProposedCaptionPreview {
         let shown = suggested
             ? caption.item.caption(over: current, provenance: .assistant(client: caption.client, date: caption.receivedAt))
             : current
-        let capture = document.captures.capture(locale: caption.locale, displayType: display, slot: caption.slot, primary: primaryLocale.code)
+        // A device with screens of its own (Apple Vision Pro) keeps the
+        // capture under its screen's place, not the caption's slot.
+        let ownSlot = document.screens(on: display)?.firstIndex { $0.captionSlot == caption.slot } ?? caption.slot
+        let capture = document.captures.capture(locale: caption.locale, displayType: display, slot: ownSlot, primary: primaryLocale.code)
         let placement = SlotPreview.Placement(template: template, locale: locale, displayType: display, slot: caption.slot)
         return SlotPreview.make(
             placement, caption: shown, capture: capture, engine: engine, primaryLocaleName: primaryLocale.name, ratings: ratings

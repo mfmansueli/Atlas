@@ -10,6 +10,7 @@ import Foundation
 /// proposed for it.
 struct ListProposalsTool: MCPTool {
     var releaseProposals = ReleaseProposalStore.shared
+    var pageTestSuggestions = PageTestSuggestionStore.shared
 
     let definition = MCPToolDefinition(
         name: "list_proposals",
@@ -18,7 +19,8 @@ struct ListProposalsTool: MCPTool {
         Lists the screenshot proposals sent for an app, oldest first: proposalId, kind (template or captions), \
         the template version a template proposal is based on, and status: pending, stale (based on an older \
         template version; the person rebases or discards it), accepted, partial or rejected. pageTests lists the \
-        Product Page Optimization tests proposed with propose_page_test, when there are any. releaseProposals lists \
+        Product Page Optimization tests proposed with propose_page_test, when there are any, and pageTestSuggestion is the \
+        one of the icon, screenshots and App Previews that waits in Screenshots. releaseProposals lists \
         the release actions proposed with propose_release_action, oldest first, when there are any: proposalId \
         (rp-…), action, title, versionString, platform, client, reason, status (pending, confirmed, dismissed, \
         withdrawn or replaced) and when it was received and settled. Withdraw your own pending one with \
@@ -51,6 +53,7 @@ struct ListProposalsTool: MCPTool {
         if let tests = draft.document.extras?.testProposals, !tests.isEmpty {
             result["pageTests"] = .array(tests.map(MCPPageTestsJSON.proposal))
         }
+        if let suggestion = pageTestSuggestions.suggestion(for: app.id) { result["pageTestSuggestion"] = MCPPageTestsJSON.suggestion(suggestion) }
         if !release.isEmpty { result["releaseProposals"] = .array(release) }
         return .read(.object(result), target: draft.target)
     }

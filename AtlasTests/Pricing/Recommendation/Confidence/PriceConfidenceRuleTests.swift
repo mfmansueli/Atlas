@@ -120,7 +120,7 @@ struct PriceConfidenceRuleTests {
         let signal = SalesSignal(pageViews: 1240, starts: 12)
         let result = PriceConfidenceRule.evaluate(input(signal: signal, usesTrials: false))
         #expect(result.level == .medium)
-        #expect(result.reason == "Brazil: 1,240 page views and 12 starts in 90 days.")
+        #expect(result.reason == "Brazil: \(PricingText.grouped(1240)) page views and 12 starts in 90 days.")
         #expect(PriceConfidenceRule.evaluate(input(signal: signal, usesTrials: true)).level == .low)
     }
 
@@ -128,7 +128,7 @@ struct PriceConfidenceRuleTests {
         let own = sample(40, trials: 1)
         let result = PriceConfidenceRule.evaluate(input(signal: own, pooled: pooledEurope(own: own, region: sample(2100, trials: 24))))
         #expect(result.level == .medium)
-        #expect(result.reason == "Europe: 2,100 page views and 24 trials in 90 days.")
+        #expect(result.reason == "Europe: \(PricingText.grouped(2100)) page views and 24 trials in 90 days.")
         #expect(result.borrowedFrom == .europe)
     }
 
@@ -149,7 +149,7 @@ struct PriceConfidenceRuleTests {
     @Test func aClearEarlierChangeIsSure() {
         let result = PriceConfidenceRule.evaluate(input(signal: sample(300, trials: 10), prior: change(before: lift.before, after: lift.after)))
         #expect(result.level == .high)
-        #expect(result.reason == "Your May change: 41 → 70 starts, 90% range +0.5 to +2.1 points.")
+        #expect(result.reason == "Your May change: 41 → 70 starts, 90% range \(PriceConfidenceText.points(0.5)) to \(PriceConfidenceText.points(2.1)) points.")
         #expect(result.effect?.excludesZero == true)
     }
 

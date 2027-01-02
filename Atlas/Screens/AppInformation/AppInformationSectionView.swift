@@ -41,6 +41,7 @@ struct AppInformationSectionView: View {
         .accessibilityIdentifier("workspace.appInformation")
         .task(id: app.id) { await open() }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.appInformation, of: app.id) else { return }
             Task {
                 if let viewModel { await load(viewModel) }
             }

@@ -19,7 +19,7 @@ enum WaysToPayText {
 
     /// "Jan 15".
     static func shortDay(_ day: String) -> String {
-        AnalyticsDay(iso: day)?.date.formatted(shortStyle) ?? day
+        AnalyticsDay(iso: day).map { AnalyticsText.day($0.date) } ?? day
     }
 
     static func place(_ territoryID: String) -> String {
@@ -88,14 +88,6 @@ enum WaysToPayText {
         return PricingText.signedPercent(Int(((price / first - 1).doubleValue * 100).rounded()))
     }
 
-    private static func style(_ base: Date.FormatStyle) -> Date.FormatStyle {
-        var style = base
-        style.locale = Locale(identifier: "en_US")
-        style.timeZone = .gmt
-        return style
-    }
-
-    private static let longStyle = style(Date.FormatStyle().year().month(.wide).day())
-    private static let dayStyle = style(Date.FormatStyle().month(.wide).day())
-    private static let shortStyle = style(Date.FormatStyle().month(.abbreviated).day())
+    private static let longStyle = Date.FormatStyle(timeZone: .gmt).year().month(.wide).day()
+    private static let dayStyle = Date.FormatStyle(timeZone: .gmt).month(.wide).day()
 }

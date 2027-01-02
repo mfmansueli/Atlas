@@ -57,4 +57,21 @@ struct WorkspaceSectionModelsTests {
         now += 61
         #expect(store.models(for: "1").needsLoad(.screenshots, refreshCount: 0))
     }
+
+    /// Every app's other sections keep what they have, not only the open
+    /// one's.
+    @Test func aPushLeavesWhatItDidntChange() {
+        let store = WorkspaceSectionModels()
+        for appID in ["lumen", "habitat"] {
+            store.models(for: appID).didLoad(.storePage, refreshCount: 0)
+            store.models(for: appID).didLoad(.reviews, refreshCount: 0)
+        }
+        store.prepareRefresh(.pushed(["lumen": [.storePage]]), after: 0)
+        #expect(store.models(for: "lumen").needsLoad(.storePage, refreshCount: 1))
+        #expect(!store.models(for: "lumen").needsLoad(.reviews, refreshCount: 1))
+        #expect(!store.models(for: "habitat").needsLoad(.storePage, refreshCount: 1))
+        store.prepareRefresh(.everything, after: 1)
+        #expect(store.models(for: "habitat").needsLoad(.storePage, refreshCount: 2))
+        #expect(store.models(for: "lumen").needsLoad(.reviews, refreshCount: 2))
+    }
 }

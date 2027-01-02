@@ -13,6 +13,9 @@ struct TwoPathDay: Hashable, Sendable, Identifiable {
     var fromPage: Int
     var straight: Int
     var isArriving: Bool
+    /// False for a day read before Atlas counted the downloads without a
+    /// page: all of them read as from the page, so the two ways aren't said.
+    var saysWhichWay = true
 
     var id: AnalyticsDay { day }
     var total: Int { fromPage + straight }

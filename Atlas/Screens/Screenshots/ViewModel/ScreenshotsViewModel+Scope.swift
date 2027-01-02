@@ -37,7 +37,8 @@ extension ScreenshotsViewModel {
     }
 
     /// "12 locales × 5 slots × 2 display types = 120 images · about 600
-    /// requests, 17% of the hourly limit".
+    /// requests, 17% of the hourly limit"; "12 locales × 5 slots on Mac = 60
+    /// images · …" for an app on one device.
     var scopeEstimate: String {
         guard let draft = scopeDraft, let document else { return "" }
         let slots = document.slotCount
@@ -47,6 +48,12 @@ extension ScreenshotsViewModel {
         let displays = renderedDisplays.count { $0 != .iPhoneDuo || hasDuo }
         let liveImages = live.screenshotSets.filter { draft.contains($0.locale) }.reduce(0) { $0 + $1.screenshots.count }
         let estimate = PushCostEstimate.scope(localeCount: draft.count, slotCount: slots, displayTypeCount: displays, liveImages: liveImages)
+        guard context.family.hasIPhoneAndIPad else {
+            return String(
+                localized: "\(draft.count) locales × \(slots) slots on \(context.family.mainDisplay.title) = \(estimate.images) images · \(estimate.requestsSummary)",
+                comment: "kind:description · the languages sheet, what a push sends for an app on one device"
+            )
+        }
         return String(localized: "\(draft.count) locales × \(slots) slots × \(displays) display types = \(estimate.images) images · \(estimate.requestsSummary)")
     }
 

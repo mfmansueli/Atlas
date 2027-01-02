@@ -45,10 +45,28 @@ extension ScreenshotStudioModel {
     /// who localizes. Without a design project Atlas designs, so it
     /// doesn't promise a design AI or a brand there isn't.
     var guidedMakeIntro: String {
+        // Only screenshots to make: no mix to choose.
+        guard guidedMakeableParts.count > 1 else { return guidedScreenshotsIntro }
         guard let brand = shotStyleBrand else {
             return String(localized: "Choose any mix. \(assistantTitle) captures the real app, and Atlas designs, localizes and checks every image.")
         }
         return String(localized: "Choose any mix. \(assistantTitle) captures the real app, \(shotStyleDesigner) designs it in \(brand), and Atlas localizes and checks every image.")
+    }
+
+    /// What to make's line when the app can have only screenshots: on Mac
+    /// and Apple Vision Pro they're designed like iPhone's, and Apple
+    /// Watch's are the captures themselves.
+    private var guidedScreenshotsIntro: String {
+        if family == .watch {
+            return String(
+                localized: "\(assistantTitle) captures the real app in each language, and Atlas checks every image.",
+                comment: "kind:description · What to make, for an app only for Apple Watch"
+            )
+        }
+        return String(
+            localized: "\(assistantTitle) captures the real app, and Atlas localizes and checks every image.",
+            comment: "kind:description · What to make, for an app only for Mac or Apple Vision Pro"
+        )
     }
 
     /// The brand the design AI works in, if any: the design project's, or

@@ -21,23 +21,36 @@ struct AppPreviewSpec: Hashable, Sendable {
     var posterSeconds = 5.0
     var maximumBytes: Int64 = 500 * 1024 * 1024
 
-    /// The devices an App Preview is made for.
+    /// The devices Autopilot makes an App Preview for. Which ones take one the
+    /// person already has is in `DeviceSpec.pieces`.
     static let displayTypes: [ScreenshotDisplayType] = [.iPhone, .iPad]
 
     /// iPhone 6.9″ takes 886 × 1920 (1920 × 886 on its side); iPad 13″
     /// 1200 × 1600 (1600 × 1200), an assumption to check on Apple's
-    /// specifications page. Nil for every other device.
+    /// specifications page. Mac and Apple TV take 1920 × 1080 and Apple Vision
+    /// Pro 3840 × 2160, landscape only. Nil for every other device.
     static func spec(for display: ScreenshotDisplayType, landscape: Bool) -> AppPreviewSpec? {
         let portrait: PixelSize
         switch display {
         case .iPhone: portrait = PixelSize(width: 886, height: 1920)
         case .iPad: portrait = PixelSize(width: 1200, height: 1600)
+        case .mac, .appleTV: return AppPreviewSpec(displayType: display, pixelSize: PixelSize(width: 1920, height: 1080))
+        case .visionPro: return AppPreviewSpec(displayType: display, pixelSize: PixelSize(width: 3840, height: 2160))
         default: return nil
         }
         return AppPreviewSpec(displayType: display, pixelSize: landscape ? portrait.rotated : portrait)
     }
 
     var isLandscape: Bool { pixelSize.isLandscape }
+
+    /// iPhone and iPad take the size upright or turned; the others lie down
+    /// only.
+    var takesTurned: Bool { displayType == .iPhone || displayType == .iPad }
+
+    /// Whether the device takes a video of `size`.
+    func accepts(_ size: PixelSize) -> Bool {
+        size == pixelSize || (takesTurned && size == pixelSize.rotated)
+    }
 
     /// The poster frame's time code, HH:MM:SS:FF: "00:00:05:00".
     var posterTimeCode: String {

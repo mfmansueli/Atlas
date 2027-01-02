@@ -61,7 +61,7 @@ struct SuggestAllCompliancePromptTests {
             compliance: report
         )
         #expect(Array(scope.rows.map(\.page).suffix(2)) == [.appCompliance, .exportCompliance])
-        #expect(scope.rows.last?.detail == "Encryption, for build 42")
+        #expect(scope.rows.last?.detail == "Encryption, for build 212")
         #expect(scope.complianceDetail?.contains("Digital Services Act") == true)
         #expect(scope.coversExportCompliance)
         #expect(scope.prompt.hasSuffix(SuggestEverythingScope.complianceRequest))

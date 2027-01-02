@@ -99,7 +99,7 @@ struct BreakdownTableTests {
         #expect(search.totals.proceeds == nil)
         #expect(search.startRate == .missing)
         #expect(search.detail != nil)
-        #expect(table.footer.contains("doesn’t split starts and proceeds by source"))
+        #expect(table.footer.contains("aren’t split by source here"))
         #expect(!BreakdownDimension.source.hasSales)
     }
 

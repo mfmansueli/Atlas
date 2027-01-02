@@ -28,7 +28,7 @@ struct RatingsSummaryTests {
         #expect(summary.average == 3.5)
         #expect(summary.ratingCount == 400)
         #expect(summary.storefrontCount == 2)
-        #expect(summary.averageText == "3.5")
+        #expect(summary.averageText == ReviewText.rating(3.5))
         #expect(summary.countText
             == "400 ratings in 2 countries, Apple’s average. No answer from France yet. Bars: the 6 written reviews of the last 90 days.")
     }
@@ -115,7 +115,7 @@ struct RatingsSummaryTests {
         #expect(comparison.outcome == .lower(.sure))
         #expect(comparison.count == 15)
         #expect(comparison.earlierCount == 18)
-        #expect(comparison.againstText.hasPrefix("Lower than before 1.3: 4.8 from 18 reviews. Sure."))
+        #expect(comparison.againstText.hasPrefix("Lower than before 1.3: \(ReviewText.rating(4.8)) from 18 reviews. Sure."))
         #expect(comparison.sinceText.hasPrefix("Since 1.3 ("))
     }
 

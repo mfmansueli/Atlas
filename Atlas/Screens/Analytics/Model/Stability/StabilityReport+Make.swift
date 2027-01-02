@@ -45,10 +45,14 @@ extension StabilityReport {
             days: compared.map { day in
                 let dayCrashes = crashesIn.filter { $0.day == day }
                 let daySessions = sessionsIn.filter { $0.day == day }
+                let latest = numbers(newest, crashes: dayCrashes, sessions: daySessions)
+                let previous = older.map { numbers($0, crashes: dayCrashes, sessions: daySessions) }
                 return Day(
                     day: day,
-                    latest: numbers(newest, crashes: dayCrashes, sessions: daySessions).perThousand,
-                    previous: older.flatMap { numbers($0, crashes: dayCrashes, sessions: daySessions).perThousand }
+                    latest: latest.perThousand,
+                    previous: previous?.perThousand,
+                    latestSessions: latest.sessions,
+                    previousSessions: previous?.sessions ?? 0
                 )
             }
         )

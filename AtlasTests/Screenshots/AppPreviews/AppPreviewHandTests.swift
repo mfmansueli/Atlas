@@ -180,6 +180,8 @@ struct AppPreviewHandTests {
         let (model, queue, _) = await model()
         #expect(model.appPreviewSet(locale: "de-DE", displayType: .iPhone, queue: queue) == nil)
         #expect(model.takesAppPreviews(.iPad))
+        #expect(model.takesAppPreviews(.mac))
+        #expect(model.takesAppPreviews(.visionPro))
         #expect(!model.takesAppPreviews(.watch))
     }
 

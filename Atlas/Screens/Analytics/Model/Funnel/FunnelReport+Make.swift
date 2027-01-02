@@ -15,8 +15,16 @@ extension FunnelReport {
         let totals = dataset.totals(in: period)
         let previousTotals = previous.map { dataset.totals(in: $0) }
         let stages = dataset.sellsSubscriptions ? FunnelStage.allCases : FunnelStage.storePage
+        let sources = previous.map { previous in
+            Dictionary(uniqueKeysWithValues: StoreRate.allCases.map { rate in
+                (rate, RatePart.parts(rate, of: dataset.engagement, period: period, previous: previous, by: \.source))
+            })
+        }
         let steps = stages.map { stage in
-            step(stage, dataset: dataset, totals: totals, previousTotals: previousTotals, periods: previous.map { (period, $0) })
+            step(
+                stage, dataset: dataset, totals: totals, previousTotals: previousTotals, periods: previous.map { (period, $0) },
+                sources: StoreRate(stage).flatMap { sources?[$0] }
+            )
         }
         var report = FunnelReport(
             days: days, period: period, previous: previous, isNew: isNew, steps: steps, totals: totals, previousTotals: previousTotals,
@@ -24,7 +32,10 @@ extension FunnelReport {
         )
         if dataset.hasEngagement {
             report.impressionRate = AnalyticsStatistics.rate(count: totals.seenDownloads, total: totals.impressions)
-            report.impressionComparison = previous.map { impressionComparison(dataset, period: period, previous: $0) }
+            report.impressionComparison = sources?[.downloadsPerImpression].map { parts in
+                AnalyticsStatistics.compareMix(parts.map(\.stratum), minimumTotal: AnalyticsStatistics.minimumComparedTotal).comparison
+            }
+            report.channelMix = sources.flatMap { channelMix($0, knowsPageDownloads: !report.lacksPageDownloads) }
         }
         report.callout = callout(for: report, dataset: dataset, changes: changes)
         (report.note, report.noteIsWarning) = note(for: dataset)
@@ -46,7 +57,7 @@ extension FunnelReport {
 
     private static func step(
         _ stage: FunnelStage, dataset: AnalyticsDataset, totals: FunnelTotals, previousTotals: FunnelTotals?,
-        periods: (now: AnalyticsPeriod, before: AnalyticsPeriod)?
+        periods: (now: AnalyticsPeriod, before: AnalyticsPeriod)?, sources: [RatePart<String>]?
     ) -> FunnelStep {
         let gap = gap(for: stage, in: dataset)
         let previousGap = stage.previous.flatMap { self.gap(for: $0, in: dataset) }
@@ -62,8 +73,11 @@ extension FunnelReport {
         }
         guard stage.previous != nil, gap == nil, previousGap == nil else { return step }
         step.rate = totals.rate(stage)
-        if let previousTotals {
-            step.comparison = periods.flatMap { bySource(stage, dataset: dataset, period: $0.now, previous: $0.before) }
+        // A day that says which downloads opened the page is never compared
+        // with one that doesn't: no comparison rather than a wrong one.
+        let isUnknown = stage == .downloads && (totals.lacksPageDownloads || previousTotals?.lacksPageDownloads == true)
+        if let previousTotals, !isUnknown {
+            step.comparison = sources.map(bySource)
                 ?? AnalyticsStatistics.compareAllowingFew(
                     count: totals.rateCount(stage), total: totals.rateTotal(stage),
                     previousCount: previousTotals.rateCount(stage), previousTotal: previousTotals.rateTotal(stage)
@@ -73,55 +87,29 @@ extension FunnelReport {
     }
 
     /// A store page step against the previous period, each source at its own
-    /// earlier rate: a newsletter that ended isn't a worse page. nil for the
-    /// other steps, and when only one source has enough for a rate.
-    private static func bySource(
-        _ stage: FunnelStage, dataset: AnalyticsDataset, period: AnalyticsPeriod, previous: AnalyticsPeriod
-    ) -> PeriodComparison? {
-        guard stage == .pageViews || stage == .downloads else { return nil }
-        var now: [String: (count: Int, total: Int)] = [:]
-        var before: [String: (count: Int, total: Int)] = [:]
-        for fact in dataset.engagement {
-            let count = stage == .pageViews ? fact.pageViews : fact.downloads
-            let total = stage == .pageViews ? fact.impressions : fact.pageViews
-            if period.contains(fact.day) {
-                now[fact.source, default: (0, 0)].count += count
-                now[fact.source, default: (0, 0)].total += total
-            } else if previous.contains(fact.day) {
-                before[fact.source, default: (0, 0)].count += count
-                before[fact.source, default: (0, 0)].total += total
-            }
+    /// earlier rate: a newsletter that ended, or began, isn't a worse page.
+    /// Only the sources there were in both periods are compared, all of them
+    /// together when they're too few for that.
+    private static func bySource(_ parts: [RatePart<String>]) -> PeriodComparison {
+        let shared = parts.filter(\.isShared)
+        if shared.count > 1 {
+            let mix = AnalyticsStatistics.compareMix(shared.map(\.stratum), minimumTotal: AnalyticsStatistics.minimumComparedTotal).comparison
+            if mix.outcome != .tooFew { return mix }
         }
-        let strata = now.compactMap { source, counts -> MixStratum? in
-            guard let old = before[source], old.total > 0, counts.total > 0 else { return nil }
-            return MixStratum(count: counts.count, total: counts.total, referenceCount: old.count, referenceTotal: old.total)
-        }
-        guard strata.count > 1 else { return nil }
-        let comparison = AnalyticsStatistics.compareMix(strata, minimumTotal: AnalyticsStatistics.minimumComparedTotal).comparison
-        return comparison.outcome == .tooFew ? nil : comparison
+        return AnalyticsStatistics.compareAllowingFew(
+            count: shared.reduce(0) { $0 + $1.count }, total: shared.reduce(0) { $0 + $1.total },
+            previousCount: shared.reduce(0) { $0 + $1.previousCount }, previousTotal: shared.reduce(0) { $0 + $1.previousTotal }
+        )
     }
 
-    /// Downloads per impression against the previous period, each source
-    /// at its own earlier rate.
-    static func impressionComparison(_ dataset: AnalyticsDataset, period: AnalyticsPeriod, previous: AnalyticsPeriod) -> PeriodComparison {
-        var now: [String: (downloads: Int, impressions: Int)] = [:]
-        var before: [String: (downloads: Int, impressions: Int)] = [:]
-        for fact in dataset.engagement {
-            if period.contains(fact.day) {
-                now[fact.source, default: (0, 0)].downloads += fact.downloads
-                now[fact.source, default: (0, 0)].impressions += fact.impressions
-            } else if previous.contains(fact.day) {
-                before[fact.source, default: (0, 0)].downloads += fact.downloads
-                before[fact.source, default: (0, 0)].impressions += fact.impressions
-            }
+    /// The first of the store page's rates, in the funnel's order, that fell
+    /// only because of where people came from. Days that don't say which
+    /// downloads opened the page would read as a rate that fell.
+    private static func channelMix(_ sources: [StoreRate: [RatePart<String>]], knowsPageDownloads: Bool) -> ChannelMix? {
+        for rate in StoreRate.allCases where knowsPageDownloads || rate != .downloads {
+            if let mix = ChannelMix.make(rate, parts: sources[rate] ?? []) { return mix }
         }
-        let strata = now.map { source, counts in
-            MixStratum(
-                count: counts.downloads, total: counts.impressions,
-                referenceCount: before[source]?.downloads ?? 0, referenceTotal: before[source]?.impressions ?? 0
-            )
-        }
-        return AnalyticsStatistics.compareMix(strata, minimumTotal: AnalyticsStatistics.minimumComparedTotal).comparison
+        return nil
     }
 
     private static func callout(for report: FunnelReport, dataset: AnalyticsDataset, changes: [MeasuredChange]) -> FunnelCallout {
@@ -160,6 +148,10 @@ extension FunnelReport {
                 actions: actions
             )
         }
+        // A rate fell, but no source did: where people came from changed.
+        if let mix = report.channelMix {
+            return FunnelCallout(kind: .steady, title: mix.title, text: mix.text, actions: [.breakDown(.source)])
+        }
         if !dataset.sellsSubscriptions {
             let rate = report.impressionRate.text
             return FunnelCallout(
@@ -176,6 +168,13 @@ extension FunnelReport {
                 kind: .steady,
                 title: String(localized: "No earlier period to compare yet"),
                 text: String(localized: "\(name) has \(dataset.dayCount) days of data; comparing \(report.days) days needs \(report.days * 2).")
+            )
+        }
+        if report.lacksPageDownloads {
+            return FunnelCallout(
+                kind: .steady,
+                title: String(localized: "No step is clearly worse", comment: "kind:title · the Analytics funnel, some steps too small to compare"),
+                text: EngagementInputs.incompleteText
             )
         }
         if report.steps.contains(where: { $0.comparison?.outcome == .tooFew }) {

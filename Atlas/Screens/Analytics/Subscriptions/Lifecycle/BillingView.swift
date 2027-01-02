@@ -79,7 +79,7 @@ struct BillingView: View {
                 identifier: "analytics.billing.gracePeriod"
             )
         }
-        AdaptiveGridLayout(minimumWidth: 340, spacing: Spacing.medium) {
+        AdaptiveGridLayout(minimumWidth: Metrics.analyticsTableMinWidth, spacing: Spacing.medium) {
             AnalyticsBox(title: String(localized: "Plan changes"), trailing: AnalyticsText.count(report.planChanges.reduce(0) { $0 + $1.count })) {
                 ForEach(report.planChanges) { ShareBarRow(name: $0.name, count: $0.count, share: $0.share) }
                 Spacer(minLength: Spacing.xSmall).frame(height: Spacing.xSmall)

@@ -38,6 +38,16 @@ struct ScreenshotPushPlan: Hashable, Sendable {
 
     var items: [ScreenshotPlanItem] { groups.flatMap(\.items) }
 
+    /// Apple Watch screenshots changing size, when the push does that.
+    var sizeSwap: ScreenshotSizeSwap? { ScreenshotSizeSwap(groups) }
+
+    /// The changes to count: the old size comes off with the new one, so
+    /// "15 changes" are 15 screenshots, not 30.
+    var countedItems: [ScreenshotPlanItem] {
+        guard let sizeSwap, sizeSwap.adding != nil else { return items }
+        return items.filter { !($0.cell.displayType == .watch && $0.content == .delete) }
+    }
+
     var canPush: Bool { blockedReason == nil }
 
     /// Nothing to show in review: no images, no renders left out and

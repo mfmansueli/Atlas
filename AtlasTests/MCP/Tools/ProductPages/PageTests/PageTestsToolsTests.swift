@@ -236,7 +236,7 @@ struct PageTestsToolsTests {
         let setup = setup()
         await #expect(throws: MCPToolError.self) { try await setup.propose(["reason": "x"]) }
         await #expect(throws: MCPToolError.self) { try await setup.propose(["placement": "icon", "reason": "x"]) }
-        await #expect(throws: MCPToolError.self) { try await setup.propose(["action": "stop"]) }
+        await #expect(throws: MCPToolError.self) { try await setup.propose(["action": "pause", "reason": "x"]) }
         #expect(try await setup.propose(["placement": "search", "reason": "x"]).result["code"] == "no_variant", "search is searchResults")
     }
 

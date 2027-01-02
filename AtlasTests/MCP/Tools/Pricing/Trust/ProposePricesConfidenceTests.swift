@@ -69,7 +69,8 @@ struct ProposePricesConfidenceTests {
         let sure = try await propose(["territory": "BRA", "price": .double(109.9), "confidence": 3], pricing: scenario(.fairly))
         #expect(sure.result["status"] == "refused")
         let reason = try #require(sure.result["reason"]?.stringValue)
-        #expect(reason.hasPrefix("In Brazil, how sure can be at most Fairly sure (2): Brazil: 2,400 page views and 40 trials in 90 days."))
+        let evidence = "Brazil: \(PricingText.grouped(2400)) page views and 40 trials in 90 days."
+        #expect(reason.hasPrefix("In Brazil, how sure can be at most Fairly sure (2): \(evidence)"))
         #expect(reason.hasSuffix("Send confidence 2 or lower."))
     }
 

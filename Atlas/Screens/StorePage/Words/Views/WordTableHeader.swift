@@ -20,7 +20,7 @@ struct WordTableHeader: View {
                 name(Text("Popularity", comment: "kind:column · Check Words, Apple's popularity score"), isFirst: !showsWord)
             }
             name(
-                Text("With 1,000+ ratings", comment: "kind:column · Check Words, how many apps have a thousand ratings or more"),
+                Text("With \(AnalyticsText.thousand)+ ratings", comment: "kind:column · Check Words, how many apps have a thousand ratings or more"),
                 isFirst: !showsWord && !hasPopularity
             )
             name(Text("Word in the name", comment: "kind:column · Check Words, how many apps have the word in their name"), isFirst: false)

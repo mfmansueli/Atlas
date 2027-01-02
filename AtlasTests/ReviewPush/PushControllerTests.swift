@@ -22,8 +22,8 @@ struct PushControllerTests {
     @Test func pushesInOrderRemovesPushedChangesAndRecordsThem() async {
         let transport = FakePushTransport()
         let push = controller(transport)
-        var pushedApps: Set<StoreApp.ID> = []
-        push.onPushed = { pushedApps = $0 }
+        var changed: [StoreApp.ID: Set<AppWorkspaceSection>] = [:]
+        push.onPushed = { changed = $0 }
         queue.upsert(contentsOf: [PushFixtures.price("BRA"), PushFixtures.price("MEX"), PushFixtures.listing("Subtitle", app: "habitat")])
 
         push.push(queue.changes)
@@ -36,7 +36,7 @@ struct PushControllerTests {
         #expect(push.phase == .finished)
         #expect(push.doneCount == 3)
         #expect(push.title == "3 pushed")
-        #expect(pushedApps == ["lumen", "habitat"])
+        #expect(changed == ["lumen": [.subscriptionPricing], "habitat": [.storePage]])
         #expect(history.records.count == 2)
         #expect(history.lastRecord(for: "lumen")?.title == "Subscription Pricing · BRA, MEX")
         #expect(history.lastRecord(for: "habitat")?.appName == "App habitat")

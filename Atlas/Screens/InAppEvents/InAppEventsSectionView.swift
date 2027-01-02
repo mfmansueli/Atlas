@@ -49,6 +49,7 @@ struct InAppEventsSectionView: View {
         .accessibilityIdentifier("workspace.inAppEvents")
         .task(id: app.id) { await start() }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.inAppEvents, of: app.id) else { return }
             Task { await reload() }
         }
         .onChange(of: navigator.intent) { handleIntent() }

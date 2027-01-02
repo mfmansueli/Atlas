@@ -40,6 +40,46 @@ struct ReviewRiskLinkFactsTests {
         #expect(ReviewRiskFactsLoader.webURL("localhost") == nil)
     }
 
+    /// English (U.S.) and German as pushed, every link opened.
+    private func pushed(_ statuses: [String: ReviewRiskURLStatus]) throws -> ReviewRiskLinkFacts {
+        var facts = try #require(ReviewRiskFactsLoader.linkFacts(storePage: StorePageContentFixtures.editable, privacyURLs: nil))
+        facts.statuses = statuses
+        return facts
+    }
+
+    @Test func aLinkWaitingInReviewAndPushReplacesThePushedOne() throws {
+        let broken = "https://lumen.example/support"
+        let pushed = try pushed([broken: .httpError(404)])
+        var facts = ReviewRiskFacts(appID: "app1", appName: "Lumen Journal")
+        facts.links = pushed
+        let id = "links:broken.\(broken)"
+        func risks() -> [String] {
+            guard case let .risks(risks) = LinksCheck().run(facts) else { return [] }
+            return risks.map(\.id)
+        }
+        #expect(risks().contains(id))
+
+        var listing = StorePageContentFixtures.editable.listing()
+        listing.edit(.supportURL, in: .englishUS, to: " https://lumen.example/help ")
+        let laid = ReviewRiskFactsLoader.laying(listing, over: pushed)
+        #expect(laid.supportURLs["en-US"] == "https://lumen.example/help")
+        #expect(laid.marketingURLs == pushed.marketingURLs)
+        #expect(laid.statuses == pushed.statuses, "a link that waits isn't opened")
+        facts.links = laid
+        #expect(!risks().contains(id))
+    }
+
+    @Test func aLinkWrittenOrClearedInReviewAndPushCounts() throws {
+        var listing = StorePageContentFixtures.editable.listing()
+        listing.edit(.supportURL, in: .german, to: "https://lumen.example/hilfe")
+        listing.edit(.privacyPolicyURL, in: .englishUS, to: "")
+        listing.edit(.description, in: .german, to: "Nutzungsbedingungen: https://lumen.example/agb")
+        let laid = try ReviewRiskFactsLoader.laying(listing, over: pushed([:]))
+        #expect(laid.supportURLs["de-DE"] == "https://lumen.example/hilfe")
+        #expect(laid.privacyPolicyURLs["en-US"] == nil)
+        #expect(laid.termsURLs["de-DE"] == ["https://lumen.example/agb"])
+    }
+
     @Test func withoutTheStorePageThereAreNoLinkFacts() {
         #expect(ReviewRiskFactsLoader.linkFacts(storePage: nil, privacyURLs: nil) == nil)
     }

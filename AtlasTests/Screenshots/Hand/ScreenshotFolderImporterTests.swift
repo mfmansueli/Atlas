@@ -68,6 +68,22 @@ struct ScreenshotFolderImporterTests {
         #expect(ScreenshotFolderImporter.device(in: ["01.png"]) == nil)
     }
 
+    /// After a new Apple Watch size was chosen, only it goes in, whatever
+    /// the languages use now.
+    @Test func aNewWatchSizeIsTheOnlyOneTaken() throws {
+        var importer = importer
+        importer.watchSizes = ["en-US": [PixelSize(width: 396, height: 484)]]
+        importer.newWatchSize = PixelSize(width: 422, height: 514)
+        let rows = importer.applyingWatchRule(to: importer.rows(for: [
+            found("de-DE/watch/01.png", size: PixelSize(width: 422, height: 514)),
+            found("ja/watch/01.png", size: PixelSize(width: 396, height: 484)),
+        ]))
+        #expect(try #require(rows.first { $0.localeCode == "de-DE" }).isReady)
+        let japanese = try #require(rows.first { $0.localeCode == "ja" })
+        #expect(!japanese.isReady)
+        #expect(japanese.problem == "The new Apple Watch size is 422 × 514 px. These have another one.")
+    }
+
     @Test func theLeadingNumberOrdersTheFiles() {
         let names = ["10.png", "2.png", "01.png"].sorted { ScreenshotFolderImporter.orderKey($0) < ScreenshotFolderImporter.orderKey($1) }
         #expect(names == ["01.png", "2.png", "10.png"])

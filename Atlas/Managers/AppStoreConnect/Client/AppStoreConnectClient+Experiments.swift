@@ -7,7 +7,8 @@ import Foundation
 
 /// Product Page Optimization: the app's tests, a new test with one
 /// treatment and its languages, a library asset placed on a treatment's
-/// page, and starting the test. The asset's upload is the App Asset
+/// page, starting and stopping the test, and putting a treatment on the
+/// app's page. The asset's upload is the App Asset
 /// Library's (`AppStoreConnectClient+AssetLibrary`).
 extension AppStoreConnectClient {
     /// The most pages of tests read; an app has a few.
@@ -46,7 +47,12 @@ extension AppStoreConnectClient {
     }
 
     func createProductPageTreatment(experimentID: String, name: String) async throws -> ProductPageTreatment {
-        let request = ProductPageExperimentRequests.createTreatment(experimentID: experimentID, name: name)
+        try await createProductPageTreatment(experimentID: experimentID, name: name, iconName: nil)
+    }
+
+    /// A treatment that also shows `iconName`, an icon in the app's build.
+    func createProductPageTreatment(experimentID: String, name: String, iconName: String?) async throws -> ProductPageTreatment {
+        let request = ProductPageExperimentRequests.createTreatment(experimentID: experimentID, name: name, iconName: iconName)
         return try await ProductPageExperimentRequests.treatment(in: send(request).data)
     }
 
@@ -69,6 +75,17 @@ extension AppStoreConnectClient {
     /// Starts an approved test, or one Apple does not have to review.
     func startProductPageExperiment(id: String) async throws {
         _ = try await send(ProductPageExperimentRequests.startExperiment(id: id))
+    }
+
+    /// Ends a running test: everyone sees the page as it is again.
+    func stopProductPageExperiment(id: String) async throws {
+        _ = try await send(ProductPageExperimentRequests.stopExperiment(id: id))
+    }
+
+    /// Puts a treatment's screenshots and App Previews on one App Store
+    /// version. On the live one, the test ends and there's no way back.
+    func promoteProductPageTreatment(id: String, storeVersionID: String) async throws {
+        _ = try await send(ProductPageExperimentRequests.promoteTreatment(id: id, storeVersionID: storeVersionID))
     }
 
     /// Deletes a draft test.

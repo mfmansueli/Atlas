@@ -129,6 +129,17 @@ enum AnalyticsMCPJSON {
         ]
     }
 
+    /// Why downloads per page view is missing or has no comparison; empty
+    /// when every day of `periods` says which downloads opened the page.
+    static func unknownNotes(_ periods: FunnelTotals?...) -> [JSONValue] {
+        guard periods.contains(where: { $0?.lacksPageDownloads == true }) else { return [] }
+        return ["""
+        Downloads per page view is missing, or not compared, because some of these days were read before Atlas counted the \
+        downloads that never opened the page; the next refresh reads them again if Apple still has them. Don't work it out \
+        from downloads and pageViews: that counts downloads the page had no part in. Downloads per impression still holds.
+        """]
+    }
+
     /// The newest days, still arriving: their counts can still rise.
     static func arriving(_ dataset: AnalyticsDataset) -> JSONValue {
         guard let arriving = dataset.arriving else { return .null }
@@ -147,7 +158,23 @@ enum AnalyticsMCPJSON {
             "isNew": .bool(state.isNew(finding)),
         ]
         if let details = finding.details { json["details"] = .string(details) }
+        if let size = finding.size { json["aboutAMonth"] = ["amount": .int(size.rounded), "of": .string(size.unit.rawValue)] }
         return .object(json)
+    }
+
+    /// A rate that fell because of where people came from, while no source
+    /// got worse.
+    static func channelMix(_ mix: ChannelMix?) -> JSONValue {
+        guard let mix else { return .null }
+        return [
+            "rate": .string(mix.rate.rawValue),
+            "before": .double(rounded(mix.before)),
+            "now": .double(rounded(mix.now)),
+            "sureness": sureness(mix.howSure),
+            "source": .string(mix.source),
+            "sourceShareBefore": .double(rounded(mix.shareBefore)),
+            "sourceShareNow": .double(rounded(mix.shareNow)),
+        ]
     }
 
     private static func rounded(_ value: Double) -> Double {

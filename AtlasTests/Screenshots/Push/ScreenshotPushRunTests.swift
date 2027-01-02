@@ -282,6 +282,20 @@ struct ScreenshotPushRunTests {
         #expect(clock.now > ScreenshotPushTestClock.october12)
     }
 
+    /// Apple's count says the hour has requests left: a minute is enough.
+    @Test func aRefusalWithRequestsLeftWaitsOnlyAMinute() async {
+        let clock = ScreenshotPushTestClock()
+        let rate = RequestRateTracker(now: { clock.now }, reported: AppStoreConnectRateLimit(limit: 3600, remaining: 3001))
+        let transport = FakeScreenshotUploadTransport(.init(rateLimitedOnce: true))
+        let plan = Fixtures.plan([Fixtures.group(.arabic, live: nil, slots: [0])])
+        let run = await Fixtures.push([plan], environment: Fixtures.environment(transport, clock: clock, rate: rate))
+
+        #expect(run.doneCount == 1)
+        #expect(run.shortPauseUntil == nil)
+        #expect(clock.now >= ScreenshotPushTestClock.october12.addingTimeInterval(60))
+        #expect(clock.now < ScreenshotPushTestClock.october12.addingTimeInterval(5 * 60))
+    }
+
     @Test func requestsFeedTheHourlyMeter() async {
         let rate = RequestRateTracker()
         let transport = FakeScreenshotUploadTransport(.init(remaining: 3228))

@@ -8,8 +8,8 @@ import Foundation
 
 /// The plan's two ways to add a screen: "+ Add a Screen…" by hand, and
 /// Suggest Screens, which asks the assistant and shows what it suggests.
-/// Both work for the set's screens (iPhone and iPad, `.iPhone` here) and for
-/// Apple Watch's own.
+/// Both work for the set's screens (`.iPhone` here, whatever devices take
+/// them: iPhone and iPad, a Mac app's Mac) and for Apple Watch's own.
 extension ScreenshotStudioModel {
     /// Apple's 10 screenshots per device are planned for the set.
     var plansMaximumScreens: Bool { plansMaximumScreens(on: .iPhone) }
@@ -128,7 +128,20 @@ extension ScreenshotStudioModel {
         if display == .watch {
             return String(localized: "New screens go after screen \(count) on Apple Watch. No captions to translate.")
         }
+        if let device = setDeviceWithoutIPhone {
+            return String(
+                localized: "Adds screens after screen \(count) on \(device). Review their translations in Localize and check.",
+                comment: "kind:description · under Add a Screen… in the plan of an app that isn't on iPhone; \"on Mac\""
+            )
+        }
         return String(localized: "Adds screens after screen \(count) on iPhone and iPad. Review their translations in Localize and check.")
+    }
+
+    /// "Mac", "Apple Vision Pro": what the set's screens are captured on
+    /// when the plan has no iPhone; nil when it does.
+    var setDeviceWithoutIPhone: String? {
+        guard let plan = run?.plan, !plan.displayTypes.contains(.iPhone), plan.takesSetScreens(plan.mainDisplay) else { return nil }
+        return plan.mainDisplay.shortTitle
     }
 
     /// "UI tests" folder or file the assistant adds worked-out steps to:

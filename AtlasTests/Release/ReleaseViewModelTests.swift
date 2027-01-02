@@ -183,6 +183,25 @@ struct ReleaseViewModelTests {
         #expect(messages == ["Releasing 1.4. Phased release: 1% of automatic updates today."])
     }
 
+    /// The window was still reading the version when Release Now was
+    /// pressed: what that read brings is from before it.
+    @Test(.timeLimit(.minutes(5)))
+    func aReadFromBeforeTheWriteIsntTheLastOne() async {
+        let (model, _) = await makeModel(.pending)
+        let (held, hold) = AsyncStream.makeStream(of: Void.self)
+        release.statusHold = held
+        let reading = Task { await model.load() }
+        while release.statusHold != nil { await Task.yield() }
+        release.status = Data.status(.live)
+        let releasing = Task { await model.perform(.releaseNow) }
+        while release.actions.isEmpty { await Task.yield() }
+        for _ in 0..<20 { await Task.yield() }
+        hold.finish()
+        await reading.value
+        await releasing.value
+        #expect(model.phase == Data.status(.live).phase)
+    }
+
     @Test func aPhasedReleasePausesResumesAndEndsEarly() async {
         let (model, _) = await makeModel(.phased)
         #expect(card(model)?.title == "1.4 is reaching people little by little")

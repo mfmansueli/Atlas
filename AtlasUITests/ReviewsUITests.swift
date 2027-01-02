@@ -76,7 +76,7 @@ final class ReviewsUITests: XCTestCase {
         let editor = element("reviews.editor.text.r-jp1")
         XCTAssertTrue(editor.waitForExistence(timeout: 15))
         XCTAssertTrue((editor.value as? String ?? "").contains("¥600"), "\(String(describing: editor.value))")
-        let meaning = "In English: Thank you for the kind review. There is a monthly plan too: you can choose it in Settings → Lumen Pro."
+        let meaning = "In English: Thank you for the kind review. There is a monthly plan too: you can choose it in Settings → Lumen Plus."
         XCTAssertTrue(app.staticTexts[meaning].exists)
         attach("rv-edit")
         element("reviews.editor.send.r-jp1").click()

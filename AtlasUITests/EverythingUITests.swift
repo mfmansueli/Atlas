@@ -80,12 +80,12 @@ final class EverythingUITests: XCTestCase {
         XCTAssertTrue(header.label.contains("9 of 18"))
         XCTAssertTrue(element("everything.row.storePage").exists)
 
-        app.buttons["everything.stop"].click()
+        clickAboveTheBar("everything.stop")
         XCTAssertTrue(app.buttons["everything.done"].waitForExistence(timeout: 5))
         XCTAssertTrue(header.label.contains("Stopped receiving"))
         XCTAssertTrue(text(of: element("everything.card.footer")).contains("are refused"))
 
-        app.buttons["everything.done"].click()
+        clickAboveTheBar("everything.done")
         XCTAssertTrue(element("everything.card").waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("overview.later").exists)
     }
@@ -178,6 +178,17 @@ final class EverythingUITests: XCTestCase {
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
+    }
+
+    /// The Overview runs under the Autopilot bar: a button that starts
+    /// there is scrolled out from under it first.
+    private func clickAboveTheBar(_ identifier: String) {
+        let button = app.buttons[identifier]
+        let bar = element("autopilotBar")
+        for _ in 0..<10 where button.frame.maxY > bar.frame.minY {
+            element("workspace.overview").scroll(byDeltaX: 0, deltaY: -120)
+        }
+        button.click()
     }
 
     private func text(of element: XCUIElement) -> String {

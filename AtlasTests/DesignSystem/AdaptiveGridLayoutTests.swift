@@ -29,6 +29,17 @@ struct AdaptiveGridLayoutTests {
         #expect(AdaptiveGridLayout.columnWidth(width: .infinity, columns: most, spacing: 14) == .infinity)
     }
 
+    /// Three versions of a page share the row instead of leaving columns
+    /// empty; more than fit go to the next row.
+    @Test func fewCardsCanFillTheRow() {
+        let filling = AdaptiveGridLayout(minimumWidth: 168, spacing: 14, fillsRow: true)
+        #expect(filling.columns(in: 904, count: 3) == 3)
+        #expect(filling.columns(in: 904, count: 9) == 5)
+        #expect(filling.columns(in: 300, count: 3) == 1)
+        #expect(filling.columns(in: 904, count: 0) == 1)
+        #expect(AdaptiveGridLayout(minimumWidth: 168, spacing: 14).columns(in: 904, count: 3) == 5)
+    }
+
     @Test func columnsShareTheWidth() {
         #expect(AdaptiveGridLayout.columnWidth(width: 838, columns: 3, spacing: 14) == 270)
         #expect(AdaptiveGridLayout.columnWidth(width: 200, columns: 1, spacing: 14) == 200)

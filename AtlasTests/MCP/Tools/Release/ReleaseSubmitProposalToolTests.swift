@@ -49,6 +49,27 @@ struct ReleaseSubmitProposalToolTests {
         #expect(fixtures.proposals.proposal(id: id)?.submission?.itemIDs == [])
     }
 
+    /// The Submit sheet stops there too, so the assistant hears it before
+    /// proposing.
+    @Test func withoutScreenshotsInThePrimaryLanguageItIsRefused() async throws {
+        var fixtures = MCPReleaseFixtures(.prepare, encryption: .exempt)
+        var storePage = SampleStorePageServices()
+        storePage.whatsNew = SampleReleaseData.whatsNew
+        let screenshots = SampleScreenshotsServices()
+        screenshots.live = LiveScreenshots()
+        storePage.screenshots = screenshots
+        fixtures.services.storePage = storePage
+
+        let read = try #require(try await fixtures.get()["platforms"]?.arrayValue?.first)
+        let blockers = try #require(MCPReleaseFixtures.strings(read["submitBlockers"]))
+        #expect(blockers.contains("add screenshots in English (U.S.)"))
+
+        let result = try await fixtures.propose("submit")
+        #expect(result["status"] == "refused")
+        let text = String(describing: result)
+        #expect(text.contains("1.4 has no screenshots in English (U.S.)"))
+    }
+
     /// The person sends what waits in Review & Push first.
     @Test func whatWaitsInReviewAndPushIsANote() async throws {
         let fixtures = MCPReleaseFixtures(.prepare, encryption: .exempt)

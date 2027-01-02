@@ -21,6 +21,10 @@ struct ReviewSheetTokensTests {
         "textMinWidth": Metrics.reviewSheetTextMinWidth,
         "restoreWidth": Metrics.reviewRestoreSheetWidth,
         "restoreHeight": Metrics.reviewRestoreSheetHeight,
+        "restoreStripWidth": Metrics.reviewRestoreStripWidth,
+        "restoreLanguagesWidth": Metrics.reviewRestoreLanguagesWidth,
+        "restoreThumbWidth": Metrics.reviewRestoreThumbWidth,
+        "restoreTabletThumbWidth": Metrics.reviewRestoreTabletThumbWidth,
     ]
 
     @Test func everySizeMatchesTheJSON() throws {

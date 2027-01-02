@@ -20,7 +20,7 @@ extension FindingRules {
     /// Sources with a finding each, at most.
     static let impressionSourceLimit = 2
 
-    static func impressionFindings(_ dataset: AnalyticsDataset, now: Date) -> [AnalyticsFinding] {
+    static func impressionFindings(_ dataset: AnalyticsDataset, context: AnalyticsContext = .empty, now: Date) -> [AnalyticsFinding] {
         guard dataset.hasEngagement, let through = dataset.settledThrough, let first = dataset.firstDay else { return [] }
         let recent = AnalyticsPeriod(ending: through, length: impressionDays)
         let baseline = AnalyticsPeriod(ending: recent.first.adding(-1), length: impressionBaselineDays)
@@ -28,50 +28,76 @@ extension FindingRules {
         // A day whose file never came would read as a fall.
         let missing = dataset.missingEngagementDays
         guard missing.isDisjoint(with: recent.days) else { return [] }
-        let falls = impressionFalls(dataset.engagement, recent: recent, baseline: baseline, missing: missing)
-        return falls.sorted { $0.lost > $1.lost }.prefix(impressionSourceLimit).map { fall in
-            impressionFinding(fall.source, comparison: fall.comparison, recent: recent, now: now)
+        let days = baseline.days.filter { !missing.contains($0) }
+        guard !days.isEmpty else { return [] }
+        let facts = dataset.engagement.filter { $0.day >= baseline.first && $0.day <= recent.last }
+        let falls = impressionFalls(facts, recent: recent, baseline: days)
+        return falls.sorted { $0.fall.lost > $1.fall.lost }.prefix(impressionSourceLimit).map { found in
+            impressionFinding(
+                found, origin: .ofImpressions(from: found.source, in: facts, recent: recent, baseline: days), recent: recent,
+                downloadRate: downloadsPerImpression(of: found.source, in: facts, on: baseline), context: context, now: now
+            )
         }
     }
 
-    /// Each source's impressions in `recent` against `baseline`, kept when
-    /// they surely fell by at least `impressionFall`.
+    /// Each source's impressions in `recent` against the days of `baseline`,
+    /// kept when they surely fell by at least `impressionFall`.
     static func impressionFalls(
-        _ facts: [EngagementFact], recent: AnalyticsPeriod, baseline: AnalyticsPeriod, missing: Set<AnalyticsDay> = []
-    ) -> [(source: String, comparison: CountComparison, lost: Double)] {
+        _ facts: [EngagementFact], recent: AnalyticsPeriod, baseline: [AnalyticsDay]
+    ) -> [(source: String, fall: ImpressionFall)] {
         var daily: [String: [Int: Int]] = [:]
-        for fact in facts where fact.day >= baseline.first && fact.day <= recent.last {
+        for fact in facts {
             daily[fact.source, default: [:]][fact.day.number, default: 0] += fact.impressions
         }
-        let baselineDays = baseline.days.filter { !missing.contains($0) }
-        guard !baselineDays.isEmpty else { return [] }
-        let weeks = Double(baselineDays.count) / Double(recent.length)
         return daily.compactMap { source, days in
-            let before = baselineDays.map { days[$0.number] ?? 0 }
-            let now = recent.days.reduce(0) { $0 + (days[$1.number] ?? 0) }
-            let total = before.reduce(0, +)
-            guard Double(total) / weeks >= Double(impressionMinimumWeekly) else { return nil }
-            let comparison = AnalyticsStatistics.compareCounts(
-                now, exposure: Double(recent.length), previous: total, previousExposure: Double(baselineDays.count),
-                dispersion: AnalyticsStatistics.dispersion(of: before)
-            )
-            guard comparison.outcome.isLower, let change = comparison.change, change <= -impressionFall else { return nil }
-            return (source, comparison, Double(total) / weeks - Double(now))
+            let fall = ImpressionFall(days, recent: recent, baseline: baseline)
+            guard fall.weeklyBefore >= Double(impressionMinimumWeekly), fall.isWorthSaying else { return nil }
+            return (source, fall)
         }
     }
 
-    private static func impressionFinding(_ source: String, comparison: CountComparison, recent: AnalyticsPeriod, now: Date) -> AnalyticsFinding {
-        let weeks = Double(impressionBaselineDays) / Double(impressionDays)
-        let weekly = AnalyticsText.count(Int((Double(comparison.previous) / weeks).rounded()))
+    /// What `source`'s impressions brought before they fell; nil with too few
+    /// for a rate.
+    private static func downloadsPerImpression(of source: String, in facts: [EngagementFact], on baseline: AnalyticsPeriod) -> Double? {
+        let before = facts.filter { $0.source == source && baseline.contains($0.day) }
+        return AnalyticsStatistics.rate(
+            count: before.reduce(0) { $0 + $1.downloads }, total: before.reduce(0) { $0 + $1.impressions }
+        ).measured?.value
+    }
+
+    private static func impressionFinding(
+        _ found: (source: String, fall: ImpressionFall), origin: FallOrigin?, recent: AnalyticsPeriod, downloadRate: Double?,
+        context: AnalyticsContext, now: Date
+    ) -> AnalyticsFinding {
+        let (source, fall) = found
+        let comparison = fall.comparison
+        let weekly = AnalyticsText.count(Int(fall.weeklyBefore.rounded()))
         let thisWeek = AnalyticsText.count(comparison.count)
-        let fall = AnalyticsText.wholePercent(-(comparison.change ?? 0))
+        let part = AnalyticsText.wholePercent(-(comparison.change ?? 0))
         let day = AnalyticsText.day(recent.first.adding(-1).date)
         let name = impressionSourceName(source)
         let isSearch = source.lowercased().contains("search")
+        var numbers = [
+            FindingNumber(label: String(
+                localized: "7 days to \(AnalyticsText.day(recent.last.date))", comment: "kind:label · a finding's number, the newest complete week"
+            ), value: thisWeek),
+            FindingNumber(label: String(localized: "A week, 4 weeks before", comment: "kind:label · a finding's number"), value: weekly),
+            FindingNumber(label: String(localized: "Difference", comment: "kind:label · a finding's number"), value: "−\(part)"),
+        ]
+        if let origin {
+            numbers.append(FindingNumber(
+                label: String(localized: "\(origin.place.countryName), a week", comment: "kind:label · a finding's number: one country's impressions"),
+                value: AnalyticsText.count(Int(origin.now.rounded())),
+                note: String(
+                    localized: "\(AnalyticsText.count(Int(origin.before.rounded()))) before", comment: "kind:label · the same number in the days before"
+                )
+            ))
+        }
+        let locale = origin.flatMap { context.locale(for: $0.place.territory)?.code }
         return AnalyticsFinding(
             id: "impressions.\(source)", source: .builtIn,
-            title: String(localized: "\(name) impressions fell \(fall) after \(day)", comment: "kind:suggestion-title"),
-            why: isSearch
+            title: String(localized: "\(name) impressions fell \(part) after \(day)", comment: "kind:suggestion-title"),
+            why: origin.map { impressionOriginWhy($0, isSearch: isSearch) } ?? (isSearch
                 ? String(
                     localized: "\(thisWeek) against \(weekly) a week. Search ranks the name, subtitle and keywords.",
                     comment: "kind:description · why search impressions fell"
@@ -79,14 +105,8 @@ extension FindingRules {
                 : String(
                     localized: "\(thisWeek) against \(weekly) a week. Check what was pushed around then.",
                     comment: "kind:description · why impressions from a source fell"
-                ),
-            numbers: [
-                FindingNumber(label: String(
-                    localized: "7 days to \(AnalyticsText.day(recent.last.date))", comment: "kind:label · a finding's number, the newest complete week"
-                ), value: thisWeek),
-                FindingNumber(label: String(localized: "A week, 4 weeks before", comment: "kind:label · a finding's number"), value: weekly),
-                FindingNumber(label: String(localized: "Difference", comment: "kind:label · a finding's number"), value: "−\(fall)"),
-            ],
+                )),
+            numbers: numbers,
             sureness: comparison.howSure ?? .notVerySure,
             surenessDetail: String(
                 localized: """
@@ -95,9 +115,24 @@ extension FindingRules {
                 """,
                 comment: "kind:tooltip · how sure impressions fell"
             ),
-            action: isSearch ? .storePage(locale: nil) : .changes, secondAction: isSearch ? .changes : nil,
-            date: now, signal: comparison.ratio
+            action: isSearch ? .storePage(locale: locale) : .changes, secondAction: isSearch ? .changes : nil,
+            date: now, signal: comparison.ratio, size: FindingSize(downloadRate.map { fall.lost * $0 }, over: recent.length, unit: .downloads)
         )
+    }
+
+    private static func impressionOriginWhy(_ origin: FallOrigin, isSearch: Bool) -> String {
+        let country = origin.place.countryName
+        let now = AnalyticsText.count(Int(origin.now.rounded()))
+        let before = AnalyticsText.count(Int(origin.before.rounded()))
+        return isSearch
+            ? String(
+                localized: "Most of it is in \(country): \(now) against \(before) a week. Search ranks the name, subtitle and keywords.",
+                comment: "kind:description · why search impressions fell, in one country"
+            )
+            : String(
+                localized: "Most of it is in \(country): \(now) against \(before) a week. Check what was pushed around then.",
+                comment: "kind:description · why impressions from a source fell, in one country"
+            )
     }
 
     /// "Search", "Browse": Apple's source names, shorter for a title.

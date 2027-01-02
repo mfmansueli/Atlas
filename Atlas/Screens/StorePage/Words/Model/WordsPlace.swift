@@ -16,4 +16,5 @@ struct WordsPlace: Hashable, Sendable {
     var sheet: WordsSheet?
     /// What's typed in Try a Word already.
     var trying = ""
+    var tab = WordsTab.yours
 }

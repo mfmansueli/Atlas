@@ -93,6 +93,13 @@ extension ScreenshotsViewModel {
         return inUse
     }
 
+    /// The size the device's line and its menu name.
+    func deviceSize(_ device: DeviceSpec.Device, locale: String) -> PixelSize {
+        let spec = device.spec
+        guard spec.sameSizeInEveryLanguage else { return spec.mainSize }
+        return spec.shownSize(sizeInUse: WatchSizeRule.sizeInUse(watchSizesInUse(locale: locale)))
+    }
+
     /// The Sizes popover's rows for the device in view: on Apple Watch the
     /// size the app already uses first.
     func deviceSizeRows(_ device: DeviceSpec.Device, locale: String) -> [DeviceSpec.SizeRow] {

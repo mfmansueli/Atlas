@@ -35,6 +35,13 @@ struct ScreenshotPlanInput: Sendable {
         return nextPages[locale.code]
     }
 
+    /// Which of Apple Watch's sets `locale`'s images go in: their size's, or
+    /// the live one's when nothing is added; nil on other devices.
+    func watchType(for locale: StoreLocale, displayType: ScreenshotDisplayType) -> WatchScreenshotType? {
+        guard displayType == .watch else { return nil }
+        return document.watchType(locale: locale.code, live: live) ?? live.set(locale: locale.code, displayType: .watch)?.watchSetType ?? .ultra
+    }
+
     /// An image left out because its language isn't on the version.
     func withoutPage(_ cell: ScreenshotCellKey, locale: StoreLocale) -> ScreenshotPlanExclusion {
         ScreenshotPlanExclusion(
@@ -51,7 +58,7 @@ struct ScreenshotPlanInput: Sendable {
     var snapshot: ScreenshotsSnapshot {
         ScreenshotsSnapshot(
             document: document, live: live, primaryLocale: context.primaryLocale, locales: locales, version: context.version, fonts: fonts,
-            ratings: ratings
+            ratings: ratings, family: context.family
         )
     }
 }

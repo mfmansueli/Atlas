@@ -28,12 +28,8 @@ struct StabilityView: View {
                     counts
                 }
                 if report.days.count > 1, report.hasSessions {
-                    AnalyticsBox(
-                        title: String(localized: "Crashes per 1,000 sessions, by day"),
-                        trailing: [report.latest.version, report.previous?.version].compactMap(\.self).joined(separator: " · ")
-                    ) {
-                        StabilityDaysChart(days: report.days)
-                            .frame(height: 160)
+                    AnalyticsBox(title: String(localized: "Crashes per \(AnalyticsText.thousand) sessions, by day", comment: "kind:section-title")) {
+                        StabilityDaysChart(report: report)
                             .padding(.horizontal, Spacing.medium)
                     }
                 }
@@ -79,7 +75,7 @@ struct StabilityView: View {
             """, comment: "kind:description")
         }
         return String(localized: """
-        Crashes per 1,000 sessions, from Apple’s App Crashes and App Sessions reports. A sample: only people who share \
+        Crashes per \(AnalyticsText.thousand) sessions, from Apple’s App Crashes and App Sessions reports. A sample: only people who share \
         analytics. Stack traces are in Xcode → Organizer.
         """, comment: "kind:description")
     }
@@ -107,7 +103,7 @@ struct StabilityView: View {
     private var rates: some View {
         AdaptiveGridLayout(minimumWidth: 180, spacing: Spacing.medium) {
             AnalyticsStat(
-                label: String(localized: "Crashes per 1,000 sessions · \(report.latest.version)"),
+                label: String(localized: "Crashes per \(AnalyticsText.thousand) sessions · \(report.latest.version)", comment: "kind:label"),
                 value: report.latest.perThousand.map(AnalyticsText.perThousand) ?? "—",
                 note: report.previous.map { previous in
                     String(localized: "\(previous.version): \(previous.perThousand.map(AnalyticsText.perThousand) ?? "—") on the same days")

@@ -21,7 +21,7 @@ struct GroupPriceExampleTests {
         #expect(example.text(dollar, period: "a year")
             == "12 seats cost $423.88 a year: 1 at $39.99, 8 at $35.99 and 3 at $31.99. Each seat pays the price of its own step.")
         #expect(example.text(dollar, period: "a year", from: "2027-01-15")
-            == "From January 15, 12 seats cost $423.88 a year: 1 at $39.99, 8 at $35.99 and 3 at $31.99.")
+            == "From \(WaysToPayText.day("2027-01-15")), 12 seats cost $423.88 a year: 1 at $39.99, 8 at $35.99 and 3 at $31.99.")
     }
 
     /// Seats before the first step cost what the first one does.

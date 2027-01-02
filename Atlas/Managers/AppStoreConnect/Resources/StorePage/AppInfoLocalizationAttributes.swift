@@ -12,6 +12,9 @@ struct AppInfoLocalizationAttributes: Decodable, Sendable {
     var name: String?
     var subtitle: String?
     var privacyPolicyUrl: String?
+    var privacyChoicesUrl: String?
+    /// Apps with a tvOS version only.
+    var privacyPolicyText: String?
 
     /// The texts by listing field, empty ones left out.
     var texts: [ListingField: String] {

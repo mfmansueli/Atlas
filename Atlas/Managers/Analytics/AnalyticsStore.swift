@@ -144,6 +144,7 @@ final class AnalyticsStore {
             events: sales.events.filter { $0.appID == app.id },
             subscribers: sales.subscribers.filter { $0.appID == app.id },
             active: sales.active.filter { $0.appID == app.id },
+            salesDays: Set(sales.days.map(AnalyticsDay.init(number:))),
             reports: reports(for: app.id),
             periods: periods(for: app.id),
             gracePeriod: gracePeriods[app.id],

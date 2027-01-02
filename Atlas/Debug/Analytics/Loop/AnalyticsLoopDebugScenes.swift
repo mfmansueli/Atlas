@@ -13,7 +13,9 @@ import SwiftUI
 /// - Board 95, the two paths: `an-paths` (a), `an-paths-det` (a-det, How
 ///   these two numbers are made open), `an-paths-big` (a-big, Lumen),
 ///   `an-paths-load` (a-load), `an-paths-empty` (a-empty, 3 downloads),
-///   `an-paths-err` (a-err, the check failed with 503).
+///   `an-paths-err` (a-err, the check failed with 503), `an-paths-day`
+///   and `an-paths-day-new` (Lumen, the balloon over a bar, and over one
+///   still arriving).
 /// - Board 96, "Is this you?": `an-own` (b), `an-own-det` (b-det, Why?
 ///   open), `an-own-out` (b-out, Italy left out with its toast),
 ///   `an-own-real` (b-real), `an-own-bd` (b-bd, Break It Down with Italy
@@ -45,15 +47,11 @@ enum AnalyticsLoopDebugScenes {
         case "an-paths-det":
             return scene(loop: AnalyticsLoopDebugSetup(opensDetails: true))
         case "an-paths-big":
-            let store = SampleAnalyticsData.store()
-            store.load(
-                appID: AppIDs.lumen,
-                record: AnalyticsAppRecord(
-                    askedOn: SampleAnalyticsData.date(month: 5, day: 10), lastChecked: SampleAnalyticsData.today, announcedArrival: true
-                ),
-                archive: Data.lumenArchive, reports: SampleReportsData.lumen, gracePeriod: SampleReportsData.lumenGracePeriod
-            )
-            return scene(app: AppIDs.lumen, store: store, loop: AnalyticsLoopDebugSetup())
+            return bigAppScene(AnalyticsLoopDebugSetup())
+        case "an-paths-day":
+            return bigAppScene(AnalyticsLoopDebugSetup(opensBar: 20))
+        case "an-paths-day-new":
+            return bigAppScene(AnalyticsLoopDebugSetup(opensBar: 1))
         case "an-paths-load":
             // Lumen's sales are in; its store-page reports are being read.
             let store = SampleAnalyticsData.store()
@@ -75,6 +73,20 @@ enum AnalyticsLoopDebugScenes {
         default:
             return nil
         }
+    }
+
+    /// Lumen, with enough downloads to see both ways in every bar.
+    @MainActor
+    private static func bigAppScene(_ setup: AnalyticsLoopDebugSetup) -> AnyView {
+        let store = SampleAnalyticsData.store()
+        store.load(
+            appID: AppIDs.lumen,
+            record: AnalyticsAppRecord(
+                askedOn: SampleAnalyticsData.date(month: 5, day: 10), lastChecked: SampleAnalyticsData.today, announcedArrival: true
+            ),
+            archive: Data.lumenArchive, reports: SampleReportsData.lumen, gracePeriod: SampleReportsData.lumenGracePeriod
+        )
+        return scene(app: AppIDs.lumen, store: store, loop: setup)
     }
 
     @MainActor

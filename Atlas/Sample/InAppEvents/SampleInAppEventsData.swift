@@ -8,7 +8,9 @@ import Foundation
 /// Canned In-App Events for Lumen Journal, as on the design's board 40:
 /// the Winter Reflection Challenge (a draft, written in English, Spanish
 /// and Italian, with nine languages suggested by Claude Code), the Mood
-/// Calendar event that goes with 1.4, and Gratitude Week, which ended.
+/// Calendar event that goes with 1.4, and Gratitude Week, which ended. The
+/// Sample App's first event is in the page's languages and fits any month
+/// (`SampleReflectionTexts`).
 enum SampleInAppEventsData {
     typealias AppIDs = SampleApps.AppID
 
@@ -29,7 +31,11 @@ enum SampleInAppEventsData {
     static let territories = TerritoryCatalog.standard.territories.map(\.id)
 
     /// The languages the events are written in or suggested for.
-    static let locales = ["en-US", "en-GB", "de-DE", "ja", "fr-FR", "es-ES", "es-MX", "it", "pt-BR", "ko", "zh-Hans", "ar-SA", "nl-NL", "sv"]
+    static var locales: [String] {
+        SampleFacts.languages(
+            boards: ["en-US", "en-GB", "de-DE", "ja", "fr-FR", "es-ES", "es-MX", "it", "pt-BR", "ko", "zh-Hans", "ar-SA", "nl-NL", "sv"]
+        )
+    }
 
     /// Winter's texts the developer wrote: name, short, long.
     private static let written: [String: [String]] = [
@@ -125,19 +131,20 @@ enum SampleInAppEventsData {
 
     static var winter: InAppEvent {
         InAppEvent(
-            id: winterID, referenceName: "Winter Reflection 2026", badge: .challenge, state: .draft, primaryLocale: "en-US", priority: .normal,
+            id: winterID, referenceName: SampleStage.isOpen ? SampleReflectionTexts.referenceName : "Winter Reflection 2026",
+            badge: .challenge, state: .draft, primaryLocale: "en-US", priority: .normal,
             purpose: .appropriateForAllUsers,
             schedules: [InAppEventSchedule(
                 territories: territories, publishStart: date(month: 11, day: 24), eventStart: date(month: 12, day: 1), eventEnd: date(month: 12, day: 31)
             )],
-            localizations: localizations(winterID, written, media: [card])
+            localizations: localizations(winterID, SampleStage.isOpen ? SampleReflectionTexts.written : written, media: [card])
         )
     }
 
     static var mood: InAppEvent {
         InAppEvent(
-            id: moodID, referenceName: "1.4 Mood Calendar", badge: .majorUpdate, state: .draft, deepLink: moodDeepLink, primaryLocale: "en-US",
-            priority: .high,
+            id: moodID, referenceName: "\(SampleFacts.nextVersion) Mood Calendar", badge: .majorUpdate, state: .draft,
+            deepLink: moodDeepLink, primaryLocale: "en-US", priority: .high,
             purpose: .bringBackLapsedUsers,
             schedules: [InAppEventSchedule(
                 territories: territories, publishStart: date(month: 11, day: 24), eventStart: date(month: 11, day: 24), eventEnd: date(month: 12, day: 8)
@@ -176,17 +183,22 @@ enum SampleInAppEventsData {
         }
     }
 
-    static let gratitudeResults = InAppEventResults(
-        pageViews: 2140, opens: 1060, downloads: 312,
-        note: """
-        From Apple’s App Analytics, \(SampleStage.dayText(date(month: 10, day: 31))) – \(SampleStage.dayText(date(month: 11, day: 7))). \
-        Too few downloads in most countries to compare them.
-        """
-    )
+    static let gratitudeDownloads = 312
+
+    static var gratitudeResults: InAppEventResults {
+        InAppEventResults(
+            pageViews: 2140, opens: 1060, downloads: gratitudeDownloads,
+            note: """
+            From Apple’s App Analytics, \(SampleStage.dayText(date(month: 10, day: 31))) – \(SampleStage.dayText(date(month: 11, day: 7))). \
+            Too few downloads in most countries to compare them.
+            """
+        )
+    }
 
     static var suggestions: [InAppEventTextSuggestion] {
-        locales.compactMap { locale in
-            guard let text = suggested[locale] else { return nil }
+        let texts = SampleStage.isOpen ? SampleReflectionTexts.suggested : suggested
+        return locales.compactMap { locale in
+            guard let text = texts[locale] else { return nil }
             return InAppEventTextSuggestion(
                 eventID: winterID, locale: locale, name: text[0], shortDescription: text[1], longDescription: text[2], why: text[3], source: client,
                 date: SampleReviewsData.today

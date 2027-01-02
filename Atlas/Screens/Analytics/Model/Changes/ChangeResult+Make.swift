@@ -69,6 +69,11 @@ extension ChangeResult {
         guard stage.previous != nil, FunnelReport.gap(for: stage, in: dataset) == nil else { return nil }
         let before = dataset.totals(in: periods.before, filter: filter)
         let after = dataset.totals(in: periods.after, filter: filter)
+        // A day that says which downloads opened the page is never compared
+        // with one that doesn't.
+        if stage == .downloads, before.lacksPageDownloads || after.lacksPageDownloads {
+            return Side(title: title, before: before.rate(stage), after: after.rate(stage), comparison: .tooFew, isUnknown: true)
+        }
         var side = Side(
             title: title, before: before.rate(stage), after: after.rate(stage),
             comparison: AnalyticsStatistics.compare(

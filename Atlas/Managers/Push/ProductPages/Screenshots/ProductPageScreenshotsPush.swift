@@ -45,6 +45,9 @@ struct ProductPageScreenshotsPush: Hashable, Sendable {
         var files: [File]
         /// Nil (from before App Previews) is screenshots.
         var media: ProductPageMedia?
+        /// Nil is a custom product page; a page test sends its versions'
+        /// sets the same way.
+        var owner: MediaSetOwner?
     }
 
     static let path = "/v1/appScreenshotSets"
@@ -55,6 +58,7 @@ struct ProductPageScreenshotsPush: Hashable, Sendable {
     var content: Content
 
     var media: ProductPageMedia { content.media ?? .screenshots }
+    var owner: MediaSetOwner { content.owner ?? .customProductPage }
 
     init(_ content: Content) {
         self.content = content
@@ -99,11 +103,11 @@ struct ProductPageScreenshotsPush: Hashable, Sendable {
     }
 
     func setsPath(localizationID: String) -> String {
-        media.setsPath(localizationID: localizationID, displayType: content.displayType)
+        media.setsPath(localizationID: localizationID, displayType: content.displayType, owner: owner)
     }
 
     func createSet(localizationID: String) -> PushRequest {
-        media.createSet(localizationID: localizationID, displayType: content.displayType)
+        media.createSet(localizationID: localizationID, displayType: content.displayType, owner: owner)
     }
 
     /// The set of this device in a sets response, and what it holds.

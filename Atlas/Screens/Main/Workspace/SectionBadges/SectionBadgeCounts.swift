@@ -138,12 +138,12 @@ struct SectionBadgeCounts: Equatable {
     }
 
     /// Products with an open price suggestion, ways to pay, review
-    /// screenshots, promoted purchases and retention wordings to accept: Pricing's count of prices once it has
-    /// read every product this launch; before that, 1 when the product the
-    /// summary describes has prices likely holding people back and nothing
-    /// for it is queued or dismissed. Apps set to Keep my prices have no
-    /// price suggestions. The sidebar, the toolbar's section menu and the
-    /// Overview's Pricing row all read this one number.
+    /// screenshots, promoted purchases and retention wordings to accept.
+    /// The prices count once every product's were read this launch, ahead
+    /// in the background or in Pricing; until then they add nothing, since
+    /// a guess would change as Pricing opens. Apps set to Keep my prices
+    /// have no price suggestions. The sidebar, the toolbar's section menu
+    /// and the Overview's Pricing row all read this one number.
     @MainActor
     static func pricingCount(
         appID: StoreApp.ID, summaries: AppSummaryStore, modes: PricingModeStore, changes: ChangeQueue, retention: RetentionDraftStore,
@@ -153,7 +153,7 @@ struct SectionBadgeCounts: Equatable {
             + promotedCount(appID: appID, changes: changes)
             + retention.suggestionCount(for: appID)
             + (waysToPay ?? .shared).openCount(for: appID, changes: changes)
-            + pricePricingCount(appID: appID, summaries: summaries, modes: modes, changes: changes)
+            + priceSuggestionCount(appID: appID, summaries: summaries, modes: modes)
     }
 
     /// Review screenshots an assistant made, waiting for Accept.
@@ -172,14 +172,9 @@ struct SectionBadgeCounts: Equatable {
 
     /// The price suggestions alone.
     @MainActor
-    private static func pricePricingCount(appID: StoreApp.ID, summaries: AppSummaryStore, modes: PricingModeStore, changes: ChangeQueue) -> Int {
+    private static func priceSuggestionCount(appID: StoreApp.ID, summaries: AppSummaryStore, modes: PricingModeStore) -> Int {
         guard modes.mode(for: appID).showsSuggestions else { return 0 }
-        if let exact = summaries.pricingSuggestionCounts[appID] { return exact }
-        guard let summary = summaries.pricing[appID]?.value, summary.sellsAnything, (summary.heldBackTerritoryCount ?? 0) > 0,
-              modes.dismissedPriceSuggestions[appID]?.isEmpty ?? true,
-              changes.changes(for: appID, section: .subscriptionPricing).isEmpty
-        else { return 0 }
-        return 1
+        return summaries.pricingSuggestionCounts[appID] ?? 0
     }
 
     /// Every section's suggestions together, for the app in the app menu.

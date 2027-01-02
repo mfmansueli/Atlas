@@ -151,11 +151,11 @@ extension AutopilotCenter {
         await advance(appID, context: context)
     }
 
-    /// Leave a device out of this run (not iPhone): its screens stop being
-    /// captured, its problems close, and the run goes on without it. The
+    /// Leave a device out of this run (not iPhone, nor the only one): its
+    /// screens stop being captured, its problems close, and the run goes on without it. The
     /// next plan has it off too, until the person turns it back on.
     func leaveOut(_ display: ScreenshotDisplayType, appID: StoreApp.ID, context: AutopilotContext) async {
-        guard display != .iPhone, let run = runs[appID], run.stage == .capture || run.stage == .waiting else { return }
+        guard let run = runs[appID], !run.plan.mustPlan(display), run.stage == .capture || run.stage == .waiting else { return }
         update(appID) { run in
             run.plan.setPlans(display, false)
             for index in run.problems.indices where run.problems[index].isOpen && run.problems[index].target.displayType == display {

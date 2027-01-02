@@ -23,19 +23,26 @@ struct StarterPickerView: View {
                         .foregroundStyle(Palette.label2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                TemplateStyleFilter(style: $viewModel.galleryStyle)
-                TemplateGalleryGrid(
-                    viewModel: viewModel,
-                    isFirstRun: true,
-                    onLocked: { starter in pro.require(.template) { Task { await viewModel.chooseStarter(starter) } } },
-                    onUse: { starter in Task { await viewModel.chooseStarter(starter) } }
-                )
+                if viewModel.landscapeDisplay != .visionPro { TemplateStyleFilter(style: $viewModel.galleryStyle) }
+                if let display = viewModel.landscapeDisplay {
+                    LandscapeTemplateGrid(viewModel: viewModel, display: display, inUse: nil, onLocked: needingPro, onUse: use)
+                } else {
+                    TemplateGalleryGrid(viewModel: viewModel, isFirstRun: true, onLocked: needingPro, onUse: use)
+                }
             }
             .padding(Spacing.xxLarge)
         }
         .leavesChatRoom()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screenshots.starters")
+    }
+
+    private func use(_ starter: TemplateStarter) {
+        Task { await viewModel.chooseStarter(starter) }
+    }
+
+    private func needingPro(_ starter: TemplateStarter) {
+        pro.require(.template) { use(starter) }
     }
 
     private var intro: String {

@@ -12,9 +12,10 @@ enum ReviewText {
         rating == 1 ? String(localized: "1 star") : String(localized: "\(rating) stars")
     }
 
-    /// "4.6", always with a point, as the App Store writes it.
+    /// "4.6", or "4,6" where the region writes it so, like the other
+    /// numbers beside it.
     static func rating(_ value: Double) -> String {
-        String(format: "%.1f", (value * 10).rounded() / 10)
+        ((value * 10).rounded() / 10).formatted(.number.precision(.fractionLength(1)))
     }
 
     /// "1,206".

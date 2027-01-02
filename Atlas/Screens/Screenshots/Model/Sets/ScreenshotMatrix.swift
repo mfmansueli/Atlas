@@ -22,6 +22,9 @@ struct ScreenshotMatrix: Hashable, Sendable {
     var ownSlotCounts: [ScreenshotDisplayType: Int] = [:]
     /// The set has Mac screenshots (it has Mac captures).
     var hasMac = false
+    /// The app is on iPhone and iPad; false for one made only for Mac,
+    /// Apple Vision Pro or Apple Watch, which has no rows there.
+    var hasIPhoneAndIPad = true
     /// Rows whose length isn't the set's slot count: sets changed by hand,
     /// and live sets longer than the template, by `ScreenshotHandSet.key`.
     var rowCounts: [String: Int] = [:]
@@ -60,13 +63,15 @@ struct ScreenshotMatrix: Hashable, Sendable {
     /// The set's slots on iPhone and iPad; Apple Watch's and Apple Vision
     /// Pro's own screens, and iPhone Duo's when it has some.
     func slotCount(on display: ScreenshotDisplayType) -> Int {
-        ownSlotCounts[display] ?? (display.hasOwnScreens ? 0 : slotCount)
+        guard hasIPhoneAndIPad || !display.isStandard else { return 0 }
+        return ownSlotCounts[display] ?? (display.hasOwnScreens ? 0 : slotCount)
     }
 
-    /// iPhone, iPhone Duo and iPad, Mac when the set has it, then the
-    /// devices with screens of their own.
+    /// iPhone, iPhone Duo and iPad when the app is on them, Mac when the set
+    /// has it, then the devices with screens of their own.
     var displays: [ScreenshotDisplayType] {
-        ScreenshotDisplayType.standard + (hasMac ? [.mac] : []) + ScreenshotDisplayType.ownScreens.filter { (ownSlotCounts[$0] ?? 0) > 0 }
+        (hasIPhoneAndIPad ? ScreenshotDisplayType.standard : []) + (hasMac ? [.mac] : [])
+            + ScreenshotDisplayType.ownScreens.filter { (ownSlotCounts[$0] ?? 0) > 0 }
     }
 
     /// The localized cells in push order: iPhone then iPad, locales in

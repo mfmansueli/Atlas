@@ -12,7 +12,7 @@ import Foundation
 /// `ladders(for:territoryIDs:commission:)`.
 @MainActor
 struct LivePricingServices: PricingServices {
-    let client: AppStoreConnectClient
+    private(set) var client: AppStoreConnectClient
     var cache = LivePricingCache()
     /// App Analytics and Sales and Trends from `AnalyticsStore`, and the
     /// price history.
@@ -20,6 +20,13 @@ struct LivePricingServices: PricingServices {
     var catalog = TerritoryCatalog.standard
     var baseTerritoryID = "USA"
     var today: () -> Date = { .now }
+
+    /// The same prices and sales, read with `client`.
+    func reading(with client: AppStoreConnectClient) -> LivePricingServices {
+        var services = self
+        services.client = client
+        return services
+    }
 
     func summary(for app: StoreApp) async throws -> PricingSummary {
         let catalog = try await catalog(for: app)

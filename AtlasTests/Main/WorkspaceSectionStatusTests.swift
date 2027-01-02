@@ -32,6 +32,20 @@ struct WorkspaceSectionStatusTests {
         #expect(status.leadingText == "Reading Lumen Journal from Apple…")
     }
 
+    /// Board 117: the Captures page of an Apple Watch or Apple Vision Pro
+    /// app.
+    @Test func screenshotsSaysWhatItsCapturesPageHas() {
+        let status = WorkspaceSectionStatus(section: .screenshots, notPushed: 2, facts: .init(captures: "No captures yet"))
+        #expect(status.stateText == "No captures yet")
+        #expect(status.text == "No captures yet · 2 not pushed")
+    }
+
+    /// Board 122: Screenshots on its page test says where the test is.
+    @Test func screenshotsSaysWhereItsPageTestIs() {
+        let facts = WorkspaceSectionStatus.Facts(captures: "No captures yet", pageTest: "Page test · running, day 12")
+        #expect(WorkspaceSectionStatus(section: .screenshots, waiting: 12, facts: facts).stateText == "Page test · running, day 12")
+    }
+
     @Test func eachSectionNamesWhatWaitsInIt() {
         #expect(WorkspaceSectionStatus(section: .screenshots, waiting: 12).stateText == "12 captions suggested")
         #expect(WorkspaceSectionStatus(section: .appInformation, waiting: 7).stateText == "7 answers suggested")
@@ -75,7 +89,7 @@ struct WorkspaceSectionStatusTests {
 
     @Test func reviewsLeadWithTheRating() {
         let status = WorkspaceSectionStatus(section: .reviews, note: "auto-reply on", facts: .init(rating: 4.66, withoutReply: 4))
-        #expect(status.leadingText == "4.7 ★ · 4 reviews without a reply · auto-reply on")
+        #expect(status.leadingText == "\(4.7.formatted(.number.precision(.fractionLength(1)))) ★ · 4 reviews without a reply · auto-reply on")
         #expect(WorkspaceSectionStatus(section: .reviews, facts: .init(withoutReply: 1)).stateText == "1 review without a reply")
         #expect(WorkspaceSectionStatus(section: .reviews, facts: .init(withoutReply: 0)).stateText == "No review waits for a reply")
         #expect(WorkspaceSectionStatus(section: .reviews).stateText == nil)
@@ -105,5 +119,15 @@ struct WorkspaceSectionStatusTests {
         let live = InAppEvent(id: "3", referenceName: "Summer", state: .published)
         #expect(WorkspaceSectionStatus.Facts.eventsNeedingArtwork([draft, rejected, live]) == 2)
         #expect(!WorkspaceSectionStatus.Facts.waitsForArtwork(live))
+    }
+
+    /// While its answers wait for Apple the line is about that alone; what
+    /// isn't pushed is in the pill at the bottom (README-DS §35).
+    @Test func aWaitForAppleIsTheWholeLine() {
+        let wait = WorkspaceSectionStatus.Wait(text: "Waiting for Apple until 15:10", spoken: "Updating. Waiting for Apple until 15:10")
+        let status = WorkspaceSectionStatus(section: .storePage, waiting: 32, notPushed: 3, facts: .init(languages: 6), wait: wait)
+        #expect(status.leadingText == wait.text)
+        #expect(status.notPushedText == nil)
+        #expect(status.text == wait.spoken)
     }
 }

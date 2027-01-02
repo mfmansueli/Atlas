@@ -84,7 +84,7 @@ enum PaywallContext: Hashable, Sendable {
                 comment: "kind:sheet-body"
             )
         case .template, .templateDevice:
-            String(localized: "All 14 templates for every device: Mac, iPad, iPhone Duo, Vision Pro, Apple Watch. 3 iPhone and iPad templates stay free.")
+            String(localized: "14 templates for iPhone, iPad and iPhone Duo, 12 for Mac and 7 for Vision Pro. 3 iPhone and iPad templates stay free.")
         case .eventArtwork:
             String(localized: "A matching event card and details image, in three concepts. Using your own files stays free.")
         case .promotedPicture:

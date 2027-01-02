@@ -119,7 +119,7 @@ extension OverviewSectionView {
                     )
                 }
             },
-            checkAgain: { await checkReviewRisks() }
+            checkAgain: { [app, reviewRisks] in await reviewRisks?.checkAgain(app) }
         )
     }
 
@@ -136,30 +136,5 @@ extension OverviewSectionView {
         case .copied: navigator.toast = WorkspaceToast(message: ToastMessage(text: AssistantAskStarter.copiedText(client: client)))
         case .busy: navigator.toast = WorkspaceToast(message: ToastMessage(text: AssistantAsk.busyTitle(client: client)))
         }
-    }
-
-    // MARK: - App Review risks
-
-    /// A report older than this is read again when Overview opens.
-    private static var reviewRiskMaximumAge: TimeInterval { 24 * 3600 }
-
-    /// On opening when the last check is old, and after every Refresh.
-    func checkReviewRisksIfOld() async {
-        let center = ReviewRiskCenter.shared
-        if navigator.refreshCount == 0, let checked = center.lastReport(for: app.id)?.checkedAt,
-           center.now().timeIntervalSince(checked) < Self.reviewRiskMaximumAge
-        {
-            return
-        }
-        await checkReviewRisks()
-    }
-
-    func checkReviewRisks() async {
-        let center = ReviewRiskCenter.shared
-        guard let workspace = assistants.workspace, !center.checking.contains(app.id) else { return }
-        let loader = ReviewRiskFactsLoader(
-            services: workspace.services, changes: workspace.changes, versions: versions, apps: workspace.apps, launcher: launcher
-        )
-        await center.check(app, loader: loader, refresh: true)
     }
 }

@@ -6,7 +6,7 @@
 import Foundation
 import Observation
 
-/// Check Words (README-DS §25): one language's keywords for the next
+/// Check Words (README-DS §25, §36): one language's keywords for the next
 /// version, what Apple's public search shows for each in one country and,
 /// with Apple Ads connected, Apple's popularity score.
 ///
@@ -21,6 +21,8 @@ final class WordsViewModel {
     private(set) var country: String
     /// The word the person picked, as `StoreSearchQuery.key`.
     private(set) var picked: String?
+    /// Changing it keeps the words as they are.
+    var tab: WordsTab
     var sheet: WordsSheet?
     /// What's typed in Try a Word.
     var trying: String
@@ -42,6 +44,7 @@ final class WordsViewModel {
         locale = place.locale
         country = (place.country ?? place.locale.regionCode).uppercased()
         picked = place.word.map(StoreSearchQuery.key)
+        tab = place.tab
         sheet = place.sheet
         trying = place.trying
     }
@@ -71,7 +74,31 @@ final class WordsViewModel {
         String(localized: "\(KeywordAnalysis.limit.count(keywords)) of \(KeywordAnalysis.limit.maximum)", comment: "kind:badge · Check Words, how much of the field is used")
     }
 
-    var isOverLimit: Bool { KeywordAnalysis.limit.count(keywords) > KeywordAnalysis.limit.maximum }
+    /// How many characters the next words can have, commas included; under
+    /// zero when the field is over already.
+    var charactersLeft: Int { KeywordAnalysis.limit.maximum - KeywordAnalysis.limit.count(keywords) }
+
+    var isOverLimit: Bool { charactersLeft < 0 }
+
+    /// The field has little room left: its count turns to warn.
+    var isNearLimit: Bool { KeywordAnalysis.limit.count(keywords) >= Metrics.wordNearLimitCount }
+
+    /// "Keywords, 96 of 100 characters, not pushed".
+    var fieldSpeech: String {
+        let count = KeywordAnalysis.limit.count(keywords), limit = KeywordAnalysis.limit.maximum
+        return isPending
+            ? String(localized: "Keywords, \(count) of \(limit) characters, not pushed", comment: "kind:accessibility-label · Check Words, the chips")
+            : String(localized: "Keywords, \(count) of \(limit) characters", comment: "kind:accessibility-label · Check Words, the chips")
+    }
+
+    /// The words App Store Connect has, as of the last read or push.
+    var sentKeywords: String { page.nextListing?.draft(.keywords, in: locale).remote ?? "" }
+
+    /// The word is only on this Mac: App Store Connect doesn't have it yet.
+    func isAdded(_ word: String) -> Bool {
+        let key = StoreSearchQuery.key(word)
+        return !WordSwap.words(in: sentKeywords).contains { StoreSearchQuery.key($0) == key }
+    }
 
     // MARK: - The suggestion
 
@@ -115,6 +142,12 @@ final class WordsViewModel {
 
     func pick(_ word: String) {
         picked = StoreSearchQuery.key(word)
+    }
+
+    /// A chip's click: its word's apps, which are in Your Words.
+    func showApps(of word: String) {
+        pick(word)
+        tab = .yours
     }
 
     /// The row above or below, for the arrow keys.

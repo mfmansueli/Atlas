@@ -262,7 +262,10 @@ struct ReviewPushSheet: View {
         }
         .sheet(item: $restoringScreenshots) { presentation in
             if let record = history.records.first(where: { $0.id == presentation.recordID }) {
-                ScreenshotRestoreSheet(record: record, locale: presentation.locale, height: size.restoreHeight) {
+                ScreenshotRestoreSheet(record: record, locale: presentation.locale, height: size.restoreHeight) { message in
+                    restoringScreenshots = nil
+                    showRestored(message, of: record)
+                } onSeeChanges: {
                     restoringScreenshots = nil
                     showRestored(record)
                 }
@@ -288,6 +291,19 @@ struct ReviewPushSheet: View {
     private func showRestored(_ record: PushRecord) {
         if record.appID != viewModel.selectedAppID { viewModel.scope = .allApps }
         navigator.showToPush()
+    }
+
+    /// Screenshots put back: the page they're on says it. Another app's are
+    /// on To Push.
+    private func showRestored(_ message: ScreenshotRestoredMessage, of record: PushRecord) {
+        guard record.appID == viewModel.selectedAppID else {
+            showRestored(record)
+            toast = message.toast
+            return
+        }
+        viewModel.screenshots.restored = message
+        dismiss()
+        navigator.open(.screenshots, intent: .showScreenshots)
     }
 
     private func showResults() {

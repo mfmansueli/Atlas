@@ -20,9 +20,9 @@ extension FindingRules {
         let worse = surelyWorse(mixes)
         guard !worse.isEmpty else { return [] }
         let table = BreakdownTable.make(dataset, dimension: .territory, period: period, context: context)
-        return worse.sorted { $0.mix.lost > $1.mix.lost }.prefix(territoryLimit).compactMap { code, mix, sureness in
-            guard let row = table.rows.first(where: { $0.id == code }) else { return nil }
-            return territoryFinding(row, mix: mix, sureness: sureness, appName: dataset.appName, context: context, now: now)
+        return worse.sorted { $0.mix.lost > $1.mix.lost }.prefix(territoryLimit).compactMap { found in
+            guard let row = table.rows.first(where: { $0.id == found.code }) else { return nil }
+            return territoryFinding(row, found: found, days: period.length, appName: dataset.appName, context: context, now: now)
         }
     }
 
@@ -62,8 +62,10 @@ extension FindingRules {
     }
 
     private static func territoryFinding(
-        _ row: BreakdownRow, mix: MixComparison, sureness: HowSure, appName name: String, context: AnalyticsContext, now: Date
+        _ row: BreakdownRow, found: (code: String, mix: MixComparison, sureness: HowSure), days: Int, appName name: String,
+        context: AnalyticsContext, now: Date
     ) -> AnalyticsFinding {
+        let (mix, sureness) = (found.mix, found.sureness)
         let locale = context.locale(for: row.id)
         var causes: [String] = []
         switch context.textState(for: row.id) {
@@ -92,17 +94,14 @@ extension FindingRules {
                     note: String(localized: "\(name) elsewhere \(expected)", comment: "kind:label · the rest of the app's rate for the same sources")
                 ),
                 FindingNumber(label: String(localized: "Page views per impression"), value: row.viewRate.text),
-                FindingNumber(
-                    label: String(localized: "At the usual rate, 28 days", comment: "kind:label · a finding's number: what the country could bring"),
-                    value: String(localized: "+\(AnalyticsText.count(Int(mix.lost.rounded()))) downloads", comment: "kind:label · a finding's number")
-                ),
             ],
             sureness: sureness,
             surenessDetail: String(
                 localized: "\(AnalyticsText.count(mix.count)) downloads from \(AnalyticsText.count(mix.total)) impressions; \(AnalyticsText.count(Int(mix.expected.rounded()))) at the rest of \(name)’s rate for each source.",
                 comment: "kind:tooltip · how sure a territory downloads less, source by source"
             ),
-            action: .storePage(locale: locale?.code), secondAction: second, date: now, signal: mix.rate.fraction, gain: mix.lost
+            action: .storePage(locale: locale?.code), secondAction: second, date: now, signal: mix.rate.fraction,
+            size: FindingSize(mix.lost, over: days, unit: .downloads)
         )
     }
 }

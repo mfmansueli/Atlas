@@ -26,8 +26,9 @@ struct ScreenshotMatrixBuilder {
             matrix.ownSlotCounts[display] = count
         }
         matrix.hasMac = document.displays.contains(.mac)
+        matrix.hasIPhoneAndIPad = snapshot.family.hasIPhoneAndIPad
         let engine = ScreenshotLayoutEngine(catalog: snapshot.fonts, ratings: snapshot.ratings, reviews: snapshot.reviews)
-        for display in document.displays {
+        for display in snapshot.displays {
             for slot in 0..<document.slotCount(on: display) {
                 for code in localized {
                     guard let locale = snapshot.locale(code: code) else { continue }
@@ -48,7 +49,7 @@ struct ScreenshotMatrixBuilder {
     /// A cell rendered from the template.
     func managedCell(_ key: ScreenshotCellKey, locale: StoreLocale, snapshot: ScreenshotsSnapshot, engine: ScreenshotLayoutEngine) -> ScreenshotCell {
         let document = snapshot.document
-        let live = snapshot.live.screenshot(locale: key.locale, displayType: key.displayType, slot: key.slot)
+        let live = document.liveSet(locale: key.locale, displayType: key.displayType, in: snapshot.live)?.screenshot(slot: key.slot)
         var cell = ScreenshotCell(
             key: key, state: .empty, image: .none, caption: nil, capture: nil, checks: [],
             showsPrimaryInterface: false, proposal: document.proposal(locale: key.locale, slot: key.slot)?.source, live: live
@@ -91,13 +92,15 @@ struct ScreenshotMatrixBuilder {
         cell.showsPrimaryInterface = capture.map { !$0.isInterfaceLocalized } ?? false
         cell.checks = ScreenshotChecker.checks(for: layout, capture: capture, primaryLocaleName: snapshot.primaryLocale.name, ratings: snapshot.ratings)
         cell.image = .render(RenderJob(key: renderKey, layout: layout, capture: capture?.capture, companion: companion))
-        cell.state = state(of: cell, renderKey: renderKey, pushed: document.pushedRender(for: key))
+        cell.state = state(of: cell, takesCaption: captionSlot != nil, renderKey: renderKey, pushed: document.pushedRender(for: key))
         return cell
     }
 
-    private func state(of cell: ScreenshotCell, renderKey: RenderKey, pushed: PushedRender?) -> ScreenshotCellState {
+    /// `takesCaption`: false on Apple Watch, and for a screen the person left
+    /// without text on Apple Vision Pro.
+    private func state(of cell: ScreenshotCell, takesCaption: Bool, renderKey: RenderKey, pushed: PushedRender?) -> ScreenshotCellState {
         if cell.capture == nil { return .noCapture }
-        if cell.caption == nil, cell.key.displayType.hasCaptions { return .noCaption }
+        if cell.caption == nil, takesCaption { return .noCaption }
         if let failure = cell.firstFailure { return .failed(reason: failure.shortReason ?? String(localized: "Check failed")) }
         if let live = cell.live, let pushed, pushed.renderKey == renderKey, pushed.checksum == live.checksum { return .live }
         return .notPushed

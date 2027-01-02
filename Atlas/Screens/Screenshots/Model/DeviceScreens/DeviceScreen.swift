@@ -11,6 +11,7 @@ import Foundation
 struct DeviceScreen: Codable, Hashable, Sendable {
     var name: String
     /// The set slot whose caption (and template slot) it uses; nil when it
-    /// has no caption (Apple Watch).
+    /// has no caption: Apple Watch, or one left without text on Apple
+    /// Vision Pro.
     var captionSlot: Int?
 }

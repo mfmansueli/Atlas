@@ -154,7 +154,11 @@ extension RetentionReport {
             return Week(
                 last: period.last,
                 withMessage: with.opened >= 5 ? Double(with.stayed) / Double(with.opened) : nil,
-                noMessage: without.opened >= 5 ? Double(without.stayed) / Double(without.opened) : nil
+                noMessage: without.opened >= 5 ? Double(without.stayed) / Double(without.opened) : nil,
+                withMessageOpened: with.opened,
+                withMessageStayed: with.stayed,
+                noMessageOpened: without.opened,
+                noMessageStayed: without.stayed
             )
         }
     }

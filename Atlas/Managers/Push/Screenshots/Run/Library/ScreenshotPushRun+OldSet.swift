@@ -147,11 +147,11 @@ extension ScreenshotPushRun {
         follow(placed, in: groupID)
     }
 
-    /// What goes in each place: a set changed by hand has it, another takes
+    /// What goes in each place: a set changed by hand or restored has it, another takes
     /// each new image's slot and what was live in the others.
     private func finalPlaces(_ groupID: String) -> [ScreenshotHandTarget] {
         guard let group = sets[groupID]?.group else { return [] }
-        if let arrangement = group.arrangement { return arrangement }
+        if let order = group.arrangement ?? group.restoredOrder { return order }
         let new = Dictionary(uploads(in: groupID).map { (items[$0].plan.cell.slot, items[$0].id) }) { first, _ in first }
         let live = group.liveSet?.screenshots ?? []
         return (0..<max(live.count, (new.keys.max() ?? -1) + 1)).compactMap { slot in
@@ -171,10 +171,12 @@ extension ScreenshotPushRun {
             return shot
         }
         group.liveSet?.screenshots = screenshots
-        group.arrangement = group.arrangement?.map { place in
+        func follow(_ place: ScreenshotHandTarget) -> ScreenshotHandTarget {
             guard case let .keep(liveID) = place, let id = placed[liveID] else { return place }
             return .keep(liveID: id)
         }
+        group.arrangement = group.arrangement?.map(follow)
+        group.restoredOrder = group.restoredOrder?.map(follow)
         sets[groupID]?.group = group
     }
 

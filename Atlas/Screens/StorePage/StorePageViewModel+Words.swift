@@ -21,19 +21,37 @@ extension StorePageViewModel {
 
     /// Adds `word` after the last one, for the next version.
     func addKeyword(_ word: String, in locale: StoreLocale) {
+        addKeywords([word], in: locale)
+    }
+
+    /// The same for the words a phrase still needs, in one change.
+    func addKeywords(_ words: [String], in locale: StoreLocale) {
+        guard !words.isEmpty else { return }
         changeKeywords(
-            WordFit.adding(word, to: nextValue(.keywords, in: locale)), in: locale,
-            toast: WordsViewModel.acceptedText(WordSwap(removed: [], added: [word])),
-            undoName: String(localized: "Add Keyword", comment: "kind:menu-item · Edit → Undo")
+            words.reduce(nextValue(.keywords, in: locale)) { WordFit.adding($1, to: $0) }, in: locale,
+            toast: WordsViewModel.acceptedText(WordSwap(removed: [], added: words)),
+            undoName: words.count == 1
+                ? String(localized: "Add Keyword", comment: "kind:menu-item · Edit → Undo")
+                : String(localized: "Add Keywords", comment: "kind:menu-item · Edit → Undo")
+        )
+    }
+
+    /// Takes `word` out and adds `words` after the last one: one change in
+    /// Review & Push, with one undo.
+    func swapKeyword(_ word: String, for words: [String], in locale: StoreLocale) {
+        guard !words.isEmpty else { return }
+        let kept = WordFit.removing(word, from: nextValue(.keywords, in: locale))
+        changeKeywords(
+            words.reduce(kept) { WordFit.adding($1, to: $0) }, in: locale,
+            toast: WordsViewModel.acceptedText(WordSwap(removed: [word], added: words)),
+            undoName: String(localized: "Swap Keywords", comment: "kind:menu-item · Edit → Undo")
         )
     }
 
     /// Takes every copy of `word` out, leaving the rest as typed.
     func removeKeyword(_ word: String, in locale: StoreLocale) {
-        let key = StoreSearchQuery.key(word)
-        let kept = nextValue(.keywords, in: locale).split(separator: ",").filter { StoreSearchQuery.key(String($0)) != key }
         changeKeywords(
-            kept.joined(separator: ","), in: locale,
+            WordFit.removing(word, from: nextValue(.keywords, in: locale)), in: locale,
             toast: WordsViewModel.acceptedText(WordSwap(removed: [word], added: [])),
             undoName: String(localized: "Remove Keyword", comment: "kind:menu-item · Edit → Undo")
         )

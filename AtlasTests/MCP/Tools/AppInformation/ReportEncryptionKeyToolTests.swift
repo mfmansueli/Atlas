@@ -9,7 +9,7 @@ import Testing
 @testable import Atlas
 
 /// `report_encryption_key` and `get_export_compliance`'s infoPlistKey on
-/// Lumen's sample: build 42 says exempt, and Claude Code's exempt answers
+/// Lumen's sample: build 212 says exempt, and Claude Code's exempt answers
 /// wait for Confirm until a test confirms them. Reports go to their own
 /// store; a value that contradicts the settled answer is refused.
 @MainActor

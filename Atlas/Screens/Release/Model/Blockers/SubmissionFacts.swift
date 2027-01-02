@@ -28,14 +28,16 @@ struct SubmissionFacts: Hashable, Sendable {
     /// Age Rating's questions without an answer, queued answers counting
     /// as given; nil until App Information was read.
     var unansweredAgeRating: [AgeRatingQuestion]?
-    /// Whether the primary language has a screenshot in App Store Connect,
-    /// on any device; nil until Screenshots was read for this version.
+    /// Whether the primary language has a screenshot in App Store Connect, on
+    /// any device of an iPhone or iPad app and on the app's own otherwise;
+    /// nil until Screenshots was read for this version.
     var screenshots: Screenshots?
 
     /// The primary language's screenshots, as Screenshots last read them.
     struct Screenshots: Hashable, Sendable {
         var primary: StoreLocale
-        /// The device its page opens on: iPhone, or Mac for a Mac version.
+        /// The device its page opens on: iPhone, or the app's own when it's
+        /// made only for Mac, Apple Vision Pro or Apple Watch.
         var displayType: ScreenshotDisplayType
         var hasAny: Bool
     }

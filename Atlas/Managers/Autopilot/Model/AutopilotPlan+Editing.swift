@@ -44,17 +44,17 @@ extension AutopilotPlan {
         ScreenshotTemplate.maximumSlots - screens(on: display).count
     }
 
-    /// Add a Screen and Suggest Screens work for the set (iPhone and iPad)
-    /// and for a planned Apple Watch. Apple Vision Pro's windows show the
-    /// iPhone screens.
+    /// Add a Screen and Suggest Screens work for the set (iPhone and iPad,
+    /// or the device the app has instead) and for a planned Apple Watch.
+    /// An iPhone app's Apple Vision Pro windows show the iPhone screens.
     func takesNewScreens(on display: ScreenshotDisplayType) -> Bool {
-        display == .watch ? displayTypes.contains(.watch) : !display.hasOwnScreens
+        display == .watch ? displayTypes.contains(.watch) : takesSetScreens(display)
     }
 
     /// An id from `name` no screen uses yet: `insights`, `insights-2`; on
     /// Apple Watch and Apple Vision Pro, prefixed with the device.
     func newScreenID(named name: String, on display: ScreenshotDisplayType) -> String {
-        let base = (display.hasOwnScreens ? "\(display.mcpValue)-" : "") + AutopilotScreen.identifier(for: name)
+        let base = (!takesSetScreens(display) ? "\(display.mcpValue)-" : "") + AutopilotScreen.identifier(for: name)
         var id = base
         var number = 2
         while screen(id: id) != nil {

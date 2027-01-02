@@ -78,7 +78,7 @@ extension ExtrasPushRun {
     /// item's own time). Nil until one finished, while paused, or once
     /// nothing's left.
     func remainingSeconds(now: Date) -> TimeInterval? {
-        guard isRunning, pausedUntil == nil, let startedAt, !events.isEmpty else { return nil }
+        guard isRunning, pausedUntil == nil, shortPauseUntil == nil, let startedAt, !events.isEmpty else { return nil }
         let left = isCancelling ? activities.count : items.count { !status(of: $0).isFinished }
         guard left > 0 else { return nil }
         let pace = now.timeIntervalSince(startedAt) / Double(events.count)
@@ -110,13 +110,14 @@ extension ExtrasPushRun {
     /// While the next upload waits for room: "10 files are with Apple; the
     /// next uploads as soon as one is placed."
     var roomTitle: String? {
-        guard isRunning, waitsForRoom, !isCancelling, pausedUntil == nil else { return nil }
+        guard isRunning, waitsForRoom, !isCancelling, pausedUntil == nil, shortPauseUntil == nil else { return nil }
         return String(localized: "\(activities.count) files with Apple. The next goes when one is placed.")
     }
 
-    /// While the hourly budget is used up: when it goes on.
+    /// While the hourly budget is used up, or Apple asks for a minute: when
+    /// it goes on.
     var pauseTitle: String? {
-        guard let pausedUntil else { return nil }
+        guard let pausedUntil else { return shortPauseUntil.map(RateLimitRefusals.shortPauseText) }
         let time = pausedUntil.formatted(date: .omitted, time: .shortened)
         return String(localized: "Hourly request limit reached. Resumes by itself at \(time).")
     }

@@ -97,7 +97,7 @@ struct NextStepTool: MCPTool {
             return .read(questions, target: String(localized: "\(app.name) · Autopilot"))
         }
         var result = step.mcpJSON(run: center.run(for: app.id)).objectValue ?? [:]
-        MacCapacity.addGuidance(to: &result, capacity: context.macCapacity())
+        MacCapacity.addGuidance(to: &result, capacity: context.macCapacity(), plan: center.run(for: app.id)?.plan)
         if let duo, case .capture = step { result["iPhoneDuo"] = .string(duo) }
         if case let .writeArtworkTexts(needs) = step,
            let profile = await AutopilotAppProfile.load(app: app, locales: needs.map(\.locale), in: context.workspace)

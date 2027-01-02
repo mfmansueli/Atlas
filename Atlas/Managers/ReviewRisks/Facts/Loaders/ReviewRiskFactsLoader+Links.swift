@@ -14,7 +14,7 @@ extension ReviewRiskFactsLoader {
     /// Use links in its description, as pushed, and what opening each
     /// distinct URL gave (at most `urlProbes`, in parallel). Nil when
     /// the store page couldn't be read.
-    func linkFacts(for _: StoreApp, shared: ReviewRiskSharedContent) async -> ReviewRiskLinkFacts? {
+    func linkFacts(shared: ReviewRiskSharedContent) async -> ReviewRiskLinkFacts? {
         guard var facts = Self.linkFacts(storePage: shared.storePage, privacyURLs: shared.privacyURLs) else { return nil }
         let urls = facts.urlsToProbe
         let probed = Array(urls.prefix(Self.urlProbes))
@@ -44,6 +44,31 @@ extension ReviewRiskFactsLoader {
         for remote in privacyURLs?.locales ?? [] {
             let policy = remote.policyURL.trimmingCharacters(in: .whitespacesAndNewlines)
             if !policy.isEmpty { facts.privacyPolicyURLs[remote.locale.code] = policy }
+        }
+        return facts
+    }
+
+    /// `links` with the URLs that wait in Review & Push (`listing`) in place
+    /// of the pushed ones, the description's Terms of Use links included.
+    /// They aren't opened until they're pushed, so one that wasn't pushed
+    /// anywhere has no status.
+    static func laying(_ listing: StoreListing, over links: ReviewRiskLinkFacts) -> ReviewRiskLinkFacts {
+        var facts = links
+        for locale in listing.displayLocales where links.locales.contains(locale.code) {
+            func lay(_ field: ListingField, on urls: inout [String: String]) {
+                let draft = listing.draft(field, in: locale)
+                guard draft.isPending else { return }
+                let url = draft.local.trimmingCharacters(in: .whitespacesAndNewlines)
+                urls[locale.code] = url.isEmpty ? nil : url
+            }
+            lay(.supportURL, on: &facts.supportURLs)
+            lay(.marketingURL, on: &facts.marketingURLs)
+            lay(.privacyPolicyURL, on: &facts.privacyPolicyURLs)
+            let description = listing.draft(.description, in: locale)
+            if description.isPending {
+                let terms = ReviewRiskTermsLink.urls(in: description.local)
+                facts.termsURLs[locale.code] = terms.isEmpty ? nil : terms
+            }
         }
         return facts
     }

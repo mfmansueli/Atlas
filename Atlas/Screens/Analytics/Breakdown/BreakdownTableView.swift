@@ -108,6 +108,8 @@ struct BreakdownTableView: View {
     private func headerButton(_ column: BreakdownColumn, title: String) -> some View {
         let isSorted = viewModel.sortColumn == column
         let ascending = viewModel.sortAscending
+        let hint = [column.explanation, BreakdownSortLabel.hint(title: title, isSorted: isSorted, ascending: ascending)]
+            .compactMap(\.self).joined(separator: "\n")
         return Button {
             viewModel.sort(by: column)
         } label: {
@@ -124,9 +126,9 @@ struct BreakdownTableView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(Text(BreakdownSortLabel.hint(title: title, isSorted: isSorted, ascending: ascending)))
+        .help(Text(hint))
         .accessibilityLabel(Text(BreakdownSortLabel.label(title: title, isSorted: isSorted, ascending: ascending)))
-        .accessibilityHint(Text(BreakdownSortLabel.hint(title: title, isSorted: isSorted, ascending: ascending)))
+        .accessibilityHint(Text(hint))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("analytics.breakdown.sort.\(column.rawValue)")
     }
@@ -136,7 +138,7 @@ struct BreakdownTableView: View {
             Text(totalsTitle)
                 .atlasTextStyle(.callout)
                 .fontWeight(.semibold)
-                .lineLimit(1)
+                .lineLimit(2)
                 .frame(minWidth: BreakdownColumnLayout.nameMinimum, maxWidth: .infinity, alignment: .leading)
             ForEach(layout.columns) { column in
                 Text(Self.text(column, totals: table.totals, subscribers: table.subscribers, after: table.afterDownload))
@@ -149,8 +151,11 @@ struct BreakdownTableView: View {
                     .background(layout.isHighlighted(column) ? Palette.accentTint : Color.clear)
             }
         }
+        // Two lines at most: fixedSize outside a scroll view is measured
+        // near zero wide, and more would grow the window's minimum height.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Spacing.medium)
-        .frame(height: Metrics.tableHeaderHeight)
+        .frame(minHeight: Metrics.tableHeaderHeight)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("analytics.breakdown.totals")
     }

@@ -29,6 +29,9 @@ struct MainView: View {
     @State private var finishesSyncOnFreeAppChoice = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     private let services: WorkspaceServices
+    /// The same for the sections and the overview's numbers, which share
+    /// what they read (`WorkspaceServices.sharingReads`).
+    private let sharing: WorkspaceServices
     private let accounts: [TeamAccount]
     private let currentAccountID: TeamAccount.ID?
     private let onSelectAccount: (TeamAccount) -> Void
@@ -84,7 +87,7 @@ struct MainView: View {
         kept: MainWindowState? = nil
     ) {
         self.init(
-            services: .live(client: AppStoreConnectClient(credentials: credentials)),
+            services: .live(client: AppStoreConnectClient(credentials: credentials, reads: .shared, waits: .shared)),
             accounts: accounts,
             currentAccountID: credentials.keyID,
             isFirstSync: isFirstSync,
@@ -122,6 +125,8 @@ struct MainView: View {
         kept: MainWindowState? = nil
     ) {
         self.services = services
+        let sharing = services.sharingReads
+        self.sharing = sharing
         self.prefetchesSections = prefetchesSections
         _tour = State(initialValue: FirstRunTour(defaults: tourDefaults))
         self.startsTourOnFirstRun = startsTourOnFirstRun
@@ -136,7 +141,7 @@ struct MainView: View {
         // A window the Sample App covered comes back as it was.
         let make: () -> MainWindowState.Content = {
             MainWindowState.Content(
-                viewModel: AppListViewModel(services: services.appList, selectedAppID: selectedAppID), summaries: AppSummaryStore(services: services),
+                viewModel: AppListViewModel(services: services.appList, selectedAppID: selectedAppID), summaries: AppSummaryStore(services: sharing),
                 navigator: WorkspaceNavigator(section: section), sectionModels: WorkspaceSectionModels()
             )
         }
@@ -225,7 +230,9 @@ struct MainView: View {
             // The version's status, for the sidebar's footer, whatever section shows.
             .task(id: viewModel.selectedAppID) { await loadSelectedRelease() }
             // The open app's other sections, read ahead.
-            .modifier(SectionPrefetchModifier(app: prefetchesSections && !isSyncing ? viewModel.selectedApp : nil, services: services, keyID: currentAccountID))
+            .modifier(SectionPrefetchModifier(app: prefetchesSections && !isSyncing ? viewModel.selectedApp : nil, services: sharing, keyID: currentAccountID))
+            // What App Review may reject, as the queue changes.
+            .modifier(ReviewRiskFollowing(library: viewModel, navigator: navigator, sectionModels: sectionModels, services: sharing))
             .task {
                 if let name = await viewModel.findTeamName() { onTeamNameFound(name) }
             }
@@ -295,7 +302,7 @@ struct MainView: View {
     @ViewBuilder
     private var detail: some View {
         if let app = viewModel.selectedApp {
-            AppWorkspaceView(app: app, library: viewModel.apps.map(\.id), services: services, counts: counts(app), version: versionSummary(app))
+            AppWorkspaceView(app: app, library: viewModel.apps.map(\.id), services: sharing, counts: counts(app), version: versionSummary(app))
                 .id(app.id)
         } else if viewModel.isLoading, viewModel.apps.isEmpty {
             OverviewSkeleton()
@@ -356,10 +363,7 @@ struct MainView: View {
         let refreshCount: @MainActor () -> Int = { [navigator] in navigator.refreshCount }
         model.readSections(from: { [sectionModels] in sectionModels.models(for: app.id) }, refreshCount: refreshCount, summaries: summaries)
         model.onMessage = { [navigator] text in navigator.toast = WorkspaceToast(message: ToastMessage(text: text)) }
-        model.onChanged = { [navigator, summaries] in
-            summaries.invalidate(app.id)
-            navigator.refreshAfterChange()
-        }
+        model.onChanged = { [navigator] in navigator.refreshAfterChange(.version(of: app.id)) }
         kept.release = model
         return model
     }
@@ -388,17 +392,15 @@ struct MainView: View {
     }
 
     /// Points Review & Push at this account and reloads what a push changed:
-    /// every push that changed something runs Refresh.
+    /// every push that changed something runs Refresh, for the sections
+    /// that show it.
     private func configurePush() {
         push.transport = services.push
         push.appName = { [viewModel] id in viewModel.apps.first { $0.id == id }?.name ?? id }
-        push.onPushed = { [summaries, navigator, pushHistory] appIDs in
-            for appID in appIDs {
-                summaries.invalidate(appID)
-            }
-            navigator.refreshAfterChange()
+        push.onPushed = { [navigator, pushHistory] apps in
+            navigator.refreshAfterChange(.pushed(apps))
             // In the sample nothing goes live: the push itself said so.
-            if !SampleStage.isOpen, let toast = WorkspaceToast.goesLive(appIDs: appIDs, records: pushHistory?.records ?? []) { navigator.toast = toast }
+            if !SampleStage.isOpen, let toast = WorkspaceToast.goesLive(appIDs: Set(apps.keys), records: pushHistory?.records ?? []) { navigator.toast = toast }
         }
         push.screenshots.attach(ScreenshotPushWorkspace(teamName: teamName, services: services, apps: loadedApps))
     }
@@ -549,7 +551,7 @@ extension MainView {
                 needsChoice: pro?.needsFreeAppChoice(appCount: apps.count) ?? false
             )
         }
-        await viewModel.load()
+        await services.load(viewModel, as: navigator.section)
         onAppsRead(viewModel.lastError.flatMap(RefreshProblem.make(for:)))
         async let icons: Void = viewModel.loadIcons()
         await summaries.prefetch(viewModel.apps)
@@ -561,10 +563,11 @@ extension MainView {
 
     // MARK: - Refresh
 
-    /// What Refresh needs from the window: the key's role, for View only;
-    /// and what Review & Push counts, so it opens on Activity when nothing
-    /// waits.
+    /// What Refresh needs from the window: to forget what it will read
+    /// again; the key's role, for View only; and what Review & Push counts,
+    /// so it opens on Activity when nothing waits.
     private func configureRefresh() {
+        navigator.willRefresh = { [sectionModels] scope, count in sectionModels.prepareRefresh(scope, after: count) }
         navigator.readOnlyRole = { [accounts, currentAccountID] in
             RefreshRun.readOnlyRole(accounts.first { $0.id == currentAccountID }?.role)
         }
@@ -584,10 +587,13 @@ extension MainView {
 
     /// Refresh number `count` (`RefreshWindowReader`).
     private func refreshWindow(count: Int) {
-        summaries.invalidateAll()
+        summaries.invalidate(navigator.refreshScope)
         RefreshWindowReader.read(
-            count, navigator: navigator, release: selectedRelease, appID: viewModel.selectedAppID, models: sectionModels
-        ) { await loadLibrary(onAppsRead: $0) }
+            count, navigator: navigator, release: selectedRelease, appID: viewModel.selectedAppID, models: sectionModels, waits: services.waits
+        ) { [scope = navigator.refreshScope] report in
+            guard scope != .everything else { return await loadLibrary(onAppsRead: report) }
+            await RefreshWindowReader.readChanged(scope, library: viewModel, summaries: summaries, report: report)
+        }
     }
 
     /// Open Atlas, once the first sync read every app.

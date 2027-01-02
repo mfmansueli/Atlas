@@ -63,14 +63,14 @@ struct PricingConfidenceCopyTests {
             territoryName: "Brazil",
             recent: SalesSignal(pageViews: 1240, starts: 33, trialStarts: 31, paidStarts: 12)
         )
-        #expect(summary.tip == "Brazil · 28 days: 1,240 page views, 31 trials, 12 paid")
-        #expect(summary.short == "28 days: 1,240 page views, 31 trials, 12 paid")
+        #expect(summary.tip == "Brazil · 28 days: \(PricingText.grouped(1240)) page views, 31 trials, 12 paid")
+        #expect(summary.short == "28 days: \(PricingText.grouped(1240)) page views, 31 trials, 12 paid")
         #expect(!summary.isEmpty)
     }
 
     @Test func evidenceWithoutTrialsCountsStarts() {
         let summary = PriceEvidenceSummary(territoryName: "Brazil", recent: SalesSignal(pageViews: 1240, starts: 31), usesTrials: false)
-        #expect(summary.tip == "Brazil · 28 days: 1,240 page views, 31 starts")
+        #expect(summary.tip == "Brazil · 28 days: \(PricingText.grouped(1240)) page views, 31 starts")
     }
 
     @Test func pooledEvidenceNamesTheRegion() {

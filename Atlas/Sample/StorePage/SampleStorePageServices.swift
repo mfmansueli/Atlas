@@ -58,6 +58,11 @@ struct SampleStorePageServices: StorePageServices {
 
     func hasWatchApp(for _: StoreApp, versionID _: String) async throws -> Bool { buildHasWatchApp }
 
+    /// Lumen is in Lifestyle, as in its App Information.
+    func primaryCategory(for app: StoreApp, appInfoID _: String) async throws -> String? {
+        app.id == SampleApps.AppID.lumen ? "LIFESTYLE" : nil
+    }
+
     func summary(for app: StoreApp) async throws -> StorePageSummary {
         if let error { throw error }
         return SampleSummaries.storePage(for: app.id, phase: phase)

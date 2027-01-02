@@ -72,13 +72,21 @@ struct EngagementFact: Hashable, Sendable, Codable {
         uniquePageViews += other.uniquePageViews
     }
 
-    /// Whether any count is above zero; a fact without one isn't kept.
     /// Whether people from this source saw the app in the App Store before
     /// its page. Links open the page: Apple gives them no impressions.
     var isSeenFirst: Bool {
         !["App Referrer", "Web Referrer", "Institutional", "App Clip", "Unavailable"].contains(source)
     }
 
+    /// The page views with an impression before them: none from a link.
+    var seenPageViews: Int { isSeenFirst ? pageViews : 0 }
+    /// The first-time downloads straight from the results, never more than
+    /// the downloads.
+    var straightDownloads: Int { min(downloadsWithoutPage, downloads) }
+    /// The first-time downloads that opened the page first.
+    var pageDownloads: Int { downloads - straightDownloads }
+
+    /// Whether any count is above zero; a fact without one isn't kept.
     var hasCounts: Bool {
         impressions + pageViews + downloads + redownloads + getTapsFromResults + getTapsOnPage + mediaViews > 0
     }

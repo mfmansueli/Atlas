@@ -109,8 +109,8 @@ final class AppLibraryUITests: XCTestCase {
         // What stops App Review wins over the suggestions.
         XCTAssertEqual(storePage.label, "Store Page, 9 answers block App Review")
         XCTAssertEqual(element("sidebar.section.appInformation").label, "App Information, 9 answers block App Review")
-        // Lumen's prices likely hold people back: Pricing counts it before it has read every product.
-        XCTAssertEqual(element("sidebar.section.subscriptionPricing").label, "Pricing, 1 suggestion to review")
+        // This scene reads nothing ahead: no number Pricing would change once opened.
+        XCTAssertEqual(element("sidebar.section.subscriptionPricing").label, "Pricing")
         XCTAssertEqual(element("sidebar.section.screenshots").label, "Screenshots")
         storePage.click()
         XCTAssertTrue(element("workspace.storePage").waitForExistence(timeout: 5))

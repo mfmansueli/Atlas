@@ -13,12 +13,13 @@ struct OverviewNumbersBuilder {
 
     static let minimumDownloads = TwoPathReport.minimumDownloads
 
-    /// "Nov 6–27", or "Since Nov 27" in the first weeks.
+    /// "Nov 6–Dec 3", as Analytics writes it, or "Since Nov 27" in the
+    /// first weeks.
     var period: String {
         guard !facts.isNew else {
             return String(localized: "Since \(AnalyticsText.day(facts.first))", comment: "kind:section-summary · Overview, the numbers’ first day")
         }
-        return (facts.first..<facts.last).formatted(Date.IntervalFormatStyle(timeZone: .gmt).month(.abbreviated).day())
+        return AnalyticsText.range(facts.first, facts.last)
     }
 
     var tiles: [OverviewNumberTileContent] {

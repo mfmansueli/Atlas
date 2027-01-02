@@ -36,10 +36,10 @@ nonisolated enum StoreTextPayElsewherePatterns {
         }
         for sentence in sentences(in: text) {
             let folded = fold(sentence)
-            let namesSite = contains(any: websiteWords, in: folded) || folded.range(of: payOnTheWeb, options: .regularExpression) != nil
-            if namesSite, contains(any: payWords, in: folded), !contains(any: notPaying, in: folded) {
+            let namesSite = websiteWords.isFound(in: folded) || folded.range(of: payOnTheWeb, options: .regularExpression) != nil
+            if namesSite, payWords.isFound(in: folded), !notPaying.isFound(in: folded) {
                 matches.append(Match(phrase: trimmed(sentence), isClear: true))
-            } else if folded.range(of: paymentServices, options: .regularExpression) != nil, contains(any: payWords + ["donate", "tip", "spende"], in: folded) {
+            } else if folded.range(of: paymentServices, options: .regularExpression) != nil, payWords.isFound(in: folded) || donationWords.isFound(in: folded) {
                 matches.append(Match(phrase: trimmed(sentence), isClear: false))
             }
         }
@@ -77,34 +77,51 @@ nonisolated enum StoreTextPayElsewherePatterns {
     // MARK: - Sentences
 
     /// Folded (case, accents): the app's own website or web store.
-    private static let websiteWords = [
+    private static let websiteWords = Words([
         "our website", "our web site", "our site", "our web store", "our online store", "our webshop",
         "unserer website", "unserer webseite", "unserer homepage", "unseren webshop", "unserem webshop",
         "notre site", "notre boutique en ligne", "nuestra web", "nuestro sitio", "nuestra pagina web",
         "nuestra tienda online", "nosso site", "nosso website", "nossa loja online", "nostro sito", "onze website", "onze webshop",
         "var webbplats", "var hemsida", "naszej stronie", "web sitemiz", "公式サイト", "ウェブサイト", "ホームページ", "官网", "官方网站",
         "我们的网站", "웹사이트", "홈페이지",
-    ].map(StoreTextPayElsewherePatterns.fold)
+    ])
 
     /// Folded: buying, subscribing, paying and a better price.
-    private static let payWords = [
+    private static let payWords = Words([
         "buy", "purchase", "subscribe", "pay", "upgrade", "cheaper", "lower price", "better price", "checkout",
         "kaufen", "abonnieren", "günstiger", "bezahlen", "bestellen", "acheter", "achetez", "abonnez", "abonner", "moins cher",
         "payer", "commander", "comprar", "compra", "suscríbete", "suscribirse", "más barato", "pagar", "compre", "assine", "assinar",
         "mais barato", "acquista", "acquistare", "abbonati", "più economico", "pagare", "kopen", "koop", "abonneer", "goedkoper",
         "betalen", "köp", "köpa", "prenumerera", "billigare", "kup", "kupić", "taniej", "satın al", "daha ucuz", "購入", "定期購読",
         "安く", "购买", "購買", "订阅", "訂閱", "更便宜", "구매", "구독", "저렴",
-    ].map(StoreTextPayElsewherePatterns.fold)
+    ])
+
+    /// Beside a payment service, giving money counts too.
+    private static let donationWords = Words(["donate", "tip", "spende"])
 
     /// Folded: subscribing to news, not paying.
-    private static let notPaying = ["newsletter", "mailing list", "news", "updates by email", "blog"].map(StoreTextPayElsewherePatterns.fold)
+    private static let notPaying = Words(["newsletter", "mailing list", "news", "updates by email", "blog"])
 
-    /// Whole words for Latin ones; anywhere for scripts without spaces.
-    private static func contains(any words: [String], in folded: String) -> Bool {
-        words.contains { word in
-            guard word.unicodeScalars.contains(where: { $0.isASCII && CharacterSet.letters.contains($0) }) else { return folded.contains(word) }
-            let pattern = "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: word).replacingOccurrences(of: " ", with: "\\s+") + "(?![\\p{L}])"
-            return folded.range(of: pattern, options: .regularExpression) != nil
+    /// Words looked for together in a folded text: whole words for Latin
+    /// ones, anywhere for scripts without spaces. Made once, as every
+    /// sentence of every language is read.
+    private struct Words: Sendable {
+        private let anywhere: [String]
+        private let whole: NSRegularExpression?
+
+        init(_ words: [String]) {
+            let folded = words.map(StoreTextPayElsewherePatterns.fold)
+            let isLatin = { (word: String) in word.unicodeScalars.contains { $0.isASCII && CharacterSet.letters.contains($0) } }
+            let patterns = folded.filter(isLatin).map {
+                NSRegularExpression.escapedPattern(for: $0).replacingOccurrences(of: " ", with: "\\s+")
+            }
+            anywhere = folded.filter { !isLatin($0) }
+            whole = patterns.isEmpty ? nil : try? NSRegularExpression(pattern: "(?<![\\p{L}])(?:" + patterns.joined(separator: "|") + ")(?![\\p{L}])")
+        }
+
+        func isFound(in folded: String) -> Bool {
+            if anywhere.contains(where: folded.contains) { return true }
+            return whole?.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
         }
     }
 

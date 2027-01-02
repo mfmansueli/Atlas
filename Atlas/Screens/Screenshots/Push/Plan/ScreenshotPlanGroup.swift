@@ -12,6 +12,9 @@ struct ScreenshotPlanGroup: Identifiable, Hashable, Sendable {
     var appID: StoreApp.ID
     var locale: StoreLocale
     var displayType: ScreenshotDisplayType
+    /// Which of Apple Watch's sets it is, by its screenshots' size; nil on
+    /// other devices.
+    var watchType: WatchScreenshotType?
     /// The version localization the set belongs to.
     var localizationID: String?
     /// The set live now, with its order; nil when the push creates it.
@@ -20,9 +23,12 @@ struct ScreenshotPlanGroup: Identifiable, Hashable, Sendable {
     /// instead of creating one, which would be refused.
     var emptySetID: String?
     var items: [ScreenshotPlanItem]
-    /// Live screenshots past the end of a restored set: the push deletes
-    /// them so the set matches what was kept.
+    /// Live screenshots Atlas put in a restored set since the kept ones left
+    /// it, that no kept one replaces: the push deletes them.
     var extraLive: [LiveScreenshot] = []
+    /// The order a restored set ends in: what stays, with each kept
+    /// screenshot back in its place. Nil for other groups.
+    var restoredOrder: [ScreenshotHandTarget]?
     /// When the group puts kept screenshots back: when they were kept,
     /// for "Restore from Oct 12".
     var restoredFrom: Date?
@@ -39,8 +45,25 @@ struct ScreenshotPlanGroup: Identifiable, Hashable, Sendable {
     /// The language is new too: the change that makes its page in that
     /// version, which the set waits for as well.
     var waitsForPage: PendingChange.ID?
+    /// An Apple Watch set of a size the language's screenshots don't have any
+    /// more: the set that takes its place, which goes first. This one only
+    /// loses screenshots.
+    var replacement: ScreenshotSetReplacement?
+    /// The language has Apple Watch screenshots of another size now, so it
+    /// doesn't show the primary language's even without `liveSet`.
+    var hasOtherSize = false
 
-    var id: String { "\(appID)|\(locale.code)|\(displayType.rawValue)" }
+    var id: String { Self.id(appID: appID, locale: locale, displayType: displayType, watchType: watchType) }
+
+    /// A language has one set per device, and on Apple Watch one per size.
+    static func id(appID: StoreApp.ID, locale: StoreLocale, displayType: ScreenshotDisplayType, watchType: WatchScreenshotType?) -> String {
+        let device = "\(appID)|\(locale.code)|\(displayType.rawValue)"
+        return watchType.map { "\(device)|\($0.rawValue)" } ?? device
+    }
+
+    /// The language has no screenshots of its own on the device: the App
+    /// Store shows the primary language's until this push.
+    var showsPrimary: Bool { liveSet == nil && !hasOtherSize }
 
     var isRestore: Bool { restoredFrom != nil }
 

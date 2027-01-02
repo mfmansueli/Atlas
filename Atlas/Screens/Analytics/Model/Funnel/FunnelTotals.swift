@@ -36,9 +36,20 @@ struct FunnelTotals: Hashable, Sendable {
     /// Charges behind `proceeds`: the count a change in proceeds is
     /// tested with.
     var charges: Int?
-    /// Get taps, downloads without a page, media views and unique counts,
-    /// for the assistant; nil without store-page data.
+    /// Get taps, downloads without a page, media views and unique counts;
+    /// nil without store-page data.
     var inputs: EngagementInputs?
+
+    /// The downloads that opened the page first: what downloads per page
+    /// view counts. Get in the search results skips the page. nil when
+    /// unknown: some days were read before Atlas counted those.
+    var pageDownloads: Int? {
+        guard let downloads, let inputs, inputs.isComplete else { return nil }
+        return max(0, downloads - inputs.downloadsWithoutPage)
+    }
+
+    /// There are downloads, but not which of them opened the page.
+    var lacksPageDownloads: Bool { downloads != nil && pageDownloads == nil }
 
     func count(_ stage: FunnelStage) -> Int? {
         switch stage {
@@ -50,14 +61,17 @@ struct FunnelTotals: Hashable, Sendable {
         }
     }
 
-    /// What a step's rate counts: the step itself, but only trials that
-    /// converted for Paid, and only page views with an impression before
-    /// them for Page views.
+    /// What a step's rate counts: the step itself, but only page views with
+    /// an impression before them for Page views, only downloads that opened
+    /// the page first for Downloads, and only trials that converted for
+    /// Paid. Every view, finding and tool divides this, never the counts.
     func rateCount(_ stage: FunnelStage) -> Int? {
         switch stage {
         case .paid: paidFromTrial
-        case .pageViews: seenPageViews ?? pageViews
-        case .impressions, .downloads, .trials: count(stage)
+        // Every page view came from a link: there's nothing to divide by.
+        case .pageViews: impressions == 0 && linkPageViews > 0 ? nil : seenPageViews ?? pageViews
+        case .downloads: pageDownloads
+        case .impressions, .trials: count(stage)
         }
     }
 

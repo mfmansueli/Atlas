@@ -16,6 +16,8 @@ struct ExtrasReviewSection: View {
     let plan: ExtrasReviewPlan
     let viewModel: ReviewPushViewModel
 
+    @Environment(WorkspaceNavigator.self) private var navigator: WorkspaceNavigator?
+
     var extras: ExtrasPushController { viewModel.extras }
 
     var body: some View {
@@ -189,6 +191,21 @@ struct ExtrasReviewSection: View {
             .padding(.bottom, Spacing.small)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("review.extras.findings.\(identifier)")
+        }
+    }
+
+    /// The page's other test, of the icon, screenshots and App Previews
+    /// (board 122), in Screenshots.
+    @ViewBuilder
+    var pageTestButton: some View {
+        if let navigator, viewModel.screenshots.offersPageTest(for: plan.appID) {
+            Button(String(localized: "Page Test…", comment: "kind:button · Review & Push, opens the page test in Screenshots")) {
+                navigator.isReviewPresented = false
+                navigator.open(.screenshots, intent: .showPageTest, appID: plan.appID)
+            }
+            .controlSize(.regular)
+            .help(Text("Try another icon, screenshots or App Previews with some people", comment: "kind:tooltip · Screenshots, Page Test"))
+            .accessibilityIdentifier("review.extras.pageTest.\(plan.appID)")
         }
     }
 

@@ -21,7 +21,7 @@ struct ListCapturesTool: MCPTool {
         inputSchema: MCPToolDefinition.schema(
             [
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
-                "displayType": MCPToolDefinition.string("iphone, iphone_duo or ipad. Leave it out for all three."),
+                "displayType": MCPToolDefinition.string("One of get_screenshot_context's displayTypes, e.g. iphone. Leave it out for all of them."),
                 "locale": MCPToolDefinition.string("A locale code such as de-DE. Leave it out for every locale in scope."),
             ],
             required: ["appId"]
@@ -30,12 +30,13 @@ struct ListCapturesTool: MCPTool {
 
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         let draft = try await MCPScreenshotsDraft.load(app: arguments.string("appId"), in: context.workspace)
-        let displays = try arguments.optionalString("displayType").map { try [draft.displayType($0)] } ?? draft.document.renderedDisplays
+        let devices = await MCPScreenshotDevices.load(for: draft, in: context.workspace)
+        let displays = try arguments.optionalString("displayType").map { try [devices.drawnDisplay($0)] } ?? devices.drawn
         let locales = try arguments.optionalString("locale").map { try [draft.locale($0)] } ?? draft.scopeLocales
         var captures: [JSONValue] = []
         for locale in locales {
             for display in displays {
-                for slot in 0..<draft.document.slotCount {
+                for slot in 0..<devices.slotCount(on: display) {
                     guard let resolved = draft.document.captures.capture(
                         locale: locale.code, displayType: display, slot: slot, primary: draft.primary.code
                     ) else { continue }

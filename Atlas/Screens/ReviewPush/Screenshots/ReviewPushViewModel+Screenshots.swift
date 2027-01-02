@@ -81,14 +81,16 @@ extension ReviewPushViewModel {
     func imageCount(thisAppOnly: Bool) -> Int {
         guard thisAppOnly else { return screenshots.imageCount + extras.itemCount }
         let extrasCount = selectedAppID.flatMap { extras.plans[$0] }?.items.count ?? 0
-        return (selectedAppID.flatMap { screenshots.plans[$0] }?.items.count ?? 0) + extrasCount
+        return (selectedAppID.flatMap { screenshots.plans[$0] }?.countedItems.count ?? 0) + extrasCount
     }
 
     /// "40 images in 8 sets", or nil without images.
     var imagesCountTitle: String? {
-        let images = visibleImages.count
+        let images = screenshotPlans.reduce(0) { $0 + $1.countedItems.count }
         guard images > 0 else { return nil }
-        let sets = screenshotPlans.reduce(0) { $0 + $1.groups.count }
+        let sets = screenshotPlans.reduce(0) { total, plan in
+            total + plan.groups.count - (plan.sizeSwap?.adding == nil ? 0 : plan.groups.count { $0.replacement != nil })
+        }
         let imageText = images == 1 ? String(localized: "1 image") : String(localized: "\(images) images")
         let setText = sets == 1 ? String(localized: "1 set") : String(localized: "\(sets) sets")
         return String(localized: "\(imageText) in \(setText)")
@@ -125,12 +127,22 @@ extension ReviewPushViewModel {
         if checkState(of: group) == true { uncheckedImages.formUnion(ids) } else { uncheckedImages.subtract(ids) }
     }
 
+    /// Checks or unchecks `items` together: an Apple Watch size change goes
+    /// as a whole.
+    func include(_ items: [ScreenshotPlanItem], _ isIncluded: Bool) {
+        let ids = items.map(\.id)
+        if isIncluded { uncheckedImages.subtract(ids) } else { uncheckedImages.formUnion(ids) }
+    }
+
     // MARK: - Discards
 
     /// Keeps what's live for `item`.
-    func discardImage(_ item: ScreenshotPlanItem) {
-        uncheckedImages.remove(item.id)
-        screenshots.discard([item])
+    func discardImage(_ item: ScreenshotPlanItem) { discardImages([item]) }
+
+    /// Keeps what's live for `items`.
+    func discardImages(_ items: [ScreenshotPlanItem]) {
+        uncheckedImages.subtract(items.map(\.id))
+        screenshots.discard(items)
     }
 
     /// Whether Discard All has anything to discard: changes, images or
@@ -141,9 +153,7 @@ extension ReviewPushViewModel {
 
     /// Discard All's part for images.
     func discardVisibleImages() {
-        let items = visibleImages
-        uncheckedImages.subtract(items.map(\.id))
-        screenshots.discard(items)
+        discardImages(visibleImages)
     }
 
     func undoImageDiscards() async {
@@ -156,21 +166,27 @@ extension ReviewPushViewModel {
     /// images when some are unchecked.
     var selectedPushCount: Int {
         let images = hasPartialImageSelection ? checkedImages : []
-        return pushCount(of: selectedPushableChanges, with: images) + images.count
+        return pushCount(of: selectedPushableChanges, with: images) + counted(images)
     }
 
     /// The count Push n Selected shows: what it sends, or while nothing is
     /// singled out (it's disabled) every checked image.
     var selectedTitleCount: Int {
-        selectedPushCount > 0 ? selectedPushCount : checkedImages.count
+        selectedPushCount > 0 ? selectedPushCount : counted(checkedImages)
     }
 
     /// What Push All sends: every pushable change and image.
-    var allPushCount: Int { pushCount(of: pushableChanges, with: pushableImages) + pushableImages.count }
+    var allPushCount: Int { pushCount(of: pushableChanges, with: pushableImages) + counted(pushableImages) }
 
     /// Push All sends only images: with nothing else for it, their version
     /// is a step of theirs.
-    var pushesOnlyImages: Bool { allPushCount == pushableImages.count }
+    var pushesOnlyImages: Bool { allPushCount == counted(pushableImages) }
+
+    /// How many changes `images` are (`ScreenshotPushPlan.countedItems`).
+    private func counted(_ images: [ScreenshotPlanItem]) -> Int {
+        let ids = Set(screenshotPlans.flatMap(\.countedItems).map(\.id))
+        return images.count { ids.contains($0.id) }
+    }
 
     /// "About 168 requests · 2 min · 5% of the hourly limit" for what Push
     /// All sends, or Push Selected when something is selected.

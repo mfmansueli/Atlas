@@ -48,11 +48,10 @@ enum SampleStage {
         return calendar.date(byAdding: .day, value: days, to: date) ?? date
     }
 
-    /// "Oct 21", for the sentences that name a day.
+    /// "Oct 21", for the sentences that name a day: as the app writes the
+    /// days beside them.
     static func dayText(_ date: Date) -> String {
-        var style = Date.FormatStyle(locale: Locale(identifier: "en_US"), timeZone: .gmt).month(.abbreviated).day()
-        style.calendar = .gmtGregorian
-        return date.formatted(style)
+        AnalyticsText.day(date)
     }
 
     // MARK: - Who wrote it

@@ -112,7 +112,7 @@ struct AnalyticsEmptyContentTests {
         Apple shows crashes for 1.4 once at least 5 people who share analytics with developers have used it, usually within a day or two.
         """)
         #expect(labels(content) == ["1.3", "1.4"])
-        #expect(value("1.3", in: content) == "\(AnalyticsText.perThousand(2.1)) crashes per 1,000 sessions")
+        #expect(value("1.3", in: content) == "\(AnalyticsText.perThousand(2.1)) crashes per \(AnalyticsText.thousand) sessions")
         #expect(value("1.4", in: content) == "Waiting for 5 people")
         #expect(content.note == "Atlas compares 1.4 with 1.3 as soon as the first numbers arrive.")
         #expect(content.action == .openVersion("1.4"))

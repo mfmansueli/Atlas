@@ -12,7 +12,7 @@ import Synchronization
 /// `create set loc-en APP_IPHONE_67`, `reserve 1.png set-new`, `upload
 /// shot-1 0`, `commit shot-1`, `status shot-1`, `delete old-1`, `reorder
 /// set-new shot-1 shot-2`); a version localization's App Preview sets
-/// too. It keeps the set as it goes, so a second push finds what the first
+/// and a page test version's too. It keeps the set as it goes, so a second push finds what the first
 /// left. Nothing reaches the network.
 final class FakePageScreenshotsTransport: PushTransport, ScreenshotUploadTransport {
     struct Script: Sendable {
@@ -83,7 +83,8 @@ final class FakePageScreenshotsTransport: PushTransport, ScreenshotUploadTranspo
         switch (request.method, parts.count > 1 ? parts[1] : "") {
         case (.post, "appScreenshotSets"), (.post, "appPreviewSets"):
             let localization = (relationships?["appCustomProductPageLocalization"] as? [String: Any]
-                ?? relationships?["appStoreVersionLocalization"] as? [String: Any])?["data"] as? [String: Any]
+                ?? relationships?["appStoreVersionLocalization"] as? [String: Any]
+                ?? relationships?["appStoreVersionExperimentTreatmentLocalization"] as? [String: Any])?["data"] as? [String: Any]
             let kind = attributes?["screenshotDisplayType"] as? String ?? attributes?["previewType"] as? String ?? ""
             append("create \(parts[1]) \(localization?["id"] as? String ?? "") \(kind)".replacingOccurrences(of: "create appScreenshotSets", with: "create set"))
             state.withLock { $0.setID = "set-new" }
@@ -139,7 +140,8 @@ final class FakePageScreenshotsTransport: PushTransport, ScreenshotUploadTranspo
 
     func fetch(_ path: String) async throws -> AppStoreConnectResponse {
         let parts = path.split(separator: "?")[0].split(separator: "/").map(String.init)
-        if parts.count == 4, parts[1] == "appCustomProductPageLocalizations" || parts[1] == "appStoreVersionLocalizations" {
+        let owners = ["appCustomProductPageLocalizations", "appStoreVersionLocalizations", "appStoreVersionExperimentTreatmentLocalizations"]
+        if parts.count == 4, owners.contains(parts[1]) {
             return try sets(path, parts: parts)
         }
         let id = parts.last ?? ""

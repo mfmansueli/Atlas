@@ -43,8 +43,8 @@ extension AppInformationDebugScenes {
         case "info-key-failed": keys.setReport(report(.couldNotAdd))
         case "info-key-inferred":
             appInformation.notes.setNotes(AppInformationNotes(), for: lumen)
-            appInformation.sampleBuilds = ["44", "43", "42"].map { (number: String) in
-                EncryptionKeyBuild(id: "lumen-build-\(number)", number: number, usesNonExemptEncryption: false)
+            appInformation.sampleBuilds = ["214", "213", SampleFacts.buildNumber].map { (number: String) in
+                EncryptionKeyBuild(id: SampleFacts.buildID(number), number: number, usesNonExemptEncryption: false)
             }
         case "info-export-first":
             appInformation.notes.setNotes(AppInformationNotes(), for: lumen)

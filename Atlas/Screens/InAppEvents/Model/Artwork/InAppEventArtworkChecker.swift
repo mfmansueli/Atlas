@@ -84,7 +84,7 @@ enum InAppEventArtworkChecker {
             """)))
         }
         if let seconds = file.seconds, !InAppEventArtworkRules.videoSeconds.contains(seconds) {
-            let length = seconds < 10 ? String(format: "%.1f", seconds) : String(Int(seconds.rounded()))
+            let length = seconds < 10 ? seconds.formatted(.number.precision(.fractionLength(1))) : String(Int(seconds.rounded()))
             checks.append(.refusal(String(localized: """
             Event videos must be 5 to 30 seconds and loop; this one is \(length) seconds. Make a seamless loop in that range.
             """)))
@@ -101,7 +101,10 @@ enum InAppEventArtworkChecker {
                 checks.append(.refusal(String(localized: "The audio is “\(audio.format)”; the \(kind.name) takes \(allowed), or no audio.")))
             }
             if !InAppEventArtworkRules.audioSampleRates.contains(where: { abs($0 - audio.sampleRate) < 1 }) {
-                checks.append(.refusal(String(localized: "The audio is \(Self.rate(audio.sampleRate / 1000)) kHz; Apple takes 44.1 or 48 kHz.")))
+                checks.append(.refusal(String(
+                    localized: "The audio is \(Self.rate(audio.sampleRate / 1000)) kHz; Apple takes \(Self.rate(44.1)) or 48 kHz.",
+                    comment: "kind:description"
+                )))
             }
         }
         return checks
@@ -127,6 +130,6 @@ enum InAppEventArtworkChecker {
     }
 
     private static func rate(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
+        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))
     }
 }

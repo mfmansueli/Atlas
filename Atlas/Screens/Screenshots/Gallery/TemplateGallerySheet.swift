@@ -5,9 +5,10 @@
 
 import SwiftUI
 
-/// Templates…: every gallery template previewed with the app's own
-/// captions and captures, filtered by style. Switching starts a new
-/// version; captions and captures stay.
+/// Templates… and Change Template…: every gallery template previewed with
+/// the app's own captions and captures, filtered by style. Switching starts
+/// a new version; captions and captures stay. A Mac or Apple Vision Pro
+/// app gets the landscape gallery (README-DS §34), which stays open.
 struct TemplateGallerySheet: View {
     @Bindable var viewModel: ScreenshotsViewModel
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +17,18 @@ struct TemplateGallerySheet: View {
     private var model: TemplateEditorViewModel { viewModel.templateEditor }
 
     var body: some View {
+        if let display = viewModel.landscapeDisplay {
+            LandscapeTemplateGallery(
+                viewModel: viewModel, display: display, inUse: viewModel.document?.template?.starter, onLocked: needingPro
+            ) { starter in
+                Task { await model.switchStarter(starter, closing: false) }
+            }
+        } else {
+            portrait
+        }
+    }
+
+    private var portrait: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text("Templates")
@@ -52,10 +65,13 @@ struct TemplateGallerySheet: View {
                     .foregroundStyle(Palette.label2)
                     .layoutPriority(1)
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                Button("Done") { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("screenshots.gallery.done")
             }
             .padding(Spacing.large)
+            .onExitCommand { dismiss() }
         }
         .frame(minWidth: 640, idealWidth: 940, maxWidth: 940, minHeight: 480, idealHeight: 760, maxHeight: 900)
         .task { await viewModel.renderStarterPreviews() }

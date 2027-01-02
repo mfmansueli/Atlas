@@ -49,6 +49,16 @@ struct BreakdownRowTrendTests {
         #expect(BreakdownRowTrend.make(few, filter: FactFilter(territories: ["DE"])) == nil)
     }
 
+    @Test func aPointsBalloonHasItsSevenDaysAndTheirRate() throws {
+        let trend = try #require(BreakdownRowTrend.make(Self.dataset, filter: FactFilter(territories: ["DE"])))
+        let settled = try #require(trend.points.dropLast(3).last)
+        #expect(settled.balloon.title == AnalyticsText.range(settled.day.adding(-6).date, settled.day.date))
+        #expect(settled.balloon.value == AnalyticsText.percent(0.05))
+        #expect(settled.balloon.note == nil)
+        #expect(trend.points.suffix(3).allSatisfy { $0.balloon.note == "Still arriving" })
+        #expect(BreakdownRowTrend.Point(day: Data.through.adding(-30)).balloon.note == "Under 50 impressions")
+    }
+
     @Test func pagesReferrersAndCampaignsHaveNoLine() {
         for dimension in [BreakdownDimension.productPage, .referrer, .campaign] {
             #expect(BreakdownRowTrend.filter(for: Self.row("Prompts"), dimension: dimension, context: .empty) == nil)

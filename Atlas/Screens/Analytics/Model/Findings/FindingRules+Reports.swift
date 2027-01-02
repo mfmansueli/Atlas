@@ -18,14 +18,18 @@ extension FindingRules {
         let reports = dataset.reports
         guard !reports.isEmpty else { return [] }
         var findings: [AnalyticsFinding] = []
-        if let retention = RetentionReport.make(reports, days: 28) {
-            findings += retentionFindings(retention, context: context, now: now)
+        // Every report Apple makes for the app starts with the first request.
+        let first = ([dataset.firstDay].compactMap(\.self) + reports.facts.values.compactMap { $0.lazy.map(\.day).min() }).min()
+        if let last = reports.lastDay(.retention) {
+            let through = last.adding(-AppleReportKind.retention.completeAfterDays)
+            if let retention = RetentionReport.make(reports, days: reportDays(from: first, through: through)) {
+                findings += retentionFindings(retention, context: context, now: now)
+            }
         }
-        let last = AppleReportKind.allCases.compactMap { reports.lastDay($0) }.max()
-        if let last {
-            let period = AnalyticsPeriod(ending: last, length: 28)
+        if let last = AppleReportKind.allCases.compactMap({ reports.lastDay($0) }).max() {
+            let period = AnalyticsPeriod(ending: last, length: reportDays(from: first, through: last))
             if let lifecycle = LifecycleReport.make(reports, period: period) {
-                if let billing = billingFinding(lifecycle, gracePeriod: dataset.gracePeriod, now: now) { findings.append(billing) }
+                if let billing = billingFinding(lifecycle, dataset: dataset, now: now) { findings.append(billing) }
                 findings += offerFindings(lifecycle, now: now)
             }
             findings += pageFindings(reports, period: period, now: now)
@@ -38,6 +42,13 @@ extension FindingRules {
             }
         }
         return findings
+    }
+
+    /// The days to count up to `last`: 28, or as many as there are since
+    /// `first`.
+    private static func reportDays(from first: AnalyticsDay?, through last: AnalyticsDay) -> Int {
+        guard let first else { return AnalyticsDataset.findingDays }
+        return min(AnalyticsDataset.findingDays, max(1, AnalyticsPeriod(first: first, last: last).length))
     }
 
     // MARK: - Retention
@@ -63,8 +74,9 @@ extension FindingRules {
                     FindingNumber(label: String(localized: "Text only"), value: textRate.text),
                 ],
                 sureness: confidence.howSure,
-                surenessDetail: String(localized: "\(AnalyticsText.count(offerCounts.stayed)) of \(AnalyticsText.count(offerCounts.opened)) against \(AnalyticsText.count(textCounts.stayed)) of \(AnalyticsText.count(textCounts.opened)), last 28 complete days"),
-                action: .retention, secondAction: .offerMessage, date: now, signal: offerRate.fraction
+                surenessDetail: String(localized: "\(AnalyticsText.count(offerCounts.stayed)) of \(AnalyticsText.count(offerCounts.opened)) against \(AnalyticsText.count(textCounts.stayed)) of \(AnalyticsText.count(textCounts.opened)), last \(report.period.length) complete days"),
+                action: .retention, secondAction: .offerMessage, date: now, signal: offerRate.fraction,
+                size: kept(textCounts, at: offerRate, over: report.period.length)
             ))
         }
         if report.noMessageOpened > 0, case let .higher(confidence) = report.withAgainstWithout {
@@ -82,10 +94,16 @@ extension FindingRules {
                 ],
                 sureness: confidence.howSure,
                 surenessDetail: String(localized: "\(AnalyticsText.count(report.noMessageStayed)) of \(AnalyticsText.count(report.noMessageOpened)) against \(AnalyticsText.count(report.withMessageStayed)) of \(AnalyticsText.count(report.withMessageOpened))"),
-                action: languages > 0 ? .retentionLanguages(count: languages) : .retention, date: now, signal: report.noMessage.fraction
+                action: languages > 0 ? .retentionLanguages(count: languages) : .retention, date: now, signal: report.noMessage.fraction,
+                size: kept((report.noMessageOpened, report.noMessageStayed), at: report.withMessage, over: report.period.length)
             ))
         }
         return findings
+    }
+
+    /// How many more of `group` would have stayed at the other group's rate.
+    private static func kept(_ group: (opened: Int, stayed: Int), at rate: AnalyticsRate, over days: Int) -> FindingSize? {
+        FindingSize(rate.measured.map { $0.value * Double(group.opened) - Double(group.stayed) }, over: days, unit: .subscribers)
     }
 
     /// The App Store languages No Message's territories see: where a
@@ -98,12 +116,15 @@ extension FindingRules {
 
     // MARK: - Billing
 
-    /// Only when App Store Connect says Billing Grace Period is off.
-    private static func billingFinding(_ report: LifecycleReport, gracePeriod: GracePeriodSetting?, now: Date) -> AnalyticsFinding? {
-        guard let gracePeriod, !gracePeriod.isOn, report.lostPerMonth >= lostToBillingPerMonth else { return nil }
+    /// Only when App Store Connect says Billing Grace Period is off, and
+    /// after a week: a month worked out from two days says nothing.
+    private static func billingFinding(_ report: LifecycleReport, dataset: AnalyticsDataset, now: Date) -> AnalyticsFinding? {
+        guard let gracePeriod = dataset.gracePeriod, !gracePeriod.isOn, report.period.length >= AnalyticsDataset.minimumFindingDays,
+              report.lost >= AnalyticsStatistics.minimumComparedCount, report.lostPerMonth >= lostToBillingPerMonth
+        else { return nil }
         return AnalyticsFinding(
             id: "billing.gracePeriod", source: .builtIn,
-            title: String(localized: "\(AnalyticsText.count(report.lost)) lost to failed charges in 28 days"),
+            title: String(localized: "\(AnalyticsText.count(report.lost)) lost to failed charges in \(report.period.length) days", comment: "kind:suggestion-title"),
             why: String(localized: """
             Billing Grace Period is off. With it, people keep access 3, 16 or 28 days while Apple retries; more pay.
             """),
@@ -114,8 +135,24 @@ extension FindingRules {
             ],
             sureness: .sure,
             surenessDetail: String(localized: "Counted by Apple’s subscription event report, every subscriber"),
-            action: .billing, date: now, signal: Double(report.lost)
+            action: .billing, date: now, signal: Double(report.lost), size: billingSize(report, subscribers: dataset.subscribers)
         )
+    }
+
+    /// What the lost charges would have brought, each at its own
+    /// subscription's average proceeds; the subscribers themselves when one
+    /// of those has too few charges for an average.
+    private static func billingSize(_ report: LifecycleReport, subscribers: [SubscriberFact]) -> FindingSize? {
+        let people = FindingSize(Double(report.lost), over: report.period.length, unit: .subscribers)
+        var amount = 0.0
+        for (name, lost) in report.lostBySubscription {
+            let charged = subscribers.filter { $0.subscription == name }
+            let charges = charged.reduce(0) { $0 + $1.charges }
+            guard charges >= AnalyticsStatistics.minimumTotal else { return people }
+            let proceeds = charged.reduce(Decimal(0)) { $0 + $1.proceeds }
+            amount += Double(lost) * NSDecimalNumber(decimal: proceeds).doubleValue / Double(charges)
+        }
+        return FindingSize(amount, over: report.period.length, unit: .dollars) ?? people
     }
 
     // MARK: - Offers
@@ -134,7 +171,11 @@ extension FindingRules {
                 ],
                 sureness: measured.howSure,
                 surenessDetail: offer.rate.detail(),
-                action: .pricing(territory: nil), date: now, signal: measured.value
+                action: .pricing(territory: nil), date: now, signal: measured.value,
+                // Against the other offers, as its test is.
+                size: FindingSize(
+                    ((measured.reference ?? average) - measured.value) * Double(measured.total), over: report.period.length, unit: .paidPlans
+                )
             )
         }
     }
@@ -187,7 +228,7 @@ extension FindingRules {
         let new = report.latest.perThousand.map(AnalyticsText.perThousand) ?? "—"
         let old = previous.perThousand.map(AnalyticsText.perThousand) ?? "—"
         return AnalyticsFinding(
-            id: "stability.crashes.\(report.latest.version)", source: .builtIn,
+            id: "\(stabilityPrefix)crashes.\(report.latest.version)", source: .builtIn,
             // At most 8 words: the banner's headline says "on the same days".
             title: String(
                 localized: "\(report.latest.version) crashes \(AnalyticsText.times(times)) as often as \(previous.version)", comment: "kind:suggestion-title"
@@ -195,7 +236,9 @@ extension FindingRules {
             why: report.mostAffected.map { String(localized: "Most of it is on \($0.device). In a phased release, pausing stops it reaching more people.") }
                 ?? String(localized: "In a phased release, pause it while you fix it."),
             numbers: [
-                FindingNumber(label: String(localized: "Crashes per 1,000 sessions · \(report.latest.version)"), value: new),
+                FindingNumber(
+                    label: String(localized: "Crashes per \(AnalyticsText.thousand) sessions · \(report.latest.version)", comment: "kind:label"), value: new
+                ),
                 FindingNumber(label: previous.version, value: old),
             ],
             sureness: confidence.howSure,
@@ -226,11 +269,11 @@ extension FindingRules {
         )
         guard case let .higher(confidence) = comparison.outcome else { return nil }
         return AnalyticsFinding(
-            id: "stability.deletions.\(stability.latest.version)", source: .builtIn,
+            id: "\(stabilityPrefix)deletions.\(stability.latest.version)", source: .builtIn,
             title: String(localized: "Deletions rose with \(stability.latest.version); crashes didn’t"),
             why: String(
                 localized: """
-                \(AnalyticsText.perThousand(newRate)) per 1,000 device-days on \(stability.latest.version), \(AnalyticsText.perThousand(oldRate)) on \
+                \(AnalyticsText.perThousand(newRate)) per \(AnalyticsText.thousand) device-days on \(stability.latest.version), \(AnalyticsText.perThousand(oldRate)) on \
                 \(previous.version). Something new may put people off; check its reviews.
                 """,
                 comment: "kind:description · deletions per 1,000 device-days, newest version against the one before"
@@ -238,7 +281,7 @@ extension FindingRules {
             numbers: [
                 FindingNumber(
                     label: String(
-                        localized: "Deletions per 1,000 device-days · \(stability.latest.version)",
+                        localized: "Deletions per \(AnalyticsText.thousand) device-days · \(stability.latest.version)",
                         comment: "kind:label · a device-day is one device active on one day"
                     ),
                     value: AnalyticsText.perThousand(newRate)

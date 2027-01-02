@@ -26,24 +26,64 @@ struct AppStoreConnectClient: Sendable {
     var tokens: AppStoreConnectTokenCache = .shared
     /// How a part of a file that didn't get through is sent again.
     var partRetry: AppStoreConnectPartRetry = .standard
+    /// The reads on their way, shared by whoever copies this client. The
+    /// window's clients all use `.shared`.
+    var reads = AppStoreConnectReads()
+    /// Whether the reads several sections share may be a few minutes old
+    /// (`sharingReads`). Off unless asked: a push, a tool an assistant
+    /// calls and the review's state read what's there now.
+    private(set) var takesKeptReads = false
+    /// How many requests go at the same time; nil sets no limit.
+    var slots: AppStoreConnectReadSlots?
+    /// Where the sections' reads wait when Apple asks for fewer requests;
+    /// nil when a refusal is always an error.
+    var waits: AppleWaitCenter?
+    /// The section whose reads wait there (`waiting(as:)`).
+    var waitingSection: AppWorkspaceSection?
+
+    /// This client for what a section shows: the app's versions, app infos
+    /// and their texts come from what another section just read, if one did.
+    var sharingReads: AppStoreConnectClient {
+        var client = self
+        client.takesKeptReads = true
+        return client
+    }
+
+    /// This client for a push that's handed a section's: nothing kept, and
+    /// nothing that waits but the push itself.
+    var askingApple: AppStoreConnectClient {
+        var client = self
+        client.takesKeptReads = false
+        client.waitingSection = nil
+        return client
+    }
+
+    /// This client with its requests in `slots`.
+    func limited(to slots: AppStoreConnectReadSlots) -> AppStoreConnectClient {
+        var client = self
+        client.slots = slots
+        return client
+    }
 
     /// Every resource of a collection endpoint, following `links.next` until
     /// the last page.
-    func allPages<Attributes>(of path: String, query: [URLQueryItem] = []) async throws -> [AppStoreConnectResource<Attributes>] {
+    func allPages<Attributes>(
+        of path: String, query: [URLQueryItem] = [], as kind: AppStoreConnectReadKind = .section
+    ) async throws -> [AppStoreConnectResource<Attributes>] {
         var next: URL? = url(path, query: query)
         var resources: [AppStoreConnectResource<Attributes>] = []
         while let pageURL = next {
-            let page: AppStoreConnectPage<Attributes> = try await get(pageURL)
+            let page: AppStoreConnectPage<Attributes> = try await get(pageURL, as: kind)
             resources += page.data
             next = page.links?.next
         }
         return resources
     }
 
-    func get<Response: Decodable>(_ url: URL) async throws -> Response {
+    func get<Response: Decodable>(_ url: URL, as kind: AppStoreConnectReadKind = .section) async throws -> Response {
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let data = try await perform(request, notesQuota: true).data
+        let data = try await perform(request, as: kind).data
         do {
             return try JSONDecoder().decode(Response.self, from: data)
         } catch {

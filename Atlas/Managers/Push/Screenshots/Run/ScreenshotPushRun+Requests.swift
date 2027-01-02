@@ -7,7 +7,8 @@ import Foundation
 
 extension ScreenshotPushRun {
     /// Sends an API request within the hourly budget: it waits out a used
-    /// up hour first, and a 429 pauses and tries again.
+    /// up hour first, and a 429 pauses (a minute, or until the next hour:
+    /// `RateLimitRefusals`) and tries again.
     func send(_ request: PushRequest) async throws -> AppStoreConnectResponse {
         try await withinBudget({ try await self.environment.transport.send(request) }, rateLimit: \.rateLimit)
     }
@@ -24,6 +25,7 @@ extension ScreenshotPushRun {
     private func withinBudget<Result>(
         _ request: () async throws -> Result, rateLimit: (Result) -> AppStoreConnectRateLimit?
     ) async throws -> Result {
+        var refusals = RateLimitRefusals()
         while true {
             try await waitForBudget()
             do {
@@ -31,14 +33,27 @@ extension ScreenshotPushRun {
                 environment.rate.note(rateLimit(response))
                 return response
             } catch AppStoreConnectError.rateLimited {
-                environment.rate.note(AppStoreConnectRateLimit(limit: environment.rate.rateLimit.limit, remaining: 0))
+                if refusals.isShort(reported: environment.rate.reportedRemaining) {
+                    environment.rate.note(nil)
+                    shortPauseUntil = environment.now().addingTimeInterval(RateLimitRefusals.shortWait)
+                } else {
+                    environment.rate.note(AppStoreConnectRateLimit(limit: environment.rate.rateLimit.limit, remaining: 0))
+                }
             }
         }
     }
 
-    /// Pauses until the next hour while no requests are left. Cancel
-    /// Remaining ends the wait.
+    /// Pauses while Apple asks for a minute, and until the next hour while
+    /// no requests are left. Cancel Remaining ends the wait.
     private func waitForBudget() async throws {
+        while let resume = shortPauseUntil {
+            guard environment.now() < resume else {
+                shortPauseUntil = nil
+                break
+            }
+            if isCancelling { throw CancellationError() }
+            try await environment.sleep(.seconds(1))
+        }
         while environment.rate.rateLimit.remaining <= 0 {
             let resume = pausedUntil ?? environment.rate.nextHour()
             pausedUntil = resume

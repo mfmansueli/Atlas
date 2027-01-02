@@ -11,18 +11,32 @@ extension ReviewRiskFactsLoader {
     /// descriptions, App Review's notes, the In-App Events' texts, the
     /// custom product pages' promotional texts and the screenshot captions
     /// Atlas keeps. What waits in Review & Push replaces the pushed text for
-    /// the listing, the in-app texts and the notes. Nil without the store
-    /// page; the other places are left out when they can't be read.
-    func textFacts(for app: StoreApp, shared: ReviewRiskSharedContent) async -> ReviewRiskTextFacts? {
-        guard let content = shared.storePage else { return nil }
+    /// the listing, the in-app texts and the notes. The other places are
+    /// left out when they can't be read.
+    func textFacts(for app: StoreApp, content: StorePageContent, listing: StoreListing, read: ReviewRiskRead) -> ReviewRiskTextFacts {
+        let shared = read.shared
         let queue = changes.changes(for: app.id)
-        var texts = Self.listingTexts(Self.queuedListing(content: content, changes: queue, appID: app.id))
+        var texts = Self.listingTexts(listing)
         if let inApp = shared.inAppTexts {
             texts += Self.inAppTexts(inApp, content: content, changes: queue, appID: app.id)
         }
         if let information = shared.appInformation {
             texts += Self.reviewNotes(information, changes: queue, appID: app.id, primaryLocale: content.primaryLocale.code)
         }
+        texts += read.otherTexts
+        let allowance = StoreTextGuidelineAllowance(
+            isKidsCategory: shared.appInformation?.ageRating.isKidsCategory ?? false,
+            approvedNames: [app.name]
+        )
+        return ReviewRiskTextFacts(texts: texts, primaryLocale: content.primaryLocale.code, allowance: allowance)
+    }
+
+    /// The texts read beside the listing that Review & Push doesn't change
+    /// here: events, product pages and captions. None without the store
+    /// page.
+    func otherTexts(for app: StoreApp, shared: ReviewRiskSharedContent) async -> [ReviewRiskText] {
+        guard let content = shared.storePage else { return [] }
+        var texts: [ReviewRiskText] = []
         if let events = try? await services.inAppEvents.events(for: app) {
             texts += Self.eventTexts(events)
         }
@@ -32,11 +46,7 @@ extension ReviewRiskFactsLoader {
         if let document = try? await services.screenshots.document(for: app, primaryLocale: content.primaryLocale) {
             texts += Self.captionTexts(document.captions)
         }
-        let allowance = StoreTextGuidelineAllowance(
-            isKidsCategory: shared.appInformation?.ageRating.isKidsCategory ?? false,
-            approvedNames: [app.name]
-        )
-        return ReviewRiskTextFacts(texts: texts, primaryLocale: content.primaryLocale.code, allowance: allowance)
+        return texts
     }
 
     /// The version's listing with what waits in Review & Push laid on top,

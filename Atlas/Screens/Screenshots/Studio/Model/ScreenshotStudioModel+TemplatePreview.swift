@@ -21,9 +21,9 @@ extension ScreenshotStudioModel {
         GuidedTemplatePreviewDevices.device(guided.templateDevice, in: templatePreviewDevices(plan), inRun: plan.displayTypes)
     }
 
-    /// Whether the run makes `device`'s screenshots; iPhone always.
+    /// Whether the run makes `device`'s screenshots; its main one always.
     func templatePreviewIsInRun(_ device: ScreenshotDisplayType, plan: AutopilotPlan) -> Bool {
-        device == .iPhone || plan.displayTypes.contains(device)
+        device == plan.mainDisplay || plan.displayTypes.contains(device)
     }
 
     /// Add … to the Run: the run makes the previewed device's screenshots

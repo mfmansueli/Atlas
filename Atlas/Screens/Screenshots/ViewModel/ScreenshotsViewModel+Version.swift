@@ -69,12 +69,12 @@ extension ScreenshotsViewModel {
 
     /// Suggested captions, which go on the app's main version, can be
     /// accepted now.
-    var canEditCaptions: Bool { canEditShots(on: .iPhone) }
+    var canEditCaptions: Bool { canEditShots(on: context.family.mainDisplay) }
 
     /// The sentence at the top: which version this edits and which one
     /// people see, or what the page is while Apple has the version.
     var versionSentence: String {
-        if viewState.kind == .headerAndSearch {
+        if pageKind == .headerAndSearch {
             return String(
                 localized: "Header and search artwork can change without a new version.",
                 comment: "kind:caption · Screenshots' sentence at the top, on Header and Search"

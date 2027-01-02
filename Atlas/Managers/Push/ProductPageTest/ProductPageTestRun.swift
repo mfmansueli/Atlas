@@ -38,6 +38,8 @@ final class ProductPageTestRun {
     var outcome: ProductPageTestOutcome?
     /// While the hourly budget is used up: when the run resumes.
     var pausedUntil: Date?
+    /// While Apple asks for fewer requests a minute: when the run resumes.
+    var shortPauseUntil: Date?
 
     /// Called once the run ends.
     @ObservationIgnored var onFinish: @MainActor (ProductPageTestRun) async -> Void = { _ in }

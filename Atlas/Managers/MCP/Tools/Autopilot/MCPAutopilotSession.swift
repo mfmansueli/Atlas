@@ -78,7 +78,7 @@ struct MCPAutopilotSession {
                 throw MCPToolError.invalidArgument(name: "displayType", expected: String(localized: "one of the plan’s devices: \(devices)"))
             }
             return display
-        } ?? .iPhone
+        } ?? run.plan.mainDisplay
         let code = try arguments.string("locale")
         guard let locale = StoreLocaleCatalog.resolve(code).locale, run.plan.localeCodes.contains(locale.code) else {
             throw MCPToolError.invalidArgument(name: "locale", expected: String(localized: "one of the plan’s locales: \(run.plan.localeCodes.joined(separator: ", "))"))
@@ -98,13 +98,15 @@ struct MCPAutopilotSession {
         return target
     }
 
-    /// A screen by its ID, its name or its slot number.
+    /// A screen by its ID, its name or its slot number: the set's, or the
+    /// watch's in an app only for Apple Watch.
     func screen(_ value: String) throws -> AutopilotScreen {
         let plan = run.plan
         if let screen = plan.screen(id: value) { return screen }
-        if let screen = plan.screens.first(where: { $0.name.localizedCaseInsensitiveCompare(value) == .orderedSame }) { return screen }
-        if let number = Int(value), plan.screens.indices.contains(number - 1) { return plan.screens[number - 1] }
-        let ids = plan.screens.map(\.id).joined(separator: ", ")
+        let screens = plan.screens(on: plan.mainDisplay)
+        if let screen = screens.first(where: { $0.name.localizedCaseInsensitiveCompare(value) == .orderedSame }) { return screen }
+        if let number = Int(value), screens.indices.contains(number - 1) { return screens[number - 1] }
+        let ids = screens.map(\.id).joined(separator: ", ")
         throw MCPToolError.invalidArgument(name: "screen", expected: String(localized: "a screen ID from the plan: \(ids)"))
     }
 }

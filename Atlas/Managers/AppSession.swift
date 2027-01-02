@@ -42,12 +42,16 @@ final class AppSession {
 
     private let store: any CredentialsStore
     private let defaults: UserDefaults?
+    /// What the sections read with these keys, forgotten when one is
+    /// added, replaced, removed or switched to.
+    private let reads: AppStoreConnectReads
 
     /// `defaults` remembers the key in use and the checks; nil keeps them in
     /// memory (DEBUG scenes, tests).
-    init(store: any CredentialsStore, defaults: UserDefaults? = nil) {
+    init(store: any CredentialsStore, defaults: UserDefaults? = nil, reads: AppStoreConnectReads = .shared) {
         self.store = store
         self.defaults = defaults
+        self.reads = reads
         do {
             keys = try store.loadAll()
         } catch {
@@ -131,6 +135,7 @@ final class AppSession {
         } else {
             keys.append(credentials)
         }
+        reads.forget()
         loadErrorMessage = nil
         record(check, for: credentials.keyID)
         if let teamName = check.teamName { recordTeamName(teamName, for: credentials.keyID) }
@@ -148,6 +153,7 @@ final class AppSession {
     func remove(keyID: String) throws {
         try store.delete(keyID: keyID)
         keys.removeAll { $0.keyID == keyID }
+        reads.forget()
         checks[keyID] = nil
         saveChecks()
         if teamNames.removeValue(forKey: keyID) != nil { saveTeamNames() }
@@ -215,6 +221,7 @@ final class AppSession {
 
     private func setCurrentKeyID(_ keyID: String?) {
         currentKeyID = keyID
+        reads.forget()
         defaults?.set(keyID, forKey: Key.currentKeyID)
     }
 

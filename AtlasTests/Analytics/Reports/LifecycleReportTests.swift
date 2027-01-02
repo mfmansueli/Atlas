@@ -53,6 +53,7 @@ struct LifecycleReportTests {
         #expect(report.couldNotCharge == 83)
         #expect(report.recovered == 29)
         #expect(report.lost == 54)
+        #expect(report.lostBySubscription == ["Pro Monthly": 54])
         // Only the newest state day counts.
         #expect(report.inBillingRetry == 31)
         #expect(report.inGracePeriod == 4)

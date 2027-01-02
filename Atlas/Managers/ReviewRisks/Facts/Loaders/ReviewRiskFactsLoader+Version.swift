@@ -8,15 +8,9 @@ import Foundation
 extension ReviewRiskFactsLoader {
     /// The version the store page opens on (the one being prepared, else
     /// the live one) and its What's New in every language, with what waits
-    /// in Review & Push on top. Nil without the store page.
-    func versionFacts(for app: StoreApp, shared: ReviewRiskSharedContent) async -> ReviewRiskVersionFacts? {
-        guard let content = shared.storePage else { return nil }
-        return Self.versionFacts(content: content, changes: changes.changes(for: app.id), appID: app.id)
-    }
-
-    static func versionFacts(content: StorePageContent, changes: [PendingChange], appID: StoreApp.ID) -> ReviewRiskVersionFacts {
+    /// in Review & Push on top (`listing`).
+    static func versionFacts(content: StorePageContent, listing: StoreListing) -> ReviewRiskVersionFacts {
         let version = content.version
-        let listing = queuedListing(content: content, changes: changes, appID: appID)
         var whatsNew: [String: String] = [:]
         var queued: Set<String> = []
         if listing.applies(.whatsNew) {

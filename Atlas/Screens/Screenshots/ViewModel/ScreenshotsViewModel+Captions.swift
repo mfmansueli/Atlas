@@ -23,7 +23,7 @@ extension ScreenshotsViewModel {
     /// Whether the caption fits on every display type templates render for
     /// this app.
     func captionFits(_ caption: ScreenshotCaption, at key: LocaleSlot) -> Bool {
-        renderedDisplays.allSatisfy { display in
+        renderedDisplays.filter(\.hasCaptions).allSatisfy { display in
             layout(of: caption, at: key, on: display).map { $0.headline.fits && $0.subhead?.fits != false } ?? true
         }
     }

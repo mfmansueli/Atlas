@@ -93,22 +93,21 @@ struct ScreenshotPushControllerTests {
         let harness = ScreenshotPushControllerHarness()
         let backup = try harness.keepGermanSet()
         await harness.load()
-        let record = PushRecord(
-            date: ScreenshotsSampleData.liveDate, appID: harness.app.id, appName: harness.app.name, title: "Screenshots", pushed: [],
-            screenshots: ScreenshotPushSummary(
-                pushedCount: 80, failures: [], locales: ["de-DE"], keptLocales: ["de-DE"], backupID: backup.id, isRestore: false
-            )
-        )
+        let record = harness.record(of: backup)
         #expect(harness.controller.backup(for: record)?.images.count == 5)
+        let draft = try #require(await harness.controller.restoreDraft(for: record))
+        #expect(draft.count(of: draft.requests) == 5)
+        #expect(draft.templateLocales == ["de-DE"])
+        #expect(!draft.isWatchTogether)
 
-        let queued = await harness.controller.queueRestore(locale: .german, from: backup, appID: harness.app.id)
+        let queued = await harness.controller.queueRestore(draft.requests, appID: harness.app.id)
 
         #expect(queued)
         #expect(harness.screenshots.storedDocument?.scope.isPinned("de-DE") == true)
         #expect(harness.push.stateStore.state(appID: harness.app.id).restores.map(\.locale) == ["de-DE"])
         let restore = try #require(harness.plan?.groups.first { $0.isRestore })
         #expect(restore.items.map(\.fileName) == ["de-1.png", "de-2.png", "de-3.png", "de-4.png", "de-5.png"])
-        #expect(harness.controller.notice?.contains("5 screenshots") == true)
+        #expect(harness.controller.notice == nil, "The toast says it")
         #expect(harness.controller.revisions[harness.app.id] == 1)
     }
 
@@ -116,7 +115,7 @@ struct ScreenshotPushControllerTests {
         let harness = ScreenshotPushControllerHarness()
         let backup = try harness.keepGermanSet()
         await harness.load()
-        await harness.controller.queueRestore(locale: .german, from: backup, appID: harness.app.id)
+        #expect(await harness.restore(backup))
         let plan = try #require(harness.plan)
         let restoreIDs = Set(plan.groups.filter(\.isRestore).flatMap(\.items).map(\.id))
 
@@ -127,6 +126,29 @@ struct ScreenshotPushControllerTests {
         #expect(harness.push.stateStore.state(appID: harness.app.id).restores.isEmpty)
         #expect(harness.history.records.first?.title == "Screenshots restored · 5 images in 1 locale")
         #expect(harness.push.transport.log.filter { $0.hasPrefix("delete") }.count == 5)
+    }
+
+    /// The set changed by hand had the files the restore takes out: kept, the
+    /// next push would send them again.
+    @Test func aRestoredSetIsNoLongerTheOneChangedByHand() async throws {
+        var document = ScreenshotsSampleDocuments.standard
+        for display in [ScreenshotDisplayType.iPhone, .iPad] {
+            var set = document.handSetOrStart(locale: "de-DE", displayType: display, live: ScreenshotsSampleDocuments.live)
+            set.add([ScreenshotHandTestFiles.file("added")])
+            document.setHandSet(set, locale: "de-DE", displayType: display)
+        }
+        let harness = ScreenshotPushControllerHarness(document: document)
+        let backup = try harness.keepGermanSet()
+        await harness.load()
+        #expect(await harness.restore(backup))
+        #expect(harness.screenshots.storedDocument?.handSet(locale: "de-DE", displayType: .iPhone) == nil, "Its change is dropped at once")
+        let plan = try #require(harness.plan)
+        harness.controller.push([plan], selection: Set(plan.groups.filter(\.isRestore).flatMap(\.items).map(\.id)))
+        await harness.controller.run?.waitUntilFinished()
+
+        let after = try #require(harness.screenshots.storedDocument)
+        #expect(after.handSet(locale: "de-DE", displayType: .iPhone) == nil)
+        #expect(after.handSet(locale: "de-DE", displayType: .iPad) != nil, "The restore had nothing for iPad")
     }
 
     @Test func activityNamesThePrimaryLocaleBeforeReviewOpens() async {

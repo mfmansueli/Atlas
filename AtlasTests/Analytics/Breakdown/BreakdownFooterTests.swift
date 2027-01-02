@@ -66,7 +66,7 @@ struct BreakdownFooterTests {
 
     @Test func otherDimensionsKeepTheirOwnLine() {
         let footer = table(.source, reports: subscribers).footer
-        #expect(footer.contains("doesn’t split starts and proceeds by source"))
+        #expect(footer.contains("aren’t split by source here"))
         #expect(footer.contains("Trials and paid come from Apple’s subscription reports"))
         // Apple's newer reports don't split referrers: nothing changes there.
         #expect(BreakdownTable.footer(.referrer, hasSales: true) == table(.referrer, reports: subscribers).footer)

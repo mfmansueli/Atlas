@@ -8,7 +8,8 @@ import SwiftUI
 /// How Simulator is set up for the captures, opened in place under the
 /// plan's Simulator line: each language, the status bar, sample data in
 /// each language, light appearance, permissions, and the commands and notes
-/// fixes added, each with Remove.
+/// fixes added, each with Remove. A Mac app runs on this Mac: what only
+/// simctl sets up (status bar, appearance, permissions) isn't offered.
 struct AutopilotSimulatorOptions: View {
     @Bindable var studio: ScreenshotStudioModel
     let run: AutopilotRun
@@ -23,26 +24,30 @@ struct AutopilotSimulatorOptions: View {
             detail: String(localized: "Launches with -AppleLanguages; without it, \(studio.primaryLocale.shortName) captures would sit under translated captions"),
             isOn: planBinding(\.capturesEachLanguage), identifier: "autopilot.plan.eachLanguage", isFirst: true
         )
-        row(
-            String(localized: "Status bar at 9:41, full battery and signal"),
-            detail: "xcrun simctl status_bar override",
-            isOn: planBinding(\.simulator.overridesStatusBar), identifier: "autopilot.plan.statusBar"
-        )
+        if !plan.capturesOnlyOnMac {
+            row(
+                String(localized: "Status bar at 9:41, full battery and signal"),
+                detail: "xcrun simctl status_bar override",
+                isOn: planBinding(\.simulator.overridesStatusBar), identifier: "autopilot.plan.statusBar"
+            )
+        }
         row(
             plan.capturesEachLanguage ? String(localized: "Sample data in each language") : String(localized: "Sample data"),
             detail: sampleDataDetail(plan, client: client),
             isOn: sampleData, identifier: "autopilot.plan.sampleDataLanguage"
         )
-        row(
-            String(localized: "Light appearance, no notifications"),
-            detail: String(localized: "Dark captures are made only if the look asks for them"),
-            isOn: planBinding(\.simulator.lightAppearance), identifier: "autopilot.plan.lightAppearance"
-        )
-        row(
-            String(localized: "Permissions granted before launch"),
-            detail: String(localized: "Photos and notifications, so no alert covers a screen"),
-            isOn: planBinding(\.simulator.grantsPermissions), identifier: "autopilot.plan.permissions"
-        )
+        if !plan.capturesOnlyOnMac {
+            row(
+                String(localized: "Light appearance, no notifications"),
+                detail: String(localized: "Dark captures are made only if the look asks for them"),
+                isOn: planBinding(\.simulator.lightAppearance), identifier: "autopilot.plan.lightAppearance"
+            )
+            row(
+                String(localized: "Permissions granted before launch"),
+                detail: String(localized: "Photos and notifications, so no alert covers a screen"),
+                isOn: planBinding(\.simulator.grantsPermissions), identifier: "autopilot.plan.permissions"
+            )
+        }
         ForEach(plan.simulator.extraCommands, id: \.self) { command in
             fixRow(String(localized: "Command from a fix"), detail: command, isCommand: true, identifier: "autopilot.plan.extraCommand") {
                 studio.removeFixCommand(command)

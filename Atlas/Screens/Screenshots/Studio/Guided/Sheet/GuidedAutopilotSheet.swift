@@ -17,6 +17,36 @@ struct GuidedAutopilotSheet: View {
     @Environment(ClaudeCodeLauncher.self) private var launcher: ClaudeCodeLauncher?
 
     var body: some View {
+        Group {
+            if let run = studio.run, studio.guidedStep.isSetup, let display = studio.screenshots.landscapeDisplay {
+                LandscapeSetupView(studio: studio, run: run, display: display, assistant: assistant)
+            } else {
+                steps
+            }
+        }
+        .background(Palette.window)
+        .overlay {
+            if let viewer = studio.viewer { FullSizeViewer(studio: studio, viewer: viewer) }
+        }
+        .fileImporter(isPresented: isUploading, allowedContentTypes: [.png]) { result in
+            guard let problem = studio.uploadingProblem, case let .success(url) = result else { return }
+            studio.uploadingProblem = nil
+            Task { await studio.upload(url, for: problem) }
+        }
+        .alert(Text("Couldn’t add it to Review & Push. Try again."), isPresented: hasApproveAllError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(studio.guided.approveAllError ?? "")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("autopilot.guided.sheet")
+        .onAppear { studio.launcher = launcher }
+        .onDisappear { studio.closeViewer() }
+    }
+
+    /// The six steps; a Mac or Apple Vision Pro app is set up in
+    /// `LandscapeSetupView` first.
+    private var steps: some View {
         VStack(spacing: 0) {
             if let run = studio.run {
                 let step = studio.guidedStep
@@ -39,24 +69,6 @@ struct GuidedAutopilotSheet: View {
             }
         }
         .frame(minWidth: 960, idealWidth: 1040, minHeight: 640, idealHeight: 760)
-        .background(Palette.window)
-        .overlay {
-            if let viewer = studio.viewer { FullSizeViewer(studio: studio, viewer: viewer) }
-        }
-        .fileImporter(isPresented: isUploading, allowedContentTypes: [.png]) { result in
-            guard let problem = studio.uploadingProblem, case let .success(url) = result else { return }
-            studio.uploadingProblem = nil
-            Task { await studio.upload(url, for: problem) }
-        }
-        .alert(Text("Couldn’t add it to Review & Push. Try again."), isPresented: hasApproveAllError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(studio.guided.approveAllError ?? "")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("autopilot.guided.sheet")
-        .onAppear { studio.launcher = launcher }
-        .onDisappear { studio.closeViewer() }
     }
 
     @ViewBuilder

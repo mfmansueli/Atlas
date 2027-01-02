@@ -49,6 +49,7 @@ struct ScreenshotsSectionView: View {
         .task(id: app.id) { await open() }
         .onChange(of: app.icon) { shownModel?.takeIcon(app.icon) }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.screenshots, of: app.id) else { return }
             Task {
                 if let model { await load(model) }
             }
@@ -56,6 +57,10 @@ struct ScreenshotsSectionView: View {
         .onChange(of: navigator.intent) { handleIntent() }
         // Another page read the version since: Apple has it now, or it's
         // another one.
+        // Screenshots chosen again while the page test shows: back to them.
+        .onChange(of: navigator.sectionChosenAgainCount) {
+            if navigator.section == .screenshots { model?.screenshots?.showsPageTest = false }
+        }
         .onChange(of: versions?.contexts(for: app.id)) {
             Task {
                 if let model, model.isBehindVersions { await load(model) }
@@ -124,11 +129,17 @@ struct ScreenshotsSectionView: View {
         switch intent {
         case .showScreenshots:
             navigator.consume(intent)
+            model?.screenshots?.showsPageTest = false
+        case .showPageTest:
+            guard let screenshots = model?.screenshots else { return }
+            navigator.consume(intent)
+            screenshots.openPageTest()
         case let .showScreenshotsLanguage(code, displayType):
             // The App Store preview's App Preview: its language's page on
             // its device, once the page has loaded.
             guard let screenshots = model?.screenshots else { return }
             navigator.consume(intent)
+            screenshots.showsPageTest = false
             screenshots.pageShowsAll = false
             screenshots.pageLocale = StoreLocaleCatalog.locale(code: code)
             screenshots.displayType = displayType
@@ -137,6 +148,7 @@ struct ScreenshotsSectionView: View {
             guard let screenshots = model?.screenshots else { return }
             navigator.consume(intent)
             guard !SampleGuide.stopsPictures() else { return }
+            screenshots.showsPageTest = false
             // Apple has the version: the page says so, and what to do first.
             guard action == .makeArtwork || screenshots.canEditShots else {
                 screenshots.showsLanguagePage = true
@@ -154,6 +166,7 @@ struct ScreenshotsSectionView: View {
             // The toolbar's Add Screenshots…, once the sets are read.
             guard let screenshots = model?.screenshots, screenshots.isLoaded else { return }
             navigator.consume(intent)
+            screenshots.showsPageTest = false
             screenshots.startPageAction()
         default:
             break

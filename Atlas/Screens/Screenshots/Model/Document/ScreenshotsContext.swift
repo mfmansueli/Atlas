@@ -16,11 +16,15 @@ struct ScreenshotsContext: Hashable, Sendable {
     /// needs screenshots.
     var hasVisionVersion = false
     /// The visionOS version's `appStoreVersionLocalizations` IDs, where
-    /// Apple Vision Pro screenshots go; empty until they're read.
+    /// Apple Vision Pro screenshots go; empty until they're read, and when
+    /// it's the version open (`localizations` has them).
     var visionLocalizations: [StoreLocale: String] = [:]
     /// The version's build has an Apple Watch app: Apple Watch needs
     /// screenshots. False until it's read.
     var hasWatchApp = false
+    /// The app is only for Apple Watch: no iPhone screenshots to ask for.
+    /// False until it's read.
+    var isWatchOnly = false
     /// The app has a macOS version on App Store Connect (a Mac app, or an
     /// iPad app made for Mac): Mac needs screenshots.
     var hasMacVersion = false

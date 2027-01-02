@@ -22,6 +22,10 @@ struct SubscriptionsView: View {
     var onBreakDown: () -> Void = {}
     let onAct: (FindingAction, String) -> Void
 
+    private static let renewalWidths: [CGFloat] = [90, 110]
+    private static let productWidths: [CGFloat] = [70, 110, 80]
+    private static let territoryWidths: [CGFloat] = [80, 110]
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.medium) {
@@ -72,11 +76,11 @@ struct SubscriptionsView: View {
                         identifier: "analytics.subscriptions.seeOffers"
                     ) { onShow(.offers) }
                 }
-                AdaptiveGridLayout(minimumWidth: 340, spacing: Spacing.medium) {
+                AdaptiveGridLayout(minimumWidth: Metrics.analyticsTableMinWidth, spacing: Spacing.medium) {
                     renewals
                     cancellations
                 }
-                AdaptiveGridLayout(minimumWidth: 340, spacing: Spacing.medium) {
+                AdaptiveGridLayout(minimumWidth: Metrics.analyticsTableMinWidth, spacing: Spacing.medium) {
                     products
                     territories
                 }
@@ -121,19 +125,22 @@ struct SubscriptionsView: View {
 
     private var renewals: some View {
         box {
-            header([String(localized: "Renewal rate"), String(localized: "Renewed"), String(localized: "Rate")])
+            AnalyticsColumns(
+                titles: [String(localized: "Renewal rate"), String(localized: "Renewed"), String(localized: "Rate")], widths: Self.renewalWidths
+            )
             if report.renewals.isEmpty { empty(String(localized: "No renewals came due in this period.")) }
             ForEach(report.renewals) { renewal in
                 Divider()
-                HStack {
-                    Text("\(renewal.subscription) · \(renewal.periodTitle)").lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(AnalyticsText.count(renewal.renewed)) of \(AnalyticsText.count(renewal.due))")
-                        .monospacedDigit().foregroundStyle(Palette.label2).frame(width: 90, alignment: .trailing)
-                    RateLabel(rate: renewal.rate).frame(width: 110, alignment: .trailing)
-                }
-                .font(.callout)
-                .padding(.horizontal, Spacing.medium)
-                .padding(.vertical, Spacing.xSmall)
+                AnalyticsColumns(
+                    [
+                        AnyView(Text("\(renewal.subscription) · \(renewal.periodTitle)")),
+                        AnyView(
+                            Text("\(AnalyticsText.count(renewal.renewed)) of \(AnalyticsText.count(renewal.due))").foregroundStyle(Palette.label2)
+                        ),
+                        AnyView(RateLabel(rate: renewal.rate)),
+                    ],
+                    widths: Self.renewalWidths
+                )
             }
         }
     }
@@ -148,17 +155,7 @@ struct SubscriptionsView: View {
             .padding(.horizontal, Spacing.medium)
             .padding(.top, Spacing.small)
             ForEach(report.reasons.filter { $0.count > 0 }) { reason in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(reason.name).font(.callout)
-                        Text(reason.detail).font(.subheadline).foregroundStyle(Palette.label2).lineLimit(1)
-                        Spacer(minLength: Spacing.small)
-                        Text("\(AnalyticsText.count(reason.count)) · \(AnalyticsText.wholePercent(reason.share))").font(.callout).monospacedDigit()
-                    }
-                    MeterBar(fraction: reason.share, height: 4)
-                }
-                .padding(.horizontal, Spacing.medium)
-                .accessibilityElement(children: .combine)
+                ShareBarRow(name: reason.name, detail: reason.detail, count: reason.count, share: reason.share)
             }
             if report.cancellations > 0 {
                 let early = String(
@@ -189,47 +186,63 @@ struct SubscriptionsView: View {
 
     private var products: some View {
         box {
-            header([String(localized: "Subscription"), String(localized: "Active"), String(localized: "Trial → paid"), String(localized: "Proceeds")])
+            AnalyticsColumns(
+                titles: [
+                    String(localized: "Subscription"), String(localized: "Active"), String(localized: "Trial → paid"), String(localized: "Proceeds"),
+                ],
+                widths: Self.productWidths
+            )
             ForEach(report.products) { product in
                 Divider()
-                HStack {
-                    Text(product.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(product.active.map(AnalyticsText.count) ?? "—").monospacedDigit().frame(width: 70, alignment: .trailing)
-                    RateLabel(rate: product.trialToPaid).frame(width: 110, alignment: .trailing)
-                    Text(AnalyticsText.dollars(product.proceeds)).monospacedDigit().frame(width: 80, alignment: .trailing)
-                }
-                .font(.callout)
-                .padding(.horizontal, Spacing.medium)
-                .padding(.vertical, Spacing.xSmall)
+                AnalyticsColumns(
+                    [
+                        AnyView(Text(product.name)),
+                        AnyView(Text(product.active.map(AnalyticsText.count) ?? "—")),
+                        AnyView(RateLabel(rate: product.trialToPaid)),
+                        AnyView(Text(AnalyticsText.dollars(product.proceeds))),
+                    ],
+                    widths: Self.productWidths
+                )
             }
         }
     }
 
     private var territories: some View {
         box {
-            header([String(localized: "Trial → paid by territory"), String(localized: "Paid"), String(localized: "Rate")])
+            AnalyticsColumns(
+                titles: [String(localized: "Trial → paid by territory"), String(localized: "Paid"), String(localized: "Rate")],
+                widths: Self.territoryWidths
+            )
             if report.territories.isEmpty { empty(String(localized: "No trials ended in this period.")) }
             ForEach(report.territories.prefix(12)) { row in
                 Divider()
-                HStack(spacing: Spacing.small) {
-                    FlagTile(regionCode: row.code)
-                    Text(row.name).lineLimit(1)
-                    if row.trialToPaid.measured?.standing == .worse {
-                        Button("Open Pricing for \(row.name)") {
-                            onAct(.pricing(territory: row.code), String(localized: "\(row.name): \(row.paid) of \(row.ended) trials became paid."))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Palette.accentText)
-                        .font(.subheadline)
+                AnalyticsColumns(
+                    [
+                        AnyView(territoryName(row)),
+                        AnyView(Text(row.trialToPaid.isTooFew ? "" : "\(row.paid) of \(row.ended)").foregroundStyle(Palette.label2)),
+                        AnyView(RateLabel(rate: row.trialToPaid)),
+                    ],
+                    widths: Self.territoryWidths, isOneElement: false
+                )
+            }
+        }
+    }
+
+    /// The flag and the name whole; Open Pricing beside them, or under them
+    /// when there isn't room.
+    private func territoryName(_ row: SubscriptionsReport.TerritoryRow) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
+            FlagTile(regionCode: row.code)
+            FlowLayout(spacing: Spacing.small, lineSpacing: Spacing.xxSmall) {
+                Text(row.name)
+                if row.trialToPaid.measured?.standing == .worse {
+                    Button("Open Pricing for \(row.name)") {
+                        onAct(.pricing(territory: row.code), String(localized: "\(row.name): \(row.paid) of \(row.ended) trials became paid."))
                     }
-                    Spacer(minLength: 0)
-                    Text(row.trialToPaid.isTooFew ? "" : "\(row.paid) of \(row.ended)")
-                        .monospacedDigit().foregroundStyle(Palette.label2).frame(width: 80, alignment: .trailing)
-                    RateLabel(rate: row.trialToPaid).frame(width: 110, alignment: .trailing)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.accentText)
+                    .font(.subheadline)
                 }
-                .font(.callout)
-                .padding(.horizontal, Spacing.medium)
-                .padding(.vertical, Spacing.xSmall)
             }
         }
     }
@@ -244,19 +257,6 @@ struct SubscriptionsView: View {
 
     private func title(_ text: String) -> some View {
         Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.label2)
-    }
-
-    private func header(_ titles: [String]) -> some View {
-        HStack {
-            ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
-                Text(title).frame(maxWidth: index == 0 ? .infinity : nil, alignment: .leading)
-                    .frame(width: index == 0 ? nil : (titles.count == 4 && index != 2 ? 75 : 100), alignment: .trailing)
-            }
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Palette.label2)
-        .padding(.horizontal, Spacing.medium)
-        .padding(.vertical, Spacing.small)
     }
 
     private func empty(_ text: String) -> some View {

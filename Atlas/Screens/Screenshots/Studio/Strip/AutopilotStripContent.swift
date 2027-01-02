@@ -39,12 +39,14 @@ struct AutopilotStripContent: Hashable, Sendable {
     /// - Parameters:
     ///   - assistant: The connected assistant that can run Xcode, if any.
     ///   - hasNewSet: Renders wait in Review & Push.
+    ///   - family: A Mac app runs on this Mac, not in Simulator.
     static func make(
         run: AutopilotRun?,
         appName: String,
         assistant: String?,
         designProject: DesignProject?,
-        hasNewSet: Bool
+        hasNewSet: Bool,
+        family: AppScreenshotFamily = .iOS
     ) -> AutopilotStripContent {
         let stage = run?.stage
         if let run, let stage, stage.isRunning {
@@ -61,7 +63,12 @@ struct AutopilotStripContent: Hashable, Sendable {
                 kind: .needsAssistant,
                 title: String(localized: "Screenshot Autopilot"),
                 pill: String(localized: "Needs an assistant"),
-                text: String(localized: "Capturing needs an assistant that uses Xcode (Claude Code, Codex, Cursor) to run \(appName) in Simulator. Without one, import captures; design and localizing still work."),
+                text: family == .mac
+                    ? String(
+                        localized: "An assistant that uses Xcode, like Claude Code, runs \(appName). Without one, import captures; the rest still works.",
+                        comment: "kind:description · the Autopilot strip of a Mac app, with no assistant connected"
+                    )
+                    : String(localized: "Capturing needs an assistant that uses Xcode (Claude Code, Codex, Cursor) to run \(appName) in Simulator. Without one, import captures; design and localizing still work."),
                 primary: .setUpAssistant,
                 secondary: .importCaptures
             )
@@ -71,11 +78,17 @@ struct AutopilotStripContent: Hashable, Sendable {
         } else {
             String(localized: "Your design project, if you connect one, designs the set in your brand.")
         }
+        let captures = family == .mac
+            ? String(
+                localized: "\(assistant) runs \(appName) on this Mac and captures every screen in every language.",
+                comment: "kind:description · the Autopilot strip of a Mac app"
+            )
+            : String(localized: "\(assistant) runs \(appName) in Simulator and captures every screen in every language.")
         return AutopilotStripContent(
             kind: .idle,
             title: String(localized: "Screenshot Autopilot"),
             pill: run == nil ? String(localized: "New") : nil,
-            text: String(localized: "\(assistant) runs \(appName) in Simulator and captures every screen in every language.") + " " + design + " "
+            text: captures + " " + design + " "
                 + String(localized: "Atlas localizes, checks and keeps every step here."),
             primary: .runAutopilot
         )

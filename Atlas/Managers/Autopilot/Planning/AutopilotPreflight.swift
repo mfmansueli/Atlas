@@ -11,7 +11,24 @@ import Foundation
 /// sends them with the rehearsal, and Atlas's own Claude Code is
 /// told them too.
 enum AutopilotPreflight {
-    /// One sentence each.
+    /// One sentence each, for `plan`'s devices: a Mac app runs on this Mac,
+    /// with no simulator to have or to set up.
+    static func checks(for plan: AutopilotPlan) -> [String] {
+        guard !plan.runDisplays.contains(.iPhoneDuo), !plan.runDisplays.contains(.iPhone) else { return checks }
+        let shared = checks.filter { $0 != permissions && $0 != simulators }
+        guard plan.capturesOnlyOnMac else {
+            return shared + [
+                permissions,
+                """
+                Every planned device has a simulator on this Mac (xcrun simctl list devicetypes runtimes). Report a \
+                missing one once with affectsDevice: true; don't download runtimes.
+                """,
+            ]
+        }
+        return shared + ["Nothing waits on a permission alert or the network: use local sample data."]
+    }
+
+    /// One sentence each, for an iPhone app.
     static let checks = [
         """
         UI tests find buttons, tabs and segments by accessibility identifier, never by their visible title: \
@@ -25,16 +42,22 @@ enum AutopilotPreflight {
         """
         Every command starts with xcodebuild or xcrun; switches go in a scheme or test plan, not VAR=value before it.
         """,
-        "Nothing waits on a permission alert, the keyboard or the network: grant permissions with simctl and use local sample data.",
+        permissions,
         """
         Keep what you read back (derived data, exported captures) in the project folder, e.g. build/, not /tmp: \
         Atlas's assistant reads only there. Find the built app with xcodebuild -showBuildSettings (BUILT_PRODUCTS_DIR).
         """,
-        """
-        Every planned device has a simulator on this Mac (xcrun simctl list devicetypes runtimes); iPhone Duo needs \
-        iOS 27.1 or later. Report a missing one once with affectsDevice: true; don't download runtimes.
-        """,
+        simulators,
     ]
+
+    private static let permissions = """
+    Nothing waits on a permission alert, the keyboard or the network: grant permissions with simctl and use local sample data.
+    """
+
+    private static let simulators = """
+    Every planned device has a simulator on this Mac (xcrun simctl list devicetypes runtimes); iPhone Duo needs \
+    iOS 27.1 or later. Report a missing one once with affectsDevice: true; don't download runtimes.
+    """
 
     /// What to do when a check fails.
     static let whenACheckFails = """
@@ -69,7 +92,7 @@ enum AutopilotPreflight {
     }
 
     /// `get_capture_plan`'s `preflight`.
-    static var json: JSONValue {
-        ["checks": .array(checks.map(JSONValue.string)), "whenACheckFails": .string(whenACheckFails)]
+    static func json(for plan: AutopilotPlan) -> JSONValue {
+        ["checks": .array(checks(for: plan).map(JSONValue.string)), "whenACheckFails": .string(whenACheckFails)]
     }
 }

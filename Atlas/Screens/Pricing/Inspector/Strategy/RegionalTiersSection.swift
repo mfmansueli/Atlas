@@ -19,12 +19,12 @@ struct RegionalTiersSection: View {
                         HStack {
                             Text(region.title).font(.callout)
                             Spacer()
-                            Text(verbatim: "× " + multiplier.fixed(2))
+                            Text(verbatim: "× " + multiplier.text(2))
                                 .font(.callout.monospacedDigit())
                                 .foregroundStyle(Palette.label2)
                         }
                     }
-                    .accessibilityValue(multiplier.fixed(2))
+                    .accessibilityValue(multiplier.text(2))
                 }
                 Text("Each region’s equalized prices are multiplied by its factor, then snapped to Apple’s price points.")
                     .font(.subheadline)

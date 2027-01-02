@@ -86,6 +86,8 @@ final class AnalyticsViewModel {
     var recalculation = LeftOutRecalculation.idle
     /// "How these two numbers are made" and "Why?" open (DEBUG scenes).
     var opensLoopDetails = false
+    /// The bar of "Downloads per day" whose balloon is open (DEBUG scenes).
+    var opensChartDay: AnalyticsDay?
     /// Links (board 109): the campaign links, their provider number and
     /// the New Link sheet.
     let links: CampaignLinksModel

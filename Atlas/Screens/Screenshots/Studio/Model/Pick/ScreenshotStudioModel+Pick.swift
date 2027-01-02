@@ -22,9 +22,12 @@ extension ScreenshotStudioModel {
         return pickTab.flatMap { tabs.contains($0) ? $0 : nil } ?? tabs.first ?? .screenshots
     }
 
-    /// iPhone and iPad, iPhone Duo and Apple Watch, as the plan has them.
+    /// The set's devices (iPhone and iPad, or a Mac app's Mac), iPhone Duo
+    /// and Apple Watch, as the plan has them; only Apple Watch when the app
+    /// is only for it.
     func pickDevices(_ run: AutopilotRun) -> [AutopilotPickDevice] {
         let plan = run.plan
+        guard !plan.showsOnlyCaptures else { return [.watch] }
         var devices: [AutopilotPickDevice] = [.phones]
         if plan.makesScreenshots, plan.plansDuo { devices.append(.duo) }
         if plan.makesScreenshots, plan.displayTypes.contains(.watch), !plan.screens(on: .watch).isEmpty { devices.append(.watch) }
@@ -33,7 +36,7 @@ extension ScreenshotStudioModel {
 
     func currentPickDevice(_ run: AutopilotRun) -> AutopilotPickDevice {
         let devices = pickDevices(run)
-        return pickDevice.flatMap { devices.contains($0) ? $0 : nil } ?? .phones
+        return pickDevice.flatMap { devices.contains($0) ? $0 : nil } ?? devices.first ?? .phones
     }
 
     /// What the device's picks are, under the switch.
@@ -41,7 +44,9 @@ extension ScreenshotStudioModel {
         let client = run.clientName(assistant: nil)
         switch device {
         case .phones:
-            let followers = run.plan.displayTypes.filter { $0 == .iPad || $0 == .mac || $0 == .visionPro }.map(\.shortTitle)
+            let followers = run.plan.displayTypes.filter { display in
+                display != run.plan.mainDisplay && (display == .iPad || display == .mac || display == .visionPro)
+            }.map(\.shortTitle)
             let most = run.plan.screens.map { run.candidates(for: $0.id).count }.max() ?? 1
             var text = most > 1
                 ? String(localized: "Best of \(most) per screen, ranked by \(client.inSentence). Click one to view or swap it.")
@@ -64,8 +69,8 @@ extension ScreenshotStudioModel {
 
     // MARK: - Screenshots
 
-    /// The screens picked on iPhone (or the artwork's, without
-    /// screenshots); Apple Watch's have their own.
+    /// The set's screens, picked on iPhone or the plan's main device (or
+    /// the artwork's, without screenshots); Apple Watch's have their own.
     func pickPhoneScreens(_ run: AutopilotRun) -> [AutopilotScreen] {
         run.plan.pickedScreens.filter { run.plan.display(of: $0.id) != .watch }
     }

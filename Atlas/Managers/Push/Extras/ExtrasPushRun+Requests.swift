@@ -7,9 +7,11 @@ import Foundation
 
 extension ExtrasPushRun {
     /// Makes one API call within the hourly budget: it waits out a used up
-    /// hour first, and a 429 pauses and tries again, a few times at most.
+    /// hour first, and a 429 pauses (a minute, or until the next hour:
+    /// `RateLimitRefusals`) and tries again, a few times at most.
     func call<Result>(_ operation: () async throws -> Result) async throws -> Result {
         var refusals = 0
+        var short = RateLimitRefusals()
         while true {
             try await waitForBudget()
             do {
@@ -17,6 +19,11 @@ extension ExtrasPushRun {
                 environment.rate.note(nil)
                 return result
             } catch AppStoreConnectError.rateLimited {
+                if short.isShort(reported: environment.rate.reportedRemaining) {
+                    environment.rate.note(nil)
+                    shortPauseUntil = environment.now().addingTimeInterval(RateLimitRefusals.shortWait)
+                    continue
+                }
                 environment.rate.note(AppStoreConnectRateLimit(limit: environment.rate.rateLimit.limit, remaining: 0))
                 refusals += 1
                 if refusals > environment.rateLimitRetries { throw AppStoreConnectError.rateLimited }
@@ -27,9 +34,17 @@ extension ExtrasPushRun {
         }
     }
 
-    /// Pauses until the next hour while no requests are left. Cancel
-    /// Remaining ends the wait.
+    /// Pauses while Apple asks for a minute, and until the next hour while
+    /// no requests are left. Cancel Remaining ends the wait.
     private func waitForBudget() async throws {
+        while let resume = shortPauseUntil {
+            guard environment.now() < resume else {
+                shortPauseUntil = nil
+                break
+            }
+            if isCancelling { throw CancellationError() }
+            try await environment.sleep(.seconds(1))
+        }
         while environment.rate.rateLimit.remaining <= 0 {
             let resume = pausedUntil ?? environment.rate.nextHour()
             pausedUntil = resume

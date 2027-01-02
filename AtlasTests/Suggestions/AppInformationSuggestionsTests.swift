@@ -19,7 +19,8 @@ struct AppInformationSuggestionsTests {
     private let store = FieldSuggestionStore()
     private let app = StoreApp(id: DebugFixtures.AppID.lumen, name: "Lumen Journal", bundleID: "dev.example.lumen", sku: nil, primaryLocale: "en-US")
     private let claude = SuggestionSource.assistant(client: "Claude Code")
-    private let year = Calendar(identifier: .gregorian).component(.year, from: .now)
+    /// The sample's own, whatever the year outside.
+    private let year = SampleFacts.year
 
     private func loaded() async -> AppInformationViewModel {
         var services = SampleAppInformationServices()

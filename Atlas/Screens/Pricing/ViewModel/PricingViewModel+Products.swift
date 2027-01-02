@@ -42,6 +42,8 @@ extension PricingViewModel {
         // Today's prices show on every card first; then Apple's price
         // points, one product at a time, before any suggestion.
         await loadGrids()
+        guard !Task.isCancelled, let suggestionCount else { return }
+        onSuggestionCount(suggestionCount)
     }
 
     /// A card's Try Again, after Apple's server failed on its prices: reads
@@ -122,6 +124,15 @@ extension PricingViewModel {
     /// All n.
     var openPriceSuggestionCount: Int {
         productCards.count { $0.suggestion != nil }
+    }
+
+    /// What the sidebar counts for the prices: products with an open price
+    /// suggestion, and price tests whose verdict arrived (board 76). Nil
+    /// until every product's prices and Apple's price points are read, so
+    /// the sidebar never shows a number that opening Pricing would change.
+    var suggestionCount: Int? {
+        guard areProductsLoaded, !productCards.contains(where: \.isCheckingPrices) else { return nil }
+        return openPriceSuggestionCount + priceTests.readyCount(on: today())
     }
 
     /// "Price suggestions for 3 products. See each one below, or accept

@@ -174,7 +174,7 @@ struct OverviewVersionBuilderTests {
     @Test func everyBlockerHasARowATitleAndAPlace() {
         let blockers: [SubmissionBlocker] = [
             .build(isOneReady: true), .whatsNew(missing: [.italian, .german]), .encryption, .reviewInformation,
-            .screenshots(primary: .englishUS, displayType: .iPhone),
+            .screenshots(primary: .englishUS, displayType: .iPhone), .screenshots(primary: .englishUS, displayType: .mac),
         ]
         for blocker in blockers {
             let row = OverviewVersionBuilder.row(blocker)

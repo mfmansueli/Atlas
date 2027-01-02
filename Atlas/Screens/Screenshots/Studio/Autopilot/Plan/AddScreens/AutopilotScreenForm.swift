@@ -75,8 +75,17 @@ struct AutopilotScreenForm: View {
 
     /// Where the new screen is captured.
     private func captureNote(_ display: ScreenshotDisplayType) -> String {
-        display == .watch
-            ? String(localized: "Captured on Apple Watch paired with the iPhone simulator. No caption.")
-            : String(localized: "Captured on iPhone and iPad, like the rest.")
+        if display == .watch {
+            return studio.run?.plan.displayTypes.contains(.iPhone) == false
+                ? String(localized: "Captured on Apple Watch. No caption.", comment: "kind:description · Add a Screen… in an app only for Apple Watch")
+                : String(localized: "Captured on Apple Watch paired with the iPhone simulator. No caption.")
+        }
+        if let device = studio.setDeviceWithoutIPhone {
+            return String(
+                localized: "Captured on \(device), like the rest.",
+                comment: "kind:description · Add a Screen… in an app that isn't on iPhone; \"on Mac\""
+            )
+        }
+        return String(localized: "Captured on iPhone and iPad, like the rest.")
     }
 }

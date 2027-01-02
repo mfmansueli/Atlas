@@ -19,10 +19,11 @@ struct ScreenshotHandPlanner {
 
     func plan(_ input: ScreenshotPlanInput, matrix: ScreenshotMatrix, snapshot: ScreenshotsSnapshot) -> Result {
         var result = Result()
-        for set in input.document.handSets ?? [] {
-            // A restore queued for the language puts its kept screenshots back instead.
-            guard input.state.restore(for: set.locale) == nil, let locale = snapshot.locale(code: set.locale) else { continue }
+        for set in input.document.handSets ?? [] where snapshot.takesHandSets(on: set.displayType) {
+            // A restore queued for the set puts its kept screenshots back instead.
+            guard !input.state.isRestoring(set.locale, on: set.displayType), let locale = snapshot.locale(code: set.locale) else { continue }
             plan(set, locale: locale, input: input, matrix: matrix, into: &result)
+            planOtherSizes(set, locale: locale, input: input, matrix: matrix, into: &result)
         }
         return result
     }
@@ -58,13 +59,13 @@ struct ScreenshotHandPlanner {
 
     private func plan(_ set: ScreenshotHandSet, locale: StoreLocale, input: ScreenshotPlanInput, matrix: ScreenshotMatrix, into result: inout Result) {
         let display = set.displayType
-        let liveSet = input.live.set(locale: locale.code, displayType: display)
+        let liveSet = input.live.set(locale: locale.code, displayType: display, watchType: input.watchType(for: locale, displayType: display))
         var draft = Draft()
         for cell in matrix.row(locale: locale.code, displayType: display) {
             arrange(cell, liveSet: liveSet, locale: locale, input: input, into: &draft)
         }
         let live = liveSet?.screenshots ?? []
-        for (index, shot) in live.enumerated() where !draft.claimed.contains(shot.id) {
+        for (index, shot) in live.enumerated() where !draft.claimed.contains(shot.id) && !staysUnseen(shot, in: liveSet, set: set, document: input.document) {
             draft.items.append(ScreenshotPlanItem(
                 appID: input.appID, cell: ScreenshotCellKey(locale: locale.code, displayType: display, slot: index), slotName: "",
                 content: .delete, old: shot, oldOrigin: Self.origin(of: shot, document: input.document, locale: locale.code, display: display),
@@ -81,6 +82,17 @@ struct ScreenshotHandPlanner {
             draft.items.append(item)
         }
         finish(draft, liveSet: liveSet, locale: locale, display: display, input: input, into: &result)
+    }
+
+    /// A set changed by hand may not know what's live in Apple Watch's set of
+    /// its size: it started from another size's, or Atlas read only the
+    /// largest watch's then. Nobody asked to delete those, and they stay
+    /// after the ones it places. In the template's own set, only a set that
+    /// notes its files can tell.
+    private func staysUnseen(_ shot: LiveScreenshot, in liveSet: LiveScreenshotSet?, set: ScreenshotHandSet, document: ScreenshotsDocument) -> Bool {
+        guard let type = liveSet?.watchSetType, !set.gaveUp(shot) else { return false }
+        guard type == .rendered else { return true }
+        return set.removedFiles != nil && !document.rendersByTemplate(locale: set.locale, displayType: set.displayType)
     }
 
     /// One kept place: the live screenshot it matches, or what uploads.
@@ -118,6 +130,7 @@ struct ScreenshotHandPlanner {
         let pending = draft.items.filter { !isDiscarded($0, state: input.state) }
         result.kept += draft.items.filter { isDiscarded($0, state: input.state) }
         let localizationID = input.context.localizationID(for: locale, displayType: display)
+        let watchType = input.watchType(for: locale, displayType: display)
         guard localizationID != nil || input.nextPage(for: locale, displayType: display) != nil else {
             result.excluded += pending.filter { !$0.content.isSetChange }.map { input.withoutPage($0.cell, locale: locale) }
             return
@@ -125,9 +138,10 @@ struct ScreenshotHandPlanner {
         result.excluded += draft.excluded
         guard !pending.isEmpty else { return }
         result.groups.append(ScreenshotPlanGroup(
-            appID: input.appID, locale: locale, displayType: display, localizationID: localizationID, liveSet: liveSet,
-            emptySetID: input.live.emptySet(locale: locale.code, displayType: display)?.id, items: pending,
-            previews: input.live.previews(locale: locale.code, displayType: display), arrangement: draft.arrangement
+            appID: input.appID, locale: locale, displayType: display, watchType: watchType, localizationID: localizationID, liveSet: liveSet,
+            emptySetID: input.live.emptySet(locale: locale.code, displayType: display, watchType: watchType)?.id, items: pending,
+            previews: input.live.previews(locale: locale.code, displayType: display), arrangement: draft.arrangement,
+            hasOtherSize: !input.live.otherWatchSets(locale: locale.code, than: watchType).isEmpty
         ))
     }
 
@@ -144,7 +158,7 @@ struct ScreenshotHandPlanner {
     }
 
     /// The deleted place a live screenshot was, so the push can forget it.
-    private static func deletedSlotID(for shot: LiveScreenshot, in matrix: ScreenshotMatrix, locale: String, display: ScreenshotDisplayType) -> String? {
+    static func deletedSlotID(for shot: LiveScreenshot, in matrix: ScreenshotMatrix, locale: String, display: ScreenshotDisplayType) -> String? {
         let page = matrix.pageRow(locale: locale, displayType: display)
         return page.first { $0.state == .willBeDeleted && $0.live?.id == shot.id }?.hand?.slotID
     }
@@ -158,7 +172,7 @@ struct ScreenshotHandPlanner {
     }
 
     /// A live screenshot Atlas pushed is "from the template".
-    private static func origin(of shot: LiveScreenshot, document: ScreenshotsDocument, locale: String, display: ScreenshotDisplayType)
+    static func origin(of shot: LiveScreenshot, document: ScreenshotsDocument, locale: String, display: ScreenshotDisplayType)
         -> ScreenshotBackupOrigin
     {
         let pushed = document.pushed.contains { $0.cell.locale == locale && $0.cell.displayType == display && $0.checksum == shot.checksum }

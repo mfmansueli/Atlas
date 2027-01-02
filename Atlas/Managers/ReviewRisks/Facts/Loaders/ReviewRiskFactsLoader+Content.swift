@@ -11,7 +11,7 @@ extension ReviewRiskFactsLoader {
     /// checks read. Built from what the run already read (no extra calls
     /// to App Store Connect); nil when neither App Information nor App
     /// Compliance could be read.
-    func contentFacts(for app: StoreApp, shared: ReviewRiskSharedContent) async -> ReviewRiskContentFacts? {
+    func contentFacts(for app: StoreApp, shared: ReviewRiskSharedContent) -> ReviewRiskContentFacts? {
         guard shared.appInformation != nil || shared.compliance != nil else { return nil }
         let sectionChanges = changes.changes(for: app.id, section: .appInformation)
         let ids = shared.appInformation?.ids ?? AppInformationResourceIDs(appID: app.id, appInfoID: "")

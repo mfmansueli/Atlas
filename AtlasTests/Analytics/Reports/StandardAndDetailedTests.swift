@@ -72,6 +72,64 @@ struct StandardAndDetailedTests {
         #expect(installs(archive.byPage) == 8)
     }
 
+    private func saved(_ archive: ReportsArchive) throws -> [String: Any] {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return try #require(JSONSerialization.jsonObject(with: encoder.encode(archive)) as? [String: Any])
+    }
+
+    private func read(_ file: [String: Any]) throws -> ReportsArchive {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(ReportsArchive.self, from: JSONSerialization.data(withJSONObject: file))
+    }
+
+    /// `#expect` can't call what changes the archive itself.
+    private func reread(_ archive: inout ReportsArchive) -> Bool {
+        archive.rereadForNewerReader()
+    }
+
+    /// The next launch downloads only what's new.
+    @Test func aSavedFileKeepsItsSplitAndIsNotReadAgain() throws {
+        let before = archive([batch("s", detailed: false, count: 12), batch("d", detailed: true, page: "Mood", count: 7)])
+        var after = try read(saved(before))
+        #expect(!reread(&after))
+        #expect(after.instanceIDs == ["s", "d"])
+        #expect(installs(after) == 12)
+        #expect(installs(after.byPage) == 7)
+
+        var marked = try read(saved(older))
+        #expect(!reread(&marked))
+        #expect(marked.detailedOnlyDays(.installs).count == 2, "the days that leave people out still say so")
+    }
+
+    /// As Atlas wrote it until Jan 1, 2027: no split, no reader, no marks.
+    @Test func aFileSavedWithoutItsSplitKeepsItsTotalsAndIsReadOnceMore() throws {
+        var file = try saved(archive([
+            batch("s", detailed: false, count: 12), batch("d", detailed: true, page: "Mood", count: 7), batch("s0", detailed: false, day: 90, count: 5),
+        ]))
+        for key in ["detailed", "reader", "detailedTotals"] { file[key] = nil }
+        // A day whose file is only known to have been the Detailed one.
+        var processed = try #require(file["processed"] as? [String: Any])
+        for key in processed.keys where key.hasSuffix("|\(Rows.last.adding(-90).number)") { processed[key] = nil }
+        file["processed"] = processed
+
+        var after = try read(file)
+        #expect(reread(&after))
+        #expect(after.instanceIDs.isEmpty)
+        #expect(installs(after) == 12 + 5)
+        #expect(after.detailedOnlyDays(.installs) == [Rows.last.adding(-90)])
+        #expect(installs(after.byPage) == 0, "everyone's rows aren't taken for a page's")
+        #expect(!reread(&after))
+
+        after.apply(
+            ReportsDownload(batches: [batch("s", detailed: false, count: 12), batch("d", detailed: true, page: "Mood", count: 7)], listed: [.installs: 2]),
+            now: Rows.last.date
+        )
+        #expect(installs(after) == 12 + 5)
+        #expect(installs(after.byPage) == 7)
+    }
+
     @Test func aReportInOneVariantHasNoSplit() {
         #expect(!AppleReportKind.crashes.namesPages)
         #expect(AppleReportKind.subscriptionEvents.namesPages)

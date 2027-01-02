@@ -28,6 +28,8 @@ struct AnalyticsTokensTests {
         "changeChartHeight": Metrics.changeChartHeight,
         "changeResultsRowWidth": Metrics.changeResultsRowWidth,
         "originTile": Metrics.analyticsOriginTile,
+        "tableMinWidth": Metrics.analyticsTableMinWidth,
+        "nameMinWidth": Metrics.analyticsNameMinWidth,
     ]
 
     @Test func everySizeMatchesTheJSON() throws {

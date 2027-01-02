@@ -107,7 +107,8 @@ struct LiveAnalyticsServices: AnalyticsServices {
                 result.failedDays += part.failedDays
                 result.failure = result.failure ?? part.failure
                 // Every request after the hourly limit is refused too: the
-                // days left are asked for at the next check.
+                // days left are asked for after the wait, or at the next
+                // check.
                 if !part.isRateLimited, !result.isRateLimited, let job = iterator.next() {
                     group.addTask { try await Self.readKeepingFailure(job, vendorNumber: vendorNumber, client: client) }
                 } else if part.isRateLimited {
@@ -195,10 +196,11 @@ struct LiveAnalyticsServices: AnalyticsServices {
     }
 
     /// nil when Apple's hourly limit was reached: what was read is kept,
-    /// and this instance is asked for at the next check.
+    /// and this instance is asked for after the wait (`outlastWait()`) or
+    /// at the next check.
     private static func readUnlessLimited(_ instance: PendingReport, appID: String, client: AppStoreConnectClient) async throws -> ReportBatch? {
         do {
-            return try await read(instance, appID: appID, client: client)
+            return try await read(instance, appID: appID, client: client.failingAtOnce)
         } catch AppStoreConnectError.rateLimited {
             return nil
         }
@@ -221,6 +223,10 @@ struct LiveAnalyticsServices: AnalyticsServices {
             if count > 0 { counts[kind] = count }
         }
         return counts
+    }
+
+    func outlastWait() async throws -> Bool {
+        try await client.outlastWait()
     }
 
     func gracePeriod(appID: StoreApp.ID) async throws -> GracePeriodSetting? {
@@ -296,7 +302,7 @@ struct LiveAnalyticsServices: AnalyticsServices {
     /// and the days that loaded are kept. A key that's refused stops all.
     private static func readKeepingFailure(_ job: SalesJob, vendorNumber: String, client: AppStoreConnectClient) async throws -> SalesDownload {
         do {
-            return try await read(job, vendorNumber: vendorNumber, client: client)
+            return try await read(job, vendorNumber: vendorNumber, client: client.failingAtOnce)
         } catch is CancellationError {
             throw CancellationError()
         } catch let error as AppStoreConnectError where stopsEveryDay(error) {

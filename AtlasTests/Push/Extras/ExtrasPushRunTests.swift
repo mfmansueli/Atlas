@@ -266,6 +266,21 @@ struct ExtrasPushRunTests {
         #expect(run.pausedUntil == nil)
     }
 
+    @Test func aRefusalWithRequestsLeftWaitsOnlyAMinute() async {
+        var script = FakeAssetLibrary.Script()
+        script.rateLimitedOnce = true
+        let clock = ScreenshotPushTestClock()
+        let environment = Fixtures.environment(FakeAssetLibrary(script), clock: clock)
+        environment.rate.note(AppStoreConnectRateLimit(limit: 3600, remaining: 2900))
+        let nextHour = environment.rate.nextHour()
+        let item = Fixtures.header()
+        let run = await Fixtures.push([item], environment: environment)
+
+        #expect(run.status(of: item).isDone)
+        #expect(clock.now < nextHour)
+        #expect(run.shortPauseUntil == nil)
+    }
+
     /// Apple takes each reference name once: a file pushed again (made
     /// again, or after a push cut short) is reserved under its own.
     @Test func aFilePushedAgainGetsANameOfItsOwn() async {

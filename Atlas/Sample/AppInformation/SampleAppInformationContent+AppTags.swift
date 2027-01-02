@@ -5,15 +5,18 @@
 
 import Foundation
 
-/// The tags Apple gave Lumen Journal (board 108).
+/// The tags Apple gave Lumen Journal (board 108). The board has one that
+/// doesn't fit, to hide; the Sample App's all say what its page does.
 extension SampleAppInformationContent {
-    static let tags = [
-        AppTag(id: "tag-meditation", name: "Meditation", isShown: true),
-        AppTag(id: "tag-journaling", name: "Journaling", isShown: true),
-        AppTag(id: "tag-mood", name: "Mood Tracking", isShown: true),
-        AppTag(id: "tag-prompts", name: "Daily Prompts", isShown: true),
-        AppTag(id: "tag-notes", name: "Private Notes", isShown: true),
-    ]
+    static var tags: [AppTag] {
+        let fitting = [
+            AppTag(id: "tag-journaling", name: "Journaling", isShown: true),
+            AppTag(id: "tag-mood", name: "Mood Tracking", isShown: true),
+            AppTag(id: "tag-prompts", name: "Daily Prompts", isShown: true),
+            AppTag(id: "tag-notes", name: "Private Notes", isShown: true),
+        ]
+        return SampleStage.isOpen ? fitting : [AppTag(id: "tag-meditation", name: "Meditation", isShown: true)] + fitting
+    }
 
     /// Only Journaling still shows.
     static let oneShownTag = [
@@ -22,8 +25,10 @@ extension SampleAppInformationContent {
         AppTag(id: "tag-meditation", name: "Meditation", isShown: false),
     ]
 
+    /// `tags` under the name and subtitle of the English page.
     static func tagsContent(_ tags: [AppTag]) -> AppTagsContent {
-        AppTagsContent(tags: tags, storeName: "Lumen — Daily Journal", subtitle: "Mood journal & prompts")
+        let texts = StorePageSampleData.remoteTexts[.englishUS] ?? [:]
+        return AppTagsContent(tags: tags, storeName: texts[.name], subtitle: texts[.subtitle])
     }
 
     /// "Hide Meditation in the United States", by hand.

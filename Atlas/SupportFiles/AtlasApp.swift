@@ -73,6 +73,7 @@ struct AtlasApp: App {
         TourTip.configureTipKit()
         #if DEBUG
         if let id = DebugScene.requestedID { ClaudeCodeDebugScenes.configure(launcher, for: id) }
+        DebugQuietWindows.startIfRequested()
         DebugSnapshot.startIfRequested()
         #endif
         if Self.continuesAutopilot {

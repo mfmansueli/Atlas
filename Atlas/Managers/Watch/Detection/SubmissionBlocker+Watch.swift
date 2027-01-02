@@ -21,7 +21,8 @@ extension SubmissionBlocker {
                 ? (toAnswer == 1 ? "1 App Compliance answer" : "\(toAnswer) App Compliance answers")
                 : (toEnter == 1 ? "1 App Compliance answer entered in App Store Connect" : "\(toEnter) App Compliance answers entered in App Store Connect")
         case let .ageRating(unanswered): unanswered.count == 1 ? "1 Age Rating question" : "\(unanswered.count) Age Rating questions"
-        case let .screenshots(primary, _): "screenshots in \(primary.name)"
+        case let .screenshots(primary, .iPhone): "screenshots in \(primary.name)"
+        case let .screenshots(primary, display): "\(display.title) screenshots in \(primary.name)"
         }
     }
 

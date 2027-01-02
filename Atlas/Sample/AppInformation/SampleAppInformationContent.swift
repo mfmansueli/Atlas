@@ -8,25 +8,27 @@ import Foundation
 /// Lumen Journal's App Information as the design draws it: Lifestyle and
 /// Health & Fitness, no third-party content, version 1.4 being prepared
 /// (1.3 is live), an age rating questionnaire whose 2025 questions aren't
-/// answered yet, Ana Ribeiro as App Review's contact, and build 42 using
+/// answered yet, Ana Ribeiro as App Review's contact, and build 212 using
 /// exempt encryption only. Accessibility comes in the design's states
 /// (`AccessibilitySample`). Other sample apps get their released version.
 enum SampleAppInformationContent {
     static let liveVersionID = SampleStorePageContent.liveVersionID
     static let ageRatingDeclarationID = "lumen-age"
     static let reviewDetailID = "lumen-review-14"
-    static let buildID = "lumen-build-42"
+    /// The build the release card has on 1.4.
+    static let buildID = SampleFacts.buildID(SampleFacts.buildNumber)
 
     static let versions = SampleReleasePhase.prepare.versions
 
-    static let general = GeneralValues(
-        primaryCategory: "LIFESTYLE",
-        secondaryCategory: "HEALTH_AND_FITNESS",
-        contentRights: .doesNotUseThirdPartyContent,
-        copyright: "© 2026 Northpier Studio",
-        release: .afterApproval,
-        earliestReleaseDate: try? Date("2026-11-10T09:00:00Z", strategy: .iso8601)
-    )
+    static var general: GeneralValues {
+        GeneralValues(
+            primaryCategory: "LIFESTYLE",
+            secondaryCategory: "HEALTH_AND_FITNESS",
+            contentRights: .doesNotUseThirdPartyContent,
+            copyright: "© \(SampleFacts.year) Northpier Studio",
+            release: SampleFacts.release
+        )
+    }
 
     static let review = AppReviewValues(
         firstName: "Ana",
@@ -101,8 +103,8 @@ enum SampleAppInformationContent {
             ageRating: ageRating,
             review: review,
             export: ExportComplianceValues(
-                buildID: isNext ? buildID : "lumen-build-37",
-                buildNumber: isNext ? "42" : "37",
+                buildID: isNext ? buildID : SampleFacts.buildID(SampleFacts.liveBuildNumber),
+                buildNumber: isNext ? SampleFacts.buildNumber : SampleFacts.liveBuildNumber,
                 usesNonExemptEncryption: false
             ),
             appInfoState: phase.appInfoState(of: version)
@@ -120,7 +122,7 @@ enum SampleAppInformationContent {
             versions: [version],
             version: version,
             ids: AppInformationResourceIDs(appID: app.id, appInfoID: "\(app.id)-info", ageRatingDeclarationID: "\(app.id)-age", versionID: version.id),
-            general: GeneralValues(primaryCategory: "PRODUCTIVITY", contentRights: .doesNotUseThirdPartyContent, copyright: "© 2026 Northpier Studio"),
+            general: GeneralValues(primaryCategory: "PRODUCTIVITY", contentRights: .doesNotUseThirdPartyContent, copyright: "© \(SampleFacts.year) Northpier Studio"),
             ageRating: ageRating,
             review: review,
             export: ExportComplianceValues(buildID: "\(app.id)-build", buildNumber: "12", usesNonExemptEncryption: false),

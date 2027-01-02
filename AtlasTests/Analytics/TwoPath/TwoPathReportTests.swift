@@ -38,7 +38,8 @@ struct TwoPathReportTests {
         #expect(report.title == "Search: 1 in 58 impressions became a download")
         #expect(report.why == "9 of 28 downloads came straight from search or browse, without opening the page.")
         #expect(report.downloadsDetail == "19 from the page · 9 without it")
-        #expect(report.pageViewText == "· 10%")
+        // 57 of 837: the 27 page views from links have no impression.
+        #expect(report.pageViewText == "· \(TwoPathText.percent(57.0 / 837)) of impressions")
         #expect(report.impressionsDetail.contains("Search"))
         #expect(report.impressionsDetail.contains("Browse"))
     }
@@ -55,7 +56,7 @@ struct TwoPathReportTests {
         #expect(browse.cell.isTooFew)
         // Links start at the page: no broken rate.
         let referrer = try #require(report.row(.appReferrer))
-        #expect(referrer.cell == .noImpressions(downloads: 11, pageViews: 24))
+        #expect(referrer.cell == .noImpressions(pageDownloads: 11, pageViews: 24))
         #expect(referrer.cell.text == "No impressions")
         #expect(referrer.cell.hint == "11 of 24 page views downloaded")
         #expect(report.total.cell == .notARate(sourcesWithout: 2))

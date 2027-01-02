@@ -53,7 +53,7 @@ struct ScreenshotsLanguagePageTests {
         let (model, services) = await german()
         let caption = try #require(model.proposedCaption(locale: "de-DE", slot: 1))
         await model.acceptCaption(caption)
-        #expect(model.captionToast?.text == "Accepted screenshot 2’s caption. In Review & Push.")
+        #expect(model.captionToast?.text == "Accepted 1 caption. Nothing is sent yet.")
         #expect(model.captionToast?.actionTitle == "Review & Push")
         #expect(savedHeadline(services, slot: 1) == "Deine Woche auf einen Blick")
         #expect(model.proposedCaptions.count == 2)

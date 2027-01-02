@@ -66,6 +66,19 @@ struct MacLayoutTests {
         #expect(result.device?.isLaptop == true)
     }
 
+    /// Caption below on Mac shows the window first on every screenshot; on
+    /// iPhone the first one still says its line first.
+    @Test func theBandStaysUnderTheWindowOnMac() throws {
+        let template = ScreenshotTemplate.starter(.band, id: "lumen", title: "Lumen")
+        for slot in 0..<3 {
+            let result = layout(template, slot: slot)
+            let band = try #require(result.band)
+            #expect(abs(band.maxY - result.canvas.height) < 1, "Screenshot \(slot + 1)")
+        }
+        let first = try #require(layout(template, display: .iPhone).band)
+        #expect(first.minY == 0)
+    }
+
     // MARK: - Landscape overrides
 
     @Test func arcadesLandscapeOverridesApplyOnlyOnALandscapeCanvas() {

@@ -21,7 +21,8 @@ struct UpdateCapturePlanTool: MCPTool {
         it (e.g. tab "Week" → scroll to top) and, if the plan has none, the caption it goes with. Screens without \
         a device are iPhone's, iPad's and Mac's; device "watch" lists the watch app's own screens (no captions), and \
         device "vision" the Apple Vision Pro windows, each with sameMomentAs: the iPhone screen id whose moment \
-        and caption it shows. Match existing screens by id or name; new screens can be added only before the \
+        and caption it shows. An app only for Mac, Apple Vision Pro or Apple Watch has one list, that device's: leave \
+        device out there. Match existing screens by id or name; new screens can be added only before the \
         first capture. When the plan says chooseScreens, decide which screens show the app best and send them \
         with replace: true: on each device you send screens for, they become the plan's screens in that order \
         (strongest first, each with a caption as get_capture_plan's choosingScreens says: App Store search results \
@@ -49,7 +50,10 @@ struct UpdateCapturePlanTool: MCPTool {
                         "type": "object",
                         "properties": [
                             "id": ["type": "string"], "name": ["type": "string"], "steps": ["type": "string"], "caption": ["type": "string"],
-                            "device": ["type": "string", "description": "watch or vision for those devices' own screens; omit for iPhone, iPad and Mac."],
+                            "device": [
+                                "type": "string",
+                                "description": "watch or vision for those devices' own screens; omit for iPhone, iPad, Mac, or when the app has one device.",
+                            ],
                             "sameMomentAs": ["type": "string", "description": "On vision: the iPhone screen's id."],
                         ],
                         "required": ["name", "steps"],
@@ -119,14 +123,14 @@ struct UpdateCapturePlanTool: MCPTool {
             return Self.outcome(for: setupProposal, refused: [], unchanged: [], target: session.target)
         }
         var plan = session.run.plan
-        let sent = Set(items.map(Self.display(of:)))
+        let sent = Set(items.map { Self.display(of: $0, in: session.run.plan) })
         let refused = Self.write(items, to: &plan, replaces: replaces, canAdd: canAdd)
-        // Apple Vision Pro's windows follow iPhone's screens when the
+        // Apple Vision Pro's windows follow the set's screens when the
         // moments theirs showed are gone and none were sent.
-        let phoneIDs = Set(plan.screens.map(\.id))
+        let setIDs = Set(plan.screens.map(\.id))
         let vision = plan.screens(on: .visionPro)
-        let orphaned = vision.contains { $0.sourceScreenID.map { !phoneIDs.contains($0) } ?? false }
-        if plan.displayTypes.contains(.visionPro), vision.isEmpty || (orphaned && !sent.contains(.visionPro)) {
+        let orphaned = vision.contains { $0.sourceScreenID.map { !setIDs.contains($0) } ?? false }
+        if plan.ownScreenDisplays.contains(.visionPro), vision.isEmpty || (orphaned && !sent.contains(.visionPro)) {
             plan.setScreens(AutopilotPlanner.visionScreens(from: plan.screens), on: .visionPro)
         }
         if let file = try arguments.optionalString("writtenFrom") { plan.writtenFrom = file }
@@ -158,10 +162,31 @@ struct UpdateCapturePlanTool: MCPTool {
         return nil
     }
 
-    /// The device a screen is for: watch or vision, else iPhone (and iPad).
-    static func display(of item: JSONValue) -> ScreenshotDisplayType {
-        let device = item["device"]?.stringValue.flatMap(ScreenshotDisplayType.init(mcpValue:))
-        return device?.hasOwnScreens == true ? device ?? .iPhone : .iPhone
+    /// The list a screen goes in: watch or vision when `plan` gives them
+    /// one of their own, else the set's (iPhone stands for it). In an app
+    /// only for Apple Watch, the watch's without naming it.
+    static func display(of item: JSONValue, in plan: AutopilotPlan?) -> ScreenshotDisplayType {
+        guard let device = item["device"]?.stringValue.flatMap(ScreenshotDisplayType.init(mcpValue:)) else {
+            return plan?.mainDisplay == .watch ? .watch : .iPhone
+        }
+        guard device.hasOwnScreens else { return .iPhone }
+        return plan?.takesSetScreens(device) == true ? .iPhone : device
+    }
+
+    /// Why a screen's device has no list in `plan`: it isn't planned. In an
+    /// app without iPhone the reason names the devices there are.
+    static func deviceRefusal(_ item: JSONValue, in plan: AutopilotPlan) -> String? {
+        guard let device = item["device"]?.stringValue.flatMap(ScreenshotDisplayType.init(mcpValue:)), !plan.displayTypes.contains(device) else {
+            return nil
+        }
+        if plan.mainDisplay != .iPhone {
+            let devices = plan.displayTypes.map(\.mcpValue).formatted(.list(type: .or))
+            return String(
+                localized: "\(device.title) isn’t in this plan. Its screens are for \(devices).",
+                comment: "kind:error · an assistant's screen is refused: the app has no such device; then the plan's devices"
+            )
+        }
+        return device.hasOwnScreens ? String(localized: "\(device.title) isn’t in this plan.") : nil
     }
 
     /// Writes one screen's steps (and caption, if it has none) into the
@@ -172,12 +197,10 @@ struct UpdateCapturePlanTool: MCPTool {
         let name = item["name"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let steps = item["steps"]?.stringValue ?? ""
         let id = item["id"]?.stringValue
-        let display = display(of: item)
-        if display.hasOwnScreens, !plan.displayTypes.contains(display) {
-            return ["name": .string(name), "reason": .string(String(localized: "\(display.title) isn’t in this plan."))]
-        }
-        let phoneScreens = plan.screens
-        let source = item["sameMomentAs"]?.stringValue.flatMap { source in phoneScreens.contains { $0.id == source } ? source : nil }
+        let display = display(of: item, in: plan)
+        if let reason = deviceRefusal(item, in: plan) { return ["name": .string(name), "reason": .string(reason)] }
+        let setScreens = plan.screens
+        let source = item["sameMomentAs"]?.stringValue.flatMap { source in setScreens.contains { $0.id == source } ? source : nil }
         let caption = display.hasCaptions ? item["caption"]?.stringValue : nil
         var screens = plan.screens(on: display)
         defer { plan.setScreens(screens, on: display) }
@@ -191,7 +214,7 @@ struct UpdateCapturePlanTool: MCPTool {
             return ["name": .string(name), "reason": .string(refusal(name: name, canAdd: canAdd))]
         }
         let prefix = display.hasOwnScreens ? "\(display.mcpValue)-" : ""
-        let sameName = phoneScreens.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }?.id
+        let sameName = setScreens.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }?.id
         let kept = previous.screens(on: display).first { $0.id == id || $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
         let newID = kept?.id ?? prefix + AutopilotScreen.identifier(for: name)
         guard !screens.contains(where: { $0.id == newID }) else {
@@ -209,27 +232,29 @@ struct UpdateCapturePlanTool: MCPTool {
     /// stay after them. Returns the refusals.
     private static func write(_ items: [JSONValue], to plan: inout AutopilotPlan, replaces: Bool, canAdd: Bool) -> [JSONValue] {
         let previous = plan
-        let sent = Set(items.map(display(of:)))
+        let sent = Set(items.filter { deviceRefusal($0, in: previous) == nil }.map { display(of: $0, in: previous) })
         if replaces {
-            for display in sent where !display.hasOwnScreens || plan.displayTypes.contains(display) { plan.setScreens([], on: display) }
+            for display in sent { plan.setScreens([], on: display) }
         }
         var refused: [JSONValue] = []
         for item in items {
             if let refusal = apply(item, to: &plan, canAdd: canAdd, previous: previous) { refused.append(refusal) }
         }
-        if replaces, sent.contains(.iPhone) { keepAddedScreens(of: previous, in: &plan) }
+        if replaces {
+            for display in sent where previous.takesNewScreens(on: display) { keepAddedScreens(of: previous, on: display, in: &plan) }
+        }
         return refused
     }
 
     /// After `replace`: the screens the person added by hand or from a
     /// suggestion stay, after the chosen ones, unless they were sent.
-    static func keepAddedScreens(of previous: AutopilotPlan, in plan: inout AutopilotPlan) {
-        var screens = plan.screens
-        for screen in previous.screens where screen.origin != nil && screens.count < ScreenshotTemplate.maximumSlots {
+    static func keepAddedScreens(of previous: AutopilotPlan, on display: ScreenshotDisplayType = .iPhone, in plan: inout AutopilotPlan) {
+        var screens = plan.screens(on: display)
+        for screen in previous.screens(on: display) where screen.origin != nil && screens.count < ScreenshotTemplate.maximumSlots {
             let sent = screens.contains { $0.id == screen.id || $0.name.localizedCaseInsensitiveCompare(screen.name) == .orderedSame }
             if !sent { screens.append(screen) }
         }
-        plan.screens = screens
+        plan.setScreens(screens, on: display)
     }
 
     /// Why a screen wasn't added.

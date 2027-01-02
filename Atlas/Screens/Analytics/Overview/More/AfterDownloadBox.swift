@@ -30,7 +30,7 @@ struct AfterDownloadBox: View {
 
     private func figure(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xxSmall) {
-            Text(label).font(.subheadline).foregroundStyle(Palette.label2).lineLimit(1)
+            Text(label).font(.subheadline).foregroundStyle(Palette.label2)
             Text(value).font(.title3.weight(.semibold)).monospacedDigit()
         }
         .accessibilityElement(children: .combine)

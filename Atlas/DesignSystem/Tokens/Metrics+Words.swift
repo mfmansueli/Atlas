@@ -5,7 +5,7 @@
 
 import CoreGraphics
 
-/// README-DS §25 (board 111): Check Words, the same as
+/// README-DS §25 and §36 (boards 111 and 121): Check Words, the same as
 /// `design-tokens.json → words`.
 extension Metrics {
     /// A keyword as a chip, and between chips.
@@ -33,4 +33,9 @@ extension Metrics {
     static let connectAppleAdsWidth: CGFloat = 500
     static let wordCountryWidth: CGFloat = 420
     static let wordCountryListHeight: CGFloat = 260
+    /// Make Room…, and a row of a category's most searched words.
+    static let makeRoomWidth: CGFloat = 540
+    static let categoryRowPadding: CGFloat = 10
+    /// From this many characters of the field's 100, its count is in warn.
+    static let wordNearLimitCount = 92
 }

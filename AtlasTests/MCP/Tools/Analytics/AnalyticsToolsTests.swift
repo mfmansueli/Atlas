@@ -55,6 +55,34 @@ struct AnalyticsToolsTests {
         #expect(notes.contains { $0.contains("vendor number") })
     }
 
+    /// Each of Atlas's findings says about how much a month it concerns, as
+    /// its card does, and nothing when it can't be worked out.
+    @Test func findingsSayAboutHowMuchAMonth() {
+        func json(_ size: FindingSize?) -> JSONValue {
+            let finding = AnalyticsFinding(
+                id: "step.trials", source: .builtIn, title: "T", why: "W", sureness: .sure, surenessDetail: "D", action: .inAppTexts, size: size
+            )
+            return AnalyticsMCPJSON.finding(finding, state: AnalyticsFindingsState())
+        }
+        #expect(json(FindingSize(456, over: 30, unit: .trials))["aboutAMonth"] == ["amount": .int(460), "of": "trials"])
+        #expect(json(nil)["aboutAMonth"] == nil)
+    }
+
+    @Test func theFunnelSaysWhenOnlyTheSourcesChanged() async throws {
+        // Lumen's sources all fell: that's the page.
+        #expect(try await call(GetAnalyticsFunnelTool(store: store), ["appId": "Lumen Journal"]).result["channelMix"] == .null)
+        let mix = ChannelMix(
+            rate: .pageViews, source: "App Store Browse", isMore: true, shareBefore: 1.0 / 6, shareNow: 2.0 / 3, before: 0.05, now: 0.03, howSure: .sure
+        )
+        let json = AnalyticsMCPJSON.channelMix(mix)
+        #expect(json["rate"] == "pageViews")
+        #expect(json["source"] == "App Store Browse")
+        #expect(json["sourceShareBefore"] == .double(0.1667))
+        #expect(json["sourceShareNow"] == .double(0.6667))
+        #expect(json["sureness"] == "sure")
+        #expect(AnalyticsMCPJSON.channelMix(nil) == .null)
+    }
+
     @Test func anAppWithoutAnalyticsSaysHowToTurnItOn() async {
         await #expect(throws: MCPToolError.self) {
             _ = try await call(GetAnalyticsFunnelTool(store: store), ["appId": "Fieldnote"])

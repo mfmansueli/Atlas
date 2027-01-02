@@ -10,7 +10,7 @@ related: connect, assistant
 ---
 - The key is in the Keychain. Requests are signed here and go straight to Apple.
 - The App Store gets your apps’ IDs, for their public ratings, and each word you check with its country. Images and videos load from Apple’s servers.
-- Apple Ads, if you connect it, gets a word, a country and your account’s number, to read the popularity score. Its key is in the Keychain too, and its scores never go to an assistant.
+- Apple Ads, if you connect it, gets words, a country and your account’s number, to read the popularity score. For Ideas from Apple, it also gets your app’s Apple ID and a category. Its key is in the Keychain too, and its scores and ideas never go to an assistant.
 - Atlas asks open.er-api.com for exchange rates, and opens your store page’s links to see that they work.
 - An assistant gets what it asks for through a server on this Mac: texts, captures, prices, reports, customer reviews. It gets your App Review contact only when it asks for it. Never a key.
 - What an assistant reads goes to the company behind it or its AI model, under that company’s own privacy policy.

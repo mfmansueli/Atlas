@@ -173,4 +173,9 @@ enum Palette {
     /// The neutral stage screenshot renders sit on (viewer, template
     /// canvas), so their own colors read true.
     static let stage = Color(.stage)
+    /// Preview's Apple Watch page (README-DS §31): black in every
+    /// appearance, in an edge that tells it from a dark sheet. What's on it
+    /// uses the other tokens in dark.
+    static let watchPage = Color.black
+    static let watchPageEdge = viewerPanel
 }

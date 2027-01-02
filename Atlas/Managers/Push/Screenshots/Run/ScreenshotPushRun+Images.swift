@@ -91,7 +91,8 @@ extension ScreenshotPushRun {
         }
         let image = ScreenshotBackupImage(
             backupID: backupID, locale: group.locale.code, displayType: group.displayType, position: item.plan.cell.slot,
-            liveID: old.id, fileName: old.fileName, checksum: old.checksum, pixelSize: old.pixelSize, origin: item.plan.oldOrigin
+            liveID: old.id, fileName: old.fileName, checksum: old.checksum, pixelSize: old.pixelSize, origin: item.plan.oldOrigin,
+            watchType: group.watchType, setBefore: group.liveSet?.screenshots.map(ScreenshotBackupImage.Neighbor.init)
         )
         do {
             try environment.backups.keep(data, as: image, appID: item.appID, date: date)

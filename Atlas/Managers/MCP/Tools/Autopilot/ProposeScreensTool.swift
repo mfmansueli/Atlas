@@ -21,7 +21,8 @@ struct ProposeScreensTool: MCPTool {
         that device's screens in the open plan (status shown). At any other time, with or without a run (at Review & \
         Push, say, when the app gained a screen), they're queued for the app's next plan (status queued, with a \
         proposalId): pass device watch for the Apple Watch app's own screens; otherwise they're the set's, for \
-        iPhone and iPad. Either way the person adds the ones they want with Add to Plan; nothing is added on its \
+        iPhone and iPad (in an app only for Mac, Apple Vision Pro or Apple Watch, for that device). A device the app \
+        isn't on is refused, naming the ones it is on. Either way the person adds the ones they want with Add to Plan; nothing is added on its \
         own. A screen the plan already has is refused: send its new steps with update_capture_plan.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -30,7 +31,7 @@ struct ProposeScreensTool: MCPTool {
                 "run": MCPToolDefinition.string("The run's ID from next_step, when answering suggest_screens."),
                 "device": MCPToolDefinition.string("""
                 Outside suggest_screens: watch for the Apple Watch app's own screens; leave out for the set's (iPhone and \
-                iPad). suggest_screens names its own device.
+                iPad, or the one device the app is for). suggest_screens names its own device.
                 """),
                 "screens": [
                     "type": "array",
@@ -57,7 +58,9 @@ struct ProposeScreensTool: MCPTool {
         if let run = center.run(for: app.id), run.stage == .plan, run.screenRequest != nil {
             return try await answer(arguments, in: context)
         }
-        return try queue(arguments, app: app, center: center, client: context.clientName)
+        let document = await (try? MCPScreenshotsDraft.load(app: app.id, in: context.workspace))?.document
+        let devices = await MCPScreenshotDevices.load(for: app, document: document, in: context.workspace)
+        return try await queue(arguments, app: app, devices: devices, center: center, client: context.clientName)
     }
 
     /// The answer to Suggest Screens: shown in the open plan.
@@ -82,13 +85,21 @@ struct ProposeScreensTool: MCPTool {
 
     /// Outside Suggest Screens: kept for the app's next plan, on the set or
     /// Apple Watch. Screens the plan already has are turned away.
-    private func queue(_ arguments: MCPToolArguments, app: StoreApp, center: AutopilotCenter, client: String) throws -> MCPToolOutcome {
+    private func queue(
+        _ arguments: MCPToolArguments, app: StoreApp, devices: MCPScreenshotDevices, center: AutopilotCenter, client: String
+    ) async throws -> MCPToolOutcome {
         let target = MCPAutopilotSession.target(app)
-        let display = try Self.device(arguments)
-        if display == .visionPro {
+        let plan = center.run(for: app.id)?.plan
+        let isWatchOnly = devices.family == .watch || plan?.mainDisplay == .watch
+        let named = try Self.device(arguments)
+        if named == .visionPro, devices.family != .vision {
             return .refused(String(localized: "Apple Vision Pro’s windows show the iPhone screens: suggest those instead."), target: target)
         }
-        let planned = center.run(for: app.id)?.plan.screens(on: display) ?? []
+        if let named, let refusal = await devices.refusal(for: named) { return .refused(refusal, target: target) }
+        // The set goes by iPhone, whatever device it's for; the watch's own
+        // screens by the watch.
+        let display: ScreenshotDisplayType = named == .watch || (named == nil && isWatchOnly) ? .watch : .iPhone
+        let planned = plan?.screens(on: display) ?? []
         var refused: [JSONValue] = []
         var items: [AutopilotScreenSuggestion] = []
         for (index, value) in try arguments.array("screens").prefix(AutopilotCenter.maximumScreens).enumerated() {
@@ -134,13 +145,12 @@ struct ProposeScreensTool: MCPTool {
         )
     }
 
-    /// Apple Watch, Apple Vision Pro, or the set (iPhone for any other
-    /// device).
-    private static func device(_ arguments: MCPToolArguments) throws -> ScreenshotDisplayType {
-        guard let value = try arguments.optionalString("device"), value.lowercased() != "set" else { return .iPhone }
+    /// The device named; nil for the set's screens.
+    private static func device(_ arguments: MCPToolArguments) throws -> ScreenshotDisplayType? {
+        guard let value = try arguments.optionalString("device"), value.lowercased() != "set" else { return nil }
         guard let display = ScreenshotDisplayType(mcpValue: value) else {
             throw MCPToolError.invalidArgument(name: "device", expected: String(localized: "watch, or nothing for the set’s screens"))
         }
-        return display.hasOwnScreens ? display : .iPhone
+        return display
     }
 }

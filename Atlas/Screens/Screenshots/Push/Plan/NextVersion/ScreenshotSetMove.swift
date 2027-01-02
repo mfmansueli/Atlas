@@ -22,7 +22,7 @@ enum ScreenshotSetMove {
     static func moved(_ group: ScreenshotPlanGroup, to target: Target) -> ScreenshotPlanGroup? {
         guard let localizationID = target.localizations[group.locale] else { return nil }
         let planned = group.liveSet?.screenshots ?? []
-        let set = target.live.set(locale: group.locale.code, displayType: group.displayType)
+        let set = target.live.set(locale: group.locale.code, displayType: group.displayType, watchType: group.watchType)
         let copies = set?.screenshots ?? []
         guard planned.count == copies.count, zip(planned, copies).allSatisfy(isSame) else { return nil }
         let new = Dictionary(zip(planned, copies).map { ($0.id, copy($1, of: $0)) }) { first, _ in first }
@@ -33,13 +33,15 @@ enum ScreenshotSetMove {
             set.screenshots = planned.compactMap { new[$0.id] }
             return set
         }
-        moved.emptySetID = target.live.emptySet(locale: group.locale.code, displayType: group.displayType)?.id
+        moved.emptySetID = target.live.emptySet(locale: group.locale.code, displayType: group.displayType, watchType: group.watchType)?.id
         moved.previews = target.live.previews(locale: group.locale.code, displayType: group.displayType)
         moved.extraLive = group.extraLive.compactMap { new[$0.id] }
-        moved.arrangement = group.arrangement?.map { place in
+        func follow(_ place: ScreenshotHandTarget) -> ScreenshotHandTarget {
             guard case let .keep(liveID) = place, let shot = new[liveID] else { return place }
             return .keep(liveID: shot.id)
         }
+        moved.arrangement = group.arrangement?.map(follow)
+        moved.restoredOrder = group.restoredOrder?.map(follow)
         moved.items = group.items.map { item in
             var item = item
             item.old = item.old.flatMap { new[$0.id] }

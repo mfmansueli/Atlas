@@ -96,10 +96,13 @@ extension ScreenshotPushRun {
     }
 
     /// Whether the image is up and only waits for another one of its set, or
-    /// is a delete or the order that waits for them all: Retry sends it on
-    /// with the one that failed.
+    /// is a delete or the order that waits for them all (in an Apple Watch set
+    /// of an old size, for the new size's): Retry sends it on with the one
+    /// that failed.
     func waitsForSet(_ item: ScreenshotUploadItem) -> Bool {
-        guard case .notSent = item.status, librarySets[item.groupID] != nil else { return false }
+        guard case .notSent = item.status else { return false }
+        if sets[item.groupID]?.group.replacement != nil { return true }
+        guard librarySets[item.groupID] != nil else { return false }
         return item.plan.content.isSetChange || unplacedImage(item) != nil
     }
 

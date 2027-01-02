@@ -8,7 +8,7 @@ import Foundation
 /// A Product Page Optimization test (`appStoreVersionExperiments`, v2):
 /// the app's current page is its control, and its treatments share the
 /// traffic it gets.
-struct ProductPageExperiment: Hashable, Sendable, Identifiable {
+struct ProductPageExperiment: Codable, Hashable, Sendable, Identifiable {
     var id: String
     var name: String?
     var platform: String?

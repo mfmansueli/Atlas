@@ -9,12 +9,14 @@ import SwiftUI
 /// some.
 struct NoCapturesView: View {
     let appName: String
+    /// The device the app's screenshots start from.
+    var symbolName = ScreenshotDisplayType.iPhone.symbolName
     var onImport: () -> Void
     var onUseLive: () -> Void
 
     var body: some View {
         VStack(spacing: Spacing.small) {
-            Image(systemName: "iphone")
+            Image(systemName: symbolName)
                 .font(.largeTitle.weight(.light))
                 .foregroundStyle(Palette.label3)
                 .accessibilityHidden(true)

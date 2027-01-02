@@ -13,6 +13,7 @@ struct AnalyticsLoadingView: View {
     let appName: String
     /// Steps already finished.
     let finished: Int
+    @Environment(\.appleWaitSentence) private var waitSentence
 
     var body: some View {
         let message = LoadingCopy.analytics(appName: appName)
@@ -57,7 +58,8 @@ struct AnalyticsLoadingView: View {
         }
         .padding(.top, Spacing.xSmall)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(message.spoken))
+        .accessibilityLabel(Text(message.spoken(waiting: waitSentence)))
         .accessibilityIdentifier("analytics.loading")
+        .preference(key: PageSkeletonKey.self, value: message.isWholePage)
     }
 }

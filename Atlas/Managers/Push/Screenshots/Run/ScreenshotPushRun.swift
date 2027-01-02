@@ -39,6 +39,8 @@ final class ScreenshotPushRun {
     var roundItemIDs: Set<ScreenshotUploadItem.ID> = []
     /// While the hourly budget is used up: when the push resumes.
     var pausedUntil: Date?
+    /// While Apple asks for fewer requests a minute: when the push resumes.
+    var shortPauseUntil: Date?
     /// Why the rest stopped, e.g. "Offline"; nil while it can go on.
     var stopReason: String?
     var isCancelling = false
@@ -121,6 +123,7 @@ final class ScreenshotPushRun {
                 let time = pausedUntil.formatted(date: .omitted, time: .shortened)
                 return String(localized: "Paused: this hour’s requests are used up. Resumes at \(time).")
             }
+            if let shortPauseUntil { return RateLimitRefusals.shortPauseText(until: shortPauseUntil) }
             return String(localized: "\(doneCount) of \(totalCount) done")
         case .finished:
             if removedForFailedCount > 0 {
@@ -133,6 +136,7 @@ final class ScreenshotPushRun {
             if failedCount > 1 { return String(localized: "\(failedCount) failed. Their current screenshots weren’t touched.", comment: "kind:description · a screenshot push") }
             let notSent = totalCount - doneCount
             if notSent > 0 { return String(localized: "\(notSent) not sent. They stay in Review & Push.") }
+            if let sizeSwapSentence { return sizeSwapSentence }
             if replacedSomething { return String(localized: "Old screenshots were kept on this Mac. Restore them from Activity.") }
             return String(localized: "Apple processes new screenshots over the next few minutes.")
         }
@@ -191,6 +195,7 @@ final class ScreenshotPushRun {
     private func finishRound() async {
         phase = .finished
         pausedUntil = nil
+        shortPauseUntil = nil
         isCancelling = false
         await onFinish(self)
     }

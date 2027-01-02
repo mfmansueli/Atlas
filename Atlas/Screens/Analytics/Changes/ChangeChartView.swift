@@ -8,8 +8,15 @@ import SwiftUI
 
 /// The measured step around a push (board 92): the 28 days before shaded,
 /// the daily rate (or times shown) as a line, and a rule on the day it was pushed.
+/// The pointer over a day shows what it counts.
 struct ChangeChartView: View {
     let chart: ChangeChart
+
+    /// The day whose balloon shows.
+    @State private var shownDay: AnalyticsDay?
+
+    private var marks: ChartBalloonMarks<FunnelChartPoint> { ChartBalloonMarks(marks: chart.points) }
+    private var shown: FunnelChartPoint? { marks.mark(shownDay) }
 
     var body: some View {
         Card(padding: Spacing.medium) {
@@ -18,21 +25,18 @@ struct ChangeChartView: View {
                 legend(String(localized: "\(chart.afterStart) days before", comment: "kind:label · After Changes chart legend")) {
                     Rectangle().fill(Palette.fill2)
                 }
-                legend(
-                    chart.isCount
-                        ? String(localized: "Times a day", comment: "kind:label · After Changes chart legend")
-                        : String(localized: "Daily rate", comment: "kind:label · After Changes chart legend")
-                ) {
+                legend(chart.lineName) {
                     Rectangle().fill(Palette.accent).frame(height: 2)
                 }
-                legend(String(localized: "Pushed from Atlas", comment: "kind:label · After Changes chart legend")) {
+                legend(ChangeChart.pushName) {
                     Rectangle().fill(Palette.label2).frame(width: 1)
                 }
             }
             plot
+                .chartBalloon("analytics.changes.chart.plot", label: chart.accessibilityText, marks: marks, shown: $shownDay) { point, proxy in
+                    proxy.column(around: point.day.date)
+                } text: { chart.balloon($0) }
                 .frame(height: ChangeResultLayout.chartHeight)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(chart.accessibilityText))
         }
         .accessibilityIdentifier("analytics.changes.chart")
     }
@@ -53,10 +57,16 @@ struct ChangeChartView: View {
                     LineMark(x: .value("Day", point.day.date), y: .value(chart.title, value))
                         .foregroundStyle(Palette.accent)
                         .interpolationMethod(.monotone)
+                        .opacity(shown == nil ? 1 : Metrics.loopDimmedOpacity)
                 }
             }
             RuleMark(x: .value("Pushed", chart.changeDay.date))
                 .foregroundStyle(Palette.label2)
+                .opacity(shown == nil || shown?.day == chart.changeDay ? 1 : Metrics.loopDimmedOpacity)
+            if let shown, let value = shown.value {
+                PointMark(x: .value("Day", shown.day.date), y: .value(chart.title, value))
+                    .foregroundStyle(Palette.accent)
+            }
         }
         .chartYScale(domain: chart.minimum...chart.maximum)
         .chartYAxis {
@@ -68,8 +78,8 @@ struct ChangeChartView: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                AxisValueLabel(format: Date.FormatStyle(timeZone: .gmt).month(.abbreviated).day())
+            AxisMarks(values: AnalyticsDay.axisDates(chart.points.map(\.day), count: 4)) { _ in
+                AxisValueLabel(format: AnalyticsDay.axisFormat)
             }
         }
     }

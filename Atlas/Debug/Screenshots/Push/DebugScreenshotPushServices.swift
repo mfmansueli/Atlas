@@ -25,6 +25,8 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
     private var restoreOnOpen: ScreenshotRestorePresentation?
     private var opensTest: ProductPageTestPlacement?
     private let storePage = SampleStorePageServices()
+    /// A scene's own live screenshots, by ID.
+    var liveFiles: [LiveScreenshot.ID: Data] = [:]
     /// The asset library the sheet lists and deletes from, kept while the
     /// scene runs.
     let libraryFiles = DebugAssetLibraryFiles()
@@ -35,11 +37,12 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
         images: DebugScreenshotImages,
         autoPush: Bool = false,
         restoreOnOpen: ScreenshotRestorePresentation? = nil,
-        extrasScript: DebugExtrasScript = DebugExtrasScript()
+        extrasScript: DebugExtrasScript = DebugExtrasScript(),
+        backups: (any ScreenshotBackupStore)? = nil
     ) {
         transport = SampleScreenshotUploadTransport(live: live, script: script)
         self.images = images
-        backups = DebugKeptScreenshots(images: images, prefills: true)
+        self.backups = backups ?? DebugKeptScreenshots(images: images, prefills: true)
         self.autoPush = autoPush
         self.restoreOnOpen = restoreOnOpen
         self.extrasScript = extrasScript
@@ -74,7 +77,7 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
 
     /// The uploaded file, or the sample screenshot drawn small.
     func liveImageData(_ screenshot: LiveScreenshot) async throws -> Data {
-        if let data = transport.data(forScreenshot: screenshot.id) { return data }
+        if let data = transport.data(forScreenshot: screenshot.id) ?? liveFiles[screenshot.id] { return data }
         guard let image = sampleImage(screenshot.id, pixelWidth: 480), let data = ScreenshotPNG.data(image) else {
             throw ScreenshotPushFailure.image
         }
@@ -84,6 +87,7 @@ final class DebugScreenshotPushServices: ScreenshotPushServices {
     /// One of the sample live screenshots: from template v4, or English
     /// (U.K.)'s hand-uploaded ones.
     func sampleImage(_ id: String, pixelWidth: Int) -> CGImage? {
+        if let data = liveFiles[id] { return ScreenshotPNG.image(data) }
         if let image = images.liveImage(id: id, pixelWidth: pixelWidth) { return image }
         guard let source = ScreenshotsSampleDocuments.legacySource(for: id) else { return nil }
         return images.legacyImage(locale: source.locale, displayType: source.displayType, slot: source.slot, pixelWidth: pixelWidth)?.0

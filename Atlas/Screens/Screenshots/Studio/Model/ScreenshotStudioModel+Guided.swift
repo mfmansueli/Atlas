@@ -19,7 +19,7 @@ extension ScreenshotStudioModel {
     func guidedStrip(assistant: String?) -> AutopilotStripContent {
         var strip = AutopilotStripContent.guided(
             run: run, appName: app.name, assistant: assistant, designProject: designProject, hasNewSet: hasNewSet,
-            stall: stall, now: autopilot?.now() ?? .now
+            stall: stall, now: autopilot?.now() ?? .now, family: family
         )
         if [nil, .plan, .ready].contains(run?.stage), let line = planProposalsLine { strip.text += " " + line }
         return strip
@@ -54,19 +54,33 @@ extension ScreenshotStudioModel {
 
     /// The toolbar's Make Screenshots…, Make the App Preview… and Make
     /// Header and Search Artwork…: a run under way opens as it is; a new
-    /// plan makes only `part`, when one is given.
+    /// plan makes only `part`, when one is given and the app can have it.
     func openGuidedAutopilot(making part: GuidedReviewPart?) {
         let before = run?.id
         openOrStartGuidedAutopilot()
-        guard let part, let run, run.stage == .plan, run.id != before else { return }
+        guard let part, guidedMakeableParts.contains(part), let run, run.stage == .plan, run.id != before else { return }
         for other in GuidedReviewPart.allCases {
             setGuidedMakes(other, other == part)
         }
     }
 
+    /// What a run can make for the app, by the pieces its own device has:
+    /// the App Preview where Autopilot can record it, the header and search
+    /// artwork where the App Store shows them.
+    var guidedMakeableParts: [GuidedReviewPart] {
+        let pieces = family.mainDevice.spec.pieces
+        return GuidedReviewPart.allCases.filter { part in
+            switch part {
+            case .screenshots: true
+            case .artwork: pieces.hasHeaderAndSearch
+            case .appPreview: pieces.recordsAppPreview
+            }
+        }
+    }
+
     /// What to make's cards.
     func setGuidedMakes(_ part: GuidedReviewPart, _ isOn: Bool) {
-        guard let current = run else { return }
+        guard let current = run, !isOn || guidedMakeableParts.contains(part) else { return }
         let devices = planDevices(current.plan)
         let canReuse = current.keptFrom != nil
         updatePlan { GuidedDefaults.setMakes(part, isOn, in: &$0, devices: devices, canReuse: canReuse) }
@@ -102,12 +116,13 @@ extension ScreenshotStudioModel {
         return isLive ? String(localized: "On the App Store now: \(look)") : String(localized: "Your look so far: \(look), not on the App Store yet")
     }
 
-    /// The live set's first screenshots on iPhone in the primary language,
-    /// for What to make and Keep your current look.
+    /// The live set's first screenshots on iPhone (or the device the app
+    /// has instead) in the primary language, for What to make and Keep your
+    /// current look.
     func guidedLiveShots(count: Int) -> [StudioShot] {
         var builder = builder
         builder.choice = .live
-        builder.displayType = .iPhone
+        builder.displayType = family.mainDisplay
         builder.locale = primaryLocale.code
         let shots = builder.preview().shots.filter { shot in
             if case .none = shot.image { return false }

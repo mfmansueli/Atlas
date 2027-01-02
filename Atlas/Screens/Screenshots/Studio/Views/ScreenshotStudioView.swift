@@ -29,6 +29,7 @@ struct ScreenshotStudioView: View {
                         content: studio.guidedStrip(assistant: assistant),
                         assistant: assistant,
                         designProject: studio.designProject,
+                        capturesOnMac: studio.family == .mac,
                         perform: perform
                     ) {
                         studio.isDesignProjectPresented = true

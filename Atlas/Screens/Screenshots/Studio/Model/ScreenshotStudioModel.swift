@@ -139,8 +139,10 @@ final class ScreenshotStudioModel {
     /// iPhone, iPhone Duo and iPad, then Mac, Apple Watch and Apple Vision
     /// Pro when the app runs there: the project says so, App Store Connect
     /// has a macOS or visionOS version or watch screenshots, or the set or
-    /// plan has them.
+    /// plan has them. An app without an iOS version has only the devices
+    /// App Store Connect takes its screenshots on.
     var devices: [ScreenshotDisplayType] {
+        guard family.hasIPhoneAndIPad else { return ScreenshotDisplayType.studio.filter(screenshots.context.mayTake) }
         var own = Set(appSupport?.profile(for: app.id)?.devices.map(\.displayType) ?? [])
         if screenshots.context.hasVisionVersion { own.insert(.visionPro) }
         if screenshots.context.hasWatchApp { own.insert(.watch) }
@@ -150,6 +152,10 @@ final class ScreenshotStudioModel {
         own.formUnion(screenshots.live.screenshotSets.filter { !$0.screenshots.isEmpty }.map(\.displayType))
         return ScreenshotDisplayType.studio.filter { $0.isStandard || own.contains($0) }
     }
+
+    /// An iPhone or iPad app, or one only for Mac, Apple Vision Pro or
+    /// Apple Watch.
+    var family: AppScreenshotFamily { screenshots.context.family }
 
     var appSupport: AppSupportCenter? { screenshots.services.appSupport }
 
@@ -172,7 +178,7 @@ final class ScreenshotStudioModel {
             if let screens = document?.screens(on: display) { ownSlotNames[display] = screens.map(\.name) }
         }
         return StudioPreviewBuilder(
-            displayType: devices.contains(device) ? device : .iPhone,
+            displayType: devices.contains(device) ? device : family.mainDisplay,
             locale: selectedLocale,
             primaryLocale: primaryLocale,
             choice: choice,
@@ -185,7 +191,8 @@ final class ScreenshotStudioModel {
             templateName: document?.template?.name,
             run: run,
             pushedChecksums: Set(document?.pushed.map(\.checksum) ?? []),
-            place: screenshots.shotsPlace
+            place: screenshots.shotsPlace,
+            family: family
         )
     }
 
@@ -258,6 +265,7 @@ final class ScreenshotStudioModel {
     func runAutopilot() {
         guard let autopilot else { return }
         let support = AutopilotSupport.make(
+            family: family,
             profile: appSupport?.profile(for: app.id),
             declined: appSupport?.declinedLanguages[app.id] ?? [],
             storeLocales: locales.map(\.code),

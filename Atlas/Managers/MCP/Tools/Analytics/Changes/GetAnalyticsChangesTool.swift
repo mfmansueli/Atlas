@@ -30,7 +30,9 @@ struct GetAnalyticsChangesTool: MCPTool {
         languages, and againstElsewhere true means the comparison and change are net of what happened there. A share of \
         page views that fell while timesShown rose isn't a worse search text. smallestChangeSeen is the smallest now ÷ \
         before that \(ResultsEvaluator.windowDays) days could show at this traffic (null: none), so aboutTheSame with 1.8 \
-        only rules out larger changes. Never claim a change worked while it's measuring or tooFewToTell. Prices also have Pricing → Results. limit is \
+        only rules out larger changes. Downloads per page view counts only downloads that opened the page first; unknown true \
+        means some of the days don't say which did, so there is no rate to compare. Never claim a change worked while it's \
+        measuring or tooFewToTell. Prices also have Pricing → Results. limit is \
         \(defaultLimit) changes unless given. Read-only.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -101,7 +103,8 @@ struct GetAnalyticsChangesTool: MCPTool {
                 "step": .string(side.title),
                 "before": AnalyticsMCPJSON.rate(side.before),
                 "after": AnalyticsMCPJSON.rate(side.after),
-                "comparison": AnalyticsMCPJSON.comparison(side.comparison),
+                "comparison": side.isUnknown ? .null : AnalyticsMCPJSON.comparison(side.comparison),
+                "unknown": .bool(side.isUnknown),
                 "smallestChangeSeen": smallest,
             ]
         }

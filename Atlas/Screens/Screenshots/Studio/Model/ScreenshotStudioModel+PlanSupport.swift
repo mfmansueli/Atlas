@@ -25,7 +25,8 @@ extension ScreenshotStudioModel {
     }
 
     /// What the plan makes: "Autopilot captures iPhone, iPhone Duo, iPad,
-    /// and Apple Watch in 8 languages." and where iPhone Duo stands.
+    /// and Apple Watch in 8 languages." and, in an iPhone app, where iPhone
+    /// Duo stands.
     func planCaptureText(_ plan: AutopilotPlan) -> String {
         let devices = plan.devicesTitle
         let count = plan.localeCodes.count
@@ -34,6 +35,7 @@ extension ScreenshotStudioModel {
                 ? String(localized: "Autopilot captures \(devices) in 1 language.")
                 : String(localized: "Autopilot captures \(devices) in \(count) languages."))
             : String(localized: "Autopilot captures \(devices) in \(primaryLocale.shortName), and uses those captures under every language’s captions.")
+        guard plan.displayTypes.contains(.iPhone) else { return text }
         text += " " + (plan.displayTypes.contains(.iPhoneDuo)
             ? String(localized: "iPhone Duo is in every plan: Apple requires its screenshots from April 2027.")
             : String(localized: "iPhone Duo is off: add its screenshots by hand. Apple requires them from April 2027."))
@@ -60,10 +62,9 @@ extension ScreenshotStudioModel {
         return parts.isEmpty ? nil : parts.joined(separator: String(localized: ", and "))
     }
 
-    /// iPhone, iPhone Duo and iPad, then Mac, Apple Watch and Apple Vision
-    /// Pro when the app runs there or the plan has them.
+    /// The devices the app has (`devices`), and any other the plan does.
     func planDevices(_ plan: AutopilotPlan) -> [ScreenshotDisplayType] {
-        ScreenshotDisplayType.studio.filter { $0.isStandard || devices.contains($0) || plan.displayTypes.contains($0) }
+        ScreenshotDisplayType.studio.filter { devices.contains($0) || plan.displayTypes.contains($0) }
     }
 
     /// Why the App Store wants this device's screenshots, if it does:
@@ -80,7 +81,7 @@ extension ScreenshotStudioModel {
         if display == .mac, screenshots.context.hasMacVersion {
             return String(localized: "it has a macOS version")
         }
-        if display == .watch, screenshots.context.hasWatchApp {
+        if display == .watch, screenshots.context.hasWatchApp || screenshots.context.isWatchOnly {
             return String(localized: "the \(version) build has an Apple Watch app")
         }
         return nil
@@ -109,7 +110,7 @@ extension ScreenshotStudioModel {
             parts.append(isRule ? String(localized: "required \(reason)") : String(localized: "required: \(reason)"))
         }
         var detail = parts.joined(separator: " · ")
-        if display != .iPhone, !plan.displayTypes.contains(display), requiredReason(display) != nil {
+        if !plan.mustPlan(display), !plan.displayTypes.contains(display), requiredReason(display) != nil {
             detail += ". " + String(localized: "Add these by hand before submitting.")
         }
         return detail
@@ -158,12 +159,12 @@ extension ScreenshotStudioModel {
         }
     }
 
-    /// Plans a device or leaves it out; Apple Vision Pro starts with the
-    /// first iPhone screens.
+    /// Plans a device or leaves it out; an iPhone or Mac app's Apple Vision
+    /// Pro starts with the first screens.
     func setPlans(_ display: ScreenshotDisplayType, _ planned: Bool) {
         updatePlan { plan in
             plan.setPlans(display, planned)
-            if planned, display == .visionPro, plan.screens(on: .visionPro).isEmpty {
+            if planned, plan.ownScreenDisplays.contains(display), display == .visionPro, plan.screens(on: .visionPro).isEmpty {
                 plan.setScreens(AutopilotPlanner.visionScreens(from: plan.screens), on: .visionPro)
             }
         }

@@ -42,6 +42,36 @@ struct LiveAppleAdsService: AppleAdsService {
         return popularity
     }
 
+    func ideas(for appID: String, in country: String, with connection: AppleAdsConnection) async throws(AppleAdsError) -> [AppleAdsIdea] {
+        let data = try await answer(for: connection.credentials) { token in
+            try AppleAdsRequest.ideas(for: appID, in: country, accountID: connection.account.id, token: token)
+        }
+        guard let ideas = AppleAdsAnswer.ideas(in: data) else { throw .server(details: nil) }
+        return ideas
+    }
+
+    func phrases(for appID: String, with connection: AppleAdsConnection) async throws(AppleAdsError) -> [AppleAdsIdea] {
+        let data = try await answer(for: connection.credentials) { token in
+            try AppleAdsRequest.phrases(for: appID, accountID: connection.account.id, token: token)
+        }
+        guard let phrases = AppleAdsAnswer.phrases(in: data) else { throw .server(details: nil) }
+        return phrases
+    }
+
+    /// One week at a time, so the week shown is the one that was asked for.
+    /// The newest one can be late: then the week before it, once.
+    func mostSearched(in genre: AppleAdsGenre, country: String, with connection: AppleAdsConnection) async throws(AppleAdsError) -> AppleAdsMostSearched {
+        let latest = AppleAdsWeek.latest(at: now())
+        for week in [latest, latest.previous] {
+            let data = try await answer(for: connection.credentials) { token in
+                try AppleAdsRequest.mostSearched(in: genre, country: country, week: week, accountID: connection.account.id, token: token)
+            }
+            guard let words = AppleAdsAnswer.mostSearched(in: data) else { throw .server(details: nil) }
+            if !words.isEmpty { return AppleAdsMostSearched(week: week, words: words) }
+        }
+        return AppleAdsMostSearched(week: latest, words: [])
+    }
+
     // MARK: - Sending
 
     /// The body of a request made with a token. A token Apple stopped

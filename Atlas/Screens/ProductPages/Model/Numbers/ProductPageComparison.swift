@@ -79,6 +79,6 @@ enum ProductPageComparison: Hashable, Sendable {
     }
 
     private static func points(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_US_POSIX")))
+        value.formatted(.number.precision(.fractionLength(1)))
     }
 }

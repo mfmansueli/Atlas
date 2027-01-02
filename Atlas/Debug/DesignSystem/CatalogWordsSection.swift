@@ -6,8 +6,8 @@
 #if DEBUG
 import SwiftUI
 
-/// Check Words' parts (README-DS §25): the chips in their five states, the
-/// table with and without a score, and the notes. The words and the counts
+/// Check Words' parts (README-DS §25, §36): the chips in their six states,
+/// the table with and without a score, Apple's ideas, and the notes. The words and the counts
 /// are made up; a click only chooses.
 struct CatalogWordsSection: View {
     @State private var chosen = "mood"
@@ -32,6 +32,7 @@ struct CatalogWordsSection: View {
                     WordChip(word: "memories", state: .suggestedOut) {}
                     WordChip(word: "prompts", state: .suggestedIn) {}
                     WordChip(word: "calm", state: .suggestedInShown) {}
+                    WordChip(word: "notebook", state: .added) {}
                     WordAddChip {}
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -41,6 +42,7 @@ struct CatalogWordsSection: View {
                     }
                 }
                 .padding(.horizontal, Spacing.small)
+                ideas
                 HStack(alignment: .top, spacing: Metrics.wordCardSpacing) {
                     WordsNote(
                         title: "Apple’s search asked for a pause",
@@ -52,6 +54,18 @@ struct CatalogWordsSection: View {
                 }
             }
         }
+    }
+
+    private var ideas: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            IdeaTableHeader(name: "Word")
+            IdeaTableRow(title: "journal", score: .value(62), speech: "journal") { IdeaStateText(text: "In your field") }
+            IdeaTableRow(title: "mood tracker", caption: "You have “mood”", score: .value(54), speech: "mood tracker") {
+                Button("Add “tracker”") {}.secondaryButton()
+            }
+            IdeaTableRow(title: "entries", score: .none, speech: "entries") { MakeRoomButton {} }
+        }
+        .padding(.horizontal, Spacing.small)
     }
 
     private static func reading(_ word: String) -> WordReading {

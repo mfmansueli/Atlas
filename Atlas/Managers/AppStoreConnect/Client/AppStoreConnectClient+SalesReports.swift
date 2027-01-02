@@ -21,7 +21,7 @@ extension AppStoreConnectClient {
         ]))
         request.setValue("application/a-gzip", forHTTPHeaderField: "Accept")
         do {
-            return try await perform(request).data
+            return try await perform(request, as: .section).data
         } catch AppStoreConnectError.notFound {
             return nil
         }

@@ -30,7 +30,9 @@ enum SampleProductPagesData {
         )) ?? now
     }
 
-    static let locales = ["en-US", "de-DE", "ja", "fr-FR", "es-ES", "it", "pt-BR", "ko", "zh-Hans", "ar-SA", "nl-NL", "sv"]
+    static var locales: [String] {
+        SampleFacts.languages(boards: ["en-US", "de-DE", "ja", "fr-FR", "es-ES", "it", "pt-BR", "ko", "zh-Hans", "ar-SA", "nl-NL", "sv"])
+    }
 
     // MARK: - The default page
 
@@ -53,7 +55,7 @@ enum SampleProductPagesData {
 
     static var defaultPage: ProductPageDefault {
         ProductPageDefault(
-            versionID: "6450200014", versionString: "1.4", approvedVersionString: "1.3",
+            versionID: "6450200014", versionString: SampleFacts.nextVersion, approvedVersionString: SampleFacts.liveVersion,
             languages: locales.map { locale in
                 ProductPageDefaultLanguage(
                     id: "loc-\(locale)", locale: locale,
@@ -67,7 +69,7 @@ enum SampleProductPagesData {
     // MARK: - Pages
 
     static func link(_ id: String) -> URL? {
-        URL(string: "https://apps.apple.com/app/lumen-journal/id6471234567?ppid=\(id)")
+        URL(string: "https://apps.apple.com/app/lumen-journal/id\(appID)?ppid=\(id)")
     }
 
     private static func localizations(_ page: String, _ codes: [String], texts: [String: String] = [:], keywords: [String: [String]] = [:],
@@ -86,7 +88,7 @@ enum SampleProductPagesData {
             ProductPage(
                 id: PageID.prompts, name: "Prompts", url: link(PageID.prompts), isVisible: true,
                 versions: [ProductPageVersion(
-                    id: "prompts-v1", number: 1, state: .approved, deepLink: "https://lumen.app/prompts/today",
+                    id: "prompts-v1", number: 1, state: .approved, deepLink: SampleFacts.website("prompts/today"),
                     localizations: localizations(
                         "prompts", locales,
                         texts: ["en-US": "A new prompt every evening, written for the day you had. Start with one line."],
@@ -98,7 +100,7 @@ enum SampleProductPagesData {
             ProductPage(
                 id: PageID.mood, name: "Mood tracking", url: link(PageID.mood), isVisible: true,
                 versions: [ProductPageVersion(
-                    id: "mood-v1", number: 1, state: .approved, deepLink: "https://lumen.app/mood",
+                    id: "mood-v1", number: 1, state: .approved, deepLink: SampleFacts.website("mood"),
                     localizations: localizations(
                         "mood", Array(locales.prefix(6)),
                         texts: ["en-US": "Made for this audience. Start with one line a day."],
@@ -110,11 +112,11 @@ enum SampleProductPagesData {
                 id: PageID.sleep, name: "Sleep & wind-down", url: link(PageID.sleep), isVisible: true,
                 versions: [
                     ProductPageVersion(
-                        id: "sleep-v1", number: 1, state: .approved, deepLink: "https://lumen.app/wind-down",
+                        id: "sleep-v1", number: 1, state: .approved, deepLink: SampleFacts.website("wind-down"),
                         localizations: localizations("sleep", Array(locales.prefix(4)), keywords: ["en-US": ["notes", "mindful"]])
                     ),
                     ProductPageVersion(
-                        id: "sleep-v2", number: 2, state: .inReview, deepLink: "https://lumen.app/wind-down",
+                        id: "sleep-v2", number: 2, state: .inReview, deepLink: SampleFacts.website("wind-down"),
                         localizations: localizations("sleep2", Array(locales.prefix(4)), keywords: ["en-US": ["notes", "mindful"]])
                     ),
                 ]
@@ -153,7 +155,7 @@ enum SampleProductPagesData {
                 "en-US": ["private", "diary", "lock"], "de-DE": ["privat", "tagebuch", "sperre"],
                 "ar-SA": ["خاص", "مذكرات", "قفل"], "ja": ["プライベート", "日記"],
             ],
-            deepLink: "https://lumen.app/lock",
+            deepLink: SampleFacts.website("lock"),
             createdAt: now
         )
     }
@@ -187,32 +189,43 @@ enum SampleProductPagesData {
 
     // MARK: - Suggestions
 
+    /// The reason the Sample App can show: the boards' name a product page
+    /// test and reviews it doesn't have.
+    private static func unusedKeyword(_ keyword: String) -> String {
+        "“\(keyword)” is in version \(SampleFacts.liveVersion)’s keywords, and none of your pages uses it yet."
+    }
+
     static var pageSuggestions: [ProductPageSuggestion] {
         let languages = Dictionary(uniqueKeysWithValues: locales.map { ($0, "") })
+        let isOpen = SampleStage.isOpen
+        let keywords = SuggestionEvidence(kind: "keywords", ref: "of \(SampleFacts.liveVersion)")
         return [
             ProductPageSuggestion(
                 id: "weekly", name: "Weekly reflections",
                 audience: "For people who want a look back at their week, not a daily habit",
-                reason: "Your product page test “Weekly Reflections first” downloads 18% better than the original (94% likely).",
-                evidence: [SuggestionEvidence(kind: "analytics", ref: "Product Page test")],
+                reason: isOpen ? unusedKeyword("Reflection")
+                    : "Your product page test “Weekly Reflections first” downloads 18% better than the original (94% likely).",
+                evidence: [isOpen ? keywords : SuggestionEvidence(kind: "analytics", ref: "Product Page test")],
                 keywords: ["en-US": ["reflection", "habit", "mindful"]],
                 promotionalTexts: languages.merging([
                     "en-US": "Every Sunday, Lumen gathers your week on one calm page: your best moments, your mood, the words you used most.",
                 ]) { _, new in new },
                 screens: "Weekly Reflections first, then Mood, Search, Write, Private",
-                deepLink: "https://lumen.app/reflections", source: SampleStage.client, createdAt: Self.now
+                deepLink: SampleFacts.website("reflections"), source: SampleStage.client, createdAt: Self.now
             ),
             ProductPageSuggestion(
                 id: "grat", name: "Gratitude journal",
                 audience: "For people searching for a gratitude practice",
-                reason: "“Gratitude” is in 23 of your last 220 reviews and in version 1.3’s keywords, and no page shows the Gratitude prompts first.",
-                evidence: [SuggestionEvidence(kind: "reviews", ref: ""), SuggestionEvidence(kind: "keywords", ref: "of 1.3")],
+                reason: isOpen ? unusedKeyword("Gratitude") : """
+                “Gratitude” is in 23 of your last 220 reviews and in version 1.3’s keywords, and no page shows the Gratitude prompts first.
+                """,
+                evidence: isOpen ? [keywords] : [SuggestionEvidence(kind: "reviews", ref: ""), keywords],
                 keywords: ["en-US": ["gratitude", "daily", "notes"]],
                 promotionalTexts: languages.merging([
                     "en-US": "Three good things, every evening. Lumen’s gratitude prompts take a minute and stay private on your devices.",
                 ]) { _, new in new },
                 screens: "Prompts first, with the Gratitude prompt showing",
-                deepLink: "https://lumen.app/gratitude", source: SampleStage.client, createdAt: Self.now,
+                deepLink: SampleFacts.website("gratitude"), source: SampleStage.client, createdAt: Self.now,
                 notOfferedTexts: [
                     refused("Drei gute Dinge, jeden Abend. Kostenlos, ohne Konto und nur auf deinen Geräten.", locale: "de-DE", pageID: "grat"),
                 ]
@@ -228,8 +241,10 @@ enum SampleProductPagesData {
                 Dein Tagebuch, mit Face ID gesperrt. Deine Einträge bleiben auf deinen Geräten und werden privat über iCloud \
                 synchronisiert, ganz ohne Konto und ohne Werbung.
                 """,
-                reason: "From your English text. German reviews say “gesperrt” for the lock, so the text uses it.",
-                source: SampleStage.client, createdAt: now, evidence: [SuggestionEvidence(kind: "reviews", ref: "German reviews")]
+                reason: SampleStage.isOpen ? "From your English text, in the voice of your German store page."
+                    : "From your English text. German reviews say “gesperrt” for the lock, so the text uses it.",
+                source: SampleStage.client, createdAt: now,
+                evidence: SampleStage.isOpen ? [] : [SuggestionEvidence(kind: "reviews", ref: "German reviews")]
             ),
             ProductPageTextSuggestion(
                 pageID: PageID.privateDiary, locale: "ja",

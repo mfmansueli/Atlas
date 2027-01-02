@@ -18,6 +18,9 @@ struct BreakdownRowView: View {
 
     /// The room Open Page takes at the end of the name column.
     private static let openPageWidth: CGFloat = 92
+    /// In the compact table Open Page goes under the name, which keeps the
+    /// column's whole width.
+    private var opensBelow: Bool { onOpenPage != nil && layout.isCompact }
 
     var body: some View {
         Button(action: onSelect) {
@@ -25,21 +28,27 @@ struct BreakdownRowView: View {
                 HStack(spacing: Spacing.small) {
                     if let region = row.regionCode { FlagTile(regionCode: region) }
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(row.name).atlasTextStyle(.callout).lineLimit(1)
+                        Text(row.name).atlasTextStyle(.callout)
                         if let detail = row.detail {
-                            Text(detail).atlasTextStyle(.subheadline).foregroundStyle(Palette.label2).lineLimit(1)
+                            Text(detail).atlasTextStyle(.subheadline).foregroundStyle(Palette.label2)
                         }
                     }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.trailing, onOpenPage == nil ? 0 : Self.openPageWidth)
+                .padding(.vertical, Spacing.xxSmall)
+                .padding(.bottom, opensBelow ? Spacing.xxLarge : 0)
+                .padding(.trailing, onOpenPage == nil || opensBelow ? 0 : Self.openPageWidth)
                 .frame(minWidth: BreakdownColumnLayout.nameMinimum, maxWidth: .infinity, alignment: .leading)
                 ForEach(layout.columns) { column in
                     cell(column)
                         .frame(width: layout.width(of: column), alignment: .trailing)
-                        .frame(minHeight: rowHeight)
+                        .frame(minHeight: rowHeight, maxHeight: .infinity)
                         .background(layout.isHighlighted(column) ? Palette.accentTint : Color.clear)
                 }
             }
+            // The tinted column is as tall as a name on two lines.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Spacing.medium)
             .frame(minHeight: rowHeight)
             .background(isSelected ? Palette.accentTint : Color.clear)
@@ -51,14 +60,16 @@ struct BreakdownRowView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("analytics.breakdown.row.\(row.id)")
         // Beside the row's button, not in it: a button can't hold another.
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: opensBelow ? .bottomLeading : .trailing) {
             if let onOpenPage {
                 Button("Open Page", action: onOpenPage)
                     .controlSize(.regular)
                     .help(Text("Open in Custom Product Pages"))
                     .accessibilityLabel(Text("Open this product page"))
                     .accessibilityIdentifier("analytics.breakdown.openPage.\(row.id)")
-                    .padding(.trailing, Spacing.medium + Spacing.small + layout.columns.reduce(0) { $0 + layout.width(of: $1) })
+                    .padding(.trailing, opensBelow ? 0 : Spacing.medium + Spacing.small + layout.columns.reduce(0) { $0 + layout.width(of: $1) })
+                    .padding(.leading, opensBelow ? Spacing.medium : 0)
+                    .padding(.bottom, opensBelow ? Spacing.xxSmall : 0)
             }
         }
     }
@@ -69,7 +80,10 @@ struct BreakdownRowView: View {
     @ViewBuilder
     private func cell(_ column: BreakdownColumn) -> some View {
         if let rate = row.rate(column) {
-            RateLabel(rate: rate, detail: rate.detail(averageName: String(localized: "The app"), average: average(column)))
+            RateLabel(
+                rate: rate,
+                detail: row.unknownText(column) ?? rate.detail(averageName: String(localized: "The app"), average: average(column))
+            )
         } else {
             Text(text(column))
                 .atlasTextStyle(.callout)

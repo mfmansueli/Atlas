@@ -18,11 +18,12 @@ struct SourceTableRow: View {
                 Text(row.name)
                     .atlasTextStyle(.callout)
                     .fontWeight(.semibold)
-                    .lineLimit(1)
                 if let detail = row.source?.detail {
-                    Text(detail).atlasTextStyle(.subheadline).foregroundStyle(Palette.label2).lineLimit(1)
+                    Text(detail).atlasTextStyle(.subheadline).foregroundStyle(Palette.label2)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minWidth: Metrics.analyticsNameMinWidth, alignment: .leading)
             if !isCompact {
                 count(row.hasImpressions ? AnalyticsText.count(row.impressions) : "—")
                 count(AnalyticsText.count(row.pageViews))

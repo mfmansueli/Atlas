@@ -31,7 +31,7 @@ struct MarkCapturesStaleTool: MCPTool {
                             "slot": ["type": "integer", "description": "The slot, from 1, as list_captures has it."],
                             "screen": MCPToolDefinition.string("Instead of slot: the slot's name, e.g. Today."),
                             "locale": MCPToolDefinition.string("The locale, e.g. ja."),
-                            "displayType": MCPToolDefinition.string("iphone, iphone_duo, ipad or mac; leave out for every device."),
+                            "displayType": MCPToolDefinition.string("One of get_screenshot_context's displayTypes, e.g. ipad; leave out for every device."),
                         ],
                         required: ["locale"]
                     ),
@@ -49,10 +49,11 @@ struct MarkCapturesStaleTool: MCPTool {
         let staleness = try CaptureStaleness(
             reason: arguments.string("reason"), evidence: arguments.optionalString("evidence"), client: context.clientName, markedAt: .now
         )
+        let devices = await MCPScreenshotDevices.load(for: draft, in: context.workspace)
         var marked = 0
         var refused: [JSONValue] = []
         for item in try arguments.array("targets") {
-            switch cells(item, in: draft) {
+            switch cells(item, in: draft, devices: devices) {
             case let .success(cells):
                 var count = 0
                 for cell in cells where draft.document.captures.markStale(locale: cell.locale, displayType: cell.display, slot: cell.slot, as: staleness) {
@@ -83,30 +84,39 @@ struct MarkCapturesStaleTool: MCPTool {
 
     /// The cells an item names: a slot or a slot's name, in a locale, on
     /// one device or every one.
-    private func cells(_ item: JSONValue, in draft: MCPScreenshotsDraft) -> Result<[(locale: String, display: ScreenshotDisplayType, slot: Int)], Refusal> {
+    private func cells(
+        _ item: JSONValue, in draft: MCPScreenshotsDraft, devices: MCPScreenshotDevices
+    ) -> Result<[(locale: String, display: ScreenshotDisplayType, slot: Int)], Refusal> {
         guard let code = item["locale"]?.stringValue, let locale = StoreLocaleCatalog.resolve(code).locale else {
             return .failure(Refusal(message: String(localized: "Send an App Store locale such as ja or de-DE.")))
         }
         let document = draft.document
-        var displays = document.renderedDisplays
+        var displays = devices.drawn
         if let value = item["displayType"]?.stringValue {
-            guard let display = ScreenshotDisplayType(mcpValue: value) else {
-                return .failure(Refusal(message: String(localized: "Send iphone, iphone_duo, ipad or mac.")))
+            guard let display = ScreenshotDisplayType(mcpValue: value), devices.mayTake(display) else {
+                let names = devices.drawn.map(\.mcpValue).formatted(.list(type: .or))
+                return .failure(Refusal(message: String(
+                    localized: "Send one of the app’s devices: \(names).",
+                    comment: "kind:error · an assistant named a device the app isn't on; then the ones it can name"
+                )))
             }
             displays = [display]
         }
+        let main = displays.first ?? devices.mainDisplay
+        let count = devices.slotCount(on: main)
+        let slotName: (Int) -> String = { devices.family == .iOS ? document.slotName($0) : document.slotName($0, on: main) }
         let slot: Int
         if let number = item["slot"]?.intValue {
-            guard (1...max(document.slotCount, 1)).contains(number) else {
-                return .failure(Refusal(message: String(localized: "Send a slot from 1 to \(document.slotCount).")))
+            guard (1...max(count, 1)).contains(number) else {
+                return .failure(Refusal(message: String(localized: "Send a slot from 1 to \(count).")))
             }
             slot = number - 1
         } else if let name = item["screen"]?.stringValue,
-                  let index = (0..<document.slotCount).first(where: { document.slotName($0).localizedCaseInsensitiveCompare(name) == .orderedSame })
+                  let index = (0..<count).first(where: { slotName($0).localizedCaseInsensitiveCompare(name) == .orderedSame })
         {
             slot = index
         } else {
-            let names = (0..<document.slotCount).map(document.slotName).joined(separator: ", ")
+            let names = (0..<count).map(slotName).joined(separator: ", ")
             return .failure(Refusal(message: String(localized: "Send a slot number, or one of the slots’ names: \(names).")))
         }
         return .success(displays.map { (locale.code, $0, slot) })

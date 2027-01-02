@@ -38,6 +38,7 @@ struct SampleReleaseServices: ReleaseServices {
             status.builds = []
             status.attachedBuildID = nil
         }
+        status.version.timing = state.timing
         if let review = state.versionReview { status.submission = review }
         return status
     }
@@ -48,7 +49,12 @@ struct SampleReleaseServices: ReleaseServices {
         guard app.id == SampleApps.AppID.lumen else {
             return ReviewSnapshot(platform: platform, liveVersion: SampleReleaseData.released(app).version.versionString)
         }
-        if let review = state.review { return review }
+        if var review = state.review {
+            // What was approved has nothing new to send.
+            review.pages.removeAll { state.approved.contains($0.versionID) }
+            review.purchases.removeAll { $0.versionIDs.last.map(state.approved.contains) == true }
+            return review
+        }
         let own = SampleReleaseData.status(state.phase).submission
         return ReviewSnapshot(
             platform: platform, submissions: [own].compactMap(\.self), liveVersion: state.phase == .first ? nil : SampleReviewSnapshots.liveVersion
@@ -77,7 +83,7 @@ struct SampleReleaseServices: ReleaseServices {
 
     func release(versionID _: String) async throws {
         try check()
-        state.move(to: .phased)
+        state.move(to: state.releasedPhase)
     }
 
     func setPhasedRelease(_: PhasedRelease.ID, to phased: PhasedRelease.State) async throws {

@@ -26,6 +26,9 @@ final class FakeStorePageServices: StorePageServices {
     var appSupport: AppSupportCenter?
     /// What Apple's public search answers in Check Words; nobody by default.
     var storeSearch = StoreSearchLookup.none
+    /// The app's primary category, and how often it was asked for.
+    var primaryCategory: String?
+    private(set) var categoryCount = 0
     let translator: any ListingTranslator
     let machineTranslations: any MachineTranslationStore
 
@@ -60,6 +63,12 @@ final class FakeStorePageServices: StorePageServices {
         await beforeInAppTexts?()
         if let error { throw error }
         return inAppTextsContent
+    }
+
+    func primaryCategory(for _: StoreApp, appInfoID _: String) async throws -> String? {
+        categoryCount += 1
+        if let error { throw error }
+        return primaryCategory
     }
 
     func customerReviews(for _: StoreApp, limit: Int) async throws -> [CustomerReview] {

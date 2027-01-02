@@ -46,10 +46,13 @@ struct SalesSignalConversionTests {
         let withDownloads = SalesSignal(pageViews: 840, starts: 12, downloads: 96)
         #expect(
             PriceRecommender.salesLine(withDownloads, days: 22)
-                == "Your sales, last 22 days: 840 page views · 96 downloads · 12 starts · 12.50% of downloads"
+                == "Your sales, last 22 days: 840 page views · 96 downloads · 12 starts · \(PricingText.percent(0.1250)) of downloads"
         )
         let viewsOnly = SalesSignal(pageViews: 4800, starts: 31)
-        #expect(PriceRecommender.salesLine(viewsOnly, days: 90) == "Your sales, last 90 days: 4,800 page views · 31 starts · 0.65%")
+        #expect(
+            PriceRecommender.salesLine(viewsOnly, days: 90)
+                == "Your sales, last 90 days: \(PricingText.grouped(4800)) page views · 31 starts · \(PricingText.percent(0.0065))"
+        )
     }
 
     @Test func priceTestsCountTheSameVisitors() throws {

@@ -44,7 +44,8 @@ struct AddFindingTool: MCPTool {
                     "type": "array",
                     "description": .string("""
                     Up to \(FindingEvidence.limit) counts the finding rests on. metric: \(FindingEvidenceMetric.names). count, and \
-                    total for a rate (count of total). Optional territory (alpha-2), source (App Store Search, App Store Browse, \
+                    total for a rate (count of total): the `count` and `of` the tool gave with that rate, not the row's page \
+                    views or downloads. Optional territory (alpha-2), source (App Store Search, App Store Browse, \
                     App Referrer, Web Referrer), device, page (a product page by Apple's name), days (7, 28 or 90; 28 when left \
                     out) and through (the last day, YYYY-MM-DD; Atlas's newest when left out). Atlas refuses counts that don't \
                     match its own.

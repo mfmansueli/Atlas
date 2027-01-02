@@ -12,7 +12,7 @@ related: assistant
 | Apps and accounts | 1 app, 1 account | Unlimited |
 | Edit and push, every language | ✓ | ✓ |
 | Suggestions | Accept one at a time | Also Accept All Languages and Accept All Pages |
-| Screenshots | 3 templates, iPhone and iPad | All 14 templates, every device, Autopilot |
+| Screenshots | 3 templates, iPhone and iPad | All 14 templates, plus Mac and Vision Pro, Autopilot |
 | Artwork from Claude | — | ✓ |
 | Suggested prices and retention offers | — | ✓ |
 | Suggested replies and Reply to All | — | ✓ |

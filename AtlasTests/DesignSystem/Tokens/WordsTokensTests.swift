@@ -32,6 +32,9 @@ struct WordsTokensTests {
         "connectWidth": Metrics.connectAppleAdsWidth,
         "countryWidth": Metrics.wordCountryWidth,
         "countryListHeight": Metrics.wordCountryListHeight,
+        "makeRoomWidth": Metrics.makeRoomWidth,
+        "categoryRowPadding": Metrics.categoryRowPadding,
+        "nearLimitCount": Double(Metrics.wordNearLimitCount),
     ]
 
     @Test func everySizeMatchesTheJSON() throws {

@@ -14,6 +14,8 @@ enum ScreenshotHandSheet: Identifiable, Hashable {
     /// Add Screenshots, with the files dropped on the Add tile.
     case add([ScreenshotHandChosenFile])
     case importFolder
+    /// Sizes, on Apple Watch: one size for the app.
+    case watchSize
 
     var id: String {
         switch self {
@@ -22,6 +24,7 @@ enum ScreenshotHandSheet: Identifiable, Hashable {
         case .deleteAll: "deleteAll"
         case .add: "add"
         case .importFolder: "import"
+        case .watchSize: "watchSize"
         }
     }
 }

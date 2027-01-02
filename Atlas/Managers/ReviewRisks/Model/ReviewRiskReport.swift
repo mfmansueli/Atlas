@@ -10,6 +10,7 @@ import Foundation
 struct ReviewRiskReport: Codable, Hashable, Sendable {
     var appID: String
     var appName: String
+    /// When the app was read in App Store Connect.
     var checkedAt: Date
     /// The version the checks read, e.g. "1.4"; nil without one.
     var versionString: String?
@@ -17,6 +18,10 @@ struct ReviewRiskReport: Codable, Hashable, Sendable {
     var notChecked: [ReviewRiskGap]
     /// Risks the person dismissed, left out of `risks`.
     var dismissedCount = 0
+    /// When what waits in Review & Push was last laid on top of that read,
+    /// later than `checkedAt` when a change was checked without asking
+    /// Apple again; nil in reports saved before it was kept.
+    var updatedAt: Date?
 
     var blockingCount: Int { risks.count { $0.level == .blocksReview } }
 

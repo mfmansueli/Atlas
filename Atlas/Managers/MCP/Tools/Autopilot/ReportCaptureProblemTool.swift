@@ -34,7 +34,7 @@ struct ReportCaptureProblemTool: MCPTool {
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "run": MCPToolDefinition.string("The run's ID from get_capture_plan."),
                 "screen": MCPToolDefinition.string("The screen's id from the plan."),
-                "displayType": MCPToolDefinition.string("The plan's device: iphone, iphone_duo, ipad, watch or vision."),
+                "displayType": MCPToolDefinition.string("The plan's device: iphone, iphone_duo, ipad, mac, watch or vision."),
                 "locale": MCPToolDefinition.string("The locale, e.g. de-DE."),
                 "pose": MCPToolDefinition.string("On iphone_duo, the target's pose from next_step: open (inner display) or closed (cover display)."),
                 "what": MCPToolDefinition.string("What happened, in a sentence."),

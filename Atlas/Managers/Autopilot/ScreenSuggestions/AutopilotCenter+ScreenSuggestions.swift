@@ -9,7 +9,8 @@ import Foundation
 /// the assistant reads the UI tests, the commits since the last version and
 /// the live set and answers with `propose_screens`, and the person adds
 /// the ones they want. Nothing is added on its own. It works for the set's
-/// screens (iPhone and iPad) and for Apple Watch's own.
+/// screens (iPhone and iPad, or the device the app has instead) and for
+/// Apple Watch's own.
 extension AutopilotCenter {
     /// Apple's limit: up to 10 screenshots per device.
     nonisolated static let maximumScreens = ScreenshotTemplate.maximumSlots
@@ -21,7 +22,7 @@ extension AutopilotCenter {
             guard run.stage == .plan, run.plan.takesNewScreens(on: display), run.plan.screenRoom(on: display) > 0 else { return }
             let ask = ask?.trimmingCharacters(in: .whitespacesAndNewlines)
             run.screenRequest = AutopilotScreenRequest(
-                ask: ask?.isEmpty == false ? ask : nil, askedAt: now(), displayType: display.hasOwnScreens ? display : nil
+                ask: ask?.isEmpty == false ? ask : nil, askedAt: now(), displayType: run.plan.takesSetScreens(display) ? nil : display
             )
             run.screenSuggestions = nil
         }

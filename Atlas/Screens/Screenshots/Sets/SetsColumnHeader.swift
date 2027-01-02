@@ -26,6 +26,7 @@ struct SetsColumnHeader: View {
                 .frame(width: SetsColumns.preview)
             ForEach(slots, id: \.index) { slot in
                 slotTitle(slot)
+                    .padding(.horizontal, Spacing.xxSmall)
                     .frame(width: columns.slot)
             }
             Spacer(minLength: 0)

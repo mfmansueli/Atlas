@@ -67,6 +67,16 @@ final class ScreenshotsDevicesUITests: XCTestCase {
         attachScreenshot("Watch size mismatch")
     }
 
+    /// An app only for Mac opens on Mac, and its menu has no iPhone.
+    func testAMacOnlyAppOpensOnMac() {
+        app.launch(debugScene: "shots-mac-only-empty")
+        let line = element("screenshots.page.spec.summary")
+        XCTAssertTrue(line.waitForExistence(timeout: 20))
+        XCTAssertTrue(text(of: line).hasPrefix("Mac"), text(of: line))
+        XCTAssertTrue(element("screenshots.devices.empty").exists)
+        attachScreenshot("Mac only, empty")
+    }
+
     // MARK: - Helpers
 
     private func attachScreenshot(_ name: String) {

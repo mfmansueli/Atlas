@@ -19,7 +19,7 @@ enum AutopilotPrompt {
         } else {
             String(localized: "all \(count) languages")
         }
-        let screens = plan.displayTypes.contains(where: \.hasOwnScreens)
+        let screens = !plan.ownScreenDisplays.isEmpty
             ? String(localized: "every screen")
             : String(localized: "the \(plan.screens.count) screens")
         // The assistant picks the screens unless the person keeps theirs,

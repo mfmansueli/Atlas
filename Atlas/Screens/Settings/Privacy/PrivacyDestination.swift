@@ -51,7 +51,7 @@ enum PrivacyDestination: String, CaseIterable, Identifiable, Sendable {
             )
         case .appleAds:
             String(
-                localized: "A word, a country and your Apple Ads account’s number, to read the popularity score (api.ads.apple.com).",
+                localized: "Words, a country, a category, and your app’s and account’s numbers, for scores and ideas (api.ads.apple.com).",
                 comment: "kind:description · What leaves this Mac"
             )
         case .exchangeRates:

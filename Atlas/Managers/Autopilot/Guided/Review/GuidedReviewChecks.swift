@@ -70,6 +70,10 @@ enum GuidedReviewChecks {
         var checks = [deviceCheck(run, allChecked: checked == total), interfaceCheck(run, app: app)]
         let shortened = Set(run.shortenings.map(\.locale))
         let fitAsWritten = plan.localeCodes.count { run.localeStatus[$0]?.isDone == true && !shortened.contains($0) }
+        if checked == total, plan.showsOnlyCaptures {
+            // Apple Watch's screenshots have no caption to fit or mirror.
+            return checks + [captureCheck(run)]
+        }
         if checked == total {
             checks.append(GuidedCheck(
                 id: "fits", text: fitAsWritten == 1

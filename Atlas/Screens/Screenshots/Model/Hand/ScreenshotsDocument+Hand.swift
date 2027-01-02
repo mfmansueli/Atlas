@@ -28,9 +28,20 @@ extension ScreenshotsDocument {
         return shots.map { .live(id: $0.id, fileName: $0.fileName, checksum: $0.checksum) }
     }
 
+    /// The document with the sets changed by hand finding their screenshots
+    /// in `live`, where a new version's have other IDs.
+    func followingCopies(in live: LiveScreenshots) -> ScreenshotsDocument {
+        guard let handSets else { return self }
+        var document = self
+        document.handSets = handSets.map { set in
+            set.followingCopies(in: live.screenshotSets.filter { $0.locale == set.locale && $0.displayType == set.displayType })
+        }
+        return document
+    }
+
     /// The set as the person left it, or as it starts.
     func handSetOrStart(locale: String, displayType: ScreenshotDisplayType, live: LiveScreenshots) -> ScreenshotHandSet {
-        handSet(locale: locale, displayType: displayType)
+        followingCopies(in: live).handSet(locale: locale, displayType: displayType)
             ?? .starting(locale: locale, displayType: displayType, bases: startingHandBases(locale: locale, displayType: displayType, live: live))
     }
 
@@ -49,6 +60,22 @@ extension ScreenshotsDocument {
         var sets = (handSets ?? []).filter { !($0.locale == locale && $0.displayType == displayType) }
         if let set { sets.append(set) }
         handSets = sets.isEmpty ? nil : sets
+    }
+
+    /// Takes back every change made by hand to a set: it's what's live again.
+    /// Files of it that are live already are still known as Atlas's, so
+    /// Restore can tell them from someone else's.
+    mutating func dropHandEdits(locale: String, displayType: ScreenshotDisplayType, live: LiveScreenshots) {
+        guard let set = handSet(locale: locale, displayType: displayType) else { return }
+        let known = Set(set.slots.compactMap { $0.file?.checksum } + (set.removedFiles ?? []))
+        let shots = live.screenshotSets.filter { $0.locale == locale && $0.displayType == displayType }.flatMap(\.screenshots)
+        let mine = shots.compactMap(\.checksum).filter(known.contains)
+        guard !mine.isEmpty else { return setHandSet(nil, locale: locale, displayType: displayType) }
+        var fresh = ScreenshotHandSet.starting(
+            locale: locale, displayType: displayType, bases: startingHandBases(locale: locale, displayType: displayType, live: live)
+        )
+        fresh.removedFiles = mine
+        setHandSet(fresh, locale: locale, displayType: displayType)
     }
 
     /// Forgets every hand edit in `locale`, e.g. when its kept

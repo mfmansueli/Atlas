@@ -14,9 +14,16 @@ import Foundation
 /// and creates it. Without a variant yet, Atlas asks the Autopilot run for
 /// one. `action: deleteDraft` queues deleting a draft test as a change in
 /// Review & Push; `action: withdraw` takes back the caller's own proposal.
+/// With `versions` it's a test of the icon, screenshots and App Previews
+/// (board 122), and `useVersion` and `stop` act on the running one: those
+/// wait on the page test's page in Screenshots (`+Versions`).
 /// Nothing reaches App Store Connect until the person does it.
 struct ProposePageTestTool: MCPTool {
     var provider: MCPPageTests.Provider = MCPPageTests.provider(in:)
+    var pageProvider: MCPPageTests.PageProvider = MCPPageTests.pageServices(in:)
+    var suggestions: PageTestSuggestionStore = .shared
+    var images: ScreenshotHandUploads = .shared
+    var videos: AppPreviewUploads = .shared
     var now: @MainActor () -> Date = { .now }
 
     let definition = MCPToolDefinition(
@@ -36,15 +43,26 @@ struct ProposePageTestTool: MCPTool {
         "refused", code, reason) while another test isn't over (Apple runs one at a time), for a variant with \
         Apple's errors, a language the treatment lacks, or a library image that isn't processed or the right size. \
         Sending the same placement again replaces your open proposal. action: deleteDraft with testId queues \
-        deleting a draft test as a change in Review & Push (a running test can't be stopped through the API); \
-        action: withdraw with proposalId takes back your own pending proposal.
+        deleting a draft test as a change in Review & Push; \
+        action: withdraw with proposalId takes back your own pending proposal. \
+        To test the icon, screenshots or App Previews instead, leave placement out and send versions, 1 to 3: each with icon \
+        (a name from page.testIcons), screenshots and appPreviews, lists of {device: iphone or ipad, locale (leave it out for \
+        every language), fileIds}, the files sent first to get_screenshot_context's fileUploadURL and appPreviewUploadURL, in \
+        Apple's sizes. What a version leaves out stays as on the page. action: useVersion with testId and versionId suggests \
+        putting a version of the running test on the page for everyone, which ends the test and can't be undone; action: stop with \
+        testId suggests stopping it. Results aren't in the API: suggest using a version only from what the person read in App \
+        Store Connect, never from a guess. These wait in Screenshots → Page Test, where the person confirms each one.
         """,
         inputSchema: MCPToolDefinition.schema(
             MCPToolDefinition.withLayers([
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
-                "action": ["type": "string", "enum": ["create", "deleteDraft", "withdraw"], "description": "create (default), deleteDraft or withdraw."],
+                "action": [
+                    "type": "string", "enum": ["create", "deleteDraft", "useVersion", "stop", "withdraw"],
+                    "description": "create (default), deleteDraft, useVersion, stop or withdraw.",
+                ],
                 "name": MCPToolDefinition.string("The test's name in App Store Connect, up to 64 characters."),
-                "placement": ["type": "string", "enum": ["header", "searchResults"], "description": "What the test changes."],
+                "placement": ["type": "string", "enum": ["header", "searchResults"], "description": "What the test changes. Leave it out with versions."],
+                "versions": ["type": "array", "items": versionSchema, "description": "1 to 3 versions of the page, instead of placement."],
                 "trafficProportion": ["type": "integer", "description": "Percent of visitors who see the treatment, 1–100."],
                 "treatment": ["type": "string", "enum": ["variant", "library"], "description": "Where the treatment's image comes from."],
                 "assets": [
@@ -59,12 +77,31 @@ struct ProposePageTestTool: MCPTool {
                 "startsTest": ["type": "boolean", "description": "Start it once made, when Apple doesn't have to review it. Default false (a draft)."],
                 "reason": MCPToolDefinition.why("Why this test, for the person."),
                 "evidence": ["type": "array", "items": evidenceSchema, "description": "What it's based on."],
-                "testId": MCPToolDefinition.string("deleteDraft: the draft's testId from get_page_tests."),
+                "testId": MCPToolDefinition.string("deleteDraft, useVersion, stop: the testId from get_page_tests."),
+                "versionId": MCPToolDefinition.string("useVersion: the versionId from get_page_tests' page.test.versions."),
                 "proposalId": MCPToolDefinition.string("withdraw: your proposal's id."),
             ]),
             required: ["appId"]
         ),
         proposalKind: .artwork
+    )
+
+    private static let setSchema = MCPToolDefinition.schema(
+        [
+            "device": ["type": "string", "enum": ["iphone", "ipad"], "description": "iphone or ipad."],
+            "locale": MCPToolDefinition.string("One of the page's languages, e.g. de-DE; leave it out for every language."),
+            "fileIds": ["type": "array", "items": ["type": "string"], "description": "The fileIds the upload link returned, in order."],
+        ],
+        required: ["device", "fileIds"]
+    )
+
+    private static let versionSchema = MCPToolDefinition.schema(
+        [
+            "icon": MCPToolDefinition.string("An icon the build on the App Store has, from page.testIcons."),
+            "screenshots": ["type": "array", "items": setSchema, "description": "Up to 10 files per device and language."],
+            "appPreviews": ["type": "array", "items": setSchema, "description": "Up to 3 files per device and language."],
+        ],
+        required: []
     )
 
     private static let evidenceSchema = MCPToolDefinition.schema(
@@ -75,10 +112,19 @@ struct ProposePageTestTool: MCPTool {
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         var pageTests = try await MCPPageTests.load(app: arguments.string("appId"), in: context.workspace, provider: provider)
         switch try arguments.optionalString("action") ?? "create" {
-        case "create": return try await create(arguments, pageTests: &pageTests, context: context)
+        case "create":
+            if let versions = try arguments.optionalArray("versions") {
+                guard try arguments.optionalString("placement") == nil else {
+                    throw MCPToolError.invalidArgument(name: "placement", expected: "nothing with versions: a test changes one or the other")
+                }
+                return try await createVersions(versions, arguments: arguments, pageTests: pageTests, context: context)
+            }
+            return try await create(arguments, pageTests: &pageTests, context: context)
+        case let action where ["useVersion", "stop"].contains(action):
+            return try await actOnRunning(action, arguments: arguments, pageTests: pageTests, context: context)
         case "deleteDraft": return try await deleteDraft(arguments, pageTests: pageTests, context: context)
         case "withdraw": return try await withdraw(arguments, pageTests: &pageTests, context: context)
-        default: throw MCPToolError.invalidArgument(name: "action", expected: String(localized: "create, deleteDraft or withdraw"))
+        default: throw MCPToolError.invalidArgument(name: "action", expected: "create, deleteDraft, useVersion, stop or withdraw")
         }
     }
 

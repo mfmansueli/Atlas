@@ -5,9 +5,9 @@
 
 import SwiftUI
 
-/// The Keywords field as chips: which language's they are, how much of the
-/// field they use, and Add a Word…. A chip shows its word's apps; right-click
-/// one to take it out. Edit as Text goes back to the field.
+/// The Keywords field as chips, over both tabs: which language's they are, how
+/// much of the field they use, and Add a Word…. A chip shows its word's apps;
+/// right-click one to take it out. Edit as Text goes back to the field.
 struct WordsFieldCard: View {
     let viewModel: WordsViewModel
 
@@ -25,14 +25,14 @@ struct WordsFieldCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                Pill(text: viewModel.countText, style: countStyle)
+                    .fixedSize()
+                    .accessibilityIdentifier("words.count")
                 if viewModel.isPending {
                     Pill(text: String(localized: "Not pushed"), style: .accent)
                         .fixedSize()
                         .accessibilityIdentifier("words.notPushed")
                 }
-                Pill(text: viewModel.countText, style: viewModel.isOverLimit ? .danger : .neutral)
-                    .fixedSize()
-                    .accessibilityIdentifier("words.count")
             }
             chips
             if let reason = viewModel.lockReason {
@@ -54,10 +54,17 @@ struct WordsFieldCard: View {
         .accessibilityIdentifier("words.field")
     }
 
+    private var countStyle: PillStyle {
+        if viewModel.isOverLimit { return .danger }
+        return viewModel.isNearLimit ? .warning : .neutral
+    }
+
+    private var isInIdeas: Bool { viewModel.tab == .ideas }
+
     private var chips: some View {
         FlowLayout(spacing: Metrics.wordChipSpacing) {
             ForEach(viewModel.words, id: \.self) { word in
-                WordChip(word: word, state: state(of: word)) { viewModel.pick(word) }
+                WordChip(word: word, state: state(of: word)) { viewModel.showApps(of: word) }
                     .contextMenu {
                         Button(role: .destructive) {
                             viewModel.remove(word)
@@ -70,18 +77,20 @@ struct WordsFieldCard: View {
                         viewModel.remove(word)
                     }
             }
-            ForEach(viewModel.swap?.added ?? [], id: \.self) { word in
+            // A suggestion's card is in the other tab.
+            ForEach(isInIdeas ? [] : viewModel.swap?.added ?? [], id: \.self) { word in
                 WordChip(word: word, state: isShown(word) ? .suggestedInShown : .suggestedIn) { viewModel.pick(word) }
             }
             WordAddChip { viewModel.sheet = .tryWord }
                 .disabled(!viewModel.canEdit)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Keywords, \(viewModel.words.count) words", comment: "kind:accessibility-label · Check Words, the chips"))
+        .accessibilityLabel(Text(viewModel.fieldSpeech))
         .accessibilityIdentifier("words.chips")
     }
 
     private func state(of word: String) -> WordChipState {
+        if isInIdeas { return viewModel.isAdded(word) ? .added : .plain }
         if viewModel.swap?.removed.contains(word) == true { return .suggestedOut }
         return isShown(word) ? .chosen : .plain
     }

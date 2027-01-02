@@ -19,6 +19,6 @@ extension AppStoreConnectClient: OneTimeCodeValuesReading {
     private func csv(at path: String) async throws -> Data {
         var request = URLRequest(url: url(path))
         request.setValue("text/csv", forHTTPHeaderField: "Accept")
-        return try await perform(request).data
+        return try await perform(request, as: .section).data
     }
 }

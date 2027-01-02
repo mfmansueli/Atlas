@@ -8,8 +8,9 @@ import Foundation
 /// What the Submit sheet checks before a version goes to App Review, read
 /// for the release tools: What's New in every language (written, accepted
 /// and not pushed, suggested or missing), the encryption answer kept in
-/// Export Compliance, the changes waiting in Review & Push, and App
-/// Compliance and the age rating as App Information works them out. What
+/// Export Compliance, the changes waiting in Review & Push, App Compliance
+/// and the age rating as App Information works them out, and whether the
+/// primary language has screenshots. What
 /// else could go is `MCPReviewState`.
 @MainActor
 struct MCPReleaseReadiness {
@@ -20,6 +21,8 @@ struct MCPReleaseReadiness {
     var unansweredAgeRating: [AgeRatingQuestion]?
     /// Nil when App Compliance couldn't be worked out.
     var compliance: SubmissionFacts.ComplianceCounts?
+    /// Nil when they couldn't be read.
+    var screenshots: SubmissionFacts.Screenshots?
 
     static func load(for status: ReleaseStatus, app: StoreApp, in context: MCPToolContext) async -> MCPReleaseReadiness {
         let workspace = context.workspace
@@ -32,7 +35,31 @@ struct MCPReleaseReadiness {
         readiness.savedEncryption = EncryptionAnswer(services.appInformation.notes.notes(for: app.id).exportAnswers)
         readiness.pendingChanges = workspace.changes.count(for: app.id)
         await readiness.readAppInformation(app, workspace: workspace)
+        if let content { await readiness.readScreenshots(content, of: status.version, app: app, workspace: workspace) }
         return readiness
+    }
+
+    /// The primary language's sets on the version, the only ones read: on
+    /// any device of an iPhone or iPad app, and on the app's own otherwise.
+    private mutating func readScreenshots(_ content: StorePageContent, of version: ReleaseVersion, app: StoreApp, workspace: MCPWorkspace) async {
+        let primary = content.primaryLocale
+        guard content.version.id == version.id, let localizationID = content.ids.versionLocalizations[primary],
+              let live = try? await workspace.services.screenshots.liveScreenshots(for: app, localizations: [primary: localizationID])
+        else { return }
+        let display: ScreenshotDisplayType
+        switch content.version.platformOrIOS {
+        case StorePageVersion.iOSPlatform:
+            // The device is only named when there's none.
+            display = live.hasOwnSet(locale: primary.code)
+                ? .iPhone : await MCPScreenshotDevices.load(for: app, document: nil, in: workspace).mainDisplay
+        case ScreenshotsContext.macPlatform: display = .mac
+        case ScreenshotsContext.visionPlatform: display = .visionPro
+        default: return
+        }
+        let hasAny = content.version.platformOrIOS == StorePageVersion.iOSPlatform
+            ? live.hasOwnSet(locale: primary.code)
+            : live.set(locale: primary.code, displayType: display) != nil
+        screenshots = SubmissionFacts.Screenshots(primary: primary, displayType: display, hasAny: hasAny)
     }
 
     /// Age Rating's answers with the queued ones on top, and App
@@ -76,7 +103,8 @@ struct MCPReleaseReadiness {
             encryption: encryption(for: build),
             isReviewInformationComplete: status.isReviewInformationComplete,
             compliance: compliance,
-            unansweredAgeRating: unansweredAgeRating
+            unansweredAgeRating: unansweredAgeRating,
+            screenshots: screenshots
         )
     }
 

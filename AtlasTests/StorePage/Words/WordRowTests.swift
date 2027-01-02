@@ -20,7 +20,7 @@ struct WordRowTests {
 
     @Test func aRowIsReadWhole() {
         let facts = WordFacts(word: "mood", answer: StoreSearchFixtures.answer([(name: "Moodline", ratings: 2000), (name: "Pages", ratings: 4)]))
-        let counted = "1 of 2 apps with 1,000 ratings or more, 1 with the word in the name."
+        let counted = "1 of 2 apps with \(AnalyticsText.thousand) ratings or more, 1 with the word in the name."
         #expect(WordRowSpeech.text(for: row("mood", .value(47), .read(facts)), hasPopularity: true) == "Popularity 47 of 100. \(counted)")
         #expect(WordRowSpeech.text(for: row("mood", .value(47), .read(facts)), hasPopularity: false) == counted)
         #expect(WordRowSpeech.text(for: row("mood", .none, .waiting), hasPopularity: true) == "No popularity score. Waiting for its turn.")

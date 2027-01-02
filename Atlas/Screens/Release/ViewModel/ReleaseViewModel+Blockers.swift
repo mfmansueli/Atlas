@@ -34,10 +34,15 @@ extension ReleaseViewModel {
         // A read that failed or hasn't finished knows nothing of the sets.
         guard model.isLoaded, !model.isLoading, model.errorMessage == nil, context.version.id == versionID else { return nil }
         let primary = context.primaryLocale
+        let display = context.family.mainDisplay
         return SubmissionFacts.Screenshots(
             primary: primary,
-            displayType: context.isMacVersion ? .mac : .iPhone,
-            hasAny: model.live.hasOwnSet(locale: primary.code)
+            displayType: display,
+            // An app on one device needs that one's; another platform's
+            // version may have brought sets of its own.
+            hasAny: context.family.hasIPhoneAndIPad
+                ? model.live.hasOwnSet(locale: primary.code)
+                : model.live.set(locale: primary.code, displayType: display) != nil
         )
     }
 

@@ -11,28 +11,30 @@ import SwiftUI
 /// "Replaced · not pushed", "Will be deleted", "Sent"). Clicking selects it
 /// for the bar above the set; a double click or Show Larger opens the
 /// full-size viewer; dropping a file on it asks to replace it. While Apple
-/// has the version it says "Sent" and clicking shows it larger.
+/// has the version it says "Sent" and clicking shows it larger. On Mac,
+/// Apple Vision Pro and Apple Watch (README-DS §30) the state is under its
+/// left edge and one that isn't pushed has a blue edge.
 struct LanguagePageThumbnail: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let item: ScreenshotHandPageItem
     let localeName: String
+    let device: DeviceSpec.Device
     let width: CGFloat
-    /// The tile's height; nil follows the display's canvas shape.
-    var height: CGFloat?
-    /// The number on it; nil is its place in the set.
-    var number: Int?
-    /// Suggested captions on it: only on devices the caption template
-    /// draws (iPhone, iPad, Mac).
-    var showsSuggestions = true
+    let height: CGFloat
+    /// The number on it, its place among the device's screenshots.
+    let number: Int
 
     @State private var isTargeted = false
 
     private var cell: ScreenshotCell { item.cell }
+    private var style: ScreenshotDeviceThumbnail.Style { ScreenshotDeviceThumbnail.style(for: device) }
+    /// Suggested captions on it: only on devices with captions.
+    private var showsSuggestions: Bool { device.spec.pieces.showsCaptions }
 
     var body: some View {
         let status = shownStatus
         let preview = suggestedPreview
-        VStack(spacing: Spacing.xSmall) {
+        VStack(alignment: style == .phone ? .center : .leading, spacing: style == .phone ? Spacing.xSmall : Metrics.screenshotStateGap) {
             Button(action: open) {
                 image(preview)
             }
@@ -115,19 +117,14 @@ struct LanguagePageThumbnail: View {
     /// With Suggested picked and a caption suggested: the slot drawn with it.
     private var suggestedPreview: SlotPreview? {
         guard showsSuggestions, viewModel.showsSuggestedCaptions, cell.image.renderJob != nil, cell.hand?.isChanged != true,
-              let caption = viewModel.proposedCaption(locale: cell.key.locale, slot: cell.key.slot) else { return nil }
+              let caption = viewModel.proposedCaption(for: cell) else { return nil }
         return viewModel.proposedPreview(for: caption, on: cell.key.displayType)
-    }
-
-    private var shownHeight: CGFloat {
-        if let height { return height }
-        let size = viewModel.pixelSize(for: cell.key.displayType)
-        return (width * CGFloat(size.height) / CGFloat(max(1, size.width))).rounded()
     }
 
     @ViewBuilder
     private func image(_ preview: SlotPreview?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: max(6, width * 0.06), style: .continuous)
+        let radius = ScreenshotDeviceThumbnail.cornerRadius(for: device)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         Group {
             if let preview {
                 SlotPreviewImage(preview: preview, capture: viewModel.captureImage(for: preview), width: width)
@@ -136,25 +133,19 @@ struct LanguagePageThumbnail: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .frame(width: width, height: shownHeight)
+                    .frame(width: width, height: height)
             } else {
                 ImageLoadingTile(isLoading: viewModel.isRendering(cell) || cell.image.handFile != nil, systemImage: nil)
-                    .frame(width: width, height: shownHeight)
+                    .frame(width: width, height: height)
             }
         }
-        .frame(width: width, height: shownHeight)
+        .frame(width: width, height: height)
+        .background(style == .watch ? Color.black : Color.clear)
         .clipShape(shape)
         .opacity(item.isDeleted ? 0.45 : 1)
-        .overlay(alignment: .topLeading) {
-            Text(number ?? item.position + 1, format: .number)
-                .font(.footnote.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(.black.opacity(0.55), in: Capsule())
-                .padding(Spacing.xxSmall)
-                .accessibilityHidden(true)
+        .overlay(alignment: style == .watch ? .bottom : .topLeading) {
+            ScreenshotNumberBadge(number: number)
+                .padding(style == .watch ? .bottom : [.top, .leading], numberInset)
         }
         .overlay {
             if item.isDeleted {
@@ -170,17 +161,40 @@ struct LanguagePageThumbnail: View {
         .overlay {
             shape.strokeBorder(ringColor(preview), lineWidth: ringWidth(preview))
         }
+        .background {
+            // Not pushed is blue too there, so the one picked has a halo.
+            if item.isSelected, style != .phone {
+                RoundedRectangle(cornerRadius: radius + Spacing.xxSmall, style: .continuous)
+                    .fill(Palette.accentTint)
+                    .padding(-Spacing.xxSmall)
+            }
+        }
         .contentShape(shape)
+    }
+
+    private var numberInset: CGFloat {
+        switch style {
+        case .phone: Spacing.xxSmall
+        case .window: Metrics.screenshotNumberInset
+        case .watch: Metrics.screenshotNumberBottomInset
+        }
     }
 
     private func ringColor(_ preview: SlotPreview?) -> Color {
         if item.isSelected || isTargeted { return Palette.accent }
-        return preview == nil ? Palette.separator2 : Palette.aiFill
+        if preview != nil { return Palette.aiFill }
+        return showsPendingRing ? Palette.accent : Palette.separator2
     }
 
     private func ringWidth(_ preview: SlotPreview?) -> CGFloat {
         if item.isSelected || isTargeted { return 3 }
-        return preview == nil ? 0.5 : 2.5
+        return preview != nil || showsPendingRing ? Metrics.screenshotStateRing : 0.5
+    }
+
+    /// "Not pushed" has a blue edge where the screenshots lie down and on
+    /// Apple Watch.
+    private var showsPendingRing: Bool {
+        style != .phone && cell.state.isPending && !item.isDeleted
     }
 
     /// Screenshots 1–3 on iPhone: what search results show (board 78).
@@ -188,9 +202,12 @@ struct LanguagePageThumbnail: View {
         !item.isDeleted && StoreArtworkRules.marksInSearch(keptIndex: item.position, display: cell.key.displayType)
     }
 
-    /// "Screenshot 2, German, Replaced · not pushed, in search, selected".
+    /// "Screenshot 2, German, Replaced · not pushed, in search, selected"; on
+    /// the page of the set's line, without the language: "Screenshot 2,
+    /// caption suggested".
     private func accessibilityText(_ isSuggested: Bool) -> String {
-        var parts = [String(localized: "Screenshot \(number ?? item.position + 1)"), localeName]
+        var parts = [String(localized: "Screenshot \(number)")]
+        if viewModel.hasHeaderAndSearch { parts.append(localeName) }
         parts.append(isSuggested ? String(localized: "caption suggested") : viewModel.stateTitle(of: cell))
         if isInSearch { parts.append(String(localized: "in search", comment: "kind:label")) }
         if item.isSelected { parts.append(String(localized: "selected")) }

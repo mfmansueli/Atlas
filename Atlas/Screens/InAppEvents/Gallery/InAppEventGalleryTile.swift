@@ -40,9 +40,7 @@ struct InAppEventGalleryTile: View {
                     .font(.footnote)
                     .foregroundStyle(Palette.label2)
                     .lineLimit(1)
-                Text(note.text)
-                    .font(.footnote.weight(note.tone == .secondary ? .regular : .semibold))
-                    .foregroundStyle(noteColor)
+                InAppEventTileNoteText(note: note)
                     .lineLimit(2)
                     .accessibilityIdentifier("events.tile.note.\(event.id)")
             }
@@ -64,14 +62,6 @@ struct InAppEventGalleryTile: View {
         .accessibilityLabel(Text(label))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("events.tile.\(event.id)")
-    }
-
-    private var noteColor: Color {
-        switch note.tone {
-        case .secondary: Palette.label2
-        case .suggestion: Palette.ai
-        case .warning: Palette.warn
-        }
     }
 
     private var cardImage: some View {

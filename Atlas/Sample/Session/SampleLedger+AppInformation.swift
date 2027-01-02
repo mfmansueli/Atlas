@@ -20,6 +20,23 @@ extension SampleLedger {
         return content
     }
 
+    /// The tags as the newest pushed switch of each left them.
+    func applying(to tags: [AppTag]) -> [AppTag] {
+        let writes = record.pushed.compactMap(AppTagWrite.init)
+        return tags.map { tag in
+            guard let write = writes.last(where: { $0.tagID == tag.id }) else { return tag }
+            return AppTag(id: tag.id, name: tag.name, isShown: write.isShown)
+        }
+    }
+
+    /// How `change` has 1.4 go out; nil when it isn't about that.
+    static func timing(in change: PendingChange) -> ReleaseTiming? {
+        let content = SampleAppInformationContent.lumen(versionID: SampleReleaseData.versionID)
+        let builder = AppInformationChangeBuilder(appID: SampleApps.AppID.lumen, ids: content.ids, versionString: content.version?.versionString)
+        let values = builder.general(GeneralValues(), with: [change])
+        return values.release.map { ReleaseTiming(releaseType: $0.rawValue, earliestReleaseDate: values.earliestReleaseDate) }
+    }
+
     /// A pushed declaration is the published one, or the draft while
     /// Publish to the App Store was off.
     func applying(to content: AccessibilityContent, builder: AppInformationChangeBuilder) -> AccessibilityContent {

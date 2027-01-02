@@ -102,7 +102,7 @@ struct PushControllerPriceStartTests {
 
         let pushed = try #require(history.lastRecord(for: "alba")?.pushed.first)
         #expect(PriceSchedule(change: pushed) == PriceSchedule(startDay: "2026-12-30", preservesCurrentPrice: false))
-        #expect(pushed.groupNote == "Prices change on Dec 30, 2026")
+        #expect(pushed.groupNote == "Prices change on \(PricingText.date(PricingSampleData.date("2026-12-30")))")
     }
 
     @Test func theSheetSaysWhichDay() async throws {
@@ -110,7 +110,7 @@ struct PushControllerPriceStartTests {
         let push = try await push([price("BRA")], transport)
 
         let note = PushProgressNote.notes(for: push, subtitle: "").first { $0.id == "push.note.priceStart" }
-        #expect(note?.text == "Prices start on Dec 30, 2026, the first day Apple allows.")
+        #expect(note?.text == "Prices start on \(PricingText.date(PricingSampleData.date("2026-12-30"))), the first day Apple allows.")
     }
 
     @Test func anotherRefusalIsLeftAsItIs() async throws {

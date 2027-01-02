@@ -114,9 +114,9 @@ struct FindingStatisticsTests {
     @Test func deletionsAreCountedPerThousandDeviceDays() throws {
         let finding = try #require(FindingRules.reportFindings(deletions(new: 600, old: 60), now: .now).first { $0.id == "stability.deletions.1.4" })
         // 600 in 8,400 device-days: 600 devices on the 14 days compared.
-        #expect(finding.numbers.first?.label == "Deletions per 1,000 device-days · 1.4")
+        #expect(finding.numbers.first?.label == "Deletions per \(AnalyticsText.thousand) device-days · 1.4")
         #expect(finding.numbers.first?.value == AnalyticsText.perThousand(600.0 * 1000 / 8400))
-        #expect(finding.why.contains("per 1,000 device-days"))
+        #expect(finding.why.contains("per \(AnalyticsText.thousand) device-days"))
         #expect(finding.surenessDetail.contains("\(AnalyticsText.count(8400)) device-days"))
         #expect(finding.sureness == .sure)
     }

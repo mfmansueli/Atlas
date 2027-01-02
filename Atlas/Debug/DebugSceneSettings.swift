@@ -13,6 +13,8 @@ import SwiftUI
 ///   Contrast. `DebugSnapshot` sets light or dark for the same option; the
 ///   contrast itself comes only from the environment.
 /// - `-AtlasDebugReduceMotion YES`: Reduce Motion.
+/// - `-AtlasDebugQuiet YES`: no animations, which stop halfway in a window
+///   nobody sees.
 struct DebugSceneSettings: ViewModifier {
     private let increasesContrast: Bool
     private let reducesMotion: Bool
@@ -26,6 +28,11 @@ struct DebugSceneSettings: ViewModifier {
         content
             .transformEnvironment(\._colorSchemeContrast) { if increasesContrast { $0 = .increased } }
             .transformEnvironment(\._accessibilityReduceMotion) { if reducesMotion { $0 = true } }
+            .transaction { transaction in
+                guard DebugQuietWindows.isRequested else { return }
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
     }
 
     private static func value(after flag: String, in arguments: [String]) -> String? {

@@ -26,8 +26,9 @@ final class SampleAppUITests: XCTestCase {
         let button = app.buttons["welcome.trySample"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 15))
         button.click()
-        XCTAssertTrue(element("sample.mark").waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["workspace.title"].firstMatch.exists)
+        XCTAssertTrue(saysSample(timeout: 15))
+        // A heading isn't a static text to XCUITest.
+        XCTAssertTrue(app.descendants(matching: .any)["workspace.title"].firstMatch.waitForExistence(timeout: 10))
     }
 
     func testConnectingGoesBackToTheSample() {
@@ -35,7 +36,7 @@ final class SampleAppUITests: XCTestCase {
         let back = app.buttons["Back to Sample App"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 15))
         back.click()
-        XCTAssertTrue(element("sample.mark").waitForExistence(timeout: 10))
+        XCTAssertTrue(saysSample(timeout: 10))
     }
 
     /// Nobody at Apple gets 1.4: each answer shows what comes after it.
@@ -65,7 +66,10 @@ final class SampleAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Undo"].firstMatch.exists)
     }
 
-    private func element(_ identifier: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    /// The sidebar's app card is one button, and says it's the sample: the
+    /// mark drawn on it isn't an element of its own.
+    private func saysSample(timeout: TimeInterval) -> Bool {
+        app.buttons.matching(identifier: "sidebar.appSwitcher").matching(NSPredicate(format: "label BEGINSWITH 'Sample app:'")).firstMatch
+            .waitForExistence(timeout: timeout)
     }
 }

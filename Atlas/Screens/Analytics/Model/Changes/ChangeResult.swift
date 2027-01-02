@@ -20,9 +20,17 @@ struct ChangeResult: Hashable, Sendable {
         /// What it's counted over, a week: page views for downloads, times
         /// shown for the search text. Nil when it isn't known.
         var perWeek: Double?
+        /// Downloads per page view over days that don't all say which
+        /// downloads opened the page: unknown, not too few.
+        var isUnknown = false
 
         /// "1.9% → 2.3%", "410 → 620 a week".
         var beforeAfterText: String { reach?.text ?? "\(before.text) → \(after.text)" }
+
+        /// "Better · sure", "Too few to tell", "No data" when it's unknown.
+        var verdictText: String {
+            isUnknown ? ChangeStatus.noData.title : comparison.outcome.verdict
+        }
 
         /// "+0.4 pt", "+51%", or "" when it can't be told.
         var differenceText: String { reach?.changeText ?? comparison.pointsText }
@@ -81,12 +89,17 @@ struct ChangeResult: Hashable, Sendable {
         )
     }
 
+    /// Why a side's rate is a dash; nil when every side is known.
+    var unknownText: String? {
+        ([main] + others).contains(where: \.isUnknown) ? EngagementInputs.incompleteText : nil
+    }
+
     /// The pill in the list: "Better · sure", "Day 20 of 28"…
     var statusText: String {
         switch state {
         case let .measuring(day, _): String(localized: "Day \(day) of \(ResultsEvaluator.windowDays)")
         case .noBefore: String(localized: "No data before it")
-        case .final: main.comparison.outcome.verdict
+        case .final: main.verdictText
         }
     }
 

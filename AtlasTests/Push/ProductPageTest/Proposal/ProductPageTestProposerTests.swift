@@ -97,7 +97,7 @@ struct ProductPageTestProposerTests {
         let running = try #require(refusal(Fixtures.proposer(tests: [Fixtures.running]).propose(Fixtures.input())))
         #expect(running.code == "test_in_progress")
         #expect(running.reason.contains("“Screens” is running"))
-        #expect(running.reason.contains("the API can’t stop one"))
+        #expect(running.reason.contains("use action: stop, testId: exp-"))
 
         let draft = try #require(refusal(Fixtures.proposer(tests: [Fixtures.draft]).propose(Fixtures.input())))
         #expect(draft.code == "test_in_progress")

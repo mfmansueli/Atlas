@@ -49,6 +49,12 @@ enum WordFit: Hashable, Sendable {
         return kept.isEmpty ? word : "\(kept),\(word)"
     }
 
+    /// The keywords without any copy of `word`, the rest as typed.
+    static func removing(_ word: String, from keywords: String) -> String {
+        let key = StoreSearchQuery.key(word)
+        return keywords.split(separator: ",").filter { StoreSearchQuery.key(String($0)) != key }.joined(separator: ",")
+    }
+
     var canAdd: Bool {
         if case .fits = self { true } else { false }
     }

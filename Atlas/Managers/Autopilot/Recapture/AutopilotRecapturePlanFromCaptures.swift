@@ -16,6 +16,8 @@ import Foundation
 ///   phrase"), with the primary language's caption.
 /// - Devices: the ones with captures; iPhone Duo in the pose each slot's
 ///   capture shows (open, closed, or both side by side).
+/// - An app only for Apple Vision Pro has its windows as the set's screens;
+///   one only for Apple Watch has no set beside its own.
 /// - Languages: the ones with captures of their own; `get_capture_plan`
 ///   gives each its launch and test arguments, as in any run.
 /// - Steps, simulator setup and sample data: the open plan's, then what
@@ -40,14 +42,20 @@ struct AutopilotRecapturePlanFromCaptures: Codable, Hashable, Sendable {
     ) {
         let index = document.captures.captures
         guard !index.isEmpty else { return nil }
-        let screens = Self.screens(in: document, primary: primaryLocale, steps: openPlan)
         var displays = ScreenshotDisplayType.studio.filter { display in index.contains { $0.displayType == display } }
+        let hasSetDevice = displays.contains { !$0.hasOwnScreens }
+        let isVisionSet = !hasSetDevice && displays.contains(.visionPro)
+        let screens: [AutopilotScreen] = if hasSetDevice {
+            Self.screens(in: document, primary: primaryLocale, steps: openPlan)
+        } else {
+            isVisionSet ? Self.visionSet(in: document, primary: primaryLocale, steps: openPlan) : []
+        }
         let own = document.captures.localesWithOwnInterface()
         let locales = (own.contains(primaryLocale) ? [primaryLocale] : []) + own.filter { $0 != primaryLocale }
-        guard !screens.isEmpty, !locales.isEmpty else { return nil }
+        guard !screens.isEmpty || displays == [.watch], !locales.isEmpty else { return nil }
 
-        var plan = AutopilotPlan(screens: screens, displayTypes: [], localeCodes: locales, primaryLocale: primaryLocale)
-        for display in ScreenshotDisplayType.ownScreens where displays.contains(display) {
+        var plan = AutopilotPlan(screens: screens, displayTypes: displays, localeCodes: locales, primaryLocale: primaryLocale)
+        for display in plan.ownScreenDisplays {
             let set = Self.ownScreens(on: display, in: document, setScreens: screens)
             if set.isEmpty { displays.removeAll { $0 == display } } else { plan.setScreens(set, on: display) }
         }
@@ -104,6 +112,16 @@ struct AutopilotRecapturePlanFromCaptures: Codable, Hashable, Sendable {
             let caption = document.captions.caption(locale: primary, slot: slot)?.headline ?? ""
             let planned = plan?.screens.first { $0.id == id } ?? plan?.screens.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
             return AutopilotScreen(id: id, name: name, steps: planned?.steps ?? "", caption: caption)
+        }
+    }
+
+    /// A visionOS app's screens: its windows, each with the caption it
+    /// carries and the steps the open plan has for it.
+    private static func visionSet(in document: ScreenshotsDocument, primary: String, steps plan: AutopilotPlan?) -> [AutopilotScreen] {
+        (document.screens(on: .visionPro) ?? []).enumerated().map { slot, window in
+            let caption = window.captionSlot.flatMap { document.captions.caption(locale: primary, slot: $0)?.headline } ?? ""
+            let planned = plan?.screens.first { $0.name.localizedCaseInsensitiveCompare(window.name) == .orderedSame }
+            return AutopilotScreen(id: screenID(window.name, slot: slot), name: window.name, steps: planned?.steps ?? "", caption: caption)
         }
     }
 

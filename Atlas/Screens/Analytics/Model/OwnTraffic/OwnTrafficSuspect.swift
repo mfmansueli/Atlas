@@ -13,7 +13,8 @@ import Foundation
 struct OwnTrafficSuspect: Hashable, Sendable, Identifiable {
     /// ISO alpha-2.
     var territory: String
-    /// Its search impressions, page views and downloads in the period.
+    /// Its search impressions, page views and the downloads from those
+    /// pages in the period.
     var impressions: Int
     var pageViews: Int
     var downloads: Int

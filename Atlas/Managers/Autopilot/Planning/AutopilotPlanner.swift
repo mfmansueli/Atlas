@@ -9,7 +9,8 @@ import Foundation
 /// else the screens the app's captures and captions name, every language
 /// of the version plus the ones the app supports that aren't on the App
 /// Store yet, iPhone, iPhone Duo (Apple's rule from April 2027) and every
-/// other device the app runs on.
+/// other device the app runs on. An app without an iOS version gets only
+/// the devices it has (`AutopilotPlanner+Family`).
 enum AutopilotPlanner {
     /// Apple Vision Pro windows a new plan starts with, from the first
     /// iPhone screens.
@@ -38,9 +39,14 @@ enum AutopilotPlanner {
             )
             plan.newLocaleCodes = new
             plan.setIncludesNewLanguages(true)
-            if plan.displayTypes.contains(.visionPro) { plan.setScreens(visionScreens(from: screens), on: .visionPro) }
+            if plan.ownScreenDisplays.contains(.visionPro) { plan.setScreens(visionScreens(from: screens), on: .visionPro) }
+            if support.family == .watch {
+                plan.screens = []
+                plan.setScreens(watchScreens(from: document), on: .watch)
+            }
             return plan
         }
+        plan = following(support, devices: devices(document: document, live: live, support: support), in: plan)
         let includedNew = previous?.plan.newLocaleCodes == nil || plan.includesNewLanguages
         // A device the app gained since the last run joins, unless the
         // person turned it off.
@@ -54,7 +60,7 @@ enum AutopilotPlanner {
         {
             plan.setPlans(display, true)
         }
-        if plan.displayTypes.contains(.visionPro), plan.screens(on: .visionPro).isEmpty {
+        if plan.ownScreenDisplays.contains(.visionPro), plan.screens(on: .visionPro).isEmpty {
             plan.setScreens(visionScreens(from: plan.screens), on: .visionPro)
         }
         plan.localeCodes = locales
@@ -64,11 +70,11 @@ enum AutopilotPlanner {
         return plan
     }
 
-    /// The rules every plan follows, made before them or not: iPhone Duo,
-    /// unless the person turned it off.
+    /// The rules every plan follows, made before them or not: iPhone Duo in
+    /// an iPhone app's, unless the person turned it off.
     static func applyingRules(to plan: AutopilotPlan) -> AutopilotPlan {
         var plan = plan
-        if !plan.displayTypes.contains(.iPhoneDuo), plan.leftOutDevices?.contains(.iPhoneDuo) != true {
+        if plan.displayTypes.contains(.iPhone), !plan.displayTypes.contains(.iPhoneDuo), plan.leftOutDevices?.contains(.iPhoneDuo) != true {
             plan.setPlans(.iPhoneDuo, true)
         }
         return plan
@@ -76,11 +82,13 @@ enum AutopilotPlanner {
 
     /// iPhone and iPhone Duo (every iPhone app needs its screenshots from
     /// April 2027), then iPad, Apple Watch and Apple Vision Pro when the
-    /// app runs there.
+    /// app runs there. An app without an iOS version has none of the first
+    /// three.
     static func devices(document: ScreenshotsDocument?, live: LiveScreenshots, support: AutopilotSupport) -> [ScreenshotDisplayType] {
         ScreenshotDisplayType.studio.filter { display in
             switch display {
-            case .iPhone, .iPhoneDuo: true
+            case .iPhone, .iPhoneDuo: support.family.hasIPhoneAndIPad
+            case .iPad where !support.family.hasIPhoneAndIPad: false
             case .iPad: support.devices.contains(.iPad) || hasIPad(document: document, live: live)
             default: support.devices.contains(display)
             }

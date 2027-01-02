@@ -54,12 +54,12 @@ enum ProductPageVideoCheck {
                 problems.append(String(localized: "“\(video.fileName)” isn’t a MOV, MP4 or M4V video Atlas can read."))
                 continue
             }
-            if pixels != spec.pixelSize, pixels != spec.pixelSize.rotated {
+            if !spec.accepts(pixels) {
                 // Pixels are never grouped ("1080", not "1.080").
                 let shown = "\(pixels.width) × \(pixels.height)"
-                problems.append(String(
-                    localized: "“\(video.fileName)” is \(shown). \(displayType.title) takes \(size), upright or turned."
-                ))
+                problems.append(spec.takesTurned
+                    ? String(localized: "“\(video.fileName)” is \(shown). \(displayType.title) takes \(size), upright or turned.")
+                    : String(localized: "“\(video.fileName)” is \(shown). \(displayType.title) takes \(size).", comment: "kind:error"))
             }
             if seconds < spec.minimumSeconds - tolerance || seconds > spec.maximumSeconds + tolerance {
                 let shown = seconds.formatted(.number.precision(.fractionLength(0...1)))

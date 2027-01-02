@@ -19,7 +19,9 @@ extension Decimal {
         NSDecimalNumber(decimal: self).doubleValue
     }
 
-    /// Exactly `places` decimals with a `.`: `0.5.fixed(2)` → `"0.50"`.
+    /// Exactly `places` decimals with a `.`: `0.5.fixed(2)` → `"0.50"`. For
+    /// prices, whose format puts the country's own separator in; a number
+    /// in a sentence uses `text(_:)`.
     func fixed(_ places: Int) -> String {
         let text = NSDecimalNumber(decimal: rounded(scale: places)).stringValue
         guard places > 0 else { return text }
@@ -28,10 +30,16 @@ extension Decimal {
         return parts[0] + "." + fraction.padding(toLength: places, withPad: "0", startingAt: 0)
     }
 
-    /// At most `places` decimals, trailing zeros dropped: `0.800` → `"0.8"`,
-    /// `1.000` → `"1"`.
+    /// Exactly `places` decimals as the person's region writes them:
+    /// "0.50", or "0,50" in Italy.
+    func text(_ places: Int) -> String {
+        rounded(scale: places).formatted(.number.precision(.fractionLength(places)).grouping(.never))
+    }
+
+    /// At most `places` decimals, trailing zeros dropped, as the person's
+    /// region writes them: `0.800` → "0.8", `1.000` → "1".
     func trimmed(maxPlaces places: Int) -> String {
-        NSDecimalNumber(decimal: rounded(scale: places)).stringValue
+        rounded(scale: places).formatted(.number.precision(.fractionLength(0...places)).grouping(.never))
     }
 
     /// A fraction as a percent number without the sign: `0.3` → `"30"`,

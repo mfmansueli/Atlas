@@ -62,12 +62,14 @@ struct PricingViewModelGridTests {
         #expect(card.isCheckingPrices)
         #expect(card.suggestion == nil)
         #expect(model.openPriceSuggestionCount == 0)
+        #expect(model.suggestionCount == nil, "Not known yet, so the sidebar says no number")
 
         // The section opens: read now, whatever the quota.
         model.gridReadAhead = nil
         await model.loadGrids()
         #expect(!services.calls.ladderRequests.isEmpty)
         #expect(try model.card(for: Fixtures.annual())?.suggestion != nil)
+        #expect(model.suggestionCount == model.openPriceSuggestionCount)
     }
 
     @Test func readAheadReadsWhileTheQuotaLeavesRoom() async {

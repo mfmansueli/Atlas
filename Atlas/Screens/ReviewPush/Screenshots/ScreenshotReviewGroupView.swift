@@ -33,7 +33,15 @@ struct ScreenshotReviewGroupView: View {
                 .strokeBorder(Palette.separator, lineWidth: 0.5)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("review.shots.group.\(group.locale.code).\(group.displayType.shortTitle)")
+        .accessibilityIdentifier("review.shots.group.\(identifier)")
+    }
+
+    /// `de-DE.iPhone`, for UI tests; an Apple Watch set of an old size adds
+    /// which one it is.
+    private var identifier: String {
+        let identifier = "\(group.locale.code).\(group.displayType.shortTitle)"
+        guard group.replacement != nil, let type = group.watchType else { return identifier }
+        return "\(identifier).\(type.rawValue)"
     }
 
     private var header: some View {
@@ -44,7 +52,7 @@ struct ScreenshotReviewGroupView: View {
             .toggleStyle(.checkbox)
             .labelsHidden()
             .accessibilityLabel(Text("Include \(group.locale.name) \(group.displayType.title)"))
-            .accessibilityIdentifier("review.shots.groupCheck.\(group.locale.code).\(group.displayType.shortTitle)")
+            .accessibilityIdentifier("review.shots.groupCheck.\(identifier)")
             FlagTile(regionCode: group.locale.regionCode)
             Text(group.locale.name)
                 .font(.callout.weight(.semibold))

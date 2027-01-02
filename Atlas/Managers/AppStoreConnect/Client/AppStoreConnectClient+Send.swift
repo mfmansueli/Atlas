@@ -17,7 +17,8 @@ extension AppStoreConnectClient {
     }
 
     /// `GET`s `path` (which may include a query) and returns the raw body,
-    /// e.g. for a conflict check.
+    /// e.g. for a conflict check. Always asks Apple: never an answer kept,
+    /// or on its way, for a section (`AppStoreConnectReadKind.push`).
     func fetch(_ path: String) async throws -> AppStoreConnectResponse {
         try await perform(method: "GET", path: path, body: nil)
     }
@@ -34,7 +35,7 @@ extension AppStoreConnectClient {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        let answer = try await perform(request)
+        let answer = try await perform(request, as: .push)
         let rateLimit = AppStoreConnectRateLimit(header: answer.response.value(forHTTPHeaderField: "X-Rate-Limit"))
         return AppStoreConnectResponse(data: answer.data, rateLimit: rateLimit)
     }

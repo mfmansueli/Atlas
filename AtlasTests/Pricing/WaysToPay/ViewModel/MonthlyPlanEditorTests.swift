@@ -52,7 +52,8 @@ struct MonthlyPlanEditorTests {
         #expect(editor.problem == "12 payments come to 35,88 €, less than the 39,99 € for a year. Set a higher price.")
         #expect(!editor.canAdd)
         editor.setPrice(Fixtures.money("5.49"))
-        #expect(editor.problem == "12 payments come to 65,88 €, over 1.5 times the 39,99 € for a year. Set a lower price.")
+        #expect(editor.problem
+            == "12 payments come to 65,88 €, over \(MonthlyPlanRule.highestText) times the 39,99 € for a year. Set a lower price.")
         // Return takes it to Apple's closest price that fits.
         editor.settlePrice()
         #expect(editor.price == Fixtures.money("4.99"))

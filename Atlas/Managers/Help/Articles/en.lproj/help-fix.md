@@ -37,7 +37,7 @@ The message names the field, and Apple’s reason is under Details. Fix it, then
 
 ## Apple’s hourly limit was reached
 
-App Store Connect allows a few thousand requests an hour per key. Nothing is lost: what wasn’t sent stays in Review & Push. Wait a few minutes and push again.
+App Store Connect allows a few thousand requests an hour per key, and other tools with the same key count too. A section that’s waiting says until when and goes on by itself. Nothing is lost: what wasn’t sent stays in Review & Push. Wait a few minutes and push again.
 
 ## Apple didn’t answer
 

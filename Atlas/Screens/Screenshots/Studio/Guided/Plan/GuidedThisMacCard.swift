@@ -10,7 +10,8 @@ import SwiftUI
 /// install keeps Start disabled, and so does a helper too old to check
 /// (Save the Helper Again…). iPhone Duo starts closed and Atlas
 /// opens it when the run needs it (`DuoWatcher`): Open Now opens it before
-/// Start, and Accessibility, allowed once, lets Atlas open it.
+/// Start, and Accessibility, allowed once, lets Atlas open it. A Mac
+/// app has no simulator: its one row is ready, with or without the helper.
 struct GuidedThisMacCard: View {
     @Bindable var studio: ScreenshotStudioModel
     let run: AutopilotRun
@@ -26,17 +27,21 @@ struct GuidedThisMacCard: View {
                     .font(.callout.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                if simulators.state == .checking { ProgressView().controlSize(.mini) }
+                if simulators.state == .checking, check.needsSimulators { ProgressView().controlSize(.mini) }
                 Text(check.summary)
                     .font(.callout.weight(check.summaryIsWarning ? .semibold : .regular))
                     .foregroundStyle(check.summaryIsWarning ? Palette.label : Palette.label2)
                     .accessibilityIdentifier("autopilot.mac.summary")
-                Button("Check Again") { studio.checkSimulators() }
-                    .controlSize(.regular)
-                    .disabled(simulators.working != nil || simulators.state == .checking)
-                    .accessibilityIdentifier("autopilot.mac.check")
+                if check.needsSimulators {
+                    Button("Check Again") { studio.checkSimulators() }
+                        .controlSize(.regular)
+                        .disabled(simulators.working != nil || simulators.state == .checking)
+                        .accessibilityIdentifier("autopilot.mac.check")
+                }
             }
             switch simulators.state {
+            case _ where !check.needsSimulators:
+                rows(check)
             case .oldHelper:
                 helperBanner(
                     String(localized: "The helper is too old to check simulators before Start. Save it again; it takes seconds."),
@@ -105,7 +110,7 @@ struct GuidedThisMacCard: View {
         let isWorking = simulators.working == display
         let watchesDuo = status?.canCapture == true && display.simulatorStartsClosed
         let isMissing = check.missing.contains(display)
-        let isFine = status != nil && !isMissing && (!watchesDuo || simulators.duo.state == .open)
+        let isFine = (status != nil || display == .mac) && !isMissing && (!watchesDuo || simulators.duo.state == .open)
         return HStack(alignment: .center, spacing: 10) {
             Text(display.title)
                 .font(.callout.weight(.semibold))

@@ -106,6 +106,10 @@ final class PricingViewModel {
     /// The app's finished pushes (`PushHistory`), for Results.
     var pushRecords: () -> [PushRecord] = { [] }
 
+    /// Every product's prices are read, here or ahead off screen: what the
+    /// sidebar counts (`suggestionCount`).
+    var onSuggestionCount: (Int) -> Void = { _ in }
+
     /// Shows a workspace banner (offline, rate limited, API error).
     var onNotice: (PushNotice) -> Void = { _ in }
     /// Opens Review & Push.
@@ -162,7 +166,9 @@ final class PricingViewModel {
         if modes.chosenMode(for: app.id) == nil { isModeSheetPresented = true }
         loadGeneration += 1
         let generation = loadGeneration
-        catalogState = .loading
+        // Read again, the prices stay until the new ones come: that can take
+        // a while when Apple asks for fewer requests.
+        if catalogState.value == nil { catalogState = .loading }
         await forgetPushedLadders()
         do {
             let catalog = try await services.catalog(for: app)

@@ -48,13 +48,17 @@ struct GuidedMacCheck: Hashable, Sendable {
         }
     }
 
+    /// A Mac app runs here directly: a run that captures nothing else has
+    /// no simulator to check or wait for.
+    var needsSimulators: Bool { displays.contains { $0 != .mac } }
+
     /// The helper is there but too old to list the simulators.
-    var helperCantCheck: Bool { state == .oldHelper }
+    var helperCantCheck: Bool { state == .oldHelper && needsSimulators }
 
     /// Start Autopilot waits: a simulator is missing, or the helper can't
     /// check this Mac.
     var blocksStart: Bool {
-        guard !displays.isEmpty else { return false }
+        guard needsSimulators else { return false }
         return helperCantCheck || !missing.isEmpty
     }
 
@@ -64,6 +68,7 @@ struct GuidedMacCheck: Hashable, Sendable {
     /// The line beside "This Mac": "Ready", "1 simulator to make before
     /// Start", "Can’t check this Mac yet".
     var summary: String {
+        guard needsSimulators || displays.isEmpty else { return String(localized: "Ready") }
         switch state {
         case .unknown, .checking:
             return String(localized: "Checking this Mac…")

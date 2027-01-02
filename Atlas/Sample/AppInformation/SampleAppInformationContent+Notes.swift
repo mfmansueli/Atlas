@@ -10,7 +10,7 @@ extension SampleAppInformationContent {
 
     /// What Claude Code found in Lumen's project: evidence for its age
     /// rating and export compliance answers, and suggestions for Apple
-    /// Watch.
+    /// Watch, which the Sample App's Lumen doesn't run on.
     static var notes: AppInformationNotes {
         var notes = AppInformationNotes()
         notes.exportAnswers = ExportComplianceAnswers(answers: [
@@ -29,6 +29,7 @@ extension SampleAppInformationContent {
             couldNotSee: "Server-side encryption isn’t part of this question. If you ship a custom VPN, messaging or DRM protocol, answer again."
         )
         notes.commonTasks = ["writing an entry", "finding one", "reading the weekly reflection", "unlocking"]
+        guard !SampleStage.isOpen else { return notes }
         notes.accessibilitySuggestions[DeviceFamily.appleWatch.rawValue] = [
             AccessibilitySuggestion(
                 feature: .sufficientContrast,

@@ -18,7 +18,7 @@ struct GuidedLookStepView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.large) {
                     GuidedStepTitle(title: String(localized: "How should it look?"), subtitle: subtitle)
-                    if plan.makesScreenshots {
+                    if plan.makesScreenshots, !plan.showsOnlyCaptures {
                         screenshots
                     }
                     if plan.alsoMakes.makesArtwork {
@@ -27,7 +27,10 @@ struct GuidedLookStepView: View {
                     if plan.alsoMakes.makesAppPreview, !plan.previewDisplays.isEmpty {
                         GuidedMusicRow(studio: studio, plan: plan)
                     }
-                    GuidedDesignerNote(studio: studio, direction: plan.alsoMakes.artworkDirection)
+                    // Nothing is designed for Apple Watch alone.
+                    if !plan.showsOnlyCaptures {
+                        GuidedDesignerNote(studio: studio, direction: plan.alsoMakes.artworkDirection)
+                    }
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 18)
@@ -48,8 +51,14 @@ struct GuidedLookStepView: View {
     private var plan: AutopilotPlan { run.plan }
 
     /// "Claude designs in Northpier Brand. You pick one before anything is
-    /// localized."
+    /// localized."; Apple Watch alone has no look to choose.
     private var subtitle: String {
+        guard !plan.showsOnlyCaptures else {
+            return String(
+                localized: "Apple Watch screenshots are the captures themselves.",
+                comment: "kind:description · why a run only for Apple Watch has no look to choose"
+            )
+        }
         let designer = studio.shotStyleDesigner
         let lead = studio.shotStyleBrand.map { String(localized: "\(designer) designs in \($0).") }
             ?? String(localized: "\(designer) designs from the app’s icon and theme.")

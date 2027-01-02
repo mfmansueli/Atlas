@@ -8,7 +8,7 @@ import Foundation
 /// A library asset placed on a version localization's App Store page: e.g.
 /// its product page header, or an App Preview in a device's group.
 /// Placements can't be changed; replacing one is a delete and a create.
-struct AssetLibraryPlacement: Hashable, Sendable, Identifiable {
+struct AssetLibraryPlacement: Codable, Hashable, Sendable, Identifiable {
     var id: String
     var placementType: String?
     var placementGroup: String?

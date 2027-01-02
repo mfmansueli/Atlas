@@ -39,7 +39,7 @@ struct ScreenshotDeviceMenu: View {
         .fixedSize()
         .help(String(localized: "Choose a device", comment: "kind:tooltip · device menu"))
         .accessibilityLabel(Text(String(
-            localized: "Device: \(current.name), \(current.mainSize.title) pixels",
+            localized: "Device: \(current.name), \(viewModel.deviceSize(viewModel.viewState.device, locale: locale.code).title) pixels",
             comment: "kind:a11y · device menu"
         )))
         .accessibilityHint(Text(String(localized: "Choose another device.", comment: "kind:a11y · device menu")))
@@ -50,14 +50,15 @@ struct ScreenshotDeviceMenu: View {
     private func item(_ device: DeviceSpec.Device) -> some View {
         let spec = device.spec
         let status = viewModel.deviceMenuStatus(device, locale: locale.code)
+        let size = viewModel.deviceSize(device, locale: locale.code)
         return Toggle(isOn: Binding(
             get: { viewModel.viewState.device == device },
             set: { _ in choose(device) }
         )) {
             Text(spec.name)
-            Text(verbatim: "\(spec.mainSizeTitle) · \(status)")
+            Text(verbatim: "\(DeviceSpec.pixelsTitle(size)) · \(status)")
         }
-        .accessibilityLabel(Text(verbatim: "\(spec.name), \(spec.mainSize.title), \(status)"))
+        .accessibilityLabel(Text(verbatim: "\(spec.name), \(size.title), \(status)"))
         .accessibilityIdentifier("screenshots.page.device.\(device.rawValue)")
     }
 

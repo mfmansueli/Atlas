@@ -87,7 +87,10 @@ struct AutopilotLocalizer {
         for display in ScreenshotDisplayType.ownScreens {
             let screens = run.plan.displayTypes.contains(display) ? run.plan.screens(on: display) : []
             document.setScreens(screens.map { screen in
-                DeviceScreen(name: screen.name, captionSlot: display.hasCaptions ? screen.sourceScreenID.flatMap { run.plan.slot(of: $0) } : nil)
+                // An iPhone app's Apple Vision Pro window carries its iPhone
+                // screen's caption; a visionOS app's, its own slot's.
+                let source = run.plan.takesSetScreens(display) ? screen.id : screen.sourceScreenID
+                return DeviceScreen(name: screen.name, captionSlot: display.hasCaptions ? source.flatMap { run.plan.slot(of: $0) } : nil)
             }, on: display)
         }
         document.setScreens(run.plan.duoDeviceScreens, on: .iPhoneDuo)
@@ -138,7 +141,7 @@ struct AutopilotLocalizer {
     func check(locale code: String, of run: AutopilotRun, in document: ScreenshotsDocument) -> AutopilotLocaleCheck {
         guard let template = document.template else { return AutopilotLocaleCheck(status: .fits(note: nil), overflows: []) }
         return AutopilotCaptionChecker(
-            template: template, captions: document.captions, displayTypes: run.plan.displayTypes.filter(\.isRendered), slotCount: run.plan.screens.count,
+            template: template, captions: document.captions, displayTypes: run.plan.captionedDisplays, slotCount: run.plan.screens.count,
             primaryLocale: context.primaryLocale.code, catalog: context.services.fonts, duoClosedSlots: run.plan.duoCoverSlots
         ).check(locale: code)
     }
@@ -158,7 +161,7 @@ struct AutopilotLocalizer {
         var template = template
         template.slots = Self.slots(template.slots, count: run.plan.screens.count)
         return AutopilotCaptionChecker(
-            template: template, captions: captions, displayTypes: run.plan.displayTypes.filter(\.isRendered), slotCount: run.plan.screens.count,
+            template: template, captions: captions, displayTypes: run.plan.captionedDisplays, slotCount: run.plan.screens.count,
             primaryLocale: run.plan.primaryLocale, catalog: context.services.fonts, duoClosedSlots: run.plan.duoCoverSlots
         ).directionChecks(locales: run.plan.localeCodes)
     }

@@ -23,7 +23,7 @@ struct PrivacyWordsTests {
         #expect(PrivacyDestination.assistant.detail.contains("Never a key"))
         #expect(PrivacyDestination.appleModel.detail.hasPrefix("Nothing."))
         #expect(PrivacyDestination.appStore.detail.contains("each word you check"))
-        #expect(PrivacyDestination.appleAds.detail.contains("A word, a country and your Apple Ads account’s number"))
+        #expect(PrivacyDestination.appleAds.detail.contains("a category, and your app’s and account’s numbers"))
     }
 
     @Test func eachLineIsShort() {

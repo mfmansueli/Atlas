@@ -35,6 +35,8 @@ struct OverviewSectionView: View {
     @Environment(ProGate.self) var pro: ProGate?
     /// The window's kept models; nil in previews without the main window.
     @Environment(WorkspaceSectionModels.self) var sectionModels: WorkspaceSectionModels?
+    /// The window's App Review risks; nil in previews without it.
+    @Environment(ReviewRiskFollower.self) var reviewRisks: ReviewRiskFollower?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     @State private var content: StorePageContent?
@@ -65,7 +67,7 @@ struct OverviewSectionView: View {
         .modifier(OverviewSuggestEverythingStarter(app: app, scope: $everythingScope))
         .task(id: app.id) { await summaries.load(app) }
         .task(id: app.id) { await reviewsStore.refreshIfStale(app, services: reviews) }
-        .task(id: RiskKey(appID: app.id, refresh: navigator.refreshCount)) { await checkReviewRisksIfOld() }
+        .task(id: app.id) { await reviewRisks?.checkIfOld(app) }
         .task(id: ContentKey(appID: app.id, refresh: navigator.refreshCount)) { await loadContent() }
         .task(id: navigator.versionRequest) { await answerVersionRequest() }
         .task(id: release?.phase) { await release?.readAppInformationIfNeeded() }
@@ -160,11 +162,6 @@ struct OverviewSectionView: View {
     // MARK: - The app's page
 
     private struct ContentKey: Hashable {
-        var appID: StoreApp.ID
-        var refresh: Int
-    }
-
-    private struct RiskKey: Hashable {
         var appID: StoreApp.ID
         var refresh: Int
     }

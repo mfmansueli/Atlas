@@ -27,7 +27,7 @@ struct MonthlyPlanRuleTests {
         #expect(MonthlyPlanRule.problem(PricingFixtures.money("2.99"), yearly: yearly, currency: euro)
             == "12 payments come to \(euro.format(PricingFixtures.money("35.88"))), less than the \(year) for a year. Set a higher price.")
         #expect(MonthlyPlanRule.problem(PricingFixtures.money("5.99"), yearly: yearly, currency: euro)
-            == "12 payments come to \(euro.format(PricingFixtures.money("71.88"))), over 1.5 times the \(year) for a year. Set a lower price.")
+            == "12 payments come to \(euro.format(PricingFixtures.money("71.88"))), over \(MonthlyPlanRule.highestText) times the \(year) for a year. Set a lower price.")
     }
 
     @Test func theSliderHasOnlyWhatAppleAllows() {

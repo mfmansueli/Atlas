@@ -15,6 +15,11 @@ struct SampleRecord: Codable, Sendable {
     var nominations: [Nomination]?
     /// Where 1.4 is on its way to the App Store.
     var phase = SampleReleasePhase.prepare
+    /// How 1.4 goes out once approved, as last chosen; nil while nobody
+    /// changed it.
+    var releaseType: String?
+    var releaseDate: Date?
+    var isPhased: Bool?
     /// What the sample's App Review has.
     var submissions: [VersionSubmission] = []
     /// The review an approved version came out of.

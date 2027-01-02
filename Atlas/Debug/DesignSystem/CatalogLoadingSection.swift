@@ -11,6 +11,10 @@ import SwiftUI
 /// loads, and the image tile. AI work uses the AI effects instead; a
 /// failure is amber.
 struct CatalogLoadingSection: View {
+    private static let began = Calendar.current.date(bySettingHour: 15, minute: 2, second: 0, of: .now) ?? .now
+    private static let shortWait = AppleWaitText(wait: AppleWait(from: began, until: began + 60), section: .reviews)
+    private static let longWait = AppleWaitText(wait: AppleWait(from: began, until: began + 480), section: .reviews, readAt: began - 1800)
+
     var body: some View {
         CatalogSection(
             title: "Loading",
@@ -44,6 +48,17 @@ struct CatalogLoadingSection: View {
                 }
                 specimen("LoadingLine · what loads") {
                     LoadingLine(text: LoadingCopy.productPages(appName: "Lumen").line ?? "")
+                }
+                specimen("AppleWaitLine · over the grey rows while Apple asks for fewer requests") {
+                    AppleWaitLine(text: Self.shortWait.sentence)
+                }
+                specimen("AppleLongWaitNote · over content, when the key used up its hour") {
+                    AppleLongWaitNote(text: Self.longWait) {}
+                        .frame(maxWidth: 600)
+                }
+                specimen("AppleWaitEmptyCard · the same before the first read") {
+                    AppleWaitEmptyCard(text: Self.longWait) {}
+                        .frame(maxWidth: 600)
                 }
                 specimen("ImageLoadingTile · an image on its way") {
                     HStack(spacing: Spacing.small) {

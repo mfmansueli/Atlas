@@ -36,6 +36,17 @@ struct ProductPageFilesFolder: Sendable {
         return ProductPageFilesFolder(root: URL.applicationSupportDirectory.appending(path: "Atlas/Screenshots/AppPreviews"))
     }
 
+    /// What the versions of page tests show:
+    /// `Application Support/Atlas/PageTests/Files/`.
+    static var pageTests: ProductPageFilesFolder {
+        #if DEBUG
+        if UnitTestHost.isRunning || DebugScene.requestedID != nil {
+            return ProductPageFilesFolder(root: FileManager.default.temporaryDirectory.appending(path: "AtlasPageTestFiles"))
+        }
+        #endif
+        return ProductPageFilesFolder(root: URL.applicationSupportDirectory.appending(path: "Atlas/PageTests/Files"))
+    }
+
     /// Deletes the app's folders no queued change reads any more: a set
     /// pushed, discarded or replaced by another choice.
     func prune(appID: StoreApp.ID, keeping paths: Set<String>) {

@@ -49,11 +49,14 @@ extension TwoPathReport {
         impressionSources.map(\.name).formatted(.list(type: .and, width: .narrow))
     }
 
-    /// "· 10%": page views per impression, a plain fraction (some page
-    /// views have no impression before them).
+    /// "· 6.8% of impressions", beside every page view: the funnel's page
+    /// views per impression, so the page views from links, which have no
+    /// impression, aren't in it. "Of impressions" because it isn't the
+    /// count beside it over the impressions.
     var pageViewText: String? {
-        guard impressions > 0 else { return nil }
-        return "· \(TwoPathText.percent(Double(pageViews) / Double(impressions)))"
+        totals.fraction(.pageViews).map { share in
+            String(localized: "· \(TwoPathText.percent(share)) of impressions", comment: "kind:label · Analytics two paths, after the page views")
+        }
     }
 
     /// "19 from the page · 9 without it".
@@ -74,10 +77,7 @@ extension TwoPathReport {
             comment: "kind:footnote · Analytics two paths"
         )
         if !isComplete {
-            note += " " + String(
-                localized: "Some days were read before Atlas counted downloads straight from results; the next refresh reads them again.",
-                comment: "kind:footnote · Analytics two paths"
-            )
+            note += " " + EngagementInputs.incompleteText
         }
         return note
     }
@@ -98,9 +98,11 @@ extension TwoPathReport {
         String(localized: "Apple counts a download as “from the page” when the page was opened first.", comment: "kind:why · Analytics two paths details")
     }
 
+    /// The two shares need every day to say which downloads opened the
+    /// page: with some that don't, `note` says so instead.
     var details: [TwoPathFact] {
         var facts: [TwoPathFact] = []
-        if let search = row(.search), search.hasImpressions {
+        if isComplete, let search = row(.search), search.hasImpressions {
             let share = TwoPathText.percent(Double(search.straight) / Double(search.impressions))
             let (count, total) = (AnalyticsText.count(search.straight), AnalyticsText.count(search.impressions))
             facts.append(TwoPathFact(
@@ -111,9 +113,9 @@ extension TwoPathReport {
                 )
             ))
         }
-        if pageViews > 0 {
-            let share = TwoPathText.percent(Double(fromPage) / Double(pageViews))
-            let (count, total) = (AnalyticsText.count(fromPage), AnalyticsText.count(pageViews))
+        if let fraction = totals.fraction(.downloads), let count = totals.pageDownloads {
+            let share = TwoPathText.percent(fraction)
+            let (count, total) = (AnalyticsText.count(count), AnalyticsText.count(pageViews))
             facts.append(TwoPathFact(
                 label: String(localized: "From the page", comment: "kind:label · Analytics two paths details"),
                 value: String(localized: "\(count) of \(total) page views: \(share)", comment: "kind:detail · Analytics two paths details")

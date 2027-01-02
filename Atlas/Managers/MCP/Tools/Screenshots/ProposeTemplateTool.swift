@@ -93,10 +93,11 @@ struct ProposeTemplateTool: MCPTool {
         )
         draft.document.proposals.append(proposal)
         try await draft.save()
+        let display = await MCPScreenshotDevices.load(for: draft, in: context.workspace).mainDisplay
         var result: [String: JSONValue] = [
             "status": "queued",
             "proposalId": .string(proposal.id),
-            "stress": .array(Self.stress(of: proposed, in: draft)),
+            "stress": .array(Self.stress(of: proposed, in: draft, on: display)),
         ]
         if basedOn < history.currentNumber {
             result["stale"] = .string(String(localized: "Based on v\(basedOn), but the template is now v\(history.currentNumber). The person rebases it before accepting."))
@@ -114,9 +115,9 @@ struct ProposeTemplateTool: MCPTool {
         return operations.count == 1 ? first : String(localized: "\(first) and \(operations.count - 1) more")
     }
 
-    /// The stress locales on every slot with `template`: each one's worst
-    /// slot.
-    static func stress(of template: ScreenshotTemplate, in draft: MCPScreenshotsDraft) -> [JSONValue] {
+    /// The stress locales on every slot with `template`, measured on the
+    /// app's main device: each one's worst slot.
+    static func stress(of template: ScreenshotTemplate, in draft: MCPScreenshotsDraft, on display: ScreenshotDisplayType) -> [JSONValue] {
         let codes = [draft.primary.code] + StressStripPlanner.longestCandidates + [StressStripPlanner.rightToLeftLocale, StressStripPlanner.cjkLocale]
         var seen: Set<String> = []
         return codes.filter { seen.insert($0).inserted }.compactMap(StoreLocaleCatalog.locale(code:)).map { locale in
@@ -125,7 +126,7 @@ struct ProposeTemplateTool: MCPTool {
                 guard let caption = captions.caption(locale: locale.code, slot: slot) ?? captions.caption(locale: draft.primary.code, slot: slot) else {
                     return nil
                 }
-                return (slot, draft.layout(template, locale: locale, slot: slot, displayType: .iPhone, caption: caption).headline)
+                return (slot, draft.layout(template, locale: locale, slot: slot, displayType: display, caption: caption).headline)
             }
             let worst = fits.first { !$0.fit.fits } ?? fits.max { $0.fit.fill < $1.fit.fill }
             var entry: [String: JSONValue] = ["locale": .string(locale.code), "fits": .bool(fits.allSatisfy(\.fit.fits))]

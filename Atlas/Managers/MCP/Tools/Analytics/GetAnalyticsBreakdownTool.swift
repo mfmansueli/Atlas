@@ -16,11 +16,13 @@ struct GetAnalyticsBreakdownTool: MCPTool {
         source (App Store Search, Browse, App Referrer, Web Referrer…), device or productPage, for the last 7, 28 (default) or \
         90 days. Each row has its counts and three rates (viewRate = page views per impression, downloadRate = downloads per \
         page view, startRate = subscription starts per download) with `againstAverage` better/worse/same, said only when the \
-        rate's whole 90% range is above or below the app's average. App Referrer and Web Referrer page views have no \
-        impressions (people arrive by a link), so don't read their viewRate as a store page result. Downloads can pass page \
-        views: `inputs` splits Get taps into straightFromResults (from search or browse results, without opening the page) and \
-        fromThePage, and gives downloadsWithoutPage, mediaViews and Apple's unique counts (people, not times); these are \
-        inputs, not the funnel's downloads. Territory rows also say which language's page they see, \
+        rate's whole 90% range is above or below the app's average. viewRate leaves out page views from links (App Referrer, \
+        Web Referrer: no impression before them), and downloadRate counts only the downloads that opened the page first, so \
+        neither is the row's counts divided: quote each rate's own `count` and `of`. viewRate is missing on a row with only \
+        links, downloadRate while some days were read before Atlas counted downloads without a page (`notes` say so). \
+        Downloads can pass page views: `inputs` splits Get taps into straightFromResults (from search or browse results, \
+        without opening the page) and fromThePage, and gives downloadsWithoutPage (what downloadRate leaves out), mediaViews \
+        and Apple's unique counts (people, not times). Territory rows also say which language's page they see, \
         whether that page is machine-translated or missing, and the price against purchasing power when known. Apple doesn't \
         link Sales and Trends' starts to a source or a product page: those are null there (get_analytics_subscribers splits \
         trials and paid by page, campaign and source). For productPage, referrer and campaign, when too few people came a day \
@@ -78,7 +80,7 @@ struct GetAnalyticsBreakdownTool: MCPTool {
             "rows": .array(rows),
             "rowsLeftOut": .int(max(0, table.rows.count - limit)),
             "leftOutTerritories": AnalyticsMCPJSON.leftOut(analytics.dataset),
-            "notes": .array(analytics.notes + [.string(table.footer)]),
+            "notes": .array(analytics.notes + AnalyticsMCPJSON.unknownNotes(table.totals) + [.string(table.footer)]),
         ]
         return .read(result, target: "\(analytics.app.name) · Breakdown by \(dimension.title)")
     }

@@ -13,11 +13,15 @@ struct FunnelChart: Hashable, Sendable {
     var points: [FunnelChartPoint]
     /// Where the current period begins in `points`; 0 without a previous one.
     var currentStart: Int
-    /// The rate over everything kept; nil for impressions or too little data.
+    /// The rate over everything kept; nil for impressions, too little data
+    /// or days whose rate is unknown.
     var average: Double?
     var marks: [MeasuredChange]
     /// Why there's no line.
     var gap: FunnelGap?
+    /// Why some days have no value: they don't say which downloads opened
+    /// the page.
+    var note: String?
 
     var isCount: Bool { stage == .impressions }
     var title: String { isCount ? stage.rateTitle : String(localized: "\(stage.rateTitle), daily") }

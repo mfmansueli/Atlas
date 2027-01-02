@@ -9,8 +9,9 @@ import Observation
 /// The window's section models, per app, so switching sections (⌘1–⌘9) or
 /// going back to an app opened a moment ago doesn't read everything from
 /// App Store Connect again. Only the most recently opened apps are kept.
-/// Refresh (⌘R) and a push make every kept model read again the next time
-/// its section shows, and so does age.
+/// Refresh (⌘R) makes every kept model read again the next time its section
+/// shows, a push the ones that show what it changed (`RefreshScope`), and
+/// so does age.
 @MainActor
 @Observable
 final class WorkspaceSectionModels {
@@ -53,6 +54,16 @@ final class WorkspaceSectionModels {
     /// it: what a section shows from its first frame.
     func keptModels(for appID: StoreApp.ID) -> AppSectionModels? {
         apps[appID]
+    }
+
+    /// The Refresh after number `count` reads `scope` again: every other
+    /// section of every app keeps what it has, and nothing the sections
+    /// share is taken from before (`AppStoreConnectReads`).
+    func prepareRefresh(_ scope: RefreshScope, after count: Int, reads: AppStoreConnectReads = .shared) {
+        reads.forget()
+        for (appID, models) in apps {
+            models.keepFresh(Set(AppWorkspaceSection.allCases.filter { !scope.includes($0, of: appID) }), after: count)
+        }
     }
 
     /// The apps whose models are kept, least recently opened first.

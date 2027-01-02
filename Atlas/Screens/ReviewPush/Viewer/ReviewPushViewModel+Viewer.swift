@@ -62,7 +62,7 @@ extension ReviewPushViewModel {
                 localized: "In App Store Connect now",
                 comment: "kind:caption · Review & Push's viewer, under the current screenshot"
             ), content.pixelSize(.live)?.title].compactMap(\.self).joined(separator: " · ")
-        } else if group.liveSet == nil {
+        } else if group.showsPrimary {
             String(
                 localized: "Nothing here now: \(group.locale.name) shows \(primaryLocaleName)’s screenshots until this push",
                 comment: "kind:caption · Review & Push's viewer, a language without screenshots of its own"

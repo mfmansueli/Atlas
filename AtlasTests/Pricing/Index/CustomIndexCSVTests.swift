@@ -31,7 +31,7 @@ struct CustomIndexCSVTests {
         #expect(index.source == .custom)
         #expect(index.coverage == 12)
         #expect(index.publisher == "Regional reference prices.csv")
-        #expect(index.edition.label == "Imported Oct 20, 2026")
+        #expect(index.edition.label == "Imported \(PricingText.date(PricingSampleData.date("2026-10-20")))")
         #expect(index.edition.badge == "Custom")
         #expect(index.level(for: "MEX") == money("0.7"))
     }

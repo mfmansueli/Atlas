@@ -82,7 +82,8 @@ struct ListingCoverageTests {
         #expect(filled == .filled(count: 5))
         #expect(ListingCoverageState(draft: ListingFieldDraft(), field: .name, isEditable: true) == .missing)
         let keywords = ListingCoverageState(draft: ListingFieldDraft(remote: "café"), field: .keywords, isEditable: true)
-        #expect(keywords == .filled(count: 5))
+        // Apple counts keywords in characters, not in bytes.
+        #expect(keywords == .filled(count: 4))
     }
 
     @Test func readOnlyCellsAreOnlyFilledOrMissing() {

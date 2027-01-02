@@ -34,6 +34,20 @@ struct StorePageWordsTests {
         #expect(page.nextValue(.keywords, in: .englishUS) == "diary,memories")
     }
 
+    @Test func aSwapIsOneChangeWithOneUndo() async throws {
+        let fixtures = WordsFixtures()
+        let page = await fixtures.page()
+        page.swapKeyword("mood", for: ["prompts", "calm"], in: .englishUS)
+        #expect(fixtures.queue.changes.count == 1)
+        let change = try #require(fixtures.queue.change(id: WordsFixtures.changeID))
+        #expect(change.newValue == "diary,memories,prompts,calm")
+        #expect(change.wordsText == "Keywords: “prompts” and “calm” in place of “mood”")
+        #expect(page.toast?.text == "Swapped “mood” for “prompts” and “calm”. Nothing is sent yet.")
+        page.undoLastSuggestionBatch()
+        #expect(page.nextValue(.keywords, in: .englishUS) == "diary,mood,memories")
+        #expect(fixtures.queue.changes.isEmpty)
+    }
+
     @Test func openingAndGoingBack() async {
         let page = await WordsFixtures().page()
         page.openWords(WordsPlace(locale: .englishUS))

@@ -6,24 +6,21 @@
 import Foundation
 
 // A set changed by hand, once its uploads are done: the screenshots no
-// place keeps are kept on this Mac and deleted (only when every upload of
-// the set went and Apple processed it, so the set never ends with fewer
-// screenshots than before by accident), then the set is put in the order
-// the person left it.
+// place keeps are kept on this Mac and deleted (only when every upload that
+// takes their place went and Apple processed it, `whyNotDeleted`, so the
+// language never ends with fewer screenshots than before by accident), then
+// the set is put in the order the person left it.
 extension ScreenshotPushRun {
     func finishHandSet(_ groupID: String) async {
-        let indices = items.indices.filter { items[$0].groupID == groupID }
-        let uploads = indices.filter { !items[$0].plan.content.isSetChange }
-        let deletes = indices.filter { items[$0].plan.content == .delete && items[$0].status == .queued }
-        let notDone = uploads.contains { !items[$0].isCommitted }
-        let processing = uploads.contains { items[$0].isCommitted && !items[$0].isDeliveryConfirmed }
+        let deletes = items.indices.filter {
+            items[$0].groupID == groupID && items[$0].plan.content == .delete && items[$0].status == .queued
+        }
+        let reason = deletes.isEmpty ? nil : await whyNotDeleted(groupID)
         for index in deletes {
             if let halt = haltStatus {
                 items[index].status = halt
-            } else if notDone {
-                items[index].status = .notSent(String(localized: "Not deleted: an image in this set didn’t go."))
-            } else if processing {
-                items[index].status = .notSent(String(localized: "Not deleted yet: Apple is still processing the new images. Push again in a few minutes."))
+            } else if let reason {
+                items[index].status = .notSent(reason)
             } else {
                 await deleteHandScreenshot(index)
             }

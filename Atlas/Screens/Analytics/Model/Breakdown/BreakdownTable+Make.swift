@@ -10,9 +10,11 @@ extension BreakdownTable {
         let instead = periodInstead(dataset, dimension: dimension)
         let period = instead?.period ?? period
         let detailed = instead?.pageFacts ?? dataset.pages.filter { period.contains($0.day) }
+        // Apple's own file of the month was read whole.
+        let isComplete = instead != nil || dataset.hasInputs(in: period)
         // The month's own total, where the days don't cover all of it.
         let isCovered = instead == nil || (dataset.firstDay.map { $0 <= period.first } ?? false)
-        let totals = isCovered ? dataset.totals(in: period) : pageTotals(detailed)
+        let totals = isCovered ? dataset.totals(in: period) : .storePage(detailed, isComplete: isComplete)
         // Rates here; each row's standing against the rest comes after, with
         // every row tested together (`judgedRows`).
         func row(id: String, name: String, region: String? = nil, detail: String? = nil, totals: FunnelTotals) -> BreakdownRow {
@@ -54,8 +56,9 @@ extension BreakdownTable {
                 rows.append(row(id: device, name: device, totals: dataset.totals(in: period, filter: FactFilter(device: device))))
             }
         case .productPage, .referrer, .campaign:
+            // Apple doesn't tie sales or subscriptions to a Detailed split.
             for split in detailedSplits(detailed, dimension: dimension) {
-                rows.append(row(id: split.name, name: split.name, detail: split.detail, totals: pageTotals(split.facts)))
+                rows.append(row(id: split.name, name: split.name, detail: split.detail, totals: .storePage(split.facts, isComplete: isComplete)))
             }
         }
         rows.sort { ($0.totals.impressions ?? 0, $1.name) > ($1.totals.impressions ?? 0, $0.name) }
@@ -64,6 +67,8 @@ extension BreakdownTable {
         table.instead = instead
         table.addReports(instead?.archive ?? dataset.reports)
         if let instead { table.footer = insteadFooter(instead) + " " + table.footer }
+        // First, so a short window still says why the column has dashes.
+        if dataset.hasEngagement, !isComplete { table.footer = EngagementInputs.incompleteText + " " + table.footer }
         if dimension == .territory { table.leftOut = leftOutRows(dataset, period: period, context: context) }
         return table
     }
@@ -104,19 +109,6 @@ extension BreakdownTable {
             }
             return (name, detail, facts)
         }
-    }
-
-    /// A Detailed split's funnel: Apple doesn't tie sales or
-    /// subscriptions to it.
-    private static func pageTotals(_ facts: [EngagementFact]) -> FunnelTotals {
-        FunnelTotals(
-            impressions: facts.reduce(0) { $0 + $1.impressions },
-            pageViews: facts.reduce(0) { $0 + $1.pageViews },
-            downloads: facts.reduce(0) { $0 + $1.downloads },
-            seenPageViews: facts.reduce(0) { $0 + ($1.isSeenFirst ? $1.pageViews : 0) },
-            seenDownloads: facts.reduce(0) { $0 + ($1.isSeenFirst ? $1.downloads : 0) },
-            inputs: EngagementInputs.sum(facts)
-        )
     }
 
     private static func sourceDetail(_ source: String) -> String? {

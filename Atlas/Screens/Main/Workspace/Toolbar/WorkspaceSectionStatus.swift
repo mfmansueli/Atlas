@@ -21,6 +21,16 @@ struct WorkspaceSectionStatus: Equatable {
     var note: String?
     /// What the section read, for the lines that say more than a count.
     var facts = Facts()
+    /// While its answers wait for Apple, the line is about that alone; the
+    /// pill at the bottom has what isn't pushed.
+    var wait: Wait?
+
+    /// "Paused: Apple asked for fewer requests. Resumes in about a minute."
+    /// (README-DS §35), and how VoiceOver says it.
+    struct Wait: Equatable {
+        var text: String
+        var spoken: String
+    }
 
     /// What a section's line needs besides its count; nil (or 0) for what
     /// isn't read yet, so the line leaves it out.
@@ -33,6 +43,11 @@ struct WorkspaceSectionStatus: Equatable {
         /// Store Page and Screenshots: the version Apple has, “1.4”; nil
         /// while it can change.
         var sentWith: String?
+        /// Screenshots: “No captures yet”, while an Apple Watch or Apple
+        /// Vision Pro app's Captures page shows; nil on the other pages.
+        var captures: String?
+        /// Screenshots: “Page test · running, day 12”, while its page shows.
+        var pageTest: String?
         /// Custom Product Pages: the pages, drafts included.
         var pages: Int?
         /// In-App Events: the events, and the drafts still missing an image.
@@ -70,6 +85,7 @@ struct WorkspaceSectionStatus: Equatable {
     /// caption reviewed”, “3 pages · 2 ideas”, “4.7 ★ · 4 reviews without a
     /// reply”; nil when there's nothing to say.
     var stateText: String? {
+        if let pageTest = facts.pageTest { return pageTest }
         if let sent = facts.sentWith {
             if SampleStage.isOpen { return SampleText.submittedWith(sent) }
             return String(localized: "Sent to Apple with \(sent)", comment: "kind:status · toolbar, Store Page and Screenshots while Apple has the version")
@@ -77,7 +93,7 @@ struct WorkspaceSectionStatus: Equatable {
         let parts: [String] = switch section {
         case .overview: []
         case .storePage: [facts.reading ?? storePageText]
-        case .screenshots: [counted(String(localized: "1 caption suggested"), String(localized: "\(waiting) captions suggested"), done: String(localized: "Every caption reviewed"))]
+        case .screenshots: [facts.captures ?? counted(String(localized: "1 caption suggested"), String(localized: "\(waiting) captions suggested"), done: String(localized: "Every caption reviewed"))]
         case .appInformation: [counted(String(localized: "1 answer suggested", comment: "kind:done-state"), String(localized: "\(waiting) answers suggested", comment: "kind:done-state"), done: String(localized: "Every page reviewed"))]
         case .subscriptionPricing: pricingParts
         case .productPages: productPagesParts
@@ -91,18 +107,20 @@ struct WorkspaceSectionStatus: Equatable {
 
     /// “3 not pushed”; nil when everything is pushed.
     var notPushedText: String? {
-        notPushed > 0 ? String(localized: "\(notPushed) not pushed") : nil
+        wait == nil && notPushed > 0 ? String(localized: "\(notPushed) not pushed") : nil
     }
 
     /// Everything before the link: the lead, the section's state and its
     /// note; nil when none has anything to say.
     var leadingText: String? {
+        if let wait { return wait.text }
         let parts = [lead, stateText, note].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// The whole line, for VoiceOver and the help tag.
     var text: String {
+        if let wait { return wait.spoken }
         let parts = [lead, stateText, note, notPushedText].compactMap(\.self)
         return parts.isEmpty ? String(localized: "Nothing waiting") : parts.joined(separator: " · ")
     }

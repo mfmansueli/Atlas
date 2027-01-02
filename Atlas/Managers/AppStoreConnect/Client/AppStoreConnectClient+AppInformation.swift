@@ -20,9 +20,10 @@ extension AppStoreConnectClient {
     }
 
     /// Every App Store version with its copyright and release
-    /// (`GET /v1/apps/{id}/appStoreVersions`).
+    /// (`GET /v1/apps/{id}/appStoreVersions`), from the same request as
+    /// `appStoreVersions(appID:)`.
     func appStoreVersionReleases(appID: String) async throws -> [AppStoreConnectResource<AppStoreVersionReleaseAttributes>] {
-        try await allPages(of: "/v1/apps/\(appID)/appStoreVersions", query: [Self.pageLimit])
+        try await allPages(of: "/v1/apps/\(appID)/appStoreVersions", query: [Self.pageLimit], as: .shared)
     }
 
     /// One app info with its rating and category linkages

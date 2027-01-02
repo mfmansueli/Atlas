@@ -140,6 +140,25 @@ struct NextUpSourcesTests {
         #expect(FindingsNextUpSource.impact(of: .stability) == .polish)
     }
 
+    /// Only three have room: a step nobody passes and a version that crashes
+    /// have no size, and still come before the largest.
+    @Test func whatStopsOrBreaksTheAppIsNeverLeftOutForItsSize() {
+        func finding(_ id: String, _ action: FindingAction, gain: Double? = nil, source: FindingSource = .builtIn) -> AnalyticsFinding {
+            AnalyticsFinding(id: id, source: source, title: id, why: "", sureness: .sure, surenessDetail: "", action: action, date: now, gain: gain)
+        }
+        let entries = FindingsNextUpSource(findings: [
+            finding("step.pageViews", .screenshots(locale: nil), gain: 90), finding("territory.downloads.DE", .storePage(locale: "de-DE"), gain: 300),
+            finding("zero.trials", .inAppTexts), finding("stability.crashes.1.4", .stability),
+            finding("zero.assistant", .retention, source: .assistant("Claude Code")),
+        ]).entries(in: context)
+        #expect(Set(entries.map(\.title)) == ["zero.trials", "stability.crashes.1.4", "territory.downloads.DE"])
+        #expect(entries.last?.title == "territory.downloads.DE")
+        // With revenue, not with what's left to polish.
+        let crash = entries.first { $0.title == "stability.crashes.1.4" }
+        #expect(crash?.impact == .revenue)
+        #expect(entries.last?.impact == .reach)
+    }
+
     @Test func aRiskInTheWayBlocksAndTheRestIsPolish() {
         let report = ReviewRiskReport(
             appID: "app", appName: "Alba", checkedAt: now, versionString: "1.2.2",

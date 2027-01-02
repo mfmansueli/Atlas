@@ -133,19 +133,17 @@ struct GuidedHeaderBrowser: View {
                 }
                 Spacer(minLength: Spacing.small)
                 let title = GuidedPickToggle.title(number: number, picked: studio.headerTemplatePicks.count)
-                if GuidedPickToggle.isProminent(number: number) {
-                    Button(title) { studio.toggleHeaderTemplate(template) }
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
-                        .accessibilityIdentifier("autopilot.guided.look.scene.pick")
-                } else {
-                    Button(title, systemImage: GuidedPickToggle.systemImage(number: number) ?? "checkmark") {
-                        studio.toggleHeaderTemplate(template)
+                // Secondary: the sheet's one blue button is in its footer.
+                Button { studio.toggleHeaderTemplate(template) } label: {
+                    if let symbol = GuidedPickToggle.systemImage(number: number) {
+                        Label(title, systemImage: symbol).labelStyle(.titleAndIcon)
+                    } else {
+                        Text(title)
                     }
-                    .labelStyle(.titleAndIcon)
-                    .buttonBorderShape(.capsule)
-                    .accessibilityIdentifier("autopilot.guided.look.scene.pick")
                 }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .accessibilityIdentifier("autopilot.guided.look.scene.pick")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

@@ -21,7 +21,7 @@ enum MCPHandArrangementQueue {
     static let commonProperties: [String: JSONValue] = MCPToolDefinition.withLayers([
         "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
         "locale": MCPToolDefinition.string("The language, e.g. de-DE."),
-        "displayType": MCPToolDefinition.string("iphone, iphone_duo, ipad, mac, watch or vision_pro."),
+        "displayType": MCPToolDefinition.string("One of get_screenshot_context's devices: iphone, iphone_duo, ipad, mac, watch or vision_pro."),
         "reason": MCPToolDefinition.why("Why, for the person to read before accepting."),
         "evidence": ["type": "array", "items": evidenceSchema],
     ])
@@ -38,6 +38,9 @@ enum MCPHandArrangementQueue {
         let reason = try arguments.string("reason")
         let evidence = try Self.evidence(arguments)
         let target = "\(draft.app.name) · \(locale.code) · \(display.shortTitle)"
+        if let refusal = await MCPScreenshotDevices.load(for: draft, in: context.workspace).refusal(for: display) {
+            return .refused(refusal, target: target)
+        }
         let handSet = try await MCPScreenshotHandSet.load(draft, locale: locale, displayType: display, in: context.workspace)
         guard !handSet.places.isEmpty else {
             return .refused(String(localized: """

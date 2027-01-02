@@ -116,7 +116,7 @@ struct CountrySuggestedPriceDetail: View {
             parts.append(PriceSourceText.text(provenance))
         }
         if let factor = row.factor {
-            parts.append(String(localized: "factor \(factor.fixed(2))", comment: "kind:hint"))
+            parts.append(String(localized: "factor \(factor.text(2))", comment: "kind:hint"))
         }
         if let howSure = row.confidence?.howSure {
             parts.append(howSure.word)

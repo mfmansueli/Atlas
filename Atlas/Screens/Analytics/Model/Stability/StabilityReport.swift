@@ -48,12 +48,16 @@ struct StabilityReport: Hashable, Sendable {
         }
     }
 
+    /// One day's crashes per 1,000 sessions of each version, and the
+    /// sessions behind them; no rate on a day without sessions.
     struct Day: Hashable, Sendable, Identifiable {
         var day: AnalyticsDay
         var latest: Double?
         var previous: Double?
+        var latestSessions = 0
+        var previousSessions = 0
 
-        var id: Int { day.number }
+        var id: AnalyticsDay { day }
     }
 
     /// Days both versions had sessions (complete days only).

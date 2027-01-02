@@ -41,6 +41,9 @@ protocol AnalyticsServices {
     func gracePeriod(appID: StoreApp.ID) async throws -> GracePeriodSetting?
     /// Turns Billing Grace Period on, after the person confirmed it.
     func turnOnGracePeriod(_ setting: GracePeriodSetting, duration: GracePeriodSetting.Duration) async throws
+    /// After a download Apple's limit cut short: waits until Apple takes
+    /// requests again. False when the rest is for the next check.
+    func outlastWait() async throws -> Bool
     /// A canned context instead of reading the other sections; nil reads
     /// them (the live services).
     var fixedContext: AnalyticsContext? { get }
@@ -48,6 +51,8 @@ protocol AnalyticsServices {
 
 extension AnalyticsServices {
     var fixedContext: AnalyticsContext? { nil }
+
+    func outlastWait() async throws -> Bool { false }
 
     /// None: fakes that only know the funnel's reports.
     func downloadReports(appID _: StoreApp.ID, known _: Set<String>) async throws -> ReportsDownload { ReportsDownload() }

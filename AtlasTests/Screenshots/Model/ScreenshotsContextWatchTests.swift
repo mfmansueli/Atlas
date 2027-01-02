@@ -36,6 +36,34 @@ struct ScreenshotsContextWatchTests {
         #expect(!context.hasWatchApp)
     }
 
+    // MARK: - Only for Apple Watch
+
+    @Test func aBuildWithAWatchAppIsAskedWhetherItHasMore() async {
+        var context = Self.context
+        context.hasWatchApp = true
+        await context.readWatchOnly { $0 == "v14" }
+        #expect(context.isWatchOnly)
+        #expect(context.family == .watch)
+    }
+
+    @Test func aFailureLeavesItAnIPhoneApp() async {
+        var context = Self.context
+        context.hasWatchApp = true
+        context.isWatchOnly = true
+        await context.readWatchOnly { _ in throw Failure() }
+        #expect(!context.isWatchOnly)
+        #expect(context.family == .iOS)
+    }
+
+    @Test func aBuildWithoutAWatchAppIsntAsked() async {
+        var context = Self.context
+        await context.readWatchOnly { _ in
+            Issue.record("Nothing to ask")
+            return true
+        }
+        #expect(!context.isWatchOnly)
+    }
+
     @Test func aVersionWithoutAnIDAsksNothing() async {
         var context = ScreenshotsContext(
             primaryLocale: .englishUS,

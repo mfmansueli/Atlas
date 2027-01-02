@@ -12,10 +12,12 @@ struct AccessibilityContentLoader: Sendable {
     let client: AppStoreConnectClient
 
     func content(for app: StoreApp) async throws -> AccessibilityContent {
-        let resources = try await client.accessibilityDeclarations(appID: app.id)
-        let declarations = resources.compactMap(Self.declaration)
-        let versions = try await client.appStoreVersionReleases(appID: app.id)
-        let appResource = try await client.appInformationApp(appID: app.id)
+        async let declarationReads = client.accessibilityDeclarations(appID: app.id)
+        async let versionReads = client.appStoreVersionReleases(appID: app.id)
+        async let appRead = client.appInformationApp(appID: app.id)
+        let declarations = try await declarationReads.compactMap(Self.declaration)
+        let versions = try await versionReads
+        let appResource = try await appRead
 
         let live = versions.filter { AppInformationContentLoader.state(of: $0.attributes)?.isLive == true }
         let livePlatforms = Set(live.compactMap(\.attributes.platform))

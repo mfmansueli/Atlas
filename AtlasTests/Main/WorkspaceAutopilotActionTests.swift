@@ -53,6 +53,16 @@ struct WorkspaceAutopilotActionTests {
         }
     }
 
+    @Test func anAppWithoutIPhoneOrIPadIsntOfferedWhatOnlyTheyHave() {
+        for device in [DeviceSpec.mac, .visionPro, .watch] {
+            func actions(_ section: AppWorkspaceSection) -> [WorkspaceAutopilotAction] {
+                WorkspaceAutopilotAction.actions(for: section, detail: nil, isVersionLocked: false, pieces: device.pieces)
+            }
+            #expect(actions(.screenshots) == [.makeScreenshots, .recaptureSome], "\(device.name)")
+            #expect(actions(.overview) == WorkspaceAutopilotAction.actions(for: .overview), "\(device.name)")
+        }
+    }
+
     @Test func noActionIsListedTwiceInASection() {
         for section in AppWorkspaceSection.allCases {
             let actions = WorkspaceAutopilotAction.actions(for: section)

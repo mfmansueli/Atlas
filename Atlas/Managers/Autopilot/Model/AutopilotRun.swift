@@ -347,7 +347,7 @@ struct AutopilotRun: Codable, Hashable, Sendable, Identifiable {
     /// Where picks are made: the screen's first device, in the primary
     /// language.
     func pickTarget(for screenID: String) -> AutopilotCaptureTarget {
-        AutopilotCaptureTarget(screenID: screenID, displayType: plan.display(of: screenID) ?? .iPhone, locale: plan.primaryLocale)
+        AutopilotCaptureTarget(screenID: screenID, displayType: plan.display(of: screenID) ?? plan.mainDisplay, locale: plan.primaryLocale)
     }
 
     /// The candidates for a screen, best first.

@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import Atlas
 
@@ -63,14 +64,43 @@ struct InAppEventsGalleryTests {
         #expect(model.readyConcepts(of: Data.gratitude) == nil)
     }
 
-    @Test func aMissingImageAloneIsAmber() {
-        let warning = InAppEventTileNote.make([.init(text: "Event details image missing", isWarning: true)], done: "Ready to submit")
-        #expect(warning.tone == .warning)
-        let both = InAppEventTileNote.make(
-            [.init(text: "Event details image missing", isWarning: true), .init(text: "9 languages suggested")], done: "Ready to submit"
-        )
-        #expect(both == InAppEventTileNote(text: "Event details image missing · 9 languages suggested", tone: .suggestion))
+    /// Purple is what an assistant brought: a missing image and dates to
+    /// fix stay amber, whatever else waits beside them.
+    @Test func whatsMissingIsAmberBesidePurpleSuggestions() {
+        let image = InAppEventTileNote.Part(text: "Event details image missing", isWarning: true)
+        let dates = InAppEventTileNote.Part(text: "Its dates need a fix", isWarning: true)
+        let languages = InAppEventTileNote.Part(text: "9 languages suggested")
+        #expect(InAppEventTileNote.make([image], done: "Ready to submit").segments.map(\.tone) == [.warning])
+        #expect(InAppEventTileNote.make([image, dates], done: "Ready to submit").segments.map(\.tone) == [.warning, .warning])
+        let all = InAppEventTileNote.make([image, dates, languages], done: "Ready to submit")
+        #expect(all.segments.map(\.tone) == [.warning, .warning, .suggestion])
+        #expect(all.text == "Event details image missing · Its dates need a fix · 9 languages suggested")
         #expect(InAppEventTileNote.make([], done: "Ready to submit") == InAppEventTileNote(text: "Ready to submit", tone: .secondary))
+    }
+
+    /// The line itself: amber, grey separator, purple.
+    @Test func theTilesLineKeepsEachColour() {
+        let note = InAppEventTileNote.make(
+            [.init(text: "Event card missing", isWarning: true), .init(text: "2 languages suggested")], done: "Ready to submit"
+        )
+        let line = InAppEventTileNoteText.line(note)
+        #expect(String(line.characters) == note.text)
+        #expect(line.runs.map(\.swiftUI.foregroundColor) == [Palette.warn, Palette.label2, Palette.ai])
+    }
+
+    /// Winter has no images of its own and two suggested languages.
+    @Test func aDraftWithoutImagesAndWithSuggestionsShowsBoth() async {
+        store.add([Data.suggestion("ja"), Data.suggestion("ko")], for: Data.app.id)
+        let model = await makeModel()
+        var event = Data.winter
+        event.localizations = event.localizations.map { localization in
+            var localization = localization
+            localization.media = []
+            return localization
+        }
+        let segments = model.tileNote(of: event).segments
+        #expect(segments.first == .init(text: "Event card and event details missing", tone: .warning))
+        #expect(segments.last == .init(text: "2 languages suggested", tone: .suggestion))
     }
 
     @Test func thePreviewShowsEachLanguagesText() async {

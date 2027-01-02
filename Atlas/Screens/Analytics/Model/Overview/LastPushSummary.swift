@@ -37,7 +37,8 @@ struct LastPushSummary: Hashable, Sendable {
             let outcome = result.main.comparison.outcome
             let verdict = FunnelVerdict(outcome)
             return LastPushSummary(
-                changeID: change.id, title: change.title, detail: "\(pushed) · \(moved)", status: verdict?.title ?? outcome.title, verdict: verdict
+                changeID: change.id, title: change.title, detail: "\(pushed) · \(moved)",
+                status: result.main.isUnknown ? result.statusText : verdict?.title ?? outcome.title, verdict: verdict
             )
         }
     }

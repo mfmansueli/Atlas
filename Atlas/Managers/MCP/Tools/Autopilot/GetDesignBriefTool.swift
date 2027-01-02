@@ -67,7 +67,7 @@ struct GetDesignBriefTool: MCPTool {
             "canvases": .array(canvases(run: run, session: session)),
             "rightToLeft": .array(run.plan.localeCodes.filter { StoreLocaleCatalog.locale(code: $0)?.isRTL == true }.map(JSONValue.string)),
             "directions": .int(run.expectedDirections),
-            "bases": .array(TemplateStarter.allCases.map {
+            "bases": .array(TemplateStarter.starters(on: run.plan.mainDisplay).map {
                 ["base": .string($0.rawValue), "style": .string($0.style.rawValue), "what": .string($0.summary)]
             }),
             "templateFields": .array(TemplateSchema.rules.keys.sorted().map(JSONValue.string)),
@@ -286,10 +286,16 @@ struct GetDesignBriefTool: MCPTool {
                 canvas["note"] = .string(Self.duoNote(pose, plan: run.plan))
             }
             if display == .visionPro {
-                canvas["note"] = """
+                let how = """
                 Atlas lays Apple Vision Pro out itself: the template's background and headline style, the headline centered at the \
-                top, the capture in a floating window below. Design for iPhone and iPad.
+                top, the capture in a floating window below.
                 """
+                // An app only for it has no other canvas to design for.
+                canvas["note"] = .string(
+                    run.plan.takesSetScreens(.visionPro)
+                        ? "\(how) Choose the background and headline style for it: the app has no iPhone or iPad screenshots."
+                        : "\(how) Design for iPhone and iPad."
+                )
             }
             if display == .mac {
                 canvas["note"] = """

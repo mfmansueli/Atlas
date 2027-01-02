@@ -5,15 +5,19 @@
 
 import Foundation
 
-/// The two pushes Lumen Journal's Activity starts with: older texts in
-/// eight languages, and three prices. Each can be put back, as in any app.
+/// The pushes Lumen Journal's Activity starts with: older texts of 1.4 in
+/// the page's languages, the screenshots Analytics' finding is about, and
+/// three prices. Each text and price can be put back, as in any app.
+@MainActor
 enum SamplePushHistory {
     private typealias Content = SampleStorePageContent
 
     static var records: [PushRecord] {
         [
-            record(on: SampleStage.date(written(month: 10, day: 12, hour: 14, minute: 32), writtenOn: SampleStage.boardDay), pushed: texts),
-            record(on: SampleStage.date(written(month: 7, day: 14, hour: 17, minute: 5), writtenOn: SampleStage.boardDay), pushed: prices),
+            // After 1.3 came out: these are 1.4's texts.
+            record(on: SampleStage.date(written(month: 11, day: 8, hour: 14, minute: 32), writtenOn: SampleStage.boardDay), pushed: texts),
+            screenshots,
+            record(on: pricesDate, pushed: prices),
         ]
     }
 
@@ -28,11 +32,11 @@ enum SamplePushHistory {
         (.german, "Tagebuch für jeden Tag"),
         (.french, "Votre journal de tous les jours"),
         (.japanese, "毎日の日記"),
-        (.korean, "매일 쓰는 일기"),
         (.italian, "Il diario di ogni giorno"),
         (.spanishSpain, "Tu diario de cada día"),
-        (.dutch, "Je dagboek voor elke dag"),
-        (.swedish, "Din dagbok för varje dag"),
+        (.spanishMexico, "Tu diario de todos los días"),
+        (.portugueseBrazil, "Seu diário de todos os dias"),
+        (.arabic, "يومياتك كل يوم"),
     ]
 
     private static var texts: [PendingChange] {
@@ -68,28 +72,36 @@ enum SamplePushHistory {
         )
     }
 
-    // MARK: - Prices
+    // MARK: - Screenshots
 
-    private static var prices: [PendingChange] {
-        [
-            price("Mexico", alpha2: "MX", alpha3: "MEX", old: "MX$ 549.00", new: "MX$ 439.00", delta: -20),
-            price("Türkiye", alpha2: "TR", alpha3: "TUR", old: "₺1.299,99", new: "₺499,99", delta: -62),
-            price("India", alpha2: "IN", alpha3: "IND", old: "₹2,499", new: "₹999", delta: -60),
-        ]
+    /// The sets that are live, on the day Analytics' finding names.
+    private static var screenshots: PushRecord {
+        let data = ScreenshotsSampleData.self
+        let locales = data.liveLocales
+        let summary = ScreenshotPushSummary(
+            pushedCount: locales.count * data.liveDisplays.count * data.slotNames.count, failures: [], locales: locales, keptLocales: [], isRestore: false
+        )
+        return PushRecord(
+            date: data.liveDate, appID: SampleApps.AppID.lumen, appName: SampleApps.lumen.name, title: summary.title, pushed: [], screenshots: summary
+        )
     }
 
-    private static func price(_ territory: String, alpha2: String, alpha3: String, old: String, new: String, delta: Int) -> PendingChange {
-        let product = SamplePricingCatalog.lumenAnnualID
-        func request(_ point: String) -> PushRequest {
-            (try? PushRequest.json(.post, "/v1/subscriptionPrices", SubscriptionPriceCreateRequest(
-                subscriptionID: product, territoryID: alpha3, pricePointID: "\(alpha3)-\(point)", preserveCurrentPrice: true
-            ))) ?? PushRequest(method: .post, path: "/v1/subscriptionPrices")
+    // MARK: - Prices
+
+    private static var pricesDate: Date {
+        SampleStage.date(written(month: 7, day: 14, hour: 17, minute: 5), writtenOn: SampleStage.boardDay)
+    }
+
+    /// From Apple's equalized price to today's, where Pricing has its own:
+    /// Mexico, Türkiye and India.
+    private static var prices: [PendingChange] {
+        guard let product = SamplePricingCatalog.catalog(for: SampleApps.AppID.lumen).product(id: SamplePricingCatalog.lumenAnnualID) else { return [] }
+        let sheet = SamplePriceSheets.sheet(for: product, commission: .smallBusiness, canReadSales: true)
+        let factory = PriceChangeFactory(appID: SampleApps.AppID.lumen, product: product)
+        return ["MEX", "TUR", "IND"].compactMap { id in
+            guard let territory = TerritoryCatalog.standard.territory(alpha3: id), let price = sheet.prices[id] else { return nil }
+            return factory.change(for: territory, from: price.equalized, to: price.current, source: .suggestion, at: pricesDate)
         }
-        return PendingChange(
-            id: PriceChangeFactory.changeID(productID: product, territoryID: alpha3), appID: SampleApps.AppID.lumen, section: .subscriptionPricing,
-            group: String(localized: "Subscription Pricing · \("Lumen Plus Annual")"), groupID: product, title: territory, flagRegion: alpha2,
-            oldValue: old, newValue: new, deltaPercent: delta, source: .suggestion, requests: [request("new")], restoreRequests: [request("old")]
-        )
     }
 
     private static func written(month: Int, day: Int, hour: Int, minute: Int) -> Date {

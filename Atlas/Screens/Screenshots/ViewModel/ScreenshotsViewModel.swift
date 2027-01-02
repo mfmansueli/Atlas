@@ -66,6 +66,8 @@ final class ScreenshotsViewModel {
     @ObservationIgnored lazy var captions = CaptionsViewModel(screenshots: self)
     /// The Captures tab: imports and coverage.
     @ObservationIgnored lazy var captures = CapturesViewModel(screenshots: self)
+    /// Import Captures… for an app on Apple Watch or Apple Vision Pro.
+    @ObservationIgnored lazy var deviceCaptures = DeviceCapturesViewModel(screenshots: self)
     /// The Preview tab: the App Store preview and Screenshot Autopilot.
     @ObservationIgnored lazy var studio = ScreenshotStudioModel(screenshots: self)
 
@@ -81,8 +83,9 @@ final class ScreenshotsViewModel {
     /// the tab views.
     var showsLanguagePage = false
     /// Where the person is on the page (board 93A): language, Screenshots
-    /// or Header and Search, device, Preview and the picked screenshot.
-    var viewState = ScreenshotsViewState() {
+    /// or Header and Search, device, Preview and the picked screenshot. It
+    /// starts on the app's own device: iPhone, or Mac for an app only there.
+    var viewState: ScreenshotsViewState {
         didSet { if viewState.displayType != oldValue.displayType { renderVisibleCells() } }
     }
 
@@ -98,6 +101,12 @@ final class ScreenshotsViewModel {
         set { viewState.showsAllLanguages = newValue }
     }
 
+    /// The page test's page, over everything else (board 122).
+    var showsPageTest = false
+    /// Made the first time it opens, then kept: what's being prepared is
+    /// there when the person comes back.
+    var pageTest: PageTestModel?
+
     /// The language page with the suggested captions on the screenshots.
     var showsSuggestedCaptions = true
     var isAcceptAllCaptionsPresented = false
@@ -111,15 +120,21 @@ final class ScreenshotsViewModel {
 
     /// Replace, Delete, Delete All, Add or Import a Folder.
     var handSheet: ScreenshotHandSheet?
+    /// The Apple Watch size chosen for the app, while its captures are being
+    /// imported: the importer takes only it, in place of what's there.
+    var watchSizeToImport: PixelSize?
     /// Goes up with every change made by hand, so Review & Push re-reads
     /// the plan and the toolbar's "N not pushed" follows.
     var handRevision = 0
     @ObservationIgnored var captionUndo: (() async -> Void)?
+    /// Kept screenshots a restore queued, shown as not pushed.
+    @ObservationIgnored let restoredShots: ScreenshotRestoredShots
     /// The set in view: the device menu's display type. Setting it keeps
-    /// iPhone Duo's display in view, else picks the inner one.
+    /// iPhone Duo's display in view, else picks the inner one; iPhone or iPad
+    /// gives way to the app's own device when it isn't on them.
     var displayType: ScreenshotDisplayType {
         get { viewState.displayType }
-        set { viewState.device = DeviceSpec.Device(displayType: newValue, keeping: viewState.device) }
+        set { viewState.device = DeviceSpec.Device(displayType: shownDisplay(newValue), keeping: viewState.device) }
     }
 
     var thumbnailSize: ThumbnailSize = .medium
@@ -149,13 +164,17 @@ final class ScreenshotsViewModel {
         self.context = context
         self.locales = locales
         self.versions = versions
+        viewState = ScreenshotsViewState(device: context.family.mainDevice)
         fonts = services.fonts
+        let restoredShots = ScreenshotRestoredShots(appID: app.id, services: services)
+        self.restoredShots = restoredShots
         renderQueue = ScreenshotRenderQueue(
             cache: ScreenshotRenderCache(directory: services.renderCacheDirectory),
             holdCount: services.renderHoldCount,
             captureImage: { [services, app] capture, width in await services.captureImage(capture, for: app, pixelWidth: width) },
             liveImage: { [services] screenshot, width in await services.liveImage(screenshot, pixelWidth: width) },
             handImage: { [services, app] file, width in
+                if restoredShots.isRestored(file) { return await restoredShots.image(for: file, pixelWidth: width) }
                 let folder = services.handFiles
                 return await Task.detached(priority: .userInitiated) { folder.image(for: file, appID: app.id, pixelWidth: width) }.value
             }
@@ -176,6 +195,7 @@ final class ScreenshotsViewModel {
     func takeIcon(_ icon: AppIcon?) {
         guard let icon, app.icon != icon else { return }
         app.icon = icon
+        pageTest?.app = app
     }
 
     // MARK: - Loading
@@ -196,11 +216,16 @@ final class ScreenshotsViewModel {
     }
 
     /// The Store Page loaded another version. Reloads only once the view
-    /// has loaded; until then the first load picks the new context up.
+    /// has loaded; until then the first load picks the new context up. The
+    /// device in view stays, unless it's the one the page started on or one
+    /// the app no longer has.
     func update(context: ScreenshotsContext) async {
         guard context != self.context else { return }
+        let isOnStart = viewState.device == self.context.family.mainDevice
         self.context = context
+        if isOnStart { viewState.device = context.family.mainDevice }
         if isLoaded { await load() }
+        leaveMissingDevice()
     }
 
     var isLoaded: Bool { document != nil }
@@ -208,10 +233,12 @@ final class ScreenshotsViewModel {
     /// Builds the matrix from the current document off the main actor,
     /// then queues the renders the current display type shows.
     func rebuild() async {
-        guard let document else { return }
+        guard let document = document?.followingCopies(in: live) else { return }
+        if self.document != document { self.document = document }
+        let shown = restoredShots.showing(in: document, live: live, context: context, locales: locales)
         let snapshot = ScreenshotsSnapshot(
-            document: document, live: live, primaryLocale: context.primaryLocale, locales: locales,
-            version: context.version, fonts: fonts, ratings: ratings, reviews: reviews
+            document: shown, live: live, primaryLocale: context.primaryLocale, locales: locales,
+            version: context.version, fonts: fonts, ratings: ratings, reviews: reviews, family: context.family
         )
         matrix = await Task.detached(priority: .userInitiated) {
             ScreenshotMatrixBuilder().build(snapshot)
@@ -343,7 +370,7 @@ final class ScreenshotsViewModel {
         let failed = matrix.failedCells.count
         if failed == 1 { parts.append(String(localized: "1 check failed")) }
         if failed > 1 { parts.append(String(localized: "\(failed) checks failed")) }
-        parts.append(String(localized: "both display types"))
+        if context.family.hasIPhoneAndIPad { parts.append(String(localized: "both display types")) }
         return parts.joined(separator: " · ")
     }
 
@@ -356,8 +383,10 @@ final class ScreenshotsViewModel {
     /// S / M / L shows once there's a matrix to size.
     var showsThumbnailSizes: Bool { tab == .sets && hasCaptures && hasTemplate }
 
-    /// Why each display type templates don't render is left out.
+    /// Why each display type templates don't render is left out. None for an
+    /// app on one device: the notes compare with iPhone and iPad.
     var otherDisplayTypeNotes: [(ScreenshotDisplayType, String)] {
+        guard context.family.hasIPhoneAndIPad else { return [] }
         let notes = services.otherDisplayTypeNotes(for: app)
         let rendered = renderedDisplays
         return ScreenshotDisplayType.allCases.filter { !rendered.contains($0) }.compactMap { type in notes[type].map { (type, $0) } }

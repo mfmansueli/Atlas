@@ -37,7 +37,6 @@ extension OverviewPerformer {
                 comment: "kind:toast · a link copied from the primary language"
             )
         navigator.toast = WorkspaceToast(message: ToastMessage(text: text, canUndo: true), undo: written.undo)
-        await checkAgain()
     }
 
     /// "1.2.1" becomes "1.2.2" in each language's What's New.
@@ -53,7 +52,6 @@ extension OverviewPerformer {
             ? String(localized: "Fixed What’s New in 1 language. In Review & Push.", comment: "kind:toast · Fix It on the Overview")
             : String(localized: "Fixed What’s New in \(written.count) languages. In Review & Push.", comment: "kind:toast · Fix All on the Overview")
         navigator.toast = WorkspaceToast(message: ToastMessage(text: text, canUndo: true), undo: written.undo, unfixes: row.id)
-        await checkAgain()
     }
 
     /// Save Link: in every language that used the broken one.
@@ -71,7 +69,6 @@ extension OverviewPerformer {
         fixed.add(fix.fixedRow, for: app.id)
         let text = String(localized: "Link saved. In Review & Push.", comment: "kind:toast · Save Link on the Overview")
         navigator.toast = WorkspaceToast(message: ToastMessage(text: text, canUndo: true), undo: written.undo, unfixes: fix.fixedRow.id)
-        await checkAgain()
     }
 
     /// Restore…: the earlier screenshots, texts or prices go to Review &
@@ -83,6 +80,8 @@ extension OverviewPerformer {
     }
 
     /// The questions are saved: what the version still needs, if anything.
+    /// Age Rating went to Apple, not to Review & Push, so the App Review
+    /// checks read the app again.
     func questionsSaved(_ count: Int) {
         let saved = count == 1
             ? String(localized: "1 answer saved.", comment: "kind:toast · Apple’s questions")
@@ -92,5 +91,6 @@ extension OverviewPerformer {
             text += " " + String(localized: "\(release.versionString) can be submitted.", comment: "kind:toast · Apple’s questions, after “4 answers saved.”")
         }
         navigator.toast = WorkspaceToast(message: ToastMessage(text: text))
+        Task { await checkAgain() }
     }
 }

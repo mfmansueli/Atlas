@@ -51,13 +51,19 @@ struct RetentionReport: Hashable, Sendable {
         var id: String { name }
     }
 
-    /// One week's save rate, with a message and with none.
+    /// One week's save rate, with a message and with none, and the people
+    /// behind each: how many opened the cancel screen, and stayed.
     struct Week: Hashable, Sendable, Identifiable {
         var last: AnalyticsDay
+        /// nil with too few people for a point.
         var withMessage: Double?
         var noMessage: Double?
+        var withMessageOpened = 0
+        var withMessageStayed = 0
+        var noMessageOpened = 0
+        var noMessageStayed = 0
 
-        var id: Int { last.number }
+        var id: AnalyticsDay { last }
     }
 
     /// Complete days only.

@@ -54,7 +54,7 @@ extension OverviewVersionFacts {
         blockers = release.submissionBlockers
         self.fixed = fixed
         risksCheckedAt = report?.checkedAt
-        let hidden = Set(fixed.map(\.id)).union(Self.askedAbove(blockers, compliance: release.appInformationModel()?.complianceReport))
+        let hidden = Set(fixed.map(\.id)).union(Self.saidAbove(blockers, information: release.appInformationModel()))
         risks = Self.openRisks(in: report, primary: primaryLocale, hidden: hidden, isPutOff: isPutOff)
         primaryNamesVersion = Self.namesVersion(version, rows: release.whatsNewRows, primary: primaryLocale)
         whatsNewWriter = Self.writer(of: release.whatsNewRows)
@@ -70,6 +70,15 @@ extension OverviewVersionFacts {
             let id = "risk.\(risk.id)"
             return OverviewRiskText.isInTheWay(risk, primary: primary) && !hidden.contains(id) && !isPutOff(id)
         }
+    }
+
+    /// Risks the version card itself knows better: what "Apple needs this"
+    /// asks, and age rating questions answered since the last check.
+    @MainActor
+    static func saidAbove(_ blockers: [SubmissionBlocker], information: AppInformationViewModel?) -> Set<OverviewRowContent.ID> {
+        var said = askedAbove(blockers, compliance: information?.complianceReport)
+        if information?.unansweredAgeRatingQuestions?.isEmpty == true { said.insert(riskID(.ageRating, "unanswered")) }
+        return said
     }
 
     /// Risks that say again what "Apple needs this" already asks: a

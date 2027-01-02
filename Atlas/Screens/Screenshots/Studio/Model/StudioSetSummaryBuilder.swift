@@ -7,7 +7,8 @@ import Foundation
 
 /// The Current set / New set card under the preview: how the set was made,
 /// which languages have their own, iPad, iPhone Duo (required soon), Apple
-/// Watch and Apple Vision Pro when the app runs there, and its checks.
+/// Watch and Apple Vision Pro when the app runs there, and its checks. An
+/// app that isn't on iPhone has only its own device's lines.
 struct StudioSetSummaryBuilder {
     var preview: StudioPreviewBuilder
     var templateVersion: Int?
@@ -36,6 +37,38 @@ struct StudioSetSummaryBuilder {
             let names = missing.prefix(3).map(\.shortName) + (missing.count > 3 ? [String(localized: "\(missing.count - 3) more")] : [])
             languages += "; " + String(localized: "\(names.formatted(.list(type: .and))) show \(primary.shortName)")
         }
+        var lines: [StudioSetSummary.Line] = [
+            .init(label: String(localized: "Made"), value: madeValue()),
+            .init(label: String(localized: "Languages"), value: own.isEmpty ? String(localized: "None yet") : languages),
+        ]
+        if preview.family.hasIPhoneAndIPad { lines += iPadAndDuoLines(locales: locales) }
+        for display in ScreenshotDisplayType.ownScreens where devices.contains(display) {
+            lines.append(.init(label: display.shortTitle, value: ownLiveValue(display, locales: locales)))
+        }
+        // Apple Watch's and Apple Vision Pro's own line says how many.
+        if !preview.family.mainDisplay.hasOwnScreens {
+            lines.append(.init(label: String(localized: "Screenshots"), value: mainCountValue()))
+        }
+        return StudioSetSummary(
+            title: String(localized: "Current set", comment: "kind:title · Screenshots, the set App Store Connect has now"), pill: preview.place.title,
+            pillStyle: .neutral, lines: lines
+        )
+    }
+
+    /// "5 on iPhone in English"; "5 on Mac in English" in a Mac app.
+    private func mainCountValue() -> String {
+        let primary = preview.primaryLocale
+        let display = preview.family.mainDisplay
+        let count = preview.live.set(locale: primary.code, displayType: display)?.screenshots.count ?? 0
+        guard display != .iPhone else { return String(localized: "\(count) on iPhone in \(primary.shortName)") }
+        return String(
+            localized: "\(count) on \(display.shortTitle) in \(primary.shortName)",
+            comment: "kind:description · the current set's screenshots in an app that isn't on iPhone: \"5 on Mac in English\""
+        )
+    }
+
+    private func iPadAndDuoLines(locales: [StoreLocale]) -> [StudioSetSummary.Line] {
+        let live = preview.live
         let codes = Set(locales.map(\.code))
         let iPadSets = live.screenshotSets.filter { $0.displayType == .iPad && !$0.screenshots.isEmpty }
         let iPad = iPadSets.isEmpty
@@ -45,21 +78,10 @@ struct StudioSetSummaryBuilder {
         let duo = duoSets.isEmpty
             ? String(localized: "None yet: required from April 2027")
             : String(localized: "Own screenshots in \(codes.intersection(duoSets.map(\.locale)).count) of \(locales.count) languages")
-        let phoneCount = live.set(locale: primary.code, displayType: .iPhone)?.screenshots.count ?? 0
-        var lines: [StudioSetSummary.Line] = [
-            .init(label: String(localized: "Made"), value: madeValue()),
-            .init(label: String(localized: "Languages"), value: own.isEmpty ? String(localized: "None yet") : languages),
+        return [
             .init(label: String(localized: "iPad"), value: iPad),
             .init(label: String(localized: "iPhone Duo"), value: duo),
         ]
-        for display in ScreenshotDisplayType.ownScreens where devices.contains(display) {
-            lines.append(.init(label: display.shortTitle, value: ownLiveValue(display, locales: locales)))
-        }
-        lines.append(.init(label: String(localized: "Screenshots"), value: String(localized: "\(phoneCount) on iPhone in \(primary.shortName)")))
-        return StudioSetSummary(
-            title: String(localized: "Current set", comment: "kind:title · Screenshots, the set App Store Connect has now"), pill: preview.place.title,
-            pillStyle: .neutral, lines: lines
-        )
     }
 
     /// "None yet", "2 English captures" when only the primary language has
@@ -92,7 +114,12 @@ struct StudioSetSummaryBuilder {
         var design = [preview.newSetName ?? String(localized: "Template")]
         if let templateVersion { design.append(String(localized: "template v\(templateVersion)")) }
         if let direction = run?.chosenDirection { design.append(direction.sourceTitle) }
-        let captures = if let run, let client = run.client {
+        let captures = if let run, let client = run.client, run.plan.capturesOnlyOnMac {
+            String(
+                localized: "\(client) on this Mac · \(relative(run.finishedAt ?? run.createdAt))",
+                comment: "kind:description · who captured the new set of a Mac app, and when: \"Claude Code on this Mac · 2 hours ago\""
+            )
+        } else if let run, let client = run.client {
             String(localized: "\(client) in Simulator · \(relative(run.finishedAt ?? run.createdAt))")
         } else if captureCount == 1 {
             String(localized: "1 capture")

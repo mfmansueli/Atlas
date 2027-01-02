@@ -22,7 +22,7 @@ struct ReviewViewerFile: Hashable, Sendable {
     var previewFile: ExtrasPreviewFile {
         let display = ScreenshotDisplayType.allCases.first { display in
             guard let spec = AppPreviewSpec.spec(for: display, landscape: false) else { return false }
-            return spec.pixelSize == pixelSize || spec.pixelSize.rotated == pixelSize
+            return spec.accepts(pixelSize)
         } ?? .iPhone
         return ExtrasPreviewFile(
             displayType: display, locale: "", recordedLocale: "", fileID: url.lastPathComponent, seconds: 0, pixelSize: pixelSize,

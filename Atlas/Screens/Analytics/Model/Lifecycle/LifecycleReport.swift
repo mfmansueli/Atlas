@@ -55,6 +55,8 @@ struct LifecycleReport: Hashable, Sendable {
     var recovered: Int
     /// Canceled at the end of the 60-day retry.
     var lost: Int
+    /// The same, by subscription.
+    var lostBySubscription: [String: Int] = [:]
     /// Voluntary and involuntary churn together.
     var cancellations: Int
     /// From the newest Subscription State day; nil without one.

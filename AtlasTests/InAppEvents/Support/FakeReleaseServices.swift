@@ -19,7 +19,18 @@ final class FakeReleaseServices: ReleaseServices {
     private(set) var actions: [String] = []
     private(set) var reviewReads = 0
 
-    func status(for _: StoreApp, platform _: String?) async throws -> ReleaseStatus? { status }
+    /// The next read of the version ends with this, and answers what was
+    /// true when it began.
+    var statusHold: AsyncStream<Void>?
+
+    func status(for _: StoreApp, platform _: String?) async throws -> ReleaseStatus? {
+        let read = status
+        if let hold = statusHold {
+            statusHold = nil
+            for await _ in hold {}
+        }
+        return read
+    }
 
     func review(for _: StoreApp, platform _: String?) async throws -> ReviewSnapshot {
         reviewReads += 1

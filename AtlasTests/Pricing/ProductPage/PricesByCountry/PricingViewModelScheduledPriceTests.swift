@@ -33,7 +33,7 @@ struct PricingViewModelScheduledPriceTests {
 
     @Test func theRowSaysFromWhichDay() async throws {
         let japan = try await row(model(), "JPN")
-        #expect(japan.scheduledText?.hasSuffix("from Jan 5") == true, "\(japan.scheduledText ?? "")")
+        #expect(japan.scheduledText?.hasSuffix("from \(WaysToPayText.shortDay("2027-01-05"))") == true, "\(japan.scheduledText ?? "")")
         #expect(japan.canCancelScheduled)
         #expect(japan.suggestion == nil)
     }
@@ -45,11 +45,11 @@ struct PricingViewModelScheduledPriceTests {
         let change = try #require(japansChange)
         #expect(change.requests.compactMap(ScheduledPriceRemoval.init).map(\.price.id) == ["debug-later-JPN"])
         #expect(change.requests.count == 1)
-        #expect(change.creation?.fields.first?.oldValue.hasSuffix("from Jan 5") == true)
+        #expect(change.creation?.fields.first?.oldValue.hasSuffix("from \(WaysToPayText.shortDay("2027-01-05"))") == true)
         let cancelled = try row(model, "JPN")
         #expect(cancelled.isPending)
         #expect(cancelled.pendingChange == nil)
-        #expect(cancelled.wasText?.contains("from Jan 5") == true)
+        #expect(cancelled.wasText?.contains("from \(WaysToPayText.shortDay("2027-01-05"))") == true)
         #expect(model.toast?.canUndo == true)
 
         model.undoCountryChange(productID: annual, territoryID: "JPN")

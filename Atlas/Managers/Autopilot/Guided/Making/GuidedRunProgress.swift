@@ -63,7 +63,9 @@ struct GuidedRunProgress: Hashable, Sendable {
         let left = capturing + AutopilotEstimate.recordingMinutes(for: run.plan)
         return GuidedRunProgress(
             title: String(localized: "Starting \(client)"), fraction: 0.02,
-            line: String(localized: "\(client) opens the project, starts Simulator") + aboutLeft(left),
+            line: (run.plan.capturesOnlyOnMac
+                ? String(localized: "\(client) opens the project", comment: "kind:description · a run that captures only a Mac app is starting")
+                : String(localized: "\(client) opens the project, starts Simulator")) + aboutLeft(left),
             minutesLeft: left > 0 ? left : nil, isCounted: false
         )
     }
@@ -83,7 +85,7 @@ struct GuidedRunProgress: Hashable, Sendable {
             let line = waiting == 1
                 ? String(localized: "\(done) of \(total) captures · 1 needs you")
                 : String(localized: "\(done) of \(total) captures · \(waiting) need you")
-            return GuidedRunProgress(title: String(localized: "Capturing in Simulator"), fraction: fraction(done, total), line: line)
+            return GuidedRunProgress(title: capturingTitle(run.plan), fraction: fraction(done, total), line: line)
         }
         // The pace from this start's first capture (building the app and
         // picking the screens come before it), with pauses cut short. The
@@ -102,7 +104,14 @@ struct GuidedRunProgress: Hashable, Sendable {
             ? String(localized: "\(done) of \(total) captures · \(again) again")
             : String(localized: "\(done) of \(total) captures")
         let line = count + aboutLeft(left)
-        return GuidedRunProgress(title: String(localized: "Capturing in Simulator"), fraction: fraction(done, total), line: line, minutesLeft: left)
+        return GuidedRunProgress(title: capturingTitle(run.plan), fraction: fraction(done, total), line: line, minutesLeft: left)
+    }
+
+    /// A Mac app runs on this Mac, with no simulator.
+    private static func capturingTitle(_ plan: AutopilotPlan) -> String {
+        plan.capturesOnlyOnMac
+            ? String(localized: "Capturing on this Mac", comment: "kind:title · a run that captures only a Mac app")
+            : String(localized: "Capturing in Simulator")
     }
 
     /// Screens already captured that the person asked to retry.

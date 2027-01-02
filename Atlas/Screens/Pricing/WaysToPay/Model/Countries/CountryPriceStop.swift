@@ -22,7 +22,10 @@ enum CountryPriceStop {
                 comment: "kind:error"
             )
             : String(
-                localized: "12 monthly payments in \(place) come to \(total), over 1.5 times this price. Lower them first in Ways to Pay.",
+                localized: """
+                12 monthly payments in \(place) come to \(total), over \(MonthlyPlanRule.highestText) times this price. \
+                Lower them first in Ways to Pay.
+                """,
                 comment: "kind:error"
             )
     }

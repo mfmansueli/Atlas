@@ -88,6 +88,18 @@ enum SampleText {
             : String(localized: "\(count) things you submitted", comment: "kind:label")
     }
 
+    /// App Review's message, in the Submit sheet after Show a Rejection.
+    static func rejectionMessage(_ subscription: String) -> String {
+        String(
+            localized: "“We couldn’t find where to buy \(subscription).” Made up for the sample.",
+            comment: "kind:description · Submit sheet’s note, a rejected version in the Sample App; the subscription’s name"
+        )
+    }
+
+    static let reasonInYourApp = String(
+        localized: "In your own app, Apple’s message says why.", comment: "kind:description · Submit sheet, a rejected item in the Sample App"
+    )
+
     static let seeOrCancel = String(localized: "See them, or cancel the submission", comment: "kind:label")
 
     static func submittedWith(_ version: String) -> String {

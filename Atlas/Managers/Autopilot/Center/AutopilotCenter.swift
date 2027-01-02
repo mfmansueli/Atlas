@@ -137,12 +137,15 @@ final class AutopilotCenter {
 
     /// Run Autopilot…: a new run at Plan, keeping the last run's captures
     /// that still fit. A run in progress is kept, and so is an open plan,
-    /// with the rules made since (iPhone Duo).
+    /// with the rules made since (iPhone Duo); `plan`, made from it, takes
+    /// its place only when it was planned around a device the app doesn't
+    /// have, like iPhone for a visionOS app.
     @discardableResult
     func prepare(appID: StoreApp.ID, versionString: String, plan: AutopilotPlan) -> AutopilotRun {
         if var current = runs[appID], current.stage != .ready {
             guard current.stage == .plan else { return current }
-            current.plan = AutopilotPlanner.applyingRules(to: current.plan)
+            let movesDevice = current.plan.displayTypes.contains(.iPhone) != plan.displayTypes.contains(.iPhone)
+            current.plan = movesDevice ? plan : AutopilotPlanner.applyingRules(to: current.plan)
             current.keptCaptureCount = current.keptTargetCount
             runs[appID] = current
             scheduleSave()

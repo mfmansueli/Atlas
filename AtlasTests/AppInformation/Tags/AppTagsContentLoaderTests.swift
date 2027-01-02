@@ -19,9 +19,10 @@ struct AppTagsContentLoaderTests {
             .content(for: AppInformationTestSupport.app, appInfoID: appInfoID)
     }
 
-    private let texts = CannedHTTPResponse(
-        body: #"{"data":[{"type":"appInfoLocalizations","id":"l1","attributes":{"name":"Lumen — Daily Journal","subtitle":"Mood journal & prompts"}}]}"#
-    )
+    private let texts = CannedHTTPResponse(body: #"""
+    {"data":[{"type":"appInfoLocalizations","id":"l0","attributes":{"locale":"de-DE","name":"Lumen — Tagebuch","subtitle":"Stimmung & Fragen"}},
+    {"type":"appInfoLocalizations","id":"l1","attributes":{"locale":"en-US","name":"Lumen — Daily Journal","subtitle":"Mood journal & prompts"}}]}
+    """#)
 
     @Test func everyPageAndTheTextsForThePreview() async throws {
         let next = "https://api.appstoreconnect.apple.com/v1/apps/\(Support.appID)/appTags?cursor=2"
@@ -40,7 +41,8 @@ struct AppTagsContentLoaderTests {
         #expect(query.contains(URLQueryItem(name: "fields[appTags]", value: "name,visibleInAppStore")))
         #expect(!first.absoluteString.contains("territories"), "Apple deprecates it")
         #expect(transport.requests.allSatisfy { $0.httpMethod == "GET" })
-        #expect(transport.requests.last?.url?.absoluteString.contains("en-US") == true)
+        // The Store Page's own request, so either can use the other's answer.
+        #expect(transport.requests.last?.url?.absoluteString.hasSuffix("/v1/appInfos/info-next/appInfoLocalizations?limit=200") == true)
     }
 
     @Test func withoutTheTextsTheTagsStillShow() async throws {

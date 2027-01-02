@@ -65,7 +65,8 @@ struct AnalyticsSectionView: View {
         .accessibilityIdentifier("workspace.analytics")
         .task(id: app.id) { await start() }
         .onChange(of: navigator.refreshCount) {
-            Task { await viewModel?.refresh(force: true) }
+            guard navigator.refreshes(.analytics, of: app.id) else { return }
+            Task { await readAgain() }
         }
         .onChange(of: summaries.pricing[app.id]?.value) { configure() }
         .onChange(of: history.records) { configure() }
@@ -113,6 +114,16 @@ struct AnalyticsSectionView: View {
         if kept?.needsLoad(.analytics, refreshCount: navigator.refreshCount) ?? true {
             await Self.readContext(model, services: services, versions: versions, into: kept, refreshCount: navigator.refreshCount)
         }
+        await refresh
+    }
+
+    /// Refresh: the reports, and what the other sections know, whose stamp
+    /// tells the window this section is read.
+    private func readAgain() async {
+        guard let viewModel else { return }
+        let count = navigator.refreshCount
+        async let refresh: Void = viewModel.refresh(force: true)
+        await Self.readContext(viewModel, services: services, versions: versions, into: sectionModels?.models(for: app.id), refreshCount: count)
         await refresh
     }
 

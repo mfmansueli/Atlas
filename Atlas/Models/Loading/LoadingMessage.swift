@@ -15,6 +15,16 @@ struct LoadingMessage: Equatable, Sendable {
     let spoken: String
     /// The grey line over the skeleton; nil where the design shows none.
     var line: String?
+    /// The skeleton stands for a section's whole page, before its first
+    /// read: a wait for Apple is told over it (`AppleWaitPage`).
+    var isWholePage = false
+
+    /// "Loading the reviews. Paused: Apple asked for fewer requests. …":
+    /// with why it takes longer, for a whole page.
+    func spoken(waiting sentence: String?) -> String {
+        guard isWholePage, let sentence else { return spoken }
+        return "\(spoken). \(sentence)"
+    }
 
     /// README-DS §9's limit for a loading line.
     static let maximumLineWords = 6

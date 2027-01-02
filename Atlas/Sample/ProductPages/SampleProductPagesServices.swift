@@ -71,8 +71,8 @@ struct SampleProductPagesServices: ProductPagesServices {
 
     // MARK: - Screenshots
 
-    /// The default page's sets: the ones Screenshots pushed on Oct 12, in
-    /// the language (English where none was drawn).
+    /// The default page's sets: the ones Screenshots pushed, in the
+    /// language (English where none was drawn).
     func defaultScreenshots(localizationID _: String, locale: String) async throws -> [LiveScreenshotSet] {
         Self.sets(locale: locale)
     }

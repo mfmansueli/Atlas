@@ -35,6 +35,11 @@ struct WorkspaceServices {
     var promotedPurchases: any PromotedPurchasesServices
     /// Where Review & Push sends writes.
     var push: any PushTransport
+    /// The account's client, for `sharingReads`; nil with made-up data.
+    var client: AppStoreConnectClient?
+    /// Where the sections' reads wait when Apple asks for fewer requests;
+    /// nil with made-up data, which asks Apple nothing.
+    var waits: AppleWaitCenter?
 
     /// Screenshots; they come with the store page's services.
     var screenshots: any ScreenshotsServices { storePage.screenshots }
@@ -44,7 +49,7 @@ struct WorkspaceServices {
             appList: LiveAppListServices(client: client),
             pricing: LivePricingServices(client: client),
             storePage: LiveStorePageServices(client: client),
-            appInformation: LiveAppInformationServices(client: client),
+            appInformation: LiveAppInformationServices(client: client.limited(to: .appInformation)),
             retention: LiveRetentionServices(client: client),
             appPriceAvailability: LiveAppPriceAvailabilityServices(client: client),
             analytics: LiveAnalyticsServices(client: client),
@@ -54,7 +59,25 @@ struct WorkspaceServices {
             productPages: LiveProductPagesServices(client: client),
             nominations: LiveNominationsServices(client: client),
             promotedPurchases: LivePromotedPurchasesServices(client: client),
-            push: client
+            push: client,
+            client: client,
+            waits: client.waits
         )
+    }
+
+    /// The same services for the sections and the overview's numbers: the
+    /// ones that read the app's versions, app infos or their texts take what
+    /// another just read (`AppStoreConnectReads`). Whoever isn't handed
+    /// these asks Apple: a push, the version's state in review, and the
+    /// tools assistants call.
+    var sharingReads: WorkspaceServices {
+        guard let client = client?.sharingReads else { return self }
+        var services = self
+        services.storePage = LiveStorePageServices(client: client)
+        services.appInformation = LiveAppInformationServices(client: client.limited(to: .appInformation))
+        services.reviews = LiveReviewsServices(client: client)
+        services.productPages = LiveProductPagesServices(client: client)
+        services.nominations = LiveNominationsServices(client: client)
+        return services
     }
 }

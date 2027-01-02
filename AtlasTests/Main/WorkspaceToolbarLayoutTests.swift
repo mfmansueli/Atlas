@@ -115,6 +115,17 @@ struct WorkspaceToolbarLayoutTests {
         #expect(folded.titleRoom == 400 - WorkspaceToolbarLayout.fixedRoom - WorkspaceToolbarLayout.titleInset)
     }
 
+    /// The sentence of a wait for Apple (README-DS §35) shows whole beside
+    /// the sidebar in the smallest window, where the title goes otherwise.
+    @Test func aWaitForAppleKeepsItsLineInTheSmallestWindow() {
+        let smallest = layout(604)
+        #expect(!smallest.showsTitle(isWaiting: false))
+        #expect(smallest.showsTitle(isWaiting: true))
+        #expect(smallest.titleRoom(isWaiting: true) ?? 0 >= 370)
+        #expect(layout(1400).titleRoom(isWaiting: true) == WorkspaceToolbarLayout.maxWaitingTitleWidth)
+        #expect(layout(1400).titleRoom == WorkspaceToolbarLayout.maxTitleWidth)
+    }
+
     @Test func theTitleIsOfferedNoRoomBeforeTheColumnIsMeasured() {
         #expect(WorkspaceToolbarLayout().titleRoom == nil)
     }

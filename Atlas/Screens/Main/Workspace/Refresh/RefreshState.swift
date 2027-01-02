@@ -50,6 +50,16 @@ enum RefreshState: Hashable, Sendable {
         .refreshing(lastUpdated: lastUpdated)
     }
 
+    /// Whether the last refresh read all it asked for. Until one did, a
+    /// push reads everything again, not only what it changed: a few good
+    /// reads would hide what's still missing.
+    var isUpToDate: Bool {
+        switch self {
+        case .updated, .readOnly: true
+        case .idle, .refreshing, .failed, .offline: false
+        }
+    }
+
     /// Whether the status line has something to say (README-DS §15: only
     /// when something is wrong).
     var needsStatusLine: Bool {

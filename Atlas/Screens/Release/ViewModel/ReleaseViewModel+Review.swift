@@ -28,7 +28,7 @@ extension ReleaseViewModel {
     func readReview(force: Bool = false, olderThan age: TimeInterval = reviewAge) async {
         // A forced read is after a write: one that started before it doesn't
         // have what it changed.
-        while force, isReadingReview { try? await Task.sleep(for: .milliseconds(50)) }
+        while force, isReadingReview { await Self.pause() }
         guard !isReadingReview, let status else { return }
         if !force, let reviewReadAt, now().timeIntervalSince(reviewReadAt) < age { return }
         isReadingReview = true
@@ -97,6 +97,7 @@ extension ReleaseViewModel {
         facts.names = reviewNames(facts.items)
         facts.liveVersion = review?.liveVersion
         if phase == .rejected, status?.submission?.hasUnresolvedIssues == true { facts.resubmitBuild = selectedBuild?.number }
+        if sampleState != nil { facts.sampleMessage = SampleRejection.message }
         facts.sentFirst = sentFirst(before: facts)
         facts.hasUnread = reviewFailed || review?.unread.isEmpty == false
         facts.justSentID = justSentID

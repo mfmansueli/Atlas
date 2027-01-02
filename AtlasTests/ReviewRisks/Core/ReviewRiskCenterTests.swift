@@ -70,6 +70,8 @@ struct ReviewRiskCenterTests {
         #expect(ran["risks"] == .int(2))
         #expect(ran["blocksReview"] == .int(1))
         #expect(ran["notChecked"] == .int(1))
+        #expect(ran["upToDate"] == .bool(true))
+        #expect(GetOverviewTool.appReview(report([]), isOutOfDate: true)["upToDate"] == .bool(false))
     }
 
     @Test func theToolNamesEveryProjectCheck() throws {

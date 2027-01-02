@@ -79,6 +79,21 @@ struct LiveScreenshotsServicesTests {
         #expect(previews.durationTitle == nil)
     }
 
+    /// Apple Watch has a set per size: each is read, with its type.
+    @Test func everyAppleWatchSizeIsRead() async throws {
+        let sets = Canned.page([
+            Canned.screenshotSet("series10", displayType: "APP_WATCH_SERIES_10", screenshots: ["w1"]),
+            Canned.screenshotSet("phone", displayType: "APP_IPHONE_67", screenshots: ["p1"]),
+        ], included: [Canned.screenshot("w1", fileName: "w.png", checksum: "c1"), Canned.screenshot("p1", fileName: "p.png", checksum: "c2")])
+        let transport = Self.transport([sets, Canned.page([])])
+        let live = try await services(transport).liveScreenshots(for: app, localizations: [.englishUS: "vl-en"])
+        let watch = try #require(live.set(locale: "en-US", displayType: .watch))
+        #expect(watch.id == "series10")
+        #expect(watch.watchType == .series10)
+        #expect(watch.screenshots.map(\.id) == ["w1"])
+        #expect(live.set(locale: "en-US", displayType: .iPhone)?.watchType == nil)
+    }
+
     @Test func theScreenshotRequestIncludesTheScreenshots() async throws {
         let transport = Self.transport([Canned.page([]), Canned.page([])])
         _ = try await services(transport).liveScreenshots(for: app, localizations: [.englishUS: "vl-en"])

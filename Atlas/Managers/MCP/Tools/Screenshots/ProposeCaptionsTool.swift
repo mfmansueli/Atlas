@@ -6,7 +6,7 @@
 import Foundation
 
 /// `propose_captions`: captions per locale and slot. Each is measured
-/// against the current template on iPhone and iPad; the ones that fit go
+/// against the current template on the app's devices; the ones that fit go
 /// into one proposal in the app's Proposals sheet, the rest are refused
 /// with by how much.
 struct ProposeCaptionsTool: MCPTool {
@@ -18,7 +18,8 @@ struct ProposeCaptionsTool: MCPTool {
         sentence, at most \(AssistantTextLimits.why) characters), optional details and confidence 1–3; a gloss says \
         what a caption not in English means, and kicker is the short line over the headline for a template that shows \
         one (get_template's caption.kicker). locale "all" sends the same item to every language the set has. Each item is measured \
-        against the current template on iPhone and iPad and refused when it doesn't fit (the reason says by how \
+        against the current template on the app's devices (iPhone and iPad, or the one it's for) and refused when it \
+        doesn't fit (the reason says by how \
         much, e.g. "needs 3 lines at 72 u; the template allows 2"), when the font can't draw it, when the \
         locale is unknown, or when App Review would reject it: pricing such as “free”, prices, discounts or trials \
         (Guideline 2.3.7), other platforms (2.3.10), beta or demo (2.2), placeholders (2.1), “coming soon” (2.3) \
@@ -84,6 +85,8 @@ struct ProposeCaptionsTool: MCPTool {
         guard let template = draft.document.template else {
             return .refused(String(localized: "\(draft.app.name) has no screenshot template yet, so captions can’t be measured."), target: draft.target)
         }
+        let displays = await MCPScreenshotDevices.load(for: draft, in: context.workspace).captioned
+        guard !displays.isEmpty else { return .refused(Self.noCaptions, target: draft.target) }
         var queued: [CaptionProposalItem] = []
         var results: [JSONValue] = []
         var lines: [MCPToolOutcome.LogLine] = []
@@ -91,7 +94,7 @@ struct ProposeCaptionsTool: MCPTool {
             let code = item["locale"]?.stringValue ?? ""
             let number = item["slot"]?.intValue ?? 0
             let target = "\(draft.app.name) · \(code) · " + String(localized: "slot \(number)")
-            switch check(item, template: template, draft: draft) {
+            switch check(item, template: template, draft: draft, displays: displays) {
             case let .success(proposed):
                 queued.append(proposed)
                 results.append(["locale": .string(proposed.locale), "slot": .int(number), "status": "queued"])
@@ -129,7 +132,17 @@ struct ProposeCaptionsTool: MCPTool {
         String(localized: "\(issues.assistantReason) Write the caption again without it.")
     }
 
-    private func check(_ item: JSONValue, template: ScreenshotTemplate, draft: MCPScreenshotsDraft) -> Result<CaptionProposalItem, Refusal> {
+    /// An app only for Apple Watch has no caption to write or measure.
+    static var noCaptions: String {
+        String(
+            localized: "Apple Watch screenshots have no captions: each is the capture itself.",
+            comment: "kind:error · an assistant sent or measured a caption for an app only for Apple Watch"
+        )
+    }
+
+    private func check(
+        _ item: JSONValue, template: ScreenshotTemplate, draft: MCPScreenshotsDraft, displays: [ScreenshotDisplayType]
+    ) -> Result<CaptionProposalItem, Refusal> {
         guard let code = item["locale"]?.stringValue, let locale = StoreLocaleCatalog.resolve(code).locale else {
             return .failure(Refusal(message: String(localized: "“\(item["locale"]?.stringValue ?? "")” isn’t an App Store locale.")))
         }
@@ -146,11 +159,11 @@ struct ProposeCaptionsTool: MCPTool {
         let slot = number - 1
         let current = draft.document.captions.caption(locale: locale.code, slot: slot)
         let caption = ScreenshotCaption(headline: headline, subhead: subhead ?? current?.subhead, kicker: kicker ?? current?.kicker)
-        for display in draft.document.renderedDisplays {
+        for display in displays {
             let layout = draft.layout(template, locale: locale, slot: slot, displayType: display, caption: caption)
             if let problem = layout.headlineFont.problem { return .failure(Refusal(message: problem)) }
             if !layout.headline.fits {
-                let suffix = display == .iPhone ? "" : " " + String(localized: "on \(display.title)")
+                let suffix = display == displays.first ? "" : " " + String(localized: "on \(display.title)")
                 return .failure(Refusal(message: layout.headline.refusalText + suffix))
             }
         }
@@ -167,7 +180,7 @@ struct ProposeCaptionsTool: MCPTool {
             copy["headline"] = .string(natural)
             copy["natural"] = nil
             copy["naturalMeans"] = nil
-            if case let .failure(refusal) = check(.object(copy), template: template, draft: draft) {
+            if case let .failure(refusal) = check(.object(copy), template: template, draft: draft, displays: displays) {
                 return .failure(Refusal(message: String(localized: "natural: \(refusal.message)", comment: "kind:error")))
             }
         }

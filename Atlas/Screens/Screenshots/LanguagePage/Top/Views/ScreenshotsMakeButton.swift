@@ -16,6 +16,8 @@ struct ScreenshotsMakeButton: View {
     let showsName: Bool
     /// The row's button by default; the empty-device banner passes its own.
     var identifier = "screenshots.page.make"
+    /// Another name for it: the Captures page's Capture with Claude Code….
+    var name: String?
 
     /// Nil in previews and scenes without the main window.
     @Environment(WorkspaceNavigator.self) private var navigator: WorkspaceNavigator?
@@ -23,8 +25,8 @@ struct ScreenshotsMakeButton: View {
     @Environment(ProGate.self) private var pro: ProGate?
 
     var body: some View {
-        let kind = viewModel.viewState.kind
-        let title = ScreenshotsMakeRequest.title(for: kind)
+        let kind = viewModel.pageKind
+        let title = name ?? ScreenshotsMakeRequest.title(for: kind)
         let tooltip = ScreenshotsMakeRequest.tooltip(for: kind)
         Button {
             make(kind)

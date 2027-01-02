@@ -10,13 +10,17 @@ import Foundation
 /// (Benjamini–Hochberg), so a table of 40 territories doesn't mark some
 /// worse by chance.
 extension BreakdownTable {
+    /// Each rate counts what the funnel's step counts
+    /// (`FunnelTotals.rateCount`), so a row, the total and the cards agree.
     static func judgedRows(_ rows: [BreakdownRow], all: FunnelTotals) -> [BreakdownRow] {
-        let views = AnalyticsStatistics.rowRates(
-            rows.map { (count: $0.totals.pageViews, total: $0.totals.impressions) }, all: (count: all.pageViews, total: all.impressions)
-        )
-        let downloads = AnalyticsStatistics.rowRates(
-            rows.map { (count: $0.totals.downloads, total: $0.totals.pageViews) }, all: (count: all.downloads, total: all.pageViews)
-        )
+        func rates(_ stage: FunnelStage) -> [AnalyticsRate] {
+            AnalyticsStatistics.rowRates(
+                rows.map { (count: $0.totals.rateCount(stage), total: $0.totals.rateTotal(stage)) },
+                all: (count: all.rateCount(stage), total: all.rateTotal(stage))
+            )
+        }
+        let views = rates(.pageViews)
+        let downloads = rates(.downloads)
         let starts = AnalyticsStatistics.rowRates(
             rows.map { (count: $0.totals.starts, total: $0.totals.downloads) }, all: (count: all.starts, total: all.downloads)
         )

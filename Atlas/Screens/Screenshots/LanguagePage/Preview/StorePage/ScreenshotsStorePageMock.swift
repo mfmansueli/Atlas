@@ -54,7 +54,7 @@ struct ScreenshotsStorePageMock: View {
             let model = model(content)
             AppStorePreviewArtworkReader(
                 services: services, app: app, localizations: localizations, locale: locale, primary: primary,
-                knownDocument: viewModel.document, showsWaitingChanges: showsSuggested
+                knownDocument: viewModel.document, showsWaitingChanges: showsSuggested, searchDisplay: viewModel.searchDisplay
             ) { artwork in
                 VStack(spacing: Spacing.medium) {
                     AppStorePagePreview(

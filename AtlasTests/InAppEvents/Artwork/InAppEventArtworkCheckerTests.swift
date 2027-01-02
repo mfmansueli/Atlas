@@ -77,7 +77,8 @@ struct InAppEventArtworkCheckerTests {
         #expect(Self.refusals(Self.video(audio: [pcm])) == ["The audio is “lpcm”; the event card takes AAC, or no audio."])
         #expect(Self.refusals(Self.video(1080, 1920, audio: [pcm]), .details).isEmpty)
         let low = InAppEventArtworkFile.Audio(format: "aac", channels: 2, sampleRate: 22050)
-        #expect(Self.refusals(Self.video(audio: [low])) == ["The audio is 22.05 kHz; Apple takes 44.1 or 48 kHz."])
+        #expect(Self.refusals(Self.video(audio: [low]))
+            == ["The audio is \(22.05.formatted()) kHz; Apple takes \(44.1.formatted()) or 48 kHz."])
     }
 
     @Test func whatAppleAdvisesAgainstWarnsWithoutRefusing() {
@@ -100,7 +101,7 @@ struct InAppEventArtworkCheckerTests {
     }
 
     /// App Store Connect's creative asset specifications: 5 to 30 seconds.
-    @Test(arguments: [(3.0, "3.0"), (45.0, "45")])
+    @Test(arguments: [(3.0, 3.0.formatted(.number.precision(.fractionLength(1)))), (45.0, "45")])
     func aVideoOutsideFiveToThirtySecondsIsRefused(seconds: Double, length: String) {
         let checks = InAppEventArtworkChecker.checks(Self.video(seconds: seconds), kind: .card, look: nil)
         #expect(!InAppEventArtworkChecker.canQueue(checks))

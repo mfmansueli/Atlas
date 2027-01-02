@@ -13,23 +13,17 @@ struct ScreenshotDeviceSpecRow: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let locale: StoreLocale
 
-    @State private var showsSizes = false
-
-    #if DEBUG
-    /// The `sh94-dev-sizes` scenes open Sizes when the row shows.
-    static var debugOpensSizes = false
-    #endif
-
     var body: some View {
         let device = viewModel.viewState.device
         let spec = device.spec
         let count = viewModel.deviceCount(locale: locale.code, device: device)
         let countTitle = viewModel.deviceCountTitle(count)
+        let size = viewModel.deviceSize(device, locale: locale.code)
         HStack(spacing: Spacing.xSmall) {
             HStack(spacing: Spacing.xSmall) {
                 Text(spec.name)
                     .fontWeight(.semibold)
-                Text(spec.mainSizeTitle)
+                Text(DeviceSpec.pixelsTitle(size))
                     .monospacedDigit()
                     .foregroundStyle(Palette.label2)
                 Text(verbatim: "·")
@@ -37,32 +31,16 @@ struct ScreenshotDeviceSpecRow: View {
                 Text(countTitle)
                     .monospacedDigit()
                     .foregroundStyle(Palette.label2)
-                Pill(text: requirement(spec), style: spec.isRequired && count == 0 ? .danger : .outline)
+                Pill(text: spec.requirementTitle, style: spec.isRequired && count == 0 ? .danger : .outline)
             }
             .fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(String(
-                localized: "\(spec.name), \(spec.mainSize.title) pixels, \(countTitle), \(requirement(spec))",
+                localized: "\(spec.name), \(size.title) pixels, \(countTitle), \(spec.requirementTitle)",
                 comment: "kind:a11y · the device's line"
             )))
             .accessibilityIdentifier("screenshots.page.spec.summary")
-            Button {
-                showsSizes = true
-            } label: {
-                Label(String(localized: "Sizes", comment: "kind:button · opens a device's accepted sizes"), systemImage: "info.circle")
-            }
-            .plainButton()
-            .fixedSize()
-            .help(String(localized: "The sizes \(spec.name) takes", comment: "kind:tooltip"))
-            .accessibilityLabel(Text(String(localized: "Sizes for \(spec.name)", comment: "kind:a11y")))
-            .accessibilityIdentifier("screenshots.page.spec.sizes")
-            .popover(isPresented: $showsSizes, arrowEdge: .bottom) {
-                ScreenshotDeviceSizesPopover(
-                    spec: spec,
-                    rows: viewModel.deviceSizeRows(device, locale: locale.code),
-                    footer: spec.footer(appName: viewModel.app.name)
-                )
-            }
+            ScreenshotDeviceSizesButton(viewModel: viewModel, locale: locale)
             // The note shows whole or not at all (the prototype drops it
             // under 940 pt rather than cut it).
             ViewThatFits(in: .horizontal) {
@@ -78,14 +56,5 @@ struct ScreenshotDeviceSpecRow: View {
         .atlasTextStyle(.subheadline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screenshots.page.spec")
-        #if DEBUG
-        .onAppear { if Self.debugOpensSizes { showsSizes = true } }
-        #endif
-    }
-
-    private func requirement(_ spec: DeviceSpec) -> String {
-        spec.isRequired
-            ? String(localized: "Required", comment: "kind:status · a device App Review needs screenshots for")
-            : String(localized: "Optional", comment: "kind:status · a device whose screenshots are optional")
     }
 }

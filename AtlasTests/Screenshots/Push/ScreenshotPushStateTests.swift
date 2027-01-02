@@ -30,13 +30,44 @@ struct ScreenshotPushStateTests {
         #expect(state.restore(for: "de-DE")?.images.count == 1)
     }
 
-    @Test func removingARestoreDropsItsDiscards() {
+    @Test func anotherRestoreForgetsTheDiscardsOfTheOneBefore() {
         var state = ScreenshotPushState()
         let german = request("de-DE")
         state.queue(german)
         state.keptRestores.insert(german.images[0].id)
-        state.removeRestore(for: "de-DE")
-        #expect(state.isEmpty)
+        state.queue(request("de-DE", backupID: "b2"))
+        #expect(state.keptRestores.isEmpty)
+        #expect(state.restores.map(\.id) == ["de-DE|b2"])
+    }
+
+    /// Apple Watch's goes back in every language, beside what each restores
+    /// of its other devices.
+    @Test func anAppleWatchRestoreLeavesTheOtherDevicesRestore() {
+        var state = ScreenshotPushState()
+        var watch = request("de-DE", positions: [])
+        watch.watchTypes = [.series7]
+        watch.onlyOn = .watch
+        watch.pinsLocale = false
+        state.queue(request("de-DE"))
+        state.queue(watch)
+        #expect(state.restores.map(\.id) == ["de-DE|b1", "de-DE|b1|APP_WATCH_ULTRA"])
+        #expect(state.restore(for: "de-DE", on: .watch) == watch)
+        #expect(state.restore(for: "de-DE", on: .iPad) == nil)
+        // The template still makes German's other screenshots: no pin keeps
+        // this restore waiting.
+        #expect(state.pruneRestores { _ in false })
+        #expect(state.restores == [watch])
+    }
+
+    @Test func aRestoreWithEverythingDiscardedWaitsForNothing() {
+        var state = ScreenshotPushState()
+        let german = request("de-DE")
+        state.queue(german)
+        #expect(state.isRestoring("de-DE", on: .iPhone))
+        #expect(!state.isRestoring("de-DE", on: .iPad))
+        #expect(!state.isRestoring("ja", on: .iPhone))
+        state.keptRestores = Set(german.images.map(\.id))
+        #expect(!state.isRestoring("de-DE", on: .iPhone))
     }
 
     @Test func restoresForUnpinnedLocalesArePruned() {

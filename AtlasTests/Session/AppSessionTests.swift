@@ -251,4 +251,27 @@ struct AppSessionTests {
         #expect(throws: KeychainError.self) { try session.remove(keyID: northpier.keyID) }
         #expect(session.credentials == northpier)
     }
+
+    // MARK: - What was read with a key
+
+    /// A key that's added, replaced, switched to or removed: nothing read
+    /// before answers a read after.
+    @Test func changingAKeyForgetsWhatWasRead() async throws {
+        let reads = AppStoreConnectReads()
+        let session = AppSession(store: FakeCredentialsStore(stored: [northpier]), reads: reads)
+        let key = AppStoreConnectReads.Key(keyID: northpier.keyID, url: AppStoreConnectClient.baseURL, accept: nil, kind: .shared)
+        let response = try #require(HTTPURLResponse(url: key.url, statusCode: 200, httpVersion: nil, headerFields: nil))
+        /// Whether what was read before `change` is still there after it.
+        func isKept(after change: () throws -> Void) async throws -> Bool {
+            let date = Date(timeIntervalSince1970: 0)
+            _ = try await reads.answer(to: key, at: date) { (Data("before".utf8), response) }
+            try change()
+            return try await reads.answer(to: key, at: date, takesKept: true) { (Data("after".utf8), response) }.data == Data("before".utf8)
+        }
+        #expect(try await isKept {})
+        #expect(try await !isKept { try session.add(brightline, check: check) })
+        #expect(try await !isKept { session.select(keyID: brightline.keyID) })
+        #expect(try await !isKept { try session.connect(northpier) })
+        #expect(try await !isKept { try session.remove(keyID: brightline.keyID) })
+    }
 }

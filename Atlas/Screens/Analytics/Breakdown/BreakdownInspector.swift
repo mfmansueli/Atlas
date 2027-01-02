@@ -42,10 +42,10 @@ struct BreakdownInspector: View {
                     .monospacedDigit()
                 group {
                     number(String(localized: "Impressions"), row.totals.impressions.map(AnalyticsText.count))
-                    number(String(localized: "Page views"), row.totals.pageViews.map(AnalyticsText.count), note: row.viewRate.text)
-                    number(String(localized: "Downloads"), row.totals.downloads.map(AnalyticsText.count), note: row.downloadRate.text)
+                    number(String(localized: "Page views"), row.totals.pageViews.map(AnalyticsText.count), rate: .viewRate)
+                    number(String(localized: "Downloads"), row.totals.downloads.map(AnalyticsText.count), rate: .downloadRate)
                     if table.dimension.hasSales {
-                        number(String(localized: "Subscription starts"), row.totals.starts.map(AnalyticsText.count), note: row.startRate.text)
+                        number(String(localized: "Subscription starts"), row.totals.starts.map(AnalyticsText.count), rate: .startRate)
                         number(String(localized: "Proceeds"), row.totals.proceeds.map(AnalyticsText.dollars))
                     }
                 }
@@ -184,12 +184,21 @@ struct BreakdownInspector: View {
             .background(Palette.fill1, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
     }
 
-    private func number(_ label: String, _ value: String?, note: String? = nil) -> some View {
+    /// A count, with its rate beside it. The rate can count fewer than the
+    /// count does (downloads that opened the page), so its tooltip and
+    /// VoiceOver name it and give its own counts.
+    private func number(_ label: String, _ value: String?, rate column: BreakdownColumn? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label).font(.subheadline).foregroundStyle(Palette.label2)
             Spacer(minLength: Spacing.small)
-            if let note, note != "—" {
-                Text(note).font(.subheadline).foregroundStyle(Palette.label2).monospacedDigit()
+            if let column, let rate = row.rate(column), rate != .missing {
+                let detail = "\(column.title): \(rate.detail())"
+                Text(rate.text)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.label2)
+                    .monospacedDigit()
+                    .help(detail)
+                    .accessibilityLabel(Text(detail))
             }
             Text(value ?? "—").font(.callout.weight(.semibold)).monospacedDigit()
         }

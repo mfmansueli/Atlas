@@ -115,7 +115,10 @@ struct PricingStrategyTests {
         let tiers = PricingTiers.standard
         #expect((0..<4).map(tiers.share(forTier:)) == [1, money("0.8"), money("0.6"), money("0.4")])
         #expect(tiers.share(forTier: 9) == 1)
-        #expect((0..<4).map(tiers.rule(forTier:)) == ["factor ≥ 0.85", "0.65–0.85", "0.45–0.65", "below 0.45"])
+        let limits = ["0.85", "0.65", "0.45"].map { money($0).text(2) }
+        #expect((0..<4).map(tiers.rule(forTier:)) == [
+            "factor ≥ \(limits[0])", "\(limits[1])–\(limits[0])", "\(limits[2])–\(limits[1])", "below \(limits[2])",
+        ])
     }
 
     @Test func bundledTierCounts() {

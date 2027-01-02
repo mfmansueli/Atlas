@@ -43,9 +43,10 @@ struct PriorChangeEffectTests {
     }
 
     @Test func pointsAreSignedToOneDecimal() {
-        #expect(PriceConfidenceText.points(1.25) == "+1.3")
-        #expect(PriceConfidenceText.points(-0.44) == "−0.4")
-        #expect(PriceConfidenceText.points(0.01) == "0.0")
+        // Written by the person's region: "+1.3" or "+1,3".
+        #expect(PriceConfidenceText.points(1.25) == "+" + PricingFixtures.money("1.3").text(1))
+        #expect(PriceConfidenceText.points(-0.44) == "−" + PricingFixtures.money("0.4").text(1))
+        #expect(PriceConfidenceText.points(0.01) == Decimal(0).text(1))
         #expect(PriceConfidenceText.month(PricingSampleData.date("2026-05-12")) == "May")
     }
 }

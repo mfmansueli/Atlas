@@ -27,7 +27,7 @@ extension SampleReleaseState {
             submission.state = "UNRESOLVED_ISSUES"
             review?.submissions.append(submission)
         }
-        if hasVersion { phase = answer == .approval ? .pending : .rejected }
+        if hasVersion { phase = answer == .approval ? approvedPhase : .rejected }
         onChange?()
     }
 

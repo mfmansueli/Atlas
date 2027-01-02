@@ -71,6 +71,8 @@ enum AnalyticsCountDebugScenes {
         var reports = SampleReportsData.lumen
         reports.reader = nil
         reports.detailed = nil
+        // That Atlas read no Detailed file apart.
+        reports.processed = reports.processed.filter { !$0.key.contains("detailed") }
         reports.rereadForNewerReader()
         store.load(appID: AppIDs.lumen, record: record, archive: Data.lumenArchive, reports: reports, gracePeriod: SampleReportsData.lumenGracePeriod)
         return store

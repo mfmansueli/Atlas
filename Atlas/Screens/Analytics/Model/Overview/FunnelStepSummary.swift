@@ -78,7 +78,7 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
             }
             return summary
         case let .moreThanTotal(count, total):
-            summary.sentence = more(step.stage, count: count, total: total)
+            summary.sentence = more(step.stage, count: count, total: total, base: base)
             return summary
         case let .measured(rate):
             summary.sentence = sentence(step.stage, share: AnalyticsText.percent(rate.value), base: base)
@@ -144,14 +144,18 @@ struct FunnelStepSummary: Hashable, Sendable, Identifiable {
         }
     }
 
-    /// More in the step than the one before: "3,400 downloads, more than
-    /// the 3,100 page views".
-    static func more(_ stage: FunnelStage, count: Int, total: Int) -> String? {
+    /// More in the step than the one before: "3,400 downloads from the
+    /// page, more than the 3,100 page views".
+    static func more(_ stage: FunnelStage, count: Int, total: Int, base: FunnelStage? = nil) -> String? {
         let (count, total) = (AnalyticsText.count(count), AnalyticsText.count(total))
+        if stage == .downloads, base == .impressions {
+            return String(localized: "\(count) downloads, more than the \(total) impressions", comment: "kind:label · funnel step over 100%")
+        }
         return switch stage {
         case .impressions: nil
         case .pageViews: String(localized: "\(count) page views, more than the \(total) impressions", comment: "kind:label · funnel step over 100%")
-        case .downloads: String(localized: "\(count) downloads, more than the \(total) page views", comment: "kind:label · funnel step over 100%")
+        case .downloads:
+            String(localized: "\(count) downloads from the page, more than the \(total) page views", comment: "kind:label · funnel step over 100%")
         case .trials: String(localized: "\(count) trials, more than the \(total) downloads", comment: "kind:label · funnel step over 100%")
         case .paid: String(localized: "\(count) paid, more than the \(total) ended trials", comment: "kind:label · funnel step over 100%")
         }

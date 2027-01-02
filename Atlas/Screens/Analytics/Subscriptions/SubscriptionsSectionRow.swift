@@ -24,7 +24,7 @@ struct SubscriptionsSectionRow: View {
                     Text(detail)
                         .atlasTextStyle(.subheadline)
                         .foregroundStyle(Palette.label2)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Spacing.small)
                 Button(button, action: action)

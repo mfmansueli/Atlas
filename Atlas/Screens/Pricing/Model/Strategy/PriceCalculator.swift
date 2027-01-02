@@ -111,7 +111,7 @@ struct PriceCalculator: Sendable {
             let region = input.territory.region
             let multiplier = strategy.regionMultiplier(for: region)
             let target = equalized * multiplier
-            let step = String(localized: "× \(multiplier.fixed(2)) (\(region.title) tier) = \(money.format(target))", comment: "kind:description")
+            let step = String(localized: "× \(multiplier.text(2)) (\(region.title) tier) = \(money.format(target))", comment: "kind:description")
             let provenance = PriceProvenance(kind: .regionalTier(region), isFallback: false)
             return IndexTarget(target: target, multiplier: multiplier, factor: multiplier, tier: nil, provenance: provenance, step: step)
         }
@@ -128,9 +128,9 @@ struct PriceCalculator: Sendable {
         let target = equalized * multiplier
         let label = tier.map { String(localized: "\(resolved.provenance.label), tier \($0)", comment: "kind:other") } ?? resolved.provenance.label
         let step = intensity == 1
-            ? "× " + factor.fixed(2) + " (" + label + ") = " + money.format(target)
-            : "× (1 − " + intensity.fixed(2) + " + " + intensity.fixed(2) + " × " + factor.fixed(2) + ") = × "
-            + multiplier.fixed(3) + " (" + label + ") = " + money.format(target)
+            ? "× " + factor.text(2) + " (" + label + ") = " + money.format(target)
+            : "× (1 − " + intensity.text(2) + " + " + intensity.text(2) + " × " + factor.text(2) + ") = × "
+            + multiplier.text(3) + " (" + label + ") = " + money.format(target)
         return IndexTarget(target: target, multiplier: multiplier, factor: factor, tier: tier, provenance: resolved.provenance, step: step)
     }
 

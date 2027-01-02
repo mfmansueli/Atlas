@@ -19,7 +19,9 @@ struct GetCapturePlanTool: MCPTool {
         don't report it, or needsRuntime: this Mac lacks its runtime, so report it once with report_capture_problem \
         and affectsDevice: true, or couldntMake: Atlas reported why already) and pixel size, the locales with \
         their launch arguments, the simulator setup commands, and the upload \
-        URL for captures. A device with simulatorId is captured on that simulator (boot it and pass its id in \
+        URL for captures. devices has only what the app runs on: an app only for Mac, Apple Vision Pro or Apple Watch \
+        has that one and no iPhone, and Mac is captured on this Mac without a simulator, as its how says. A device \
+        with simulatorId is captured on that simulator (boot it and pass its id in \
         place of booted), the one Plan showed the person. thisMac says how many simulators this Mac can run at \
         once: go device by device and shut each simulator down when its captures are in, never all of them up \
         front. Build the app, boot the simulator you're on, run the setup, launch the app in each locale (with \
@@ -73,7 +75,7 @@ struct GetCapturePlanTool: MCPTool {
         if case var .object(json) = plan {
             if let queued = session.center.planProposals(for: session.app.id).mcpJSON { json["queuedForNextPlan"] = queued }
             if let recapture = session.run.recaptureJSON { json["recapture"] = recapture }
-            MacCapacity.addGuidance(to: &json, capacity: context.macCapacity())
+            MacCapacity.addGuidance(to: &json, capacity: context.macCapacity(), plan: session.run.plan)
             plan = .object(json)
         }
         return .read(plan, target: session.target)

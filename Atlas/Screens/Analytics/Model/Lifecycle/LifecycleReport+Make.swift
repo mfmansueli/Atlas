@@ -25,6 +25,7 @@ extension LifecycleReport {
             couldNotCharge: events.filter(isFirstFailedCharge).total(),
             recovered: events.filter { $0.lower(.grouping).hasPrefix("recoveries from billing") }.total(),
             lost: involuntary.total(),
+            lostBySubscription: Dictionary(grouping: involuntary) { $0[.subscription] }.mapValues { $0.total() },
             cancellations: voluntary.total() + involuntary.total(),
             inGracePeriod: stateDay == nil ? nil : latest.filter { $0.lower(.subType) == "grace period" }.total(),
             inBillingRetry: stateDay == nil ? nil : latest.filter { $0.lower(.subType) == "billing retry" }.total(),

@@ -18,6 +18,9 @@ struct AnalyticsDataset: Hashable, Sendable {
     var events: [SubscriptionEventFact] = []
     var subscribers: [SubscriberFact] = []
     var active: [ActiveSubscriptionsFact] = []
+    /// The days whose sales files were read: a zero on any other day only
+    /// means "not read". nil when it isn't known, and every day counts.
+    var salesDays: Set<AnalyticsDay>?
     /// The newer reports: retention, subscribers by page, crashes, deletions…
     var reports = ReportsArchive()
     /// Apple's weekly and monthly files, on their own: no total of days has

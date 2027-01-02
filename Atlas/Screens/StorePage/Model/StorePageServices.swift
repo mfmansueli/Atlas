@@ -44,9 +44,16 @@ protocol StorePageServices {
     /// Apple's public search, for Check Words.
     var storeSearch: StoreSearchLookup { get }
 
+    /// The app's primary category (`AppCategory.id`), for the words people
+    /// search most in it. `appInfoID` is the listing's own.
+    func primaryCategory(for app: StoreApp, appInfoID: String) async throws -> String?
+
     /// Whether the build attached to the version has an Apple Watch app, so
     /// App Store Connect wants Apple Watch screenshots.
     func hasWatchApp(for app: StoreApp, versionID: String) async throws -> Bool
+
+    /// Whether that build has nothing but the Apple Watch app.
+    func isWatchOnly(for app: StoreApp, versionID: String) async throws -> Bool
 }
 
 extension StorePageServices {
@@ -73,5 +80,9 @@ extension StorePageServices {
     /// Asks nobody, so a stand-in never reaches Apple by accident.
     var storeSearch: StoreSearchLookup { .none }
 
+    func primaryCategory(for _: StoreApp, appInfoID _: String) async throws -> String? { nil }
+
     func hasWatchApp(for _: StoreApp, versionID _: String) async throws -> Bool { false }
+
+    func isWatchOnly(for _: StoreApp, versionID _: String) async throws -> Bool { false }
 }

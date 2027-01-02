@@ -12,6 +12,8 @@ enum MonthlyPlanRule {
     static let notOffered: Set<String> = ["USA", "SGP"]
     static let payments = 12
     private static let highest = Decimal(15) / 10
+    /// "1.5", for the sentences that say the rule.
+    static var highestText: String { highest.text(1) }
 
     /// The 12 payments of `price` a month.
     static func total(_ price: Decimal) -> Decimal {
@@ -41,6 +43,6 @@ enum MonthlyPlanRule {
         let year = currency.format(yearly)
         return total(price) < yearly
             ? String(localized: "12 payments come to \(sum), less than the \(year) for a year. Set a higher price.", comment: "kind:error")
-            : String(localized: "12 payments come to \(sum), over 1.5 times the \(year) for a year. Set a lower price.", comment: "kind:error")
+            : String(localized: "12 payments come to \(sum), over \(highestText) times the \(year) for a year. Set a lower price.", comment: "kind:error")
     }
 }

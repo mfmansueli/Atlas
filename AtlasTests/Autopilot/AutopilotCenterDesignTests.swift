@@ -77,6 +77,22 @@ struct AutopilotCenterDesignTests {
         #expect(run.log.map(\.text).contains("Direction 1 · Caption above device → template ready"))
     }
 
+    /// A set of plain captures has no template: the run makes directions to
+    /// choose from instead of waiting for one.
+    @Test func keepingTheLookOfASetWithoutATemplateOffersDirections() async throws {
+        let services = FakeScreenshotsServices()
+        let context = AutopilotTestFixtures.context(services)
+        var start = StudioDebugRuns.run(.pick, design: false)
+        start.plan.screenshotStyle = .keep
+        center.install(start)
+        await center.usePicks(appID: appID, context: context)
+
+        let run = try #require(run)
+        #expect(run.stage == .choose)
+        #expect(run.choosesDirection)
+        #expect(run.directions.count == AutopilotRun.directionCount)
+    }
+
     // MARK: - Directions
 
     @Test func directionsArriveOneByOneThenThePersonChooses() async throws {

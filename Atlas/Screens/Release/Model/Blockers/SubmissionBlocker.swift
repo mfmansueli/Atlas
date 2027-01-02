@@ -27,7 +27,8 @@ enum SubmissionBlocker: Identifiable, Hashable, Sendable {
     /// Age Rating questions without an answer.
     case ageRating(unanswered: [AgeRatingQuestion])
     /// The primary language has no screenshot in App Store Connect on any
-    /// device; `displayType` is the one its page opens on.
+    /// device; `displayType` is the one its page opens on, named in the words
+    /// unless it's iPhone.
     case screenshots(primary: StoreLocale, displayType: ScreenshotDisplayType)
 
     /// Where a blocker is fixed.
@@ -111,8 +112,13 @@ enum SubmissionBlocker: Identifiable, Hashable, Sendable {
             } else {
                 String(localized: "answer \(unanswered.count) Age Rating questions", comment: "kind:other · Submit footer, after “To submit,”")
             }
-        case let .screenshots(primary, _):
+        case let .screenshots(primary, .iPhone):
             String(localized: "add screenshots in \(primary.name)", comment: "kind:other · Submit footer, after “To submit,”")
+        case let .screenshots(primary, display):
+            String(
+                localized: "add \(display.title) screenshots in \(primary.name)",
+                comment: "kind:other · Submit footer, after “To submit,”: a device, then a language"
+            )
         }
     }
 

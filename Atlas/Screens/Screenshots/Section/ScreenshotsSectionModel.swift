@@ -64,6 +64,9 @@ final class ScreenshotsSectionModel {
             await context.readWatchApp { [app, services] id in
                 try await services.hasWatchApp(for: app, versionID: id)
             }
+            await context.readWatchOnly { [app, services] id in
+                try await services.isWatchOnly(for: app, versionID: id)
+            }
             if let screenshots {
                 if context != screenshots.context {
                     await screenshots.update(context: context)

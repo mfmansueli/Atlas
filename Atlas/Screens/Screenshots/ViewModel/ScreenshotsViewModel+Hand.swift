@@ -15,7 +15,8 @@ extension ScreenshotsViewModel {
 
     /// The screenshots the page lists for a language and device: the set as
     /// changed by hand (deleted ones too), else its own screenshots. A
-    /// language that uses the primary one's lists none.
+    /// language that uses the primary one's lists none. In a new Apple Watch
+    /// size, the old one's aren't listed: the page's note says they come off.
     func handPageItems(locale: String, displayType: ScreenshotDisplayType) -> [ScreenshotHandPageItem] {
         let cells: [ScreenshotCell] = if matrix.isHandRow(locale: locale, displayType: displayType) {
             matrix.pageRow(locale: locale, displayType: displayType)
@@ -24,7 +25,7 @@ extension ScreenshotsViewModel {
                 cell.state != .fallback && !(cell.state == .uploadedByHand && cell.image == .none)
             }
         }
-        return cells.enumerated().map { index, cell in
+        return withoutOldWatchSize(cells, on: displayType).enumerated().map { index, cell in
             let item = ScreenshotHandPageItem(cell: cell, position: index, isSelected: false)
             let selected = handSelection == ScreenshotHandSelection(locale: locale, displayType: displayType, slotID: item.id)
             return ScreenshotHandPageItem(cell: cell, position: index, isSelected: selected)
@@ -34,6 +35,11 @@ extension ScreenshotsViewModel {
     /// How many screenshots stay after the push.
     func ownCount(locale: String, displayType: ScreenshotDisplayType) -> Int {
         handPageItems(locale: locale, displayType: displayType).count { !$0.isDeleted }
+    }
+
+    /// Whether the device in view has changes made by hand and not pushed.
+    var hasHandChangesWaiting: Bool {
+        isLoaded && document?.hasHandSets == true && stripLanguages.contains { $0.notPushed > 0 }
     }
 
     /// The languages with screenshots of their own on the device, for
@@ -107,6 +113,9 @@ extension ScreenshotsViewModel {
             ? unchangedTitle : String(localized: "not pushed")
         switch cell.image {
         case let .hand(file):
+            if restoredShots.isRestored(file) {
+                return String(localized: "From before the last push · \(state)", comment: "kind:description · a screenshot a restore puts back")
+            }
             if let client = file.proposedBy { return String(localized: "Suggested by \(client.inSentence): \(file.fileName) · \(state)") }
             if let from = file.copiedFrom {
                 let name = locale(code: from)?.name ?? from
@@ -271,7 +280,7 @@ extension ScreenshotsViewModel {
         var total = 0
         var languages: Set<String> = []
         for row in rows where row.isReady {
-            guard let code = row.localeCode, let display = row.displayType else { continue }
+            guard let code = row.localeCode, let display = row.displayType, !waitsForRestore(code, on: display) else { continue }
             let files = row.files.compactMap(saveHandFile)
             var set = document.handSetOrStart(locale: code, displayType: display, live: live)
             if mode == .replace {
@@ -309,7 +318,7 @@ extension ScreenshotsViewModel {
         guard var document else { return 0 }
         let before = document
         var count = 0
-        for code in codes {
+        for code in codes where !waitsForRestore(code, on: display) {
             var set = document.handSetOrStart(locale: code, displayType: display, live: live)
             guard edit(code, &set) else { continue }
             document.storeHandSet(set, live: live)
@@ -320,7 +329,19 @@ extension ScreenshotsViewModel {
         return count
     }
 
-    private func commitHand(_ document: ScreenshotsDocument, before: ScreenshotsDocument, toast text: String?) async {
+    /// A set whose previous screenshots wait in Review & Push can't change
+    /// too: says so.
+    func waitsForRestore(_ code: String, on display: ScreenshotDisplayType) -> Bool {
+        guard restoredShots.isRestoring(code, on: display) else { return false }
+        notice = String(
+            localized: "The previous screenshots are in Review & Push. Push or discard them first.",
+            comment: "kind:error · a change by hand while a restore waits"
+        )
+        return true
+    }
+
+    /// Saves `document` with Undo, and says `text` with Review & Push.
+    func commitHand(_ document: ScreenshotsDocument, before: ScreenshotsDocument, toast text: String?) async {
         let started = await commit(document)
         handRevision += 1
         captionUndo = { [weak self] in
@@ -352,7 +373,9 @@ extension ScreenshotsViewModel {
         handSelection = ScreenshotHandSelection(locale: locale, displayType: displayType, slotID: items[position].id)
     }
 
-    private func saveHandFile(_ chosen: ScreenshotHandChosenFile) -> ScreenshotHandFile? {
+    /// Keeps a chosen file with the app's screenshots by hand; nil, with the
+    /// reason in `notice`, when it can't.
+    func saveHandFile(_ chosen: ScreenshotHandChosenFile) -> ScreenshotHandFile? {
         guard let size = chosen.pixelSize else { return nil }
         do {
             return try services.handFiles.save(chosen.data, fileName: chosen.fileName, pixelSize: size, appID: app.id)
@@ -369,6 +392,9 @@ extension ScreenshotsViewModel {
         let name = "\(locale(code: code)?.name ?? code) \(index).png"
         let image: CGImage?
         switch cell.image {
+        case let .hand(file) where restoredShots.isRestored(file):
+            guard let data = restoredShots.data(for: file) else { return nil }
+            return try? services.handFiles.save(data, fileName: file.fileName, pixelSize: file.pixelSize, appID: app.id, copiedFrom: code)
         case let .hand(file):
             var copy = file
             copy.copiedFrom = code

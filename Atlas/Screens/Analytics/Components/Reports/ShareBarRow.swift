@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// A name, its count and share, over a thin bar: "Redeemed the offer · 41 · 44%".
+/// A name, its count and share, over a thin bar: "Redeemed the offer · 41 ·
+/// 44%". The name and what's said about it wrap in a narrow box.
 struct ShareBarRow: View {
     let name: String
     var detail: String = ""
@@ -17,10 +18,10 @@ struct ShareBarRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(name).font(.callout)
                 if !detail.isEmpty {
-                    Text(detail).font(.subheadline).foregroundStyle(Palette.label2).lineLimit(1)
+                    Text(detail).font(.subheadline).foregroundStyle(Palette.label2)
                 }
                 Spacer(minLength: Spacing.small)
-                Text("\(AnalyticsText.count(count)) · \(AnalyticsText.wholePercent(share))").font(.callout).monospacedDigit()
+                Text("\(AnalyticsText.count(count)) · \(AnalyticsText.wholePercent(share))").font(.callout).monospacedDigit().fixedSize()
             }
             MeterBar(fraction: share, height: 4)
         }

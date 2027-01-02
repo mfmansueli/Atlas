@@ -36,6 +36,7 @@ struct ScreenshotsTopBar: View {
                     SectionSummaryLine()
                 }
             } trailing: {
+                if viewModel.offersPageTest { pageTestButton }
                 if model.showsAcceptHere {
                     Button(model.acceptHereTitle) {
                         Task { await viewModel.acceptCaptionsHere() }
@@ -51,6 +52,21 @@ struct ScreenshotsTopBar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screenshots.top")
+    }
+
+    /// Another icon, other screenshots or App Previews, shown to some
+    /// people; a suggestion waiting for it shows its count.
+    private var pageTestButton: some View {
+        Button { viewModel.openPageTest() } label: {
+            HStack(spacing: Spacing.xSmall) {
+                Text("Page Test", comment: "kind:button · Screenshots, opens the page test")
+                SuggestionBadge(count: viewModel.pageTestSuggestionCount, isSmall: true)
+            }
+        }
+        .secondaryButton()
+        .help(Text("Try another icon, screenshots or App Previews with some people", comment: "kind:tooltip · Screenshots, Page Test"))
+        .accessibilityValue(viewModel.pageTestSuggestionCount == 0 ? Text(verbatim: "") : Text("1 suggestion", comment: "kind:accessibility-label"))
+        .accessibilityIdentifier("screenshots.top.pageTest")
     }
 
     private var model: ScreenshotsTopModel {

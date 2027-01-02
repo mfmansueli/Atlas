@@ -108,12 +108,25 @@ struct SectionBadgeCountsTests {
     @Test func pricingUsesItsExactCountOnceItReadEveryProduct() {
         let summaries = AppSummaryStore(services: .debug)
         let modes = PricingModeStore(defaults: nil)
-        // Nothing read yet: no summary, no estimate.
+        // Nothing read yet: no number.
         #expect(SectionBadgeCounts.pricingCount(appID: "1", summaries: summaries, modes: modes, changes: ChangeQueue(), retention: RetentionDraftStore()) == 0)
         summaries.setPricingSuggestionCount(3, for: "1")
         #expect(SectionBadgeCounts.pricingCount(appID: "1", summaries: summaries, modes: modes, changes: ChangeQueue(), retention: RetentionDraftStore()) == 3)
         summaries.invalidate("1")
         #expect(summaries.pricingSuggestionCounts["1"] == nil)
+    }
+
+    /// Prices that likely hold people back in the app's summary aren't a
+    /// count: a guess would change as Pricing opens.
+    @Test func theSummaryAloneSaysNoPricingCount() async {
+        let app = DebugFixtures.lumen
+        let summaries = AppSummaryStore(services: .debug)
+        await summaries.load(app)
+        #expect((summaries.pricing[app.id]?.value?.heldBackTerritoryCount ?? 0) > 0)
+        let count = SectionBadgeCounts.pricingCount(
+            appID: app.id, summaries: summaries, modes: PricingModeStore(defaults: nil), changes: ChangeQueue(), retention: RetentionDraftStore()
+        )
+        #expect(count == 0)
     }
 
     /// A shorter retention wording an assistant suggested counts toward

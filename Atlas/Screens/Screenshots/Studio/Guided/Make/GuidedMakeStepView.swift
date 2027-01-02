@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// Step 1, What to make: any mix of screenshots, an App Preview and the
-/// header and search artwork, then the languages.
+/// header and search artwork, then the languages. An app that isn't on
+/// iPhone or iPad has only the screenshots to choose.
 struct GuidedMakeStepView: View {
     @Bindable var studio: ScreenshotStudioModel
     let run: AutopilotRun
@@ -21,8 +22,8 @@ struct GuidedMakeStepView: View {
                 )
                 HStack(alignment: .top, spacing: 14) {
                     screenshotsCard(shots)
-                    appPreviewCard(shots)
-                    artworkCard
+                    if studio.guidedMakeableParts.contains(.appPreview) { appPreviewCard(shots) }
+                    if studio.guidedMakeableParts.contains(.artwork) { artworkCard }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 GuidedLanguagesRow(studio: studio, plan: plan)
@@ -48,11 +49,12 @@ struct GuidedMakeStepView: View {
             isOn: binding(.screenshots), identifier: "autopilot.guided.make.screenshots"
         ) {
             HStack(spacing: Spacing.xSmall) {
+                let width = Self.shotWidth(on: studio.family.mainDisplay)
                 if shots.isEmpty {
-                    ForEach(0..<3, id: \.self) { _ in placeholderPhone(width: 58) }
+                    ForEach(0..<3, id: \.self) { _ in placeholder(width: width) }
                 } else {
                     ForEach(shots) { shot in
-                        GuidedShotImage(studio: studio, shot: shot, width: 58)
+                        GuidedShotImage(studio: studio, shot: shot, width: width)
                             .depth(.card)
                     }
                 }
@@ -72,7 +74,7 @@ struct GuidedMakeStepView: View {
                 if let shot = shots.first {
                     GuidedShotImage(studio: studio, shot: shot, width: 62)
                 } else {
-                    placeholderPhone(width: 62)
+                    placeholder(width: 62)
                 }
                 Image(systemName: "play.circle.fill")
                     .font(.largeTitle.bold())
@@ -124,9 +126,17 @@ struct GuidedMakeStepView: View {
         }
     }
 
-    private func placeholderPhone(width: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: width * 0.12, style: .continuous)
+    /// The card's screenshots share a height: a Mac window or an Apple
+    /// Vision Pro one is wider than a phone.
+    static func shotWidth(on display: ScreenshotDisplayType) -> CGFloat {
+        display == .iPhone ? 58 : GuidedMakingStepView.thumbnailWidth(for: display, pixelSize: display.defaultPixelSize)
+    }
+
+    /// Where a screenshot will go, in the shape of the app's device.
+    private func placeholder(width: CGFloat) -> some View {
+        let size = studio.family.mainDisplay.defaultPixelSize
+        return RoundedRectangle(cornerRadius: width * 0.12, style: .continuous)
             .fill(Palette.fill2)
-            .frame(width: width, height: (width * 2.17).rounded())
+            .frame(width: width, height: (width * CGFloat(size.height) / CGFloat(max(size.width, 1))).rounded())
     }
 }

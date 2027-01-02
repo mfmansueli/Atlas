@@ -16,6 +16,9 @@ import SwiftUI
 struct ScreenshotHandSetView: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let locale: StoreLocale
+    /// The page is under 760 pt: smaller Mac and Apple Vision Pro
+    /// screenshots.
+    var isCompact = false
 
     @Environment(ChangeQueue.self) private var queue
     @State private var isTargeted = false
@@ -87,22 +90,26 @@ struct ScreenshotHandSetView: View {
     }
 
     private func shots(_ items: [ScreenshotHandPageItem], room: Int, previews: [LanguagePageAppPreview]) -> some View {
-        let width = ScreenshotDeviceThumbnail.width(for: device)
-        let heights = items.map { ScreenshotDeviceThumbnail.height(for: device, size: viewModel.handPixelSize(of: $0.cell)) }
-        let rowHeight = heights.max() ?? ScreenshotDeviceThumbnail.height(for: device, size: viewModel.pixelSize(for: display))
-        let showsSuggestions = device.usesCaptionTemplate
-        return FlowLayout(alignment: .top, spacing: Spacing.medium, lineSpacing: Spacing.medium) {
+        let heights = items.map { ScreenshotDeviceThumbnail.height(for: device, size: viewModel.handPixelSize(of: $0.cell), isCompact: isCompact) }
+        let rowHeight = heights.max()
+            ?? ScreenshotDeviceThumbnail.height(for: device, size: viewModel.pixelSize(for: display), isCompact: isCompact)
+        let isPhone = ScreenshotDeviceThumbnail.style(for: device) == .phone
+        let lineSpacing = isPhone ? Spacing.medium : Metrics.screenshotRowGap
+        return FlowLayout(alignment: .top, spacing: Spacing.medium, lineSpacing: lineSpacing) {
             ForEach(previews) { preview in
                 LanguagePageAppPreviewTile(item: preview, services: viewModel.services, height: rowHeight) { playing = preview }
             }
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 LanguagePageThumbnail(
-                    viewModel: viewModel, item: item, localeName: locale.name, width: width,
-                    height: heights[index], number: index + 1, showsSuggestions: showsSuggestions
+                    viewModel: viewModel, item: item, localeName: locale.name, device: device,
+                    width: ScreenshotDeviceThumbnail.width(for: device, isCompact: isCompact), height: heights[index], number: index + 1
                 )
             }
             if canEdit, room > 0 {
-                ScreenshotHandAddTile(room: room, height: rowHeight) {
+                ScreenshotHandAddTile(
+                    room: room, height: rowHeight, width: ScreenshotDeviceThumbnail.addTileWidth(for: device, isCompact: isCompact),
+                    cornerRadius: isPhone ? Radius.card : ScreenshotDeviceThumbnail.cornerRadius(for: device), isTight: isCompact && !isPhone
+                ) {
                     viewModel.handSheet = .add([])
                 } onDrop: { files in
                     viewModel.handSheet = .add(files)

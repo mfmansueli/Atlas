@@ -55,6 +55,27 @@ struct ScreenshotHandPlannerTests {
         #expect(group.countTitle == "1 delete")
     }
 
+    /// App Store Connect copies a version's screenshots into the next one
+    /// under other IDs: what the person kept stays there, and only what they
+    /// deleted goes.
+    @Test func inANewVersionOnlyTheDeletedOneGoes() throws {
+        var document = ScreenshotsSampleDocuments.standard
+        var set = document.handSetOrStart(locale: "ja", displayType: .iPhone, live: ScreenshotsSampleDocuments.live)
+        set.delete(position: 4)
+        document.setHandSet(set, locale: "ja", displayType: .iPhone)
+        var live = ScreenshotsSampleDocuments.live
+        for index in live.screenshotSets.indices {
+            live.screenshotSets[index].screenshots = live.screenshotSets[index].screenshots.map { shot in
+                var copy = shot
+                copy.id = "copy-\(shot.id)"
+                return copy
+            }
+        }
+        let group = try japanese(ScreenshotPushPlanner().plan(Fixtures.input(document: document.followingCopies(in: live), live: live)))
+        #expect(group.items.map(\.content) == [.delete])
+        #expect(group.items.first?.old?.id == "copy-live|ja|\(ScreenshotDisplayType.iPhone.rawValue)|4")
+    }
+
     @Test func movingTwoAsksForTheNewOrder() throws {
         let group = try japanese(plan { set in set.swap(set.slots[0].id, set.slots[1].id) })
         let order = try #require(group.items.first { $0.content == .reorder })

@@ -44,11 +44,12 @@ struct ReportsArchive: Hashable, Sendable, Codable {
     /// When a check last read what Apple lists. Nil in files written
     /// before Atlas kept it.
     var lastChecked: Date?
-    /// The versions people have, set as the archive is read; not kept.
+    /// The versions people have, set as the archive is read; the only thing
+    /// here that isn't saved.
     var released = ReleasedVersions()
 
     private enum CodingKeys: String, CodingKey {
-        case facts, processed, instanceIDs, progress, firstChecked, lastChecked
+        case facts, detailed, processed, instanceIDs, reader, detailedTotals, progress, firstChecked, lastChecked
     }
 
     var isEmpty: Bool { facts.values.allSatisfy(\.isEmpty) }
@@ -91,9 +92,14 @@ struct ReportsArchive: Hashable, Sendable, Codable {
     @discardableResult
     mutating func rereadForNewerReader() -> Bool {
         guard (reader ?? 1) < Self.currentReader else { return false }
+        let lostSplit = lostSplit
         reader = Self.currentReader
         guard !instanceIDs.isEmpty || !isEmpty else { return false }
         instanceIDs = []
+        guard !lostSplit else {
+            keepTotalsWithoutSplit()
+            return true
+        }
         var marked: Set<String> = []
         for kind in AppleReportKind.allCases where kind.namesPages {
             guard let rows = facts[kind.rawValue], !rows.isEmpty else { continue }
@@ -110,8 +116,27 @@ struct ReportsArchive: Hashable, Sendable, Codable {
         return true
     }
 
+    /// Saved by an Atlas that counted from the Standard files but didn't
+    /// write the split by page, nor which reader it was (until Jan 1, 2027):
+    /// every launch took the file for an older one and read it all again.
+    private var lostSplit: Bool {
+        reader == nil && detailed == nil && processed.keys.contains { $0.contains(Self.detailedMark) }
+    }
+
+    /// The saved totals are everyone's where their Standard file is known;
+    /// the other days stay marked. The split comes back with the files.
+    private mutating func keepTotalsWithoutSplit() {
+        processed = processed.filter { !$0.key.contains(Self.detailedMark) }
+        let marked = Set(AppleReportKind.allCases.filter(\.namesPages).flatMap { kind in
+            Set((facts[kind.rawValue] ?? []).map(\.day)).map { Self.key(kind, $0, isDetailed: false) }
+        }).filter { processed[$0] == nil }
+        detailedTotals = marked.isEmpty ? nil : marked
+    }
+
+    private static let detailedMark = "|detailed|"
+
     private static func key(_ kind: AppleReportKind, _ day: AnalyticsDay, isDetailed: Bool) -> String {
-        isDetailed ? "\(kind.rawValue)|detailed|\(day.number)" : "\(kind.rawValue)|\(day.number)"
+        isDetailed ? "\(kind.rawValue)\(detailedMark)\(day.number)" : "\(kind.rawValue)|\(day.number)"
     }
 
     /// The newest day of `kind`'s rows.

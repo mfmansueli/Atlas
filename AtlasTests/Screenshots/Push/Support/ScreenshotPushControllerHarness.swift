@@ -54,6 +54,21 @@ struct ScreenshotPushControllerHarness {
 
     var plan: ScreenshotPushPlan? { controller.plans[app.id] }
 
+    /// Activity's row for the push that kept `backup`.
+    func record(of backup: ScreenshotBackup, locales: [String]? = nil) -> PushRecord {
+        let summary = ScreenshotPushSummary(
+            pushedCount: backup.images.count, failures: [], locales: locales ?? backup.locales, keptLocales: backup.locales, backupID: backup.id,
+            isRestore: false
+        )
+        return PushRecord(date: backup.date, appID: app.id, appName: app.name, title: summary.title, pushed: [], screenshots: summary)
+    }
+
+    /// Restore previous screenshots: everything `backup` has.
+    func restore(_ backup: ScreenshotBackup, locales: [String]? = nil) async -> Bool {
+        guard let draft = await controller.restoreDraft(for: record(of: backup, locales: locales)) else { return false }
+        return await controller.queueRestore(draft.requests, appID: app.id)
+    }
+
     /// German's hand-uploaded iPhone set, kept by the Oct 12 push.
     func keepGermanSet() throws -> ScreenshotBackup {
         let backupID = ScreenshotBackup.id(for: ScreenshotsSampleData.liveDate)

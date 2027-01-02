@@ -51,6 +51,20 @@ struct PayElsewhereCheckTests {
         #expect(found.isEmpty)
     }
 
+    /// Whole words in Latin scripts, with any spaces between them; anywhere
+    /// in scripts without spaces.
+    @Test(arguments: [
+        ("Köpa Pro på vår webbplats", true),
+        ("Subscribe on our  website", true),
+        ("在我们的网站购买专业版", true),
+        ("Donate with PayPal", true),
+        ("Our website explains the payload format", false),
+        ("Tipping with PayPal is planned", false),
+    ])
+    func wordsAreFoundWhole(text: String, isFound: Bool) {
+        #expect(risks([Fixture.listing(.description, text, locale: "en-GB")]).isEmpty != isFound)
+    }
+
     @Test func captionsAreRead() throws {
         let caption = Fixture.text(.caption, "Buy Pro on our website", locale: "en-GB", owner: "2")
         let risk = try #require(risks([caption]).first)

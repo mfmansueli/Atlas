@@ -40,10 +40,10 @@ struct PriceCalculatorTests {
         #expect(result.provenance.kind == .index(.worldBank))
         #expect(!result.provenance.isFallback)
         #expect(result.provenance.badge == "WB 2024")
-        #expect(result.summary == "R$ 219,90 equalized × 0.5 = R$ 109,95 → above floor → R$ 109,90")
+        #expect(result.summary == "R$ 219,90 equalized × \(money("0.5").trimmed(maxPlaces: 3)) = R$ 109,95 → above floor → R$ 109,90")
         #expect(result.steps == [
             "R$ 219,90 — Apple’s equalized price for $39.99",
-            "× 0.50 (World Bank 2024) = R$ 109,95",
+            "× \(money("0.5").text(2)) (World Bank 2024) = R$ 109,95",
             "Above the floor (30% of base = R$ 65,98)",
             "Nearest price point → R$ 109,90",
         ])
@@ -61,7 +61,7 @@ struct PriceCalculatorTests {
         #expect(result.provenance.badge == "Big Mac Jan 26")
         #expect(result.steps == [
             "R$ 219,90 — Apple’s equalized price for $39.99",
-            "× (1 − 0.80 + 0.80 × 0.75) = × 0.800 (Big Mac, Jan 2026) = R$ 175,92",
+            "× (1 − \(money("0.8").text(2)) + \(money("0.8").text(2)) × \(money("0.75").text(2))) = × \(money("0.8").text(3)) (Big Mac, Jan 2026) = R$ 175,92",
             "Above the floor (35% of base = R$ 76,98)",
             "Nearest price point → R$ 174,90",
         ])
@@ -71,7 +71,7 @@ struct PriceCalculatorTests {
         var strategy = bigMacStrategy
         strategy.customize { $0.intensity = 1 }
         let result = try calculator.calculate(PricingFixtures.annualInput("BR"), strategy: strategy)
-        #expect(result.summary == "R$ 219,90 equalized × 0.75 = R$ 164,93 → above floor → R$ 164,90")
+        #expect(result.summary == "R$ 219,90 equalized × \(money("0.75").trimmed(maxPlaces: 3)) = R$ 164,93 → above floor → R$ 164,90")
         #expect(result.price.customerPrice == money("164.90"))
     }
 
@@ -107,7 +107,8 @@ struct PriceCalculatorTests {
         let result = try calculator.calculate(PricingFixtures.annualInput("BR"), strategy: strategy)
         #expect(result.multiplier == money("0.75"))
         #expect(result.price.customerPrice == money("164.90"))
-        #expect(result.steps[1] == "× (1 − 0.50 + 0.50 × 0.50) = × 0.750 (World Bank 2024) = R$ 164,93")
+        let half = money("0.5").text(2)
+        #expect(result.steps[1] == "× (1 − \(half) + \(half) × \(half)) = × \(money("0.75").text(3)) (World Bank 2024) = R$ 164,93")
     }
 
     @Test func tiersReplaceTheFactorWithTheTierShare() throws {
@@ -118,7 +119,7 @@ struct PriceCalculatorTests {
         #expect(brazil.tierLabel == "T3")
         #expect(brazil.factor == money("0.6"))
         #expect(brazil.price.customerPrice == money("129.90"))
-        #expect(brazil.steps[1] == "× 0.60 (World Bank 2024, tier 3) = R$ 131,94")
+        #expect(brazil.steps[1] == "× \(money("0.6").text(2)) (World Bank 2024, tier 3) = R$ 131,94")
         let germany = try calculator.calculate(PricingFixtures.annualInput("DE"), strategy: strategy)
         #expect(germany.tierLabel == "T1")
         #expect(germany.price.customerPrice == money("39.99"))
@@ -130,7 +131,7 @@ struct PriceCalculatorTests {
         let brazil = try calculator.calculate(PricingFixtures.annualInput("BR"), strategy: strategy)
         #expect(brazil.provenance.kind == .regionalTier(.americas))
         #expect(brazil.provenance.badge == "Region tier")
-        #expect(brazil.steps[1] == "× 0.70 (Americas tier) = R$ 153,93")
+        #expect(brazil.steps[1] == "× \(money("0.7").text(2)) (Americas tier) = R$ 153,93")
         #expect(brazil.price.customerPrice == money("154.90"))
         let germany = try calculator.calculate(PricingFixtures.annualInput("DE"), strategy: strategy)
         #expect(germany.price.customerPrice == money("35.99"))

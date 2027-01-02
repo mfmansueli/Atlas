@@ -12,6 +12,16 @@ struct LiveScreenshotSet: Codable, Hashable, Sendable, Identifiable {
     var locale: String
     var displayType: ScreenshotDisplayType
     var screenshots: [LiveScreenshot]
+    /// Which of Apple Watch's sets it is, as App Store Connect says; nil on
+    /// other devices, and in sets Atlas kept before it read every size.
+    var watchType: WatchScreenshotType?
+
+    /// Which of Apple Watch's sets it is: what App Store Connect said, else
+    /// what its screenshots' size says. Nil on other devices.
+    var watchSetType: WatchScreenshotType? {
+        guard displayType == .watch else { return nil }
+        return watchType ?? screenshots.lazy.compactMap(\.pixelSize).first.flatMap(WatchScreenshotType.init(size:)) ?? .ultra
+    }
 
     /// The ID Atlas gives a localization's screenshots in the App Asset
     /// Library, which has no sets.

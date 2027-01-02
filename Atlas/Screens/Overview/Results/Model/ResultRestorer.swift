@@ -22,13 +22,12 @@ enum ResultRestorer {
     static func restore(_ change: MeasuredChange, records: [PushRecord], push: PushController, queue: ChangeQueue) async -> ToastMessage? {
         guard let record = record(of: change, in: records) else { return nil }
         if change.kind == .screenshots {
-            guard let backup = push.screenshots.backup(for: record) else { return nil }
-            var queued = 0
-            for locale in change.localeCodes.compactMap(StoreLocaleCatalog.locale(code:)) {
-                let isQueued = await push.screenshots.queueRestore(locale: locale, from: backup, appID: record.appID)
-                queued += isQueued ? 1 : 0
-            }
-            return queued == 0 ? nil : ToastMessage(text: ActivityText.restored(queued))
+            guard let draft = await push.screenshots.restoreDraft(for: record) else { return nil }
+            let requests = draft.requests(for: change.localeCodes)
+            let count = draft.count(of: requests)
+            let dropped = draft.lost(to: requests).count
+            guard await push.screenshots.queueRestore(requests, appID: record.appID) else { return nil }
+            return ToastMessage(text: ScreenshotRestoreText.queued(count, dropped: dropped))
         }
         let changes = restoring(change, record: record)
         guard !changes.isEmpty else { return nil }

@@ -224,7 +224,11 @@ extension ScreenshotLayoutEngine {
         case .band:
             let padding = 0.035 * height
             let bandHeight = captionHeight + 2 * padding
-            let atTop = context.isHero || resolved.caption.band.pos == .top
+            // The first screenshot says its line first, over the screen. A
+            // Mac window's top is what tells the app apart: the band stays
+            // where the template has it, under the window.
+            let isHeroOnTop = context.isHero && context.canvas.display != .mac
+            let atTop = isHeroOnTop || resolved.caption.band.pos == .top
             let bandY = atTop ? 0 : height - bandHeight
             result.band = CGRect(x: 0, y: bandY, width: width, height: bandHeight)
             result.bandColor = TemplateColor(resolved.caption.band.color)

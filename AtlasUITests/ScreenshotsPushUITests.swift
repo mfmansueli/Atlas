@@ -143,11 +143,12 @@ final class ScreenshotsPushUITests: XCTestCase {
         element("restore.locale.de-DE").click()
         let queue = app.buttons["restore.queue"]
         XCTAssertTrue(queue.waitForExistence(timeout: 5))
-        XCTAssertEqual(queue.label, "Queue 10 Screenshots for Review")
+        XCTAssertEqual(queue.label, "Restore 10 Screenshots")
         queue.click()
 
-        XCTAssertTrue(element("review.sheet").waitForExistence(timeout: 20))
-        XCTAssertTrue(element("review.shots.item.de-DE.iPhone.1").waitForExistence(timeout: 20))
+        // Back on the page, which says it: nothing was pushed.
+        XCTAssertTrue(element("review.sheet").waitForNonExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["10 old screenshots are in Review & Push. Nothing was pushed."].waitForExistence(timeout: 10))
     }
 
     func testTheRestoreSceneOpensOnGerman() {
@@ -155,7 +156,7 @@ final class ScreenshotsPushUITests: XCTestCase {
         XCTAssertTrue(element("restore.sheet").waitForExistence(timeout: 20))
         let note = "Restoring stops re-rendering German until you choose Use Template Again, so the next push keeps these."
         XCTAssertTrue(app.staticTexts[note].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Queue 10 Screenshots for Review"].exists)
+        XCTAssertTrue(app.buttons["Restore 10 Screenshots"].exists)
     }
 
     // MARK: - Helpers

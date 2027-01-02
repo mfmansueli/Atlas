@@ -15,7 +15,7 @@ struct FormulaSection: View {
         InspectorSection(.formula, in: model) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("factor = \(strategy.indexSource.shortName) level, else the fallback chain")
-                Text("target = equalized × (1 − \(strategy.intensity.fixed(2)) + \(strategy.intensity.fixed(2)) × factor)")
+                Text("target = equalized × (1 − \(strategy.intensity.text(2)) + \(strategy.intensity.text(2)) × factor)")
                 Text(limitsLine(strategy))
                 Text("price = nearest price point, \(strategy.rounding.title) endings")
             }

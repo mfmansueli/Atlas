@@ -96,6 +96,13 @@ struct ChangeResultView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("analytics.changes.partialBefore")
         }
+        if let unknown = result.unknownText {
+            Text(unknown)
+                .atlasTextStyle(.subheadline)
+                .foregroundStyle(Palette.label2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("analytics.changes.unknown")
+        }
         results(result)
         ChangeDecisionCard(app: app, change: change, context: context)
         if let chart { ChangeChartView(chart: chart) }
@@ -119,7 +126,8 @@ struct ChangeResultView: View {
                 text: String(localized: "Nothing to compare: Apple has no data from the 28 days before.", comment: "kind:banner · After Changes")
             )
         case .final:
-            if result.isTooFew {
+            // Unknown isn't too few: the line over the results says why.
+            if result.isTooFew, !result.main.isUnknown {
                 AnalyticsNotice(tone: .info, text: tooFew(result), identifier: "analytics.changes.tooFew")
             } else if result.main.comparison.outcome == .same, let limit = ResultWords.limit(result.main, stage: change.stage) {
                 AnalyticsNotice(tone: .info, text: limit, identifier: "analytics.changes.limit")
@@ -159,7 +167,7 @@ struct ChangeResultView: View {
         Card(padding: Spacing.medium) {
             title(result.main.title)
             Text(result.beforeAfterText).atlasTextStyle(.title3).monospacedDigit()
-            Pill(text: result.main.comparison.outcome.verdict, style: status.pillStyle)
+            Pill(text: result.main.verdictText, style: status.pillStyle)
         }
         .accessibilityIdentifier("analytics.changes.verdict")
         Card(padding: Spacing.medium) {
@@ -227,7 +235,7 @@ struct ChangeResultView: View {
             )
             ForEach(result.others, id: \.title) { side in
                 Divider()
-                row(side.title, side.beforeAfterText, side.comparison.outcome.verdict, isHeader: false)
+                row(side.title, side.beforeAfterText, side.verdictText, isHeader: false)
             }
         }
         .background(Palette.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))

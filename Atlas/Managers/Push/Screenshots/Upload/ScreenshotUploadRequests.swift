@@ -11,12 +11,18 @@ import Foundation
 /// committed with its MD5 and checked; replaced ones are deleted; the set
 /// is reordered last.
 enum ScreenshotUploadRequests {
+    /// The `screenshotDisplayType` of a set: on Apple Watch, the one for its
+    /// screenshots' size.
+    private static func type(_ displayType: ScreenshotDisplayType, _ watchType: WatchScreenshotType?) -> String {
+        watchType?.rawValue ?? displayType.apiValue
+    }
+
     /// `POST /v1/appScreenshotSets` for a version localization.
-    static func createSet(displayType: ScreenshotDisplayType, localizationID: String) -> PushRequest {
+    static func createSet(displayType: ScreenshotDisplayType, watchType: WatchScreenshotType? = nil, localizationID: String) -> PushRequest {
         request(.post, "/v1/appScreenshotSets", [
             "data": [
                 "type": "appScreenshotSets",
-                "attributes": ["screenshotDisplayType": displayType.apiValue],
+                "attributes": ["screenshotDisplayType": type(displayType, watchType)],
                 "relationships": ["appStoreVersionLocalization": ["data": ["type": "appStoreVersionLocalizations", "id": localizationID]]],
             ],
         ])
@@ -24,8 +30,8 @@ enum ScreenshotUploadRequests {
 
     /// `GET` a version localization's sets of one display type, with
     /// their screenshots: the one App Store Connect says already exists.
-    static func setsPath(localizationID: String, displayType: ScreenshotDisplayType) -> String {
-        "/v1/appStoreVersionLocalizations/\(localizationID)/appScreenshotSets?filter%5BscreenshotDisplayType%5D=\(displayType.apiValue)"
+    static func setsPath(localizationID: String, displayType: ScreenshotDisplayType, watchType: WatchScreenshotType? = nil) -> String {
+        "/v1/appStoreVersionLocalizations/\(localizationID)/appScreenshotSets?filter%5BscreenshotDisplayType%5D=\(type(displayType, watchType))"
             + "&include=appScreenshots&fields%5BappScreenshotSets%5D=screenshotDisplayType,appScreenshots"
             + "&fields%5BappScreenshots%5D=fileName&limit=50&limit%5BappScreenshots%5D=10"
     }
@@ -79,9 +85,12 @@ enum ScreenshotUploadRequests {
 
     /// The set of `displayType` in a sets page, and how many screenshots
     /// it has.
-    static func existingSet(in data: Data, displayType: ScreenshotDisplayType) throws -> (id: String, screenshotCount: Int)? {
+    static func existingSet(
+        in data: Data, displayType: ScreenshotDisplayType, watchType: WatchScreenshotType? = nil
+    ) throws -> (id: String, screenshotCount: Int)? {
+        let type = type(displayType, watchType)
         let page = try JSONDecoder().decode(ScreenshotAPIDocument<AppScreenshotSetAttributes, AppScreenshotAttributes>.self, from: data)
-        return page.data.first { $0.attributes?.screenshotDisplayType == displayType.apiValue }.map { ($0.id, $0.related("appScreenshots").count) }
+        return page.data.first { $0.attributes?.screenshotDisplayType == type }.map { ($0.id, $0.related("appScreenshots").count) }
     }
 
     /// A reservation's screenshot ID and upload operations.

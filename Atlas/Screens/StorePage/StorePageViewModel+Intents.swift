@@ -13,8 +13,8 @@ extension StorePageViewModel {
         case .translateMissing, .findAndReplace, .importTranslations, .newVersion, .editNextVersion, .search, .showLanguage, .showInAppTexts: true
         case let .reviewFieldSuggestions(area), let .askForSuggestions(area): area == .storePage
         case .reviewSuggestions, .applyRecommendedPrices, .showResults, .editPriceSchedule, .showPrices, .openAppInformationPage,
-             .reviewPageSuggestions, .showScreenshots, .showScreenshotsLanguage, .showTerritoryPrice, .showRetention, .newRetentionMessage, .replyToAllReviews,
-             .showPromoted, .showInAppEvents, .showInAppEventDates, .showProductPage, .makePageScreenshots, .pageAction, .autopilot: false
+             .reviewPageSuggestions, .showScreenshots, .showScreenshotsLanguage, .showPageTest, .showTerritoryPrice, .showRetention, .newRetentionMessage,
+             .replyToAllReviews, .showPromoted, .showInAppEvents, .showInAppEventDates, .showProductPage, .makePageScreenshots, .pageAction, .autopilot: false
         }
     }
 
@@ -45,8 +45,8 @@ extension StorePageViewModel {
             if let locale = nextListing?.locales.first(where: { $0.code == code }) { openEditor(locale) }
         case .showInAppTexts: mode = .inAppTexts
         case .reviewSuggestions, .applyRecommendedPrices, .showResults, .editPriceSchedule, .showPrices, .openAppInformationPage,
-             .reviewPageSuggestions, .showScreenshots, .showScreenshotsLanguage, .showTerritoryPrice, .showRetention, .newRetentionMessage, .replyToAllReviews,
-             .showPromoted, .showInAppEvents, .showInAppEventDates, .showProductPage, .makePageScreenshots, .pageAction, .autopilot: break
+             .reviewPageSuggestions, .showScreenshots, .showScreenshotsLanguage, .showPageTest, .showTerritoryPrice, .showRetention, .newRetentionMessage,
+             .replyToAllReviews, .showPromoted, .showInAppEvents, .showInAppEventDates, .showProductPage, .makePageScreenshots, .pageAction, .autopilot: break
         }
     }
 }

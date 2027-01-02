@@ -20,11 +20,11 @@ struct CountryPriceMapTileTests {
         let row = try Fixtures.row("BRA", current: "249.90", suggestion: "129.90", feelsLike: feels)
         let now = try #require(CountryPriceMapTile.tiles([row], showsSuggested: false).first)
         #expect(now.code == "BR")
-        #expect(now.ratioText == "2.1×")
+        #expect(now.ratioText == PricingText.ratio(2.1))
         #expect(now.level == .muchPricier)
         #expect(now.hasSuggestion)
         let suggested = try #require(CountryPriceMapTile.tiles([row], showsSuggested: true).first)
-        #expect(suggested.ratioText == "1.1×")
+        #expect(suggested.ratioText == PricingText.ratio(1.1))
         #expect(suggested.level == .aboutTheSame)
     }
 

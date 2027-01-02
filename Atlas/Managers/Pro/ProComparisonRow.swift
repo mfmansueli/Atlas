@@ -42,7 +42,7 @@ struct ProComparisonRow: Hashable, Sendable, Identifiable {
             ProComparisonRow(feature: String(localized: "Review & Push"), free: yes, pro: yes),
             ProComparisonRow(
                 feature: String(localized: "Screenshot editor"),
-                free: String(localized: "3 templates · iPhone and iPad"), pro: String(localized: "14 templates · every device")
+                free: String(localized: "3 templates · iPhone and iPad"), pro: String(localized: "14 templates · 12 for Mac, 7 for Vision Pro")
             ),
             ProComparisonRow(feature: String(localized: "Autopilot"), free: none, pro: yes),
             ProComparisonRow(feature: String(localized: "Suggested prices for 175 countries"), free: none, pro: yes),

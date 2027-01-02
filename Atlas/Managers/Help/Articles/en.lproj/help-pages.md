@@ -3,7 +3,7 @@ id: pages
 group: listing
 title: Product pages for an audience
 summary: Other versions of your App Store page, each with its own link, for an audience, a campaign or a search.
-keywords: product page optimization, a/b test, ab test, treatment, experiment, custom product pages, product page, product pages, page, pages, link, campaign, audience, deep link, visible, hidden, 70, promotional text, keywords, not offered, rules, screenshots, make screenshots for this page, autopilot, look, template, claude design, capture again, simulator, choose files, sizes, app review, approved, rejected, notification, app previews, video, choose app previews, campaign, referrer
+keywords: product page optimization, a/b test, ab test, treatment, experiment, page test, test icon, test screenshots, version a, version b, 90 days, custom product pages, product page, product pages, page, pages, link, campaign, audience, deep link, visible, hidden, 70, promotional text, keywords, not offered, rules, screenshots, make screenshots for this page, autopilot, look, template, claude design, capture again, simulator, choose files, sizes, app review, approved, rejected, notification, app previews, video, choose app previews, campaign, referrer
 showMe: section:productPages
 related: store, submit, analytics
 ---
@@ -46,7 +46,18 @@ Product Page Optimization tests another header or search image (the treatment) o
 
 Your assistant can suggest a test: name, share of visitors, languages and why. It waits in Review & Push; **Review Test…** opens it filled in, and nothing is made until **Create Test**. **Dismiss** drops it. The treatment is the run’s variant or a library image. It can also suggest deleting a draft test in the way.
 
-> Stop a running test and see its results (conversion and improvement) in App Store Connect. Atlas doesn’t show them.
+## Test the icon, screenshots and App Previews
+
+Show some people another version of your page and learn which one gets more downloads. For apps on iPhone and iPad.
+
+1. In Screenshots, click **Page Test**, then **Add Version…**: up to 3, each with its own icon, screenshots or App Previews. What you leave out stays as on your page.
+2. Under **People in the test**, choose how many people see a version. **Save for Later** keeps the test on this Mac.
+3. Click **Submit the Test…**. Apple reviews the versions with your next submission. Once it’s approved, click **Start the Test…**.
+4. Wait for “Performing better” in App Store Connect, then click **Use Version B…** to put that version on your page for everyone. The test ends, and you can’t undo it. **Stop Test…** ends it without changing the page.
+
+A version’s icon has to be in the app on the App Store, as an alternate icon. If it isn’t, click **Add It to the App…**. Using a version changes the screenshots and App Previews, never the app’s icon: **Change the App…** makes it the default in your next build.
+
+> A test runs up to 90 days, one at a time. Its results are only in App Store Connect: Apple doesn’t give them to other apps.
 
 ## Where a page’s link is used
 

@@ -18,16 +18,17 @@ enum TwoPathRateCell: Hashable, Sendable {
     case tooFew(count: Int, total: Int)
     /// More downloads than impressions: not a share.
     case moreThanImpressions(count: Int, total: Int)
-    /// App Referrer, Web Referrer: they start at the page.
-    case noImpressions(downloads: Int, pageViews: Int)
+    /// App Referrer, Web Referrer: they start at the page. `pageDownloads`
+    /// are the downloads that opened it first; nil when some days don't say.
+    case noImpressions(pageDownloads: Int?, pageViews: Int)
     /// The total mixes sources with and without impressions.
     case notARate(sourcesWithout: Int)
     /// Nothing in the period.
     case none
 
-    static func make(downloads: Int, impressions: Int, pageViews: Int) -> TwoPathRateCell {
+    static func make(downloads: Int, impressions: Int, pageViews: Int, pageDownloads: Int?) -> TwoPathRateCell {
         guard impressions > 0 else {
-            return pageViews > 0 || downloads > 0 ? .noImpressions(downloads: downloads, pageViews: pageViews) : .none
+            return pageViews > 0 || downloads > 0 ? .noImpressions(pageDownloads: pageDownloads, pageViews: pageViews) : .none
         }
         let rate = AnalyticsStatistics.rate(count: downloads, total: impressions)
         switch rate {
@@ -63,8 +64,8 @@ enum TwoPathRateCell: Hashable, Sendable {
                 localized: "Too few to say more: \(AnalyticsText.count(count)) of \(AnalyticsText.count(total))",
                 comment: "kind:hint · Analytics By source, a bound"
             )
-        case let .noImpressions(downloads, pageViews):
-            Self.pageViewHint(downloads: downloads, pageViews: pageViews)
+        case let .noImpressions(pageDownloads, pageViews):
+            pageDownloads.flatMap { Self.pageViewHint(downloads: $0, pageViews: pageViews) }
         case let .notARate(count) where count == 1:
             String(localized: "Not a rate: 1 source has no impressions", comment: "kind:hint · Analytics By source total")
         case let .notARate(count):
@@ -73,7 +74,8 @@ enum TwoPathRateCell: Hashable, Sendable {
     }
 
     /// "30% of page views downloaded", "11 of 24 page views downloaded" or
-    /// "Too few: 2 of 3 page views".
+    /// "Too few: 2 of 3 page views". `downloads` are the ones that opened
+    /// the page first.
     static func pageViewHint(downloads: Int, pageViews: Int) -> String? {
         guard pageViews > 0 else { return nil }
         switch AnalyticsStatistics.rate(count: downloads, total: pageViews) {

@@ -66,9 +66,12 @@ struct StorePagePreviewPane: View {
                 let localizations = viewModel.previewLocalizations
                 let primary = viewModel.listing?.primaryLocale ?? locale
                 let model = model
+                // An app that isn't on iPhone shows its own device's screenshots.
+                let family = viewModel.content.map { ScreenshotsContext(content: $0).family } ?? .iOS
                 let openArtwork = links?.artwork.map { open in { open(locale.code) } }
                 AppStorePreviewArtworkReader(
-                    services: services, app: viewModel.app, localizations: localizations, locale: locale, primary: primary
+                    services: services, app: viewModel.app, localizations: localizations, locale: locale, primary: primary,
+                    searchDisplay: family.mainDisplay
                 ) { artwork in
                     VStack(spacing: Spacing.medium) {
                         AppStorePagePreview(
@@ -82,6 +85,7 @@ struct StorePagePreviewPane: View {
                                 locale: locale,
                                 primary: primary,
                                 showsSuggested: showsSuggested,
+                                displayType: family.hasIPhoneAndIPad ? nil : family.mainDisplay,
                                 onPlay: links?.appPreview
                             )
                         }

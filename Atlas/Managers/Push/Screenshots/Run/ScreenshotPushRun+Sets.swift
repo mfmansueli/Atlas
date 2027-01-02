@@ -10,8 +10,20 @@ extension ScreenshotPushRun {
     /// time. A set whose images are up waits for Apple's processing (then
     /// deletes what they replaced and puts it in order) without holding a
     /// place: the next set starts uploading meanwhile.
+    ///
+    /// An Apple Watch set of an old size only loses screenshots, and goes
+    /// after every other one: the new size's are there by then, in every
+    /// language.
     func sendQueuedSets() async {
-        let groupIDs = groupOrder.filter { id in items.contains { $0.groupID == id && $0.status == .queued } }
+        let queued = groupOrder.filter { id in items.contains { $0.groupID == id && $0.status == .queued } }
+        let leaving = queued.filter { sets[$0]?.group.replacement != nil }
+        await sendSets(queued.filter { sets[$0]?.group.replacement == nil })
+        guard !leaving.isEmpty else { return }
+        if haltStatus == nil { await confirmNewSizes(before: leaving) }
+        await sendSets(leaving)
+    }
+
+    private func sendSets(_ groupIDs: [String]) async {
         await withTaskGroup(of: String?.self) { group in
             var pending = groupIDs.makeIterator()
             for _ in 0..<max(1, environment.concurrentSets) {
@@ -79,7 +91,9 @@ extension ScreenshotPushRun {
             throw ScreenshotPushFailure.request(detail: String(localized: "\(group.locale.name) isn’t on this version in App Store Connect yet."))
         }
         do {
-            let response = try await send(ScreenshotUploadRequests.createSet(displayType: group.displayType, localizationID: localizationID))
+            let response = try await send(ScreenshotUploadRequests.createSet(
+                displayType: group.displayType, watchType: group.watchType, localizationID: localizationID
+            ))
             sets[groupID]?.setID = try ScreenshotUploadRequests.createdID(in: response.data)
         } catch let error as AppStoreConnectError where error.isStateError {
             try await useExistingSet(groupID, group: group, localizationID: localizationID, refusal: error)
@@ -91,8 +105,11 @@ extension ScreenshotPushRun {
     /// upload that never finished: an empty one is filled; one with
     /// screenshots the push hasn't seen is left alone.
     private func useExistingSet(_ groupID: String, group: ScreenshotPlanGroup, localizationID: String, refusal: AppStoreConnectError) async throws {
-        let response = try await fetch(ScreenshotUploadRequests.setsPath(localizationID: localizationID, displayType: group.displayType))
-        guard let existing = try ScreenshotUploadRequests.existingSet(in: response.data, displayType: group.displayType) else { throw refusal }
+        let path = ScreenshotUploadRequests.setsPath(localizationID: localizationID, displayType: group.displayType, watchType: group.watchType)
+        let response = try await fetch(path)
+        guard let existing = try ScreenshotUploadRequests.existingSet(
+            in: response.data, displayType: group.displayType, watchType: group.watchType
+        ) else { throw refusal }
         guard existing.screenshotCount == 0 else {
             throw Self.newScreenshots(group)
         }
@@ -108,8 +125,8 @@ extension ScreenshotPushRun {
     }
 
     /// After a set's images: put the library's on the page, delete the
-    /// screenshots the committed ones replace (and, for a restore, any past
-    /// its end), then reorder.
+    /// screenshots the committed ones replace (and, for a restore, the others
+    /// Atlas put there since), then reorder.
     func finishSet(_ groupID: String) async {
         await confirmDelivery(groupID)
         if librarySets[groupID] != nil {
@@ -127,7 +144,9 @@ extension ScreenshotPushRun {
                 try await keepExtra(extra, position: group.liveSet?.screenshots.firstIndex(of: extra) ?? 0, groupID: groupID)
                 try await removeScreenshot(extra.id, from: groupID)
             } catch {
-                sets[groupID]?.note = String(localized: "A screenshot past the end of the restored set couldn’t be removed.")
+                sets[groupID]?.note = String(
+                    localized: "A screenshot added since couldn’t be removed from the restored set.", comment: "kind:error · a screenshot push"
+                )
             }
         }
         await reorder(groupID)
@@ -163,7 +182,13 @@ extension ScreenshotPushRun {
         for item in items where item.groupID == groupID && item.isCommitted {
             if let id = item.screenshotID { committed[item.plan.cell.slot] = id }
         }
-        let desired = progress.desiredOrder(committed: committed)
+        let desired = if let restoredOrder = progress.group.restoredOrder {
+            ScreenshotSetProgress.handOrder(restoredOrder, order: progress.order) { itemID in
+                items.first { $0.id == itemID && $0.isCommitted }?.screenshotID
+            }
+        } else {
+            progress.desiredOrder(committed: committed)
+        }
         guard desired != progress.order else { return }
         do {
             try await putInOrder(desired, setID: setID, groupID: groupID)
@@ -173,7 +198,7 @@ extension ScreenshotPushRun {
         }
     }
 
-    /// Keeps a screenshot a restore removes past the end of its set; one
+    /// Keeps a screenshot a restore takes out of its set; one
     /// with no image in App Store Connect has nothing to keep.
     private func keepExtra(_ screenshot: LiveScreenshot, position: Int, groupID: String) async throws {
         guard let group = sets[groupID]?.group else { return }
@@ -185,7 +210,8 @@ extension ScreenshotPushRun {
         }
         let image = ScreenshotBackupImage(
             backupID: backupID, locale: group.locale.code, displayType: group.displayType, position: position, liveID: screenshot.id,
-            fileName: screenshot.fileName, checksum: screenshot.checksum, pixelSize: screenshot.pixelSize, origin: .uploadedByHand
+            fileName: screenshot.fileName, checksum: screenshot.checksum, pixelSize: screenshot.pixelSize, origin: .uploadedByHand,
+            watchType: group.watchType, setBefore: group.liveSet?.screenshots.map(ScreenshotBackupImage.Neighbor.init)
         )
         try environment.backups.keep(data, as: image, appID: group.appID, date: date)
     }

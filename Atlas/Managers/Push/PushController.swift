@@ -59,7 +59,8 @@ final class PushController {
     /// Called with the apps whose values changed, so their numbers reload:
     /// the main window runs Refresh after every push that changed
     /// something (README-DS §15), screenshots and extras included.
-    var onPushed: (Set<StoreApp.ID>) -> Void = { _ in }
+    /// By app, the sections it wrote (`PendingChange.changedSections`).
+    var onPushed: ([StoreApp.ID: Set<AppWorkspaceSection>]) -> Void = { _ in }
     /// Every push that ends: how many changes landed and how many didn't
     /// (Settings → Notifications).
     var onFinished: (_ landed: Int, _ failed: Int) -> Void = { _, _ in }
@@ -127,7 +128,7 @@ final class PushController {
         self.rateTracker = rateTracker
         screenshots = ScreenshotPushController(history: history, rate: rateTracker, now: now)
         screenshots.appName = { [weak self] id in self?.appName(id) ?? id }
-        screenshots.onPushed = { [weak self] appIDs in self?.onPushed(appIDs) }
+        screenshots.onPushed = { [weak self] appIDs in self?.onPushed(Dictionary(uniqueKeysWithValues: appIDs.map { ($0, [.screenshots]) })) }
         waitForVersions()
     }
 
@@ -260,7 +261,7 @@ final class PushController {
         if failedCount > 0, notice == nil {
             notice = .partialFailure(failed: failedCount, total: totalCount)
         }
-        if !tally.pushedApps.isEmpty { onPushed(tally.pushedApps) }
+        if !tally.pushedApps.isEmpty { onPushed(PendingChange.changedSections(by: items.map(\.change), in: tally.pushedApps)) }
         onFinished(totalCount - failedCount, failedCount)
     }
 

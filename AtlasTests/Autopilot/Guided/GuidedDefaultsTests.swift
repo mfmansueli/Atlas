@@ -95,8 +95,6 @@ struct GuidedDefaultsTests {
         #expect(GuidedPickToggle.systemImage(number: nil) == nil)
         #expect(GuidedPickToggle.title(number: nil, picked: 1) == "Add to My Picks")
         #expect(GuidedPickToggle.title(number: nil, picked: 3, maximum: 3) == "Replace Pick 3 with This")
-        #expect(GuidedPickToggle.isProminent(number: nil))
-        #expect(!GuidedPickToggle.isProminent(number: 1))
     }
 }
 #endif

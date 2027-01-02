@@ -56,6 +56,10 @@ struct SamplePricingServices: PricingServices {
     var extraProducts: [PricingProduct] = []
     /// The Sample App's pushed prices; nil in DEBUG scenes.
     var ledger: SampleLedger?
+    /// The Sample App's sales: Analytics' own, with the prices pushed
+    /// before, read as a real account's are. Nil in DEBUG scenes, which have
+    /// the boards' numbers.
+    var liveSales: LivePricingSales?
     let calls = SamplePricingCallLog()
 
     func summary(for app: StoreApp) async throws -> PricingSummary {
@@ -67,6 +71,7 @@ struct SamplePricingServices: PricingServices {
         if let error { throw error }
         var catalog = SamplePricingCatalog.catalog(for: app.id)
         if !extraProducts.isEmpty, !catalog.groups.isEmpty { catalog.groups[0].products += extraProducts }
+        liveSales?.register(catalog, appID: app.id)
         return catalog
     }
 
@@ -79,6 +84,7 @@ struct SamplePricingServices: PricingServices {
         if simulatesGrid { sheet.exactLadderIDs = [] }
         if let sales, isLumenAnnual(product) { sheet.sales = sales }
         if let ledger { sheet = ledger.applying(to: sheet, commission: commission) }
+        liveSales?.fill(&sheet, product: product)
         return hasLaterPrices && isLumenAnnual(product) ? SampleLaterPrices.adding(to: sheet) : sheet
     }
 
@@ -101,22 +107,30 @@ struct SamplePricingServices: PricingServices {
         calls.recordForget(productID: productID, before: date)
     }
 
-    /// Lumen Plus Annual's offers; other products have none.
+    /// Lumen Plus Annual's offers; other products have none, but for
+    /// Monthly's free week in the Sample App (`SampleOffers`).
     func offers(for product: PricingProduct) async throws -> [SubscriptionOffer] {
         if let error { throw error }
-        return isLumenAnnual(product) ? PricingSampleData.offers : []
+        guard SampleStage.isOpen else { return isLumenAnnual(product) ? PricingSampleData.offers : [] }
+        switch product.id {
+        case SamplePricingCatalog.lumenAnnualID: return SampleOffers.annual
+        case SamplePricingCatalog.lumenMonthlyID: return SampleOffers.monthly
+        default: return []
+        }
     }
 
     /// Lumen Plus Annual's existing subscribers; other products have none.
     func subscribers(for product: PricingProduct) async throws -> [String: Int]? {
         if let error { throw error }
+        if let liveSales { return liveSales.subscribers(for: product, baseTerritoryID: "USA") }
         return isLumenAnnual(product) ? SamplePricingResults.subscribers() : [:]
     }
 
     /// Lumen Plus Annual's sales around the sample push; nil for a key that
     /// can't read sales.
-    func salesComparison(for product: PricingProduct, territoryIDs: [String], changedOn _: Date) async throws -> [String: SalesComparison]? {
+    func salesComparison(for product: PricingProduct, territoryIDs: [String], changedOn date: Date) async throws -> [String: SalesComparison]? {
         if let error { throw error }
+        if let liveSales { return liveSales.comparison(for: product, territoryIDs: territoryIDs, changedOn: date, baseTerritoryID: "USA") }
         guard canReadSales else { return nil }
         guard isLumenAnnual(product) else { return [:] }
         if !priceChanges.isEmpty {
@@ -131,14 +145,17 @@ struct SamplePricingServices: PricingServices {
     }
 
     func priceHistory(for product: PricingProduct) -> [PriceChangeRecord] {
-        priceChanges.filter { $0.productID == product.id }.sorted { $0.date > $1.date }
+        if let liveSales { return liveSales.priceHistory(for: product) }
+        return priceChanges.filter { $0.productID == product.id }.sorted { $0.date > $1.date }
     }
 
-    /// The scene's downloads, trials and paid starts (`DebugOfferResults`).
-    func salesInput(for _: StoreApp) async throws -> PricingSalesInput? {
+    /// The Sample App's downloads, trials and paid starts as Analytics has
+    /// them, or the scene's (`DebugOfferResults`).
+    func salesInput(for app: StoreApp) async throws -> PricingSalesInput? {
         if let offerInputDelay { try await Task.sleep(for: offerInputDelay) }
         if let error = offerInputError ?? error { throw error }
-        return offerInput
+        guard let liveSales else { return offerInput }
+        return PricingSalesInput(store: liveSales.analytics, appID: app.id, usesSalesData: liveSales.usesSalesData())
     }
 
     /// The sample snapshot, which already holds the imported custom index,

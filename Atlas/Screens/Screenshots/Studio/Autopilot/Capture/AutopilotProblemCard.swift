@@ -187,7 +187,7 @@ struct AutopilotProblemCard: View {
                 Button("Upload One by Hand…") { studio.uploadingProblem = group.first }
                     .accessibilityIdentifier("autopilot.problem.upload")
             }
-            if group.isDeviceWide, group.displayType != .iPhone {
+            if group.isDeviceWide, canLeaveOut {
                 Button("Leave \(group.displayType.shortTitle) Out") { studio.leaveOut(group.displayType) }
                     .accessibilityIdentifier("autopilot.problem.leaveOut")
             }
@@ -241,6 +241,10 @@ struct AutopilotProblemCard: View {
         group.fixIsCommand ? String(localized: "Use the Fix and Retry") : String(localized: "Retry")
     }
 
+    /// The run can go on without the device: not iPhone in an iPhone app,
+    /// nor the only device of any other.
+    private var canLeaveOut: Bool { !run.plan.mustPlan(group.displayType) }
+
     private var note: String? {
         if group.wasRefused {
             return String(localized: """
@@ -267,7 +271,7 @@ struct AutopilotProblemCard: View {
         }
         // Bruma's UI tests didn't build for macOS: the device is fine, the
         // project isn't.
-        if group.isDeviceWide, group.needsProjectChange {
+        if group.isDeviceWide, group.needsProjectChange, canLeaveOut {
             return String(localized: """
             Change the project, then retry; only Claude Code in Terminal can edit files. \
             Or leave \(group.displayType.shortTitle) out to finish without it.
@@ -278,10 +282,11 @@ struct AutopilotProblemCard: View {
             Fix It restarts the simulator services and retries \(group.displayType.shortTitle). Or restart the Mac, then Retry.
             """)
         }
-        if group.isDeviceWide, helperTitle != nil {
+        if group.isDeviceWide, helperTitle != nil, canLeaveOut {
             return String(localized: "Save the helper; then Install appears here. Or leave the device out to finish without it.")
         }
-        if group.isDeviceWide {
+        if group.isDeviceWide, !group.needsProjectChange, !canLeaveOut { return onlyDeviceNote }
+        if group.isDeviceWide, canLeaveOut {
             return simulatorStatus?.platformToInstall != nil
                 ? String(localized: """
                 Install downloads it (several GB) with xcodebuild, makes \(group.displayType.deviceName), then retries. \
@@ -297,6 +302,32 @@ struct AutopilotProblemCard: View {
         guard group.proposedFix != nil else { return nil }
         if !group.fixIsCommand { return String(localized: "This step is yours, not a plan command. Do it, then retry.") }
         return String(localized: "Fix from \(run.clientName(assistant: nil)). Retrying adds it to the plan, so later runs don’t stop here.")
+    }
+
+    /// What gets a device the run can't leave out going again.
+    private var onlyDeviceNote: String {
+        let device = group.displayType
+        if device == .mac {
+            return String(
+                localized: "Retry once the Mac app can be captured here.",
+                comment: "kind:description · Autopilot, an app only for Mac can't be captured"
+            )
+        }
+        if helperTitle != nil {
+            return String(
+                localized: "Save the helper; then Install appears here.",
+                comment: "kind:description · Autopilot, the app's only device has no simulator"
+            )
+        }
+        return simulatorStatus?.platformToInstall != nil
+            ? String(
+                localized: "Install downloads it (several GB) with xcodebuild, makes \(device.deviceName), then retries.",
+                comment: "kind:description · Autopilot, the app's only device has no simulator; the placeholder is a device's name"
+            )
+            : String(
+                localized: "Retry once this Mac can run the \(device.deviceName) simulator.",
+                comment: "kind:description · Autopilot, the app's only device has no simulator; the placeholder is a device's name"
+            )
     }
 
     private func code(_ text: String, identifier: String) -> some View {

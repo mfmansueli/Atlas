@@ -25,7 +25,7 @@ enum ProductPageExperimentRequests {
     /// a test's treatments.
     static func treatmentsPath(experimentID: String) -> String {
         "/v2/appStoreVersionExperiments/\(experimentID)/appStoreVersionExperimentTreatments"
-            + "?fields%5BappStoreVersionExperimentTreatments%5D=name,promotedDate&limit=50"
+            + "?fields%5BappStoreVersionExperimentTreatments%5D=name,appIconName,appIcon,promotedDate&limit=50"
     }
 
     /// `GET /v1/appStoreVersionExperimentTreatments/{id}/appStoreVersionExperimentTreatmentLocalizations`
@@ -50,11 +50,14 @@ enum ProductPageExperimentRequests {
     }
 
     /// `POST /v1/appStoreVersionExperimentTreatments` on a v2 test.
-    static func createTreatment(experimentID: String, name: String) -> PushRequest {
-        request(.post, "/v1/appStoreVersionExperimentTreatments", [
+    /// `iconName` is an icon already in the app's build; nil keeps the app's.
+    static func createTreatment(experimentID: String, name: String, iconName: String? = nil) -> PushRequest {
+        var attributes = ["name": name]
+        if let iconName { attributes["appIconName"] = iconName }
+        return request(.post, "/v1/appStoreVersionExperimentTreatments", [
             "data": [
                 "type": "appStoreVersionExperimentTreatments",
-                "attributes": ["name": name],
+                "attributes": attributes,
                 "relationships": [
                     "appStoreVersionExperimentV2": ["data": ["type": "appStoreVersionExperiments", "id": experimentID]],
                 ],
@@ -99,6 +102,28 @@ enum ProductPageExperimentRequests {
     static func startExperiment(id: String) -> PushRequest {
         request(.patch, "/v2/appStoreVersionExperiments/\(id)", [
             "data": ["type": "appStoreVersionExperiments", "id": id, "attributes": ["started": true]],
+        ])
+    }
+
+    /// The same with `started` false: the test ends and everyone sees the
+    /// page again.
+    static func stopExperiment(id: String) -> PushRequest {
+        request(.patch, "/v2/appStoreVersionExperiments/\(id)", [
+            "data": ["type": "appStoreVersionExperiments", "id": id, "attributes": ["started": false]],
+        ])
+    }
+
+    /// `POST /v1/appStoreVersionPromotions`: a treatment's page on one App
+    /// Store version, the live one or one being prepared. One version a call.
+    static func promoteTreatment(id: String, storeVersionID: String) -> PushRequest {
+        request(.post, "/v1/appStoreVersionPromotions", [
+            "data": [
+                "type": "appStoreVersionPromotions",
+                "relationships": [
+                    "appStoreVersion": ["data": ["type": "appStoreVersions", "id": storeVersionID]],
+                    "appStoreVersionExperimentTreatment": ["data": ["type": "appStoreVersionExperimentTreatments", "id": id]],
+                ],
+            ],
         ])
     }
 

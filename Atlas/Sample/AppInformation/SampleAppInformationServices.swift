@@ -113,7 +113,7 @@ struct SampleAppInformationServices: AppInformationServices {
             lumenContent.appInfoState = sample.appInfoState
             lumenContent.ids.versionID = sample.ids.versionID
             lumenContent.ids.appInfoID = sample.ids.appInfoID
-            return ledger?.applying(to: lumenContent, appID: app.id) ?? lumenContent
+            return pushed(lumenContent)
         }
         var content = sample
         if hasOutdatedDetails, content.isVersionEditable {
@@ -121,6 +121,17 @@ struct SampleAppInformationServices: AppInformationServices {
             content.general.release = .manual
             content.review.phone = ""
         }
+        return content
+    }
+
+    /// `content` with what was pushed in the Sample App. How 1.4 goes out
+    /// can also change while submitting: it's what the release card says.
+    private func pushed(_ content: AppInformationContent) -> AppInformationContent {
+        guard let ledger else { return content }
+        var content = ledger.applying(to: content, appID: SampleApps.AppID.lumen)
+        guard let timing = releaseState?.timing, content.version?.id == SampleReleaseData.versionID else { return content }
+        content.general.release = ReleaseOption(rawValue: timing.releaseType)
+        content.general.earliestReleaseDate = timing.date
         return content
     }
 
@@ -136,12 +147,15 @@ struct SampleAppInformationServices: AppInformationServices {
         if let tagsDelay, opening?.hasRun == true { try await Task.sleep(for: tagsDelay) }
         if let tagsError { throw tagsError }
         guard app.id == SampleApps.AppID.lumen else { return AppTagsContent(tags: [], storeName: app.name, subtitle: nil) }
-        return SampleAppInformationContent.tagsContent(lumenTags)
+        return SampleAppInformationContent.tagsContent(ledger?.applying(to: lumenTags) ?? lumenTags)
     }
+
+    /// The sample's own today: the boards' day keeps its year in 2027 too.
+    var today: Date { SampleStage.today ?? SampleStage.boardDay }
 
     func previousReview(for app: StoreApp, content: AppInformationContent) async -> AppInformationBuiltInSuggestions.PreviousReview? {
         guard app.id == SampleApps.AppID.lumen, content.isVersionEditable else { return nil }
-        return AppInformationBuiltInSuggestions.PreviousReview(versionString: "1.3", review: SampleAppInformationContent.review)
+        return AppInformationBuiltInSuggestions.PreviousReview(versionString: SampleFacts.liveVersion, review: SampleAppInformationContent.review)
     }
 
     func reviewerFiles(detailID: String) async throws -> [ReviewerFile] {

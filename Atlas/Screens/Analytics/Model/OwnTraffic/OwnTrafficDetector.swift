@@ -16,7 +16,9 @@ import Foundation
 ///    everywhere else's, and the two 90% ranges don't overlap.
 /// 3. At least one other sign points the same way: this Mac's region is
 ///    the territory, most of the app's ratings come from it, or its page
-///    views download at a quarter of everywhere else's rate or less.
+///    views download at a quarter of everywhere else's rate or less
+///    (downloads that opened the page, as the funnel counts them; no sign
+///    either way while some days don't say which did).
 ///
 /// Territories already answered (left out, or called real) aren't asked
 /// about again. The strongest one wins; one card at a time.
@@ -40,7 +42,7 @@ enum OwnTrafficDetector {
             var counts = byTerritory[fact.territory] ?? (0, 0, 0)
             counts.impressions += fact.impressions
             counts.pageViews += fact.pageViews
-            counts.downloads += fact.downloads
+            counts.downloads += fact.pageDownloads
             byTerritory[fact.territory] = counts
         }
         let all = byTerritory.values.reduce((impressions: 0, pageViews: 0, downloads: 0)) {
@@ -58,7 +60,7 @@ enum OwnTrafficDetector {
             suspect.ratingsFromIt = ratings.count(in: code)
             suspect.ratingsTotal = ratings.total
             suspect.ratingsAverage = ratings.average(in: code)
-            suspect.fewDownloads = hasFewDownloads(suspect)
+            suspect.fewDownloads = dataset.hasInputs(in: period) && hasFewDownloads(suspect)
             return suspect.supportCount > 0 ? suspect : nil
         }
         return candidates.max { ($0.ratio, $1.territory) < ($1.ratio, $0.territory) }

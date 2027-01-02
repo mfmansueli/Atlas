@@ -7,9 +7,10 @@ import Foundation
 
 /// What board 107's scenes have ready for App Review and in it: Lumen Plus
 /// Family (new), new texts for Lumen Plus Monthly, the Private diary page
-/// and the Mood Calendar event.
+/// and the Mood Calendar event. The Sample App has only what its other
+/// pages have: no Family, which Pricing doesn't sell.
 enum SampleReviewSnapshots {
-    static let liveVersion = "1.3"
+    static let liveVersion = SampleFacts.liveVersion
 
     static let familyPart = ReviewItemPart(kind: .subscription, resourceID: "family-v1")
     static let monthlyPart = ReviewItemPart(kind: .subscription, resourceID: "monthly-v2")
@@ -34,6 +35,9 @@ enum SampleReviewSnapshots {
         )
     }
 
+    /// Pricing's own.
+    private static let monthlyPrice = SampleSummaries.pricing(for: SampleApps.AppID.lumen).products.first { $0.name == SampleFacts.monthly }?.basePrice ?? ""
+
     static let monthly: ReviewPurchase = {
         func texts(_ detail: String) -> [String: PurchaseVersion.Text] {
             Dictionary(uniqueKeysWithValues: ["en-US", "de-DE", "fr-FR"].map { ($0, PurchaseVersion.Text(name: "Lumen Plus Monthly", detail: detail)) })
@@ -46,7 +50,7 @@ enum SampleReviewSnapshots {
                     id: monthlyPart.resourceID, number: 2, state: "PREPARE_FOR_SUBMISSION", texts: texts("Every prompt and the Mood Calendar")
                 ),
             ]),
-            price: "$6.99 a month", group: group, versionIDs: ["monthly-v1", monthlyPart.resourceID]
+            price: "\(monthlyPrice) a month", group: group, versionIDs: ["monthly-v1", monthlyPart.resourceID]
         )
     }()
 
@@ -66,6 +70,21 @@ enum SampleReviewSnapshots {
             platform: "IOS", submissions: submissions, liveVersion: liveVersion, purchases: purchases, approvedTypes: [.autoRenewable], pages: pages,
             names: names
         )
+    }
+
+    /// What waits in the Sample App: new texts for a subscription Pricing
+    /// has, and the Private diary page under the IDs Product Pages has it.
+    static var sampleApp: ReviewSnapshot {
+        let diary = SampleProductPagesData.pushedPrivateDiary(.prepareForSubmission)
+        let pages = diary.versions.map { version in
+            ReviewPage(
+                id: diary.id, name: diary.name, versionID: version.id, languages: version.localizations.count,
+                screenshots: version.localizations.reduce(0) { $0 + $1.screenshotDisplayTypes.count }
+            )
+        }
+        var snapshot = snapshot(purchases: [monthly], pages: pages)
+        for page in pages { snapshot.names[ReviewItemPart(kind: .productPage, resourceID: page.versionID)] = page.name }
+        return snapshot
     }
 
     // MARK: - With Apple

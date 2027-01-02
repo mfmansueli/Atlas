@@ -40,7 +40,15 @@ struct LiveStorePageServices: StorePageServices {
 
     var storeSearch: StoreSearchLookup { .live }
 
+    func primaryCategory(for _: StoreApp, appInfoID: String) async throws -> String? {
+        try await client.appInfoDetail(appInfoID: appInfoID)?.relationshipID("primaryCategory")
+    }
+
     func hasWatchApp(for _: StoreApp, versionID: String) async throws -> Bool {
         try await client.versionHasWatchApp(versionID: versionID)
+    }
+
+    func isWatchOnly(for _: StoreApp, versionID: String) async throws -> Bool {
+        try await client.versionIsWatchOnly(versionID: versionID)
     }
 }

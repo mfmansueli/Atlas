@@ -41,15 +41,22 @@ enum KeywordsDebugScenes {
     /// have one, and canned answers for all of them.
     @MainActor
     static func appleAds(for id: String) -> AppleAdsStore {
+        if IdeasDebugScenes.ids.contains(id) { return IdeasDebugScenes.appleAds(for: id) }
         let isLost = id == "kw-lost" || id == "set-accounts-ads-lost"
-        let secrets = InMemorySecretStore()
-        let store = AppleAdsStore(secrets: secrets, service: DebugAppleAdsService(problem: isLost ? DebugAppleAdsService.refusal : nil))
-        guard connectedIDs.contains(id) else { return store }
-        let ids = AppleAdsIDs(clientID: "SEARCHADS.example", teamID: "SEARCHADS.example", keyID: "example-key")
-        let connection = AppleAdsConnection(credentials: AppleAdsCredentials(ids: ids, key: AppleAdsKey()), account: DebugAppleAdsService.account)
-        try? AppleAdsVault(secrets: secrets).save(connection)
+        let store = appleAds(isConnected: connectedIDs.contains(id), service: DebugAppleAdsService(problem: isLost ? DebugAppleAdsService.refusal : nil))
         if isLost { Task { try? await store.read([AppleAdsStore.trialWord], in: AppleAdsStore.trialCountry) } }
         return store
+    }
+
+    @MainActor
+    static func appleAds(isConnected: Bool, service: DebugAppleAdsService) -> AppleAdsStore {
+        let secrets = InMemorySecretStore()
+        if isConnected {
+            let ids = AppleAdsIDs(clientID: "SEARCHADS.example", teamID: "SEARCHADS.example", keyID: "example-key")
+            let connection = AppleAdsConnection(credentials: AppleAdsCredentials(ids: ids, key: AppleAdsKey()), account: DebugAppleAdsService.account)
+            try? AppleAdsVault(secrets: secrets).save(connection)
+        }
+        return AppleAdsStore(secrets: secrets, service: service)
     }
 
     /// One for the launch: a scene is made again on every render, and the
@@ -160,7 +167,7 @@ enum KeywordsDebugScenes {
     /// The built-in check has its own idea about these words (“journal” is
     /// in Lumen's name); the design shows only the assistant's.
     @MainActor
-    private static func dismissBuiltIn(_ model: StorePageViewModel) {
+    static func dismissBuiltIn(_ model: StorePageViewModel) {
         guard let suggestion = model.shownSuggestion(.keywords, in: .englishUS, filter: .all), case .builtIn = suggestion.source else { return }
         let toast = model.toast
         model.dismissSuggestion(suggestion)

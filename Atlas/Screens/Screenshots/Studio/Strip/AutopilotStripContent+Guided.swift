@@ -21,16 +21,17 @@ extension AutopilotStripContent {
         designProject: DesignProject?,
         hasNewSet: Bool,
         stall: AutopilotStall? = nil,
-        now: Date = .now
+        now: Date = .now,
+        family: AppScreenshotFamily = .iOS
     ) -> AutopilotStripContent {
         let stage = run?.stage
         if assistant == nil, stage == nil || stage == .plan || (stage == .ready && run?.guidedReview?.isFinished == true) {
-            return make(run: run, appName: appName, assistant: assistant, designProject: designProject, hasNewSet: hasNewSet)
+            return make(run: run, appName: appName, assistant: assistant, designProject: designProject, hasNewSet: hasNewSet, family: family)
         }
-        guard let run, let stage else { return start(isSetUp: false) }
+        guard let run, let stage else { return start(isSetUp: false, family: family) }
         switch stage {
         case .plan:
-            return start(isSetUp: true)
+            return start(isSetUp: true, family: family)
         case .waiting, .capture, .design, .localize:
             return running(run, stall: stall, now: now)
         case .pick:
@@ -97,15 +98,34 @@ extension AutopilotStripContent {
         }
     }
 
-    private static func start(isSetUp: Bool) -> AutopilotStripContent {
+    /// What a run makes: only screenshots where the app isn't on iPhone or
+    /// iPad, and no look to choose on Apple Watch.
+    private static func startText(_ family: AppScreenshotFamily) -> String {
+        switch family {
+        case .iOS:
+            String(localized: """
+            New screenshots, App Preview and header artwork in 3 steps. You choose the look and review; Autopilot does the rest.
+            """)
+        case .mac, .vision:
+            String(
+                localized: "New screenshots in 3 steps. You choose the look and review; Autopilot does the rest.",
+                comment: "kind:description · the Autopilot strip of an app only for Mac or Apple Vision Pro"
+            )
+        case .watch:
+            String(
+                localized: "New screenshots in 3 steps. You review; Autopilot does the rest.",
+                comment: "kind:description · the Autopilot strip of an app only for Apple Watch"
+            )
+        }
+    }
+
+    private static func start(isSetUp: Bool, family: AppScreenshotFamily) -> AutopilotStripContent {
         AutopilotStripContent(
             kind: .idle,
             title: String(localized: "Autopilot"),
             pill: isSetUp ? nil : String(localized: "New"),
             pillStyle: .accent,
-            text: String(localized: """
-            New screenshots, App Preview and header artwork in 3 steps. You choose the look and review; Autopilot does the rest.
-            """),
+            text: startText(family),
             primary: isSetUp ? .open : .runAutopilot,
             primaryTitle: isSetUp ? String(localized: "Continue Setup…") : String(localized: "Start…")
         )

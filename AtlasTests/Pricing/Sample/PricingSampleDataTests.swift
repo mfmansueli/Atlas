@@ -23,7 +23,7 @@ struct PricingSampleDataTests {
 
     @Test func snapshotIncludesTheCustomIndex() {
         #expect(sample.snapshot.coverage(of: .custom) == 12)
-        #expect(sample.snapshot.index(.custom)?.edition.label == "Imported Oct 20, 2026")
+        #expect(sample.snapshot.index(.custom)?.edition.label == "Imported \(PricingText.date(PricingSampleData.date("2026-10-20")))")
         #expect(sample.snapshot.coverage(of: .worldBank) == 165)
     }
 

@@ -23,7 +23,7 @@ struct RenderPreviewTool: MCPTool {
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "locale": MCPToolDefinition.string("A locale code such as ar-SA."),
                 "slot": ["type": "integer", "description": "The slot, from 1."],
-                "displayType": MCPToolDefinition.string("iphone, iphone_duo or ipad."),
+                "displayType": MCPToolDefinition.string("One of get_screenshot_context's displayTypes, e.g. iphone."),
                 "templatePatch": ["description": .string(MeasureCaptionTool.patchDescription)],
             ],
             required: ["appId", "locale", "slot", "displayType"]
@@ -35,7 +35,8 @@ struct RenderPreviewTool: MCPTool {
         let locale = try draft.locale(arguments.string("locale"))
         guard let number = arguments.values["slot"]?.intValue else { throw MCPToolError.invalidArgument(name: "slot", expected: String(localized: "a number")) }
         let slot = try draft.slot(number)
-        let display = try draft.displayType(arguments.string("displayType"))
+        let devices = await MCPScreenshotDevices.load(for: draft, in: context.workspace)
+        let display = try devices.drawnDisplay(arguments.string("displayType"))
         let template = try draft.patched(draft.template(), with: arguments.values["templatePatch"])
         let captions = draft.document.captions
         let caption = captions.caption(locale: locale.code, slot: slot) ?? captions.caption(locale: draft.primary.code, slot: slot)

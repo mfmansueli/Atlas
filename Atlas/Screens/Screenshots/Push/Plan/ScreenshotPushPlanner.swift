@@ -45,14 +45,28 @@ struct ScreenshotPushPlanner {
                 add(item, locale: locale, to: &groups, input: input)
             }
         }
-        for request in input.state.restores where input.document.scope.isPinned(request.locale) {
-            guard let locale = snapshot.locale(code: request.locale) else { continue }
-            addRestore(request, locale: locale, to: &groups, kept: &plan.kept, input: input)
-        }
+        let restored = restoring(input)
+        groups.merge(restored.groups) { $1 }
+        plan.kept += restored.kept
         if plan.blockedReason == nil { exclude(fromBlockedVersions: &groups, plan: &plan, input: input) }
-        plan.groups = groups.values.sorted { order($0, primary: input.context.primaryLocale.code) < order($1, primary: input.context.primaryLocale.code) }
+        let primary = input.context.primaryLocale.code
+        plan.groups = groups.values.sorted { (order($0, primary: primary), sizeOrder($0)) < (order($1, primary: primary), sizeOrder($1)) }
         startNextVersion(in: &plan, input: input)
         return plan
+    }
+
+    /// What the queued restores change, set by set, and what the person left
+    /// out of them. A language that had none of its own goes last: what
+    /// Atlas put there since leaves once the primary language's are back.
+    func restoring(_ input: ScreenshotPlanInput) -> (groups: [String: ScreenshotPlanGroup], kept: [ScreenshotPlanItem]) {
+        let requests = input.state.restores.filter { $0.pinsLocale == false || input.document.scope.isPinned($0.locale) }
+        var groups: [String: ScreenshotPlanGroup] = [:]
+        var kept: [ScreenshotPlanItem] = []
+        for request in requests.filter({ !$0.images.isEmpty }) + requests.filter(\.images.isEmpty) {
+            guard let locale = input.locales.first(where: { $0.code == request.locale }) else { continue }
+            addRestore(request, locale: locale, to: &groups, kept: &kept, input: input)
+        }
+        return (groups, kept)
     }
 
     /// The version open is on the App Store: its sets are what the next one
@@ -93,17 +107,21 @@ struct ScreenshotPushPlanner {
 
     private func add(_ item: ScreenshotPlanItem, locale: StoreLocale, to groups: inout [String: ScreenshotPlanGroup], input: ScreenshotPlanInput) {
         let display = item.cell.displayType
-        let id = "\(input.appID)|\(locale.code)|\(display.rawValue)"
+        let watchType = input.watchType(for: locale, displayType: display)
+        let id = ScreenshotPlanGroup.id(appID: input.appID, locale: locale, displayType: display, watchType: watchType)
         groups[id, default: ScreenshotPlanGroup(
-            appID: input.appID, locale: locale, displayType: display, localizationID: input.context.localizationID(for: locale, displayType: display),
-            liveSet: input.live.set(locale: locale.code, displayType: display),
-            emptySetID: input.live.emptySet(locale: locale.code, displayType: display)?.id, items: [],
-            previews: input.live.previews(locale: locale.code, displayType: display)
+            appID: input.appID, locale: locale, displayType: display, watchType: watchType,
+            localizationID: input.context.localizationID(for: locale, displayType: display),
+            liveSet: input.live.set(locale: locale.code, displayType: display, watchType: watchType),
+            emptySetID: input.live.emptySet(locale: locale.code, displayType: display, watchType: watchType)?.id, items: [],
+            previews: input.live.previews(locale: locale.code, displayType: display),
+            hasOtherSize: !input.live.otherWatchSets(locale: locale.code, than: watchType).isEmpty
         )].items.append(item)
     }
 
-    /// A restore's images, slot by slot, unless the slot already shows the
-    /// kept file; screenshots past the kept set's end are removed.
+    /// A restore's images, set by set: kept Apple Watch screenshots go back
+    /// in the set of their size, and what Atlas put in another size's since
+    /// then leaves it after.
     private func addRestore(
         _ request: ScreenshotRestoreRequest,
         locale: StoreLocale,
@@ -111,35 +129,39 @@ struct ScreenshotPushPlanner {
         kept: inout [ScreenshotPlanItem],
         input: ScreenshotPlanInput
     ) {
+        let restoring = ScreenshotRestorePlanner(input: input, request: request, locale: locale)
         for display in ScreenshotDisplayType.studio {
-            let images = request.images.filter { $0.displayType == display }.sorted { $0.position < $1.position }
-            guard !images.isEmpty, let localizationID = input.context.localizationID(for: locale, displayType: display) else { continue }
-            let liveSet = input.live.set(locale: locale.code, displayType: display)
-            var items: [ScreenshotPlanItem] = []
-            for image in images {
-                let old = liveSet?.screenshot(slot: image.position)
-                if let checksum = image.checksum, old?.checksum == checksum { continue }
-                let item = ScreenshotPlanItem(
-                    appID: input.appID, cell: image.cell, slotName: input.document.slotName(image.position, on: display),
-                    content: .restore(image), old: old,
-                    oldOrigin: origin(of: old, cell: image.cell, document: input.document), source: .restore
-                )
-                if input.state.keptRestores.contains(image.id) {
-                    kept.append(item)
-                } else {
-                    items.append(item)
-                }
+            let images = Dictionary(grouping: request.images.filter { $0.displayType == display }, by: \.watchSetType)
+            for (watchType, images) in images {
+                let result = restoring.plan(images, watchType: watchType)
+                kept += result.kept
+                if let group = result.group { groups[group.id] = group }
             }
-            let extra = items.isEmpty ? [] : Array((liveSet?.screenshots ?? []).dropFirst(images.count))
-            guard !items.isEmpty else { continue }
-            let group = ScreenshotPlanGroup(
-                appID: input.appID, locale: locale, displayType: display, localizationID: localizationID,
-                liveSet: liveSet, emptySetID: input.live.emptySet(locale: locale.code, displayType: display)?.id,
-                items: items, extraLive: extra, restoredFrom: request.backupDate,
-                previews: input.live.previews(locale: locale.code, displayType: display)
-            )
-            groups[group.id] = group
         }
+        let sizes = request.watchTypes ?? request.images.compactMap(\.watchSetType)
+        guard let size = sizes.first else { return }
+        let planner = ScreenshotSizeChangePlanner(
+            input: input, locale: locale, watchType: size,
+            incoming: groups[ScreenshotPlanGroup.id(appID: input.appID, locale: locale, displayType: .watch, watchType: size)],
+            standIn: request.images.isEmpty ? primarySet(of: size, in: groups, input: input) : nil
+        )
+        for liveSet in input.live.otherWatchSets(locale: locale.code, than: size) {
+            guard let type = liveSet.watchSetType, !sizes.contains(type) else { continue }
+            let shots = liveSet.screenshots.filter { input.document.isFromAtlas($0, locale: locale.code, displayType: .watch) }
+            let leaving = planner.leaving(shots, of: liveSet, restoredFrom: request.backupDate)
+            kept += leaving.kept
+            if let group = leaving.group { groups[group.id] = group }
+        }
+    }
+
+    /// The primary language's Apple Watch set of `size`, which a language
+    /// without its own shows: nil when it has none and gets none.
+    private func primarySet(of size: WatchScreenshotType, in groups: [String: ScreenshotPlanGroup], input: ScreenshotPlanInput) -> ScreenshotSetReplacement? {
+        let primary = input.context.primaryLocale
+        let id = ScreenshotPlanGroup.id(appID: input.appID, locale: primary, displayType: .watch, watchType: size)
+        let live = input.live.set(locale: primary.code, displayType: .watch, watchType: size)
+        guard live != nil || groups[id]?.items.contains(where: { !$0.content.isSetChange }) == true else { return nil }
+        return ScreenshotSetReplacement(groupID: id, liveSet: live)
     }
 
     /// Who made the image's change: an assistant whose caption proposal was
@@ -159,5 +181,12 @@ struct ScreenshotPushPlanner {
     private func order(_ group: ScreenshotPlanGroup, primary: String) -> String {
         let display = ScreenshotDisplayType.studio.firstIndex(of: group.displayType) ?? 9
         return "\(display)|\(group.locale.code == primary ? 0 : 1)|\(group.locale.name)"
+    }
+
+    /// A language's two Apple Watch sets: the old size's after the one that
+    /// takes its place.
+    private func sizeOrder(_ group: ScreenshotPlanGroup) -> Int {
+        let size = group.watchType.flatMap(WatchScreenshotType.allCases.firstIndex(of:)) ?? 0
+        return group.replacement == nil ? size : size + WatchScreenshotType.allCases.count
     }
 }

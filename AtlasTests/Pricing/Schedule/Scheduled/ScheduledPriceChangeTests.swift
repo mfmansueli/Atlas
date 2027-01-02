@@ -44,7 +44,7 @@ struct ScheduledPriceChangeTests {
         #expect(change.requests.count == 1)
         #expect(price.atlas?.replaces == planned.resource)
         #expect(change.isPriceChange)
-        #expect(change.creation?.fields.first?.oldValue == "¥600, ¥800 from Jan 5")
+        #expect(change.creation?.fields.first?.oldValue == "¥600, ¥800 from \(WaysToPayText.shortDay("2027-01-05"))")
         #expect(change.takesAway("later", territoryID: "JPN"))
         #expect(!change.takesAway("another", territoryID: "JPN"))
     }
@@ -62,7 +62,7 @@ struct ScheduledPriceChangeTests {
         #expect(change.requests.first.flatMap(ScheduledPriceRemoval.init)?.price == planned.resource)
         #expect(change.requests.map(\.path) == ["/v1/subscriptionPrices/later"])
         let field = try #require(change.creation?.fields.first)
-        #expect(field.oldValue == "¥800 from Jan 5")
+        #expect(field.oldValue == "¥800 from \(WaysToPayText.shortDay("2027-01-05"))")
         #expect(field.newValue == "Stays ¥600")
         // Undo schedules it again, or sets it at once when its day has passed.
         let back = try #require(change.restoreRequests.first.flatMap(SubscriptionPriceCreateRequest.init))

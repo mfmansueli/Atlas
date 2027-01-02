@@ -68,6 +68,9 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 1320, height: 2868),
         alsoAccepted: [PixelSize(width: 1290, height: 2796), PixelSize(width: 1260, height: 2736)],
         takesTurned: true,
+        pieces: Pieces(
+            hasHeaderAndSearch: true, takesAppPreviews: true, recordsAppPreview: true, showsCaptions: true, captures: .matched
+        ),
         isRequired: true,
         requirement: String(localized: "Required for apps that run on iPhone.", comment: "kind:label · device rule"),
         note: String(localized: "Smaller iPhones use these, scaled", comment: "kind:label · device note"),
@@ -94,6 +97,9 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 1398, height: 2034),
         alsoAccepted: [],
         takesTurned: true,
+        pieces: Pieces(
+            hasHeaderAndSearch: true, takesAppPreviews: false, recordsAppPreview: false, showsCaptions: false, captures: .matched
+        ),
         isRequired: false,
         requirement: String(
             localized: "Optional until April 2027, then required for apps built with the iOS 27.1 SDK or later.",
@@ -126,6 +132,9 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 2007, height: 2853),
         alsoAccepted: [],
         takesTurned: true,
+        pieces: Pieces(
+            hasHeaderAndSearch: true, takesAppPreviews: false, recordsAppPreview: false, showsCaptions: false, captures: .matched
+        ),
         isRequired: false,
         requirement: String(
             localized: "Optional until April 2027, then required for apps built with the iOS 27.1 SDK or later.",
@@ -158,6 +167,9 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 2064, height: 2752),
         alsoAccepted: [PixelSize(width: 2048, height: 2732)],
         takesTurned: true,
+        pieces: Pieces(
+            hasHeaderAndSearch: true, takesAppPreviews: true, recordsAppPreview: true, showsCaptions: true, captures: .matched
+        ),
         isRequired: true,
         requirement: String(localized: "Required if the app runs on iPad.", comment: "kind:label · device rule"),
         note: String(localized: "Smaller iPads use these, scaled", comment: "kind:label · device note"),
@@ -184,6 +196,9 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 2880, height: 1800),
         alsoAccepted: [PixelSize(width: 2560, height: 1600), PixelSize(width: 1440, height: 900), PixelSize(width: 1280, height: 800)],
         takesTurned: false,
+        pieces: Pieces(
+            hasHeaderAndSearch: false, takesAppPreviews: true, recordsAppPreview: false, showsCaptions: true, captures: .matched
+        ),
         isRequired: true,
         requirement: String(localized: "Required for Mac apps.", comment: "kind:label · device rule"),
         note: String(localized: "16:10", comment: "kind:label · device note"),
@@ -205,9 +220,12 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 3840, height: 2160),
         alsoAccepted: [],
         takesTurned: false,
+        pieces: Pieces(
+            hasHeaderAndSearch: false, takesAppPreviews: true, recordsAppPreview: false, showsCaptions: true, captures: .framed
+        ),
         isRequired: true,
         requirement: String(localized: "Required for visionOS apps.", comment: "kind:label · device rule"),
-        note: String(localized: "Landscape, 16:9", comment: "kind:label · device note"),
+        note: String(localized: "16:9", comment: "kind:label · device note"),
         sizeRows: [
             SizeRow(title: String(localized: "Use", comment: "kind:label · Sizes popover"), value: "3840 × 2160", isMain: true),
         ],
@@ -225,23 +243,26 @@ extension DeviceSpec {
             PixelSize(width: 368, height: 448), PixelSize(width: 312, height: 390),
         ],
         takesTurned: false,
+        pieces: Pieces(
+            hasHeaderAndSearch: false, takesAppPreviews: false, recordsAppPreview: false, showsCaptions: false, captures: .finished
+        ),
         isRequired: true,
         requirement: String(localized: "Required for Apple Watch apps.", comment: "kind:label · device rule"),
         note: String(localized: "The same size in every language", comment: "kind:label · device note"),
         sizeRows: [
             SizeRow(
                 title: String(localized: "Use", comment: "kind:label · Sizes popover"),
-                value: String(localized: "422 × 514 · Ultra 3 and Ultra 4", comment: "kind:label · Sizes popover"),
+                value: watchSizeTitle(PixelSize(width: 422, height: 514)),
                 isMain: true
             ),
             SizeRow(
                 title: String(localized: "Other sizes", comment: "kind:label · Sizes popover"),
-                value: String(localized: "416 × 496 · Series 10 to 12", comment: "kind:label · Sizes popover")
+                value: watchSizeTitle(PixelSize(width: 416, height: 496))
             ),
-            SizeRow(title: "", value: String(localized: "410 × 502 · Ultra and Ultra 2", comment: "kind:label · Sizes popover")),
-            SizeRow(title: "", value: String(localized: "396 × 484 · Series 7 to 9", comment: "kind:label · Sizes popover")),
-            SizeRow(title: "", value: String(localized: "368 × 448 · Series 4 to 6 and SE", comment: "kind:label · Sizes popover")),
-            SizeRow(title: "", value: String(localized: "312 × 390 · Series 1 to 3", comment: "kind:label · Sizes popover")),
+            SizeRow(title: "", value: watchSizeTitle(PixelSize(width: 410, height: 502))),
+            SizeRow(title: "", value: watchSizeTitle(PixelSize(width: 396, height: 484))),
+            SizeRow(title: "", value: watchSizeTitle(PixelSize(width: 368, height: 448))),
+            SizeRow(title: "", value: watchSizeTitle(PixelSize(width: 312, height: 390))),
         ],
         sameSizeInEveryLanguage: true
     )
@@ -254,9 +275,12 @@ extension DeviceSpec {
         mainSize: PixelSize(width: 3840, height: 2160),
         alsoAccepted: [PixelSize(width: 1920, height: 1080)],
         takesTurned: false,
+        pieces: Pieces(
+            hasHeaderAndSearch: false, takesAppPreviews: true, recordsAppPreview: false, showsCaptions: false, captures: .matched
+        ),
         isRequired: true,
         requirement: String(localized: "Required for tvOS apps.", comment: "kind:label · device rule"),
-        note: String(localized: "Landscape, 16:9", comment: "kind:label · device note"),
+        note: String(localized: "16:9", comment: "kind:label · device note"),
         sizeRows: [
             SizeRow(title: String(localized: "Use", comment: "kind:label · Sizes popover"), value: "3840 × 2160", isMain: true),
             SizeRow(title: String(localized: "Also accepted", comment: "kind:label · Sizes popover"), value: "1920 × 1080"),

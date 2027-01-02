@@ -79,7 +79,7 @@ struct AppStoreConnectClientExperimentsTests {
         let languages = try await client(transport).productPageTreatmentLocalizations(treatmentID: "tr-1")
 
         #expect(transport.requests.first?.url?.path() == "/v2/appStoreVersionExperiments/exp-1/appStoreVersionExperimentTreatments")
-        #expect(transport.requests.first?.url?.query() == "fields%5BappStoreVersionExperimentTreatments%5D=name,promotedDate&limit=50")
+        #expect(transport.requests.first?.url?.query() == "fields%5BappStoreVersionExperimentTreatments%5D=name,appIconName,appIcon,promotedDate&limit=50")
         #expect(transport.requests.last?.url?.path() == "/v1/appStoreVersionExperimentTreatments/tr-1/appStoreVersionExperimentTreatmentLocalizations")
         #expect(transport.requests.last?.url?.query()?.hasPrefix("include=placements&") == true)
         #expect(made == [ProductPageTreatment(id: "tr-1", name: "Outcome", promotedDate: Date(timeIntervalSince1970: 1_795_161_600))])

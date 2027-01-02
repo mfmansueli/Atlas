@@ -9,7 +9,7 @@ import Foundation
 enum PriceTestText {
     /// "Dec 23", in GMT like Results' dates.
     static func shortDate(_ date: Date) -> String {
-        date.formatted(shortStyle)
+        AnalyticsText.day(date)
     }
 
     /// "Day 9 of 28".
@@ -52,7 +52,4 @@ enum PriceTestText {
     static func examples(_ countries: [PriceTestCountry]) -> String {
         countries.prefix(3).map { $0.example() }.joined(separator: ", ")
     }
-
-    private static let shortStyle = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "en_US"), timeZone: .gmt)
-        .year(.omitted)
 }

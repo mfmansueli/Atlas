@@ -102,8 +102,10 @@ struct FunnelStepSummaryTests {
     @Test func moreInAStepThanTheOneBeforeSaysSoWithoutAPercent() {
         let step = FunnelStep(stage: .downloads, count: 312, rate: AnalyticsStatistics.rate(count: 312, total: 280))
         let summary = FunnelStepSummary.make(step, isNew: false)
-        #expect(summary.sentence == "312 downloads, more than the 280 page views")
+        #expect(summary.sentence == "312 downloads from the page, more than the 280 page views")
         #expect(summary.verdict == nil)
+        // The card's own number is out of impressions: not page views.
+        #expect(FunnelStepSummary.more(.downloads, count: 312, total: 280, base: .impressions) == "312 downloads, more than the 280 impressions")
     }
 
     @Test func theDownloadsCardSaysDownloadsPerImpression() throws {

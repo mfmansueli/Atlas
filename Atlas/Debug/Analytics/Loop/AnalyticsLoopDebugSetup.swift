@@ -25,6 +25,8 @@ struct AnalyticsLoopDebugSetup {
     var macRegion: String?
     var ratings = TerritoryRatings()
     var opensDetails = false
+    /// The bar whose balloon is open, counted from the newest (0).
+    var opensBar: Int?
     var answer: Answer?
 
     @MainActor
@@ -32,6 +34,7 @@ struct AnalyticsLoopDebugSetup {
         model.macRegion = macRegion
         model.territoryRatings = ratings
         model.opensLoopDetails = opensDetails
+        model.opensChartDay = opensBar.flatMap { model.twoPath?.days.dropLast($0).last?.day }
         switch answer {
         case let .leaveOut(code):
             model.leaveOut(code)

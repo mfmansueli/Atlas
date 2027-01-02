@@ -126,7 +126,7 @@ struct ProposeWaysToPayToolTests {
     /// Apple keeps one new price per country.
     @Test func newPricesOnTheirWayComeFirst() async throws {
         let refusal = try await reason(groups([(2, 34.99)], state: .scheduled))
-        #expect(refusal == "New prices start on January 15, and Apple keeps one new price per country. Propose it after that day.")
+        #expect(refusal == "New prices start on \(WaysToPayText.day("2027-01-15")), and Apple keeps one new price per country. Propose it after that day.")
     }
 
     // MARK: - What Atlas doesn't show

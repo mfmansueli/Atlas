@@ -29,8 +29,10 @@ final class ScreenshotPushController {
     var revisions: [StoreApp.ID: Int] = [:]
     /// Show in Captions, for the Screenshots view to pick up.
     var captionsRequest: ScreenshotCaptionsRequest?
-    /// Said after queueing a restore, until dismissed.
+    /// What went wrong noting a restore or a push on this Mac, until dismissed.
     var notice: String?
+    /// What a restore queued, for the app's Screenshots page to say.
+    var restored: ScreenshotRestoredMessage?
     /// Kept screenshots' thumbnails by backup image ID.
     var backupThumbnails: [String: CGImage] = [:]
     /// Files given by hand, small, by file ID.
@@ -123,7 +125,7 @@ final class ScreenshotPushController {
 
     /// The images every planned app would push, for the toolbar's Review &
     /// Push badge. Apps are planned once Review & Push has opened.
-    var imageCount: Int { plans.values.reduce(0) { $0 + $1.items.count } }
+    var imageCount: Int { plans.values.reduce(0) { $0 + $1.countedItems.count } }
 
     /// Plans the selected app, or every app. `refreshCount` is Refresh's
     /// (⌘R) count: when it changed, live sets are read again.
@@ -199,7 +201,7 @@ final class ScreenshotPushController {
             let countries = document.ratingCountries(in: StoreLocaleCatalog.all)
             let ratings = countries.isEmpty ? StoreRatings.unchecked : await screenshots.storeRatings(for: app, countries: countries)
             let input = ScreenshotPlanInput(
-                appID: app.id, appName: app.name, document: document, live: live, context: context, fonts: screenshots.fonts,
+                appID: app.id, appName: app.name, document: document.followingCopies(in: live), live: live, context: context, fonts: screenshots.fonts,
                 ratings: ratings, nextVersion: nextVersion(for: app.id, in: context), nextPages: nextPages(for: app.id, in: context), state: state
             )
             let plan = await Task.detached(priority: .userInitiated) { ScreenshotPushPlanner().plan(input) }.value
@@ -211,7 +213,7 @@ final class ScreenshotPushController {
         }
     }
 
-    private func context(for app: StoreApp, pushing: any ScreenshotPushServices) async throws -> ScreenshotsContext {
+    func context(for app: StoreApp, pushing: any ScreenshotPushServices) async throws -> ScreenshotsContext {
         if let context = contexts[app.id], isCurrent(context, for: app.id) { return context }
         let context = try await pushing.context(for: app)
         contexts[app.id] = context
@@ -219,7 +221,7 @@ final class ScreenshotPushController {
         return context
     }
 
-    private func live(for app: StoreApp, context: ScreenshotsContext, screenshots: any ScreenshotsServices) async throws -> LiveScreenshots {
+    func live(for app: StoreApp, context: ScreenshotsContext, screenshots: any ScreenshotsServices) async throws -> LiveScreenshots {
         if let live = liveSets[app.id] { return live }
         let live = try await screenshots.liveScreenshots(for: app, context: context)
         liveSets[app.id] = live

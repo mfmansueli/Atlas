@@ -44,8 +44,9 @@ struct FindingRulesTests {
         let step = try #require(findings.first { $0.id == "step.pageViews" })
         #expect(step.source == .builtIn)
         #expect(step.area == .screenshots)
-        #expect(step.action == .screenshots(locale: nil))
-        #expect(step.numbers.map(\.label) == ["Last 28 days", "28 days before", "Difference"])
+        // Germany held: the fall is in the United States, on the English page.
+        #expect(step.action == .screenshots(locale: "en-US"))
+        #expect(step.numbers.map(\.label) == ["Last 28 days", "28 days before", "Difference", "Search in United States", "At stake, a month"])
         #expect(step.sureness == .sure)
     }
 
@@ -79,7 +80,11 @@ struct FindingRulesTests {
         let findings = FindingRules.findings(dataset, context: context)
         let early = try #require(findings.first { $0.id == "retention.early" })
         #expect(early.action == .retention)
-        #expect(early.title.contains("before first renewal"))
+        // 220 of 236: a share of the cancellations, not of the subscribers.
+        #expect(early.title == "\(AnalyticsText.wholePercent(220.0 / 236)) of cancellations come before the first renewal")
+        #expect(early.title.split(separator: " ").count <= 8)
+        #expect(early.why.hasPrefix("220 came that early"))
+        #expect(early.why.count <= 110)
         var live = context
         live.liveRetentionMessages = 1
         #expect(!FindingRules.findings(dataset, context: live).contains { $0.id == "retention.early" })
@@ -87,7 +92,8 @@ struct FindingRulesTests {
         #expect(!FindingRules.findings(dataset, context: live).contains { $0.id == "retention.early" })
     }
 
-    @Test func lessThanTwentyEightDaysHasNoFindings() {
+    /// 9 days, of which Apple has finished 6: under a week of complete days.
+    @Test func lessThanACompleteWeekHasNoFindings() {
         var dataset = dataset
         dataset.engagement = [Data.fact(impressions: 3100, views: 240, downloads: 61), Data.fact(back: 8, impressions: 10)]
         dataset.events = []

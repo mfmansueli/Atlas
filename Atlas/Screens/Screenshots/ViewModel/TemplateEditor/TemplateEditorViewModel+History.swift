@@ -61,10 +61,11 @@ extension TemplateEditorViewModel {
         template?.starter == starter ? String(localized: "Start Over from This") : String(localized: "Switch to This")
     }
 
-    /// Switches templates as a new version; captions and captures stay.
-    func switchStarter(_ starter: TemplateStarter) async {
+    /// Switches templates as a new version; captions and captures stay. The
+    /// landscape gallery stays open, marking the new one In use.
+    func switchStarter(_ starter: TemplateStarter, closing: Bool = true) async {
         discardEdits()
-        isStarterSheetPresented = false
+        if closing { isStarterSheetPresented = false }
         await screenshots.chooseStarter(starter)
     }
 

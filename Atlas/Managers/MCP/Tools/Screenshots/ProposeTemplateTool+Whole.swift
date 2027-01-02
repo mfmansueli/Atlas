@@ -67,11 +67,12 @@ extension ProposeTemplateTool {
         )
         draft.document.proposals.append(proposal)
         try await draft.save()
+        let display = await MCPScreenshotDevices.load(for: draft, in: context.workspace).mainDisplay
         let result: JSONValue = [
             "status": "queued",
             "proposalId": .string(proposal.id),
             "changes": .int(operations.count),
-            "stress": .array(Self.stress(of: whole.template, in: draft)),
+            "stress": .array(Self.stress(of: whole.template, in: draft, on: display)),
         ]
         return MCPToolOutcome(result: result, isError: false, logLines: [.init(target: target, outcome: .proposed)])
     }

@@ -30,9 +30,11 @@ extension AutopilotPlan {
     var reusesCaptures: Bool { runChoice.reusesCaptures }
 
     /// Screenshot style: the design source's own directions unless the
-    /// person chose templates or to keep the current one.
+    /// person chose templates or to keep the current one. Apple Watch's
+    /// screenshots alone have no look to choose, so Atlas keeps what the
+    /// set has (`showsOnlyCaptures`).
     var screenshotStyle: AutopilotShotStyle {
-        get { runChoice.shotStyle ?? .free }
+        get { showsOnlyCaptures ? .keep : runChoice.shotStyle ?? .free }
         set { runChoice.shotStyle = newValue }
     }
 

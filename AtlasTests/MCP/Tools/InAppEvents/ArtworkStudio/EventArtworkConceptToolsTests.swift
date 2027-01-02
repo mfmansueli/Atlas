@@ -145,6 +145,24 @@ struct EventArtworkConceptToolsTests {
             == "Winter Reflection 2026")
     }
 
+    /// Apple Watch and Apple Vision Pro have their own screens: an app only
+    /// for one of them still has captures to design from.
+    @Test func theBriefListsTheCapturesOfEveryDevice() async throws {
+        studio.begin(Test.run(style: .template))
+        var storePage = SampleStorePageServices()
+        storePage.screenshots = SampleScreenshotsServices(scenario: .everyDevice)
+        var workspace = MCPTestFixtures.workspace(changes: changes, storePage: storePage)
+        workspace.services.inAppEvents = FakeInAppEventsServices(Events.events)
+        let context = MCPToolContext(workspace: workspace, clientName: "Claude Code", allowedProposals: [])
+        let tool = GetEventArtworkBriefTool(studio: studio, autopilot: AutopilotCenter(), loadsCard: false)
+        let brief = try await tool.call(MCPToolArguments(["appId": "Lumen Journal", "eventId": "winter"]), in: context).result
+        let list = try #require(brief["captures"]?["list"]?.arrayValue)
+        let slots = Dictionary(grouping: list) { $0["displayType"]?.stringValue ?? "" }.mapValues(\.count)
+        #expect(slots["watch"] == SampleEveryDevice.watchScreens.count)
+        #expect(slots["vision"] == SampleEveryDevice.visionWindows.count)
+        #expect((slots["iphone"] ?? 0) > 0)
+    }
+
     /// A read of the events that fails once (Alba's run got one 403 in the
     /// middle) is tried again instead of costing the concept.
     @Test func aFailedEventReadIsTriedOnceMore() async throws {

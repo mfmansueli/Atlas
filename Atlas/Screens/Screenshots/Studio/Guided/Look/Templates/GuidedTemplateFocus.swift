@@ -88,7 +88,7 @@ struct GuidedTemplateFocus: View {
     /// What's worth knowing on the device, then how many devices the run
     /// makes when some are only previewed.
     private func note(_ preview: GuidedTemplatePreview) -> some View {
-        let count = GuidedTemplatePreviewDevices.runCount(studio.templatePreviewDevices(plan), inRun: plan.displayTypes + [.iPhone])
+        let count = GuidedTemplatePreviewDevices.runCount(studio.templatePreviewDevices(plan), inRun: plan.displayTypes + [plan.mainDisplay])
         let text = Text(preview.note).foregroundStyle(Palette.label2)
         return Group {
             if let count {
@@ -188,27 +188,21 @@ struct GuidedTemplateFocus: View {
         }
     }
 
-    @ViewBuilder
+    /// Secondary: the sheet's one blue button is in its footer.
     private func pickButton(number: Int?) -> some View {
         let title = GuidedPickToggle.title(number: number, picked: studio.shotTemplatePicks.count)
-        let label = Label {
-            Text(title)
-        } icon: {
-            if let symbol = GuidedPickToggle.systemImage(number: number) { Image(systemName: symbol) }
+        return Button { studio.toggleShotTemplate(starter) } label: {
+            Label {
+                Text(title)
+            } icon: {
+                if let symbol = GuidedPickToggle.systemImage(number: number) { Image(systemName: symbol) }
+            }
+            .labelStyle(.titleAndIcon)
+            .frame(minWidth: 150)
         }
-        .labelStyle(.titleAndIcon)
-        .frame(minWidth: 150)
-        if GuidedPickToggle.isProminent(number: number) {
-            Button { studio.toggleShotTemplate(starter) } label: { label }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .accessibilityLabel(Text(title))
-                .accessibilityIdentifier("autopilot.guided.look.template.pick")
-        } else {
-            Button { studio.toggleShotTemplate(starter) } label: { label }
-                .buttonBorderShape(.capsule)
-                .accessibilityLabel(Text(title))
-                .accessibilityIdentifier("autopilot.guided.look.template.pick")
-        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .accessibilityLabel(Text(title))
+        .accessibilityIdentifier("autopilot.guided.look.template.pick")
     }
 }

@@ -28,10 +28,13 @@ struct MonthlyPlanForm: View {
                 }
             }
             MonthlyPriceTable(ways: editor.ways, territoryIDs: editor.chosen, editor: editor)
-            Text("The 12 payments must add up to at least the yearly price, and at most 1.5 times it. That’s Apple’s rule.", comment: "kind:hint")
-                .atlasTextStyle(.subheadline)
-                .foregroundStyle(Palette.label2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "The 12 payments must add up to at least the yearly price, and at most \(MonthlyPlanRule.highestText) times it. That’s Apple’s rule.",
+                comment: "kind:hint"
+            )
+            .atlasTextStyle(.subheadline)
+            .foregroundStyle(Palette.label2)
+            .fixedSize(horizontal: false, vertical: true)
             WaysToPayFormFooter(
                 way: .monthly,
                 problem: editor.problem,

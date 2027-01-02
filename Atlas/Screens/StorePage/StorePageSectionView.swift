@@ -41,6 +41,7 @@ struct StorePageSectionView: View {
         .task(id: app.id) { await open() }
         .onChange(of: app.icon) { shownModel?.takeIcon(app.icon) }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.storePage, of: app.id) else { return }
             Task {
                 if let viewModel { await load(viewModel) }
             }

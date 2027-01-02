@@ -77,7 +77,7 @@ struct ScreenshotsBar: View {
             HStack(spacing: Spacing.xxSmall) {
                 FittingSegmentedPicker(
                     label: String(localized: "Screenshots views"),
-                    options: ScreenshotsTab.allCases.map { ($0, $0.title) },
+                    options: ([.preview] + viewModel.pageTabs).map { ($0, $0.title) },
                     selection: $viewModel.tab
                 )
                 .fixedSize()

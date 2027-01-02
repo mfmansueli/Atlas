@@ -112,20 +112,23 @@ struct ScreenshotReviewItemCard: View {
     /// What the old side says when nothing's live in this slot.
     private var oldPlaceholder: String? {
         guard item.old == nil else { return nil }
-        return group.liveSet == nil ? String(localized: "Uses \(primaryLocaleName)") : String(localized: "None")
+        return group.showsPrimary ? String(localized: "Uses \(primaryLocaleName)") : String(localized: "None")
     }
 
     private var accessibilityTitle: String {
         item.title(localeName: group.locale.name)
     }
 
-    /// `ar-SA.iPhone.1`, for UI tests; a delete ends in `.delete`, the new
-    /// order is `….order`.
+    /// `ar-SA.iPhone.1`, for UI tests; a delete ends in `.delete` (with the
+    /// set when it leaves an Apple Watch one of another size), the new order
+    /// is `….order`.
     static func identifier(_ item: ScreenshotPlanItem) -> String {
         let base = "\(item.cell.locale).\(item.cell.displayType.shortTitle)"
         switch item.content {
         case .reorder: return "\(base).order"
-        case .delete: return "\(base).\(item.cell.slot + 1).delete"
+        case .delete:
+            let delete = "\(base).\(item.cell.slot + 1).delete"
+            return item.watchType.map { "\(delete).\($0.rawValue)" } ?? delete
         case .render, .restore, .file: return "\(base).\(item.cell.slot + 1)"
         }
     }

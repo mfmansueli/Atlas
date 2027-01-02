@@ -11,12 +11,6 @@ import Foundation
 struct AppTagsContentLoader: Sendable {
     let client: AppStoreConnectClient
 
-    /// The two texts the preview needs from `appInfoLocalizations`.
-    private struct Texts: Decodable, Sendable {
-        var name: String?
-        var subtitle: String?
-    }
-
     func content(for app: StoreApp, appInfoID: String?) async throws -> AppTagsContent {
         let tags = try await client.appTags(appID: app.id).map(AppTag.init)
         guard !tags.isEmpty, let appInfoID, !appInfoID.isEmpty else { return AppTagsContent(tags: tags) }
@@ -24,15 +18,9 @@ struct AppTagsContentLoader: Sendable {
         return AppTagsContent(tags: tags, storeName: texts?.name, subtitle: texts?.subtitle)
     }
 
-    private func texts(appInfoID: String) async throws -> Texts? {
-        let resources: [AppStoreConnectResource<Texts>] = try await client.allPages(
-            of: "/v1/appInfos/\(appInfoID)/appInfoLocalizations",
-            query: [
-                URLQueryItem(name: "filter[locale]", value: StoreLocale.englishUS.code),
-                URLQueryItem(name: "fields[appInfoLocalizations]", value: "name,subtitle"),
-                URLQueryItem(name: "limit", value: "1"),
-            ]
-        )
-        return resources.first?.attributes
+    /// From every language's texts, which the Store Page reads too.
+    private func texts(appInfoID: String) async throws -> AppInfoLocalizationAttributes? {
+        try await client.appInfoLocalizations(appInfoID: appInfoID)
+            .first { $0.attributes.locale == StoreLocale.englishUS.code }?.attributes
     }
 }

@@ -5,8 +5,9 @@
 
 import SwiftUI
 
-/// A small segmented control whose segments carry a suggestion count, which
-/// a system picker can't draw: Prices | Retention, iPhone | Apple Watch.
+/// A small segmented control whose segments carry a count, which a system
+/// picker can't draw: of suggestions in Prices | Retention, of changes that
+/// wait in Now | After the Push.
 struct BadgedSegments<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String, count: Int)]
@@ -14,6 +15,8 @@ struct BadgedSegments<Value: Hashable>: View {
     /// The control's identifier; each segment's adds its value:
     /// "pricing.page.retention".
     var identifier: String?
+    /// What the counts count.
+    var tone = CountBadgeTone.suggestions
 
     var body: some View {
         HStack(spacing: 2) {
@@ -23,7 +26,7 @@ struct BadgedSegments<Value: Hashable>: View {
                 } label: {
                     HStack(spacing: Spacing.xSmall) {
                         Text(option.title)
-                        SuggestionBadge(count: option.count, isSmall: true)
+                        SuggestionBadge(count: option.count, isSmall: true, tone: tone)
                     }
                     .font(.subheadline.weight(selection == option.value ? .medium : .regular))
                     .padding(.horizontal, 10)
@@ -54,6 +57,8 @@ struct BadgedSegments<Value: Hashable>: View {
     private func accessibilityText(_ title: String, count: Int) -> String {
         switch count {
         case 0: title
+        case _ where tone == .changes:
+            String(localized: "\(title), \(count) changes", comment: "kind:accessibility-label · a segment with changes that wait in Review & Push")
         case 1: String(localized: "\(title), 1 suggestion to review")
         default: String(localized: "\(title), \(count) suggestions to review")
         }

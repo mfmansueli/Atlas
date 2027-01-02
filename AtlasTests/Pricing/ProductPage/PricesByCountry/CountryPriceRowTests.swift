@@ -45,22 +45,22 @@ struct CountryPriceRowTests {
         var row = try Fixtures.row("JPN", current: "600")
         row.scheduled = SubscriptionPricesFixtures.scheduled()
         #expect(row.shownPriceText == "¥600")
-        #expect(row.scheduledText == "¥800 from Jan 5")
+        #expect(row.scheduledText == "¥800 from \(WaysToPayText.shortDay("2027-01-05"))")
         #expect(row.shownChange?.direction == .increase)
         #expect(row.isChanging)
         #expect(!row.isPending)
         #expect(row.canCancelScheduled)
-        #expect(row.scheduledNote == "¥800 from Jan 5. A new price takes its place.")
+        #expect(row.scheduledNote == "¥800 from \(WaysToPayText.shortDay("2027-01-05")). A new price takes its place.")
 
         row.queued = QueuedCountryPrice(price: 600, isAutomatic: false, source: .you, cancelsScheduled: true)
         #expect(!row.canCancelScheduled)
-        #expect(row.wasText == "was ¥800 from Jan 5")
-        #expect(row.scheduledNote == "¥800 from Jan 5 goes when you push.")
+        #expect(row.wasText == "was ¥800 from \(WaysToPayText.shortDay("2027-01-05"))")
+        #expect(row.scheduledNote == "¥800 from \(WaysToPayText.shortDay("2027-01-05")) goes when you push.")
         // How it's set stays: only the later price goes.
         #expect(row.source == .automatic)
 
         row.queued = Fixtures.queued("700")
-        #expect(row.scheduledNote == "It takes the place of ¥800 from Jan 5.")
+        #expect(row.scheduledNote == "It takes the place of ¥800 from \(WaysToPayText.shortDay("2027-01-05")).")
         #expect(row.wasText == "was ¥600")
     }
 

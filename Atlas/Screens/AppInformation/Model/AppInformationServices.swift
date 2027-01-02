@@ -55,6 +55,9 @@ protocol AppInformationServices {
     /// read.
     func previousReview(for app: StoreApp, content: AppInformationContent) async -> AppInformationBuiltInSuggestions.PreviousReview?
 
+    /// The day the built-in suggestions count from.
+    var today: Date { get }
+
     /// The app's newest uploaded builds, newest first, for whether they
     /// arrive with their encryption answer set; empty when they can't be
     /// read (`AppInformationServices+RecentBuilds.swift`).
@@ -62,6 +65,8 @@ protocol AppInformationServices {
 }
 
 extension AppInformationServices {
+    var today: Date { .now }
+
     func reviewerFiles(detailID _: String) async throws -> [ReviewerFile] { [] }
 
     /// Previews and tests keep nothing.

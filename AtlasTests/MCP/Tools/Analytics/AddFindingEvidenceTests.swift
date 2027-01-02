@@ -29,7 +29,8 @@ struct AddFindingEvidenceTests {
     // MARK: - Counting again
 
     /// Brazil: search shows the page 4 times in 200; App Referrer's views
-    /// have no impressions, so all of Brazil reads 10 of 200.
+    /// have no impressions, so they're in Brazil's 10 page views and never
+    /// in its rate.
     private var brazil: AnalyticsDataset {
         AnalyticsDataset(
             appID: Data.appID, appName: "Lumen",
@@ -51,8 +52,12 @@ struct AddFindingEvidenceTests {
         #expect(recount.storedTotal == 200)
         #expect(recount.problems.count == 1)
         #expect(recount.problems.first?.contains("Atlas counts 4 page views of 200 impressions, you gave 10 of 197") == true)
-        // All of Brazil is where the 10 came from.
-        #expect(FindingRecount.make(evidence(10, of: 197, source: nil), in: brazil).problems.isEmpty)
+        // All of Brazil has 10 page views, and the same rate: 4 of 200.
+        let everywhere = FindingRecount.make(evidence(10, of: 197, source: nil), in: brazil)
+        #expect(everywhere.storedCount == 4)
+        #expect(!everywhere.problems.isEmpty)
+        let count = FindingEvidence(metric: .pageViews, count: 10, territory: "BR")
+        #expect(FindingRecount.make(count, in: brazil).problems.isEmpty)
     }
 
     @Test func aSmallDriftFromLateDataStillMatches() {
@@ -88,6 +93,36 @@ struct AddFindingEvidenceTests {
         #expect(recount.storedCount == 12)
     }
 
+    /// The rate is checked against the downloads that opened the page, as
+    /// the tools give it; an unread day checks nothing.
+    @Test func downloadsStraightFromSearchArentInTheDownloadRate() {
+        var search = Data.fact(back: 5, territory: "BR", impressions: 2000, views: 100, downloads: 50)
+        search.downloadsWithoutPage = 30
+        var dataset = AnalyticsDataset(appID: Data.appID, appName: "Lumen", engagement: [search])
+        let fromThePage = FindingEvidence(metric: .downloadRate, count: 20, total: 100, territory: "BR")
+        let every = FindingEvidence(metric: .downloadRate, count: 50, total: 100, territory: "BR")
+        #expect(FindingRecount.make(fromThePage, in: dataset).problems.isEmpty)
+        #expect(!FindingRecount.make(every, in: dataset).problems.isEmpty)
+        #expect(FindingRecount.make(FindingEvidence(metric: .downloads, count: 50, territory: "BR"), in: dataset).problems.isEmpty)
+        dataset.daysWithoutInputs = [search.day]
+        #expect(FindingRecount.make(fromThePage, in: dataset).storedCount == nil)
+        #expect(!FindingRecount.make(fromThePage, in: dataset).problems.isEmpty)
+    }
+
+    /// Every rate's evidence counts what the funnel's step counts.
+    @Test func aRatesEvidenceIsTheFunnelsOwnCount() {
+        let totals = FunnelTotals(
+            impressions: 1000, pageViews: 90, downloads: 40, seenPageViews: 60, trials: 12, paid: 9, starts: 15, paidFromTrial: 5, trialsEnded: 10,
+            inputs: EngagementInputs(downloadsWithoutPage: 25)
+        )
+        let counted = [FindingEvidenceMetric.viewRate, .downloadRate, .trialRate, .paidRate, .startRate].map { metric in
+            [metric.count(in: totals), metric.total(in: totals)]
+        }
+        #expect(counted == [[60, 1000], [15, 90], [12, 40], [5, 10], [15, 40]])
+        #expect(FindingEvidenceMetric.downloads.count(in: totals) == 40)
+        #expect(FindingEvidenceMetric.allCases.filter(\.isRate).count == 5)
+    }
+
     @Test func theEvidenceArgumentIsRead() throws {
         let arguments = MCPToolArguments([
             "evidence": [["metric": "viewRate", "count": 10, "total": 197, "territory": "br", "source": "search", "days": 7]],
@@ -109,8 +144,9 @@ struct AddFindingEvidenceTests {
     @Test func matchingEvidenceIsAddedWithHowSureFromTheStoredCounts() async throws {
         let breakdown = try await call(GetAnalyticsBreakdownTool(store: store), ["appId": "Lumen Journal"]).result
         let germany = try #require(breakdown["rows"]?.arrayValue?.first { $0["id"] == "DE" })
-        let views = try #require(germany["pageViews"]?.intValue)
-        let impressions = try #require(germany["impressions"]?.intValue)
+        // The rate's own counts: the row's page views can include links'.
+        let views = try #require(germany["viewRate"]?["count"]?.intValue)
+        let impressions = try #require(germany["viewRate"]?["of"]?.intValue)
         var arguments = base
         arguments["evidence"] = [["metric": "viewRate", "count": .int(views), "total": .int(impressions), "territory": "DE"]]
         arguments["sureness"] = "sure"

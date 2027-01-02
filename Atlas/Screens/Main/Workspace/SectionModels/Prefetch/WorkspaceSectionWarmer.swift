@@ -12,7 +12,7 @@ import Foundation
 /// openings) stays with the views.
 @MainActor
 struct WorkspaceSectionWarmer: SectionWarming {
-    let services: WorkspaceServices
+    private(set) var services: WorkspaceServices
     let queue: ChangeQueue
     let versions: StoreVersionStore?
     let summaries: AppSummaryStore
@@ -51,6 +51,14 @@ struct WorkspaceSectionWarmer: SectionWarming {
     }
 
     func warm(_ section: AppWorkspaceSection, of app: StoreApp, kept: AppSectionModels, refreshCount: Int) async {
+        // It waits for Apple as the section would: one opened meanwhile
+        // shows that it does.
+        var warmer = self
+        warmer.services = services.waiting(as: section)
+        await warmer.read(section, of: app, kept: kept, refreshCount: refreshCount)
+    }
+
+    private func read(_ section: AppWorkspaceSection, of app: StoreApp, kept: AppSectionModels, refreshCount: Int) async {
         switch section {
         case .overview:
             _ = await OverviewSectionView.readContent(for: app, services: services.storePage, versions: versions, into: kept, refreshCount: refreshCount)
@@ -138,7 +146,7 @@ struct WorkspaceSectionWarmer: SectionWarming {
             app: app, services: services.pricing, queue: queue, modes: modes, commission: Commission(preferenceRate: preferences.commissionRate)
         )
         let retention = RetentionModel(app: app, services: services.retention, queue: queue)
-        PricingSectionView.connect(model, retention: retention, push: push, navigator: navigator, history: history)
+        PricingSectionView.connect(model, retention: retention, push: push, navigator: navigator, history: history, summaries: summaries)
         PricingSectionView.attachAppPriceAvailability(to: model, services: services.appPriceAvailability, queue: queue, navigator: navigator)
         kept.pricing = model
         kept.retention = retention

@@ -40,6 +40,7 @@ extension AutopilotCenter {
     func beginDesign(_ appID: StoreApp.ID, context: AutopilotContext) async {
         guard let run = runs[appID], run.stage == .design else { return }
         update(appID) { run in
+            guard !run.plan.showsOnlyCaptures else { return }
             let what = run.designKind.usesDesignAI
                 ? String(localized: "Brief ready for \(run.designName ?? DesignProjectKind.claude): \(run.plan.screens.count) captures, \(run.plan.localeCodes.count) languages")
                 : String(localized: "Making directions from Atlas’s starters")
@@ -49,15 +50,21 @@ extension AutopilotCenter {
         // Keep the current template: Atlas adds it, nothing to design.
         let maker = StarterDirectionMaker(context: context, now: now)
         let keeps = run.plan.makesScreenshots && run.plan.screenshotStyle == .keep
-        if keeps, let kept = await maker.keptDirection(for: run) {
+        let kept = keeps ? await maker.keptDirection(for: run) : nil
+        if let kept {
             await addStarterDirection(checked(kept, of: run, context: context), appID: appID)
+        } else if keeps {
+            // A set without a template has no look to keep: the run designs
+            // directions to choose from, rather than wait for one nobody
+            // makes.
+            update(appID) { $0.plan.runChoice.shotStyle = .free }
         }
         guard !holdsStages else { return }
         guard !run.designKind.usesDesignAI else {
-            if keeps { await advance(appID, context: context) }
+            if kept != nil { await advance(appID, context: context) }
             return
         }
-        let directions = keeps ? [] : await maker.directions(for: run)
+        let directions = kept == nil ? await maker.directions(for: run) : []
         for direction in directions {
             await addStarterDirection(checked(direction, of: run, context: context), appID: appID)
         }

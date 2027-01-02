@@ -44,6 +44,12 @@ enum AutopilotEstimate {
         kind.usesDesignAI ? 3 : 1
     }
 
+    /// The whole design step of `plan`, extras included: none when Apple
+    /// Watch's captures are the screenshots.
+    static func designMinutes(for plan: AutopilotPlan, by kind: DesignProjectKind) -> Int {
+        plan.showsOnlyCaptures ? 0 : designMinutes(for: kind) + extrasDesignMinutes(for: plan)
+    }
+
     /// The App Preview's recordings: about 2 minutes in one language, about
     /// 0.8 of a minute a language in every language.
     static func recordingMinutes(for plan: AutopilotPlan) -> Int {
@@ -101,8 +107,10 @@ enum AutopilotEstimate {
         let place = languages == 1 ? String(localized: "in 1 language") : String(localized: "in \(languages) languages")
         let extras = plan.extrasTitle.map { ", " + String(localized: "plus \($0)") } ?? ""
         let onMac = max(1, captureMinutes(for: plan, kept: kept)) + recordingMinutes(for: plan)
-        let design = designMinutes(for: kind) + extrasDesignMinutes(for: plan)
-        var text = "\(captures) \(place)\(extras) · " + String(localized: "about \(onMac) min on this Mac, then about \(design) min of design")
+        let design = designMinutes(for: plan, by: kind)
+        var text = "\(captures) \(place)\(extras) · " + (design > 0
+            ? String(localized: "about \(onMac) min on this Mac, then about \(design) min of design")
+            : String(localized: "about \(onMac) min on this Mac", comment: "kind:description · how long a run with nothing to design takes"))
         if kept > 0 { text += " · " + String(localized: "\(kept) kept from the last run") }
         return text
     }

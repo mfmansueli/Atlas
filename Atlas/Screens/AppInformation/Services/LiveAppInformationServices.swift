@@ -5,8 +5,9 @@
 
 import Foundation
 
-/// The real `AppInformationServices`, backed by App Store Connect. Requests
-/// go one at a time, like the other sections'.
+/// The real `AppInformationServices`, backed by App Store Connect. What
+/// doesn't depend on something else is read at the same time, a few requests
+/// at once (`AppStoreConnectReadSlots.appInformation`).
 @MainActor
 struct LiveAppInformationServices: AppInformationServices {
     let client: AppStoreConnectClient
@@ -19,11 +20,12 @@ struct LiveAppInformationServices: AppInformationServices {
     /// API), and how many locales have privacy URLs. URLs that can't be
     /// read leave their card out rather than failing the summary.
     func summary(for app: StoreApp) async throws -> AppInformationSummary {
+        async let urlReads = try? privacyURLs(for: app)
         let content = try await content(for: app, versionID: nil)
-        let urls = try? await privacyURLs(for: app)
         // Before the first release nothing is on sale yet.
         let isReleased = content.versions.contains { $0.state.isLive }
         let sold = isReleased ? try? await compliance(for: app) : nil
+        let urls = await urlReads
         return AppInformationSummary(
             ageRating: content.ageRating.currentRating,
             // Without the questionnaire Atlas can't say what's missing.

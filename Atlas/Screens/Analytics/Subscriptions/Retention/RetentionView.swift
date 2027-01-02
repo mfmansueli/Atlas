@@ -53,19 +53,18 @@ struct RetentionView: View {
                 Text("Save rate").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.label2)
                 RateLabel(rate: report.rate, font: .title3.weight(.semibold))
                 Text(report.comparison.map { "\($0.pointsText) \($0.outcome.title)" } ?? report.rate.detail())
-                    .font(.subheadline).foregroundStyle(Palette.label2).monospacedDigit().lineLimit(2)
+                    .font(.subheadline).foregroundStyle(Palette.label2).monospacedDigit()
             }
             .accessibilityIdentifier("analytics.retention.saveRate")
         }
         if report.weeks.count > 1 {
-            AnalyticsBox(title: String(localized: "Save rate by week"), trailing: String(localized: "With a message · No Message")) {
+            AnalyticsBox(title: String(localized: "Save rate by week")) {
                 RetentionWeeksChart(weeks: report.weeks)
-                    .frame(height: 160)
                     .padding(.horizontal, Spacing.medium)
             }
         }
         RetentionMessagesTable(report: report, onAct: onAct)
-        AdaptiveGridLayout(minimumWidth: 340, spacing: Spacing.medium) {
+        AdaptiveGridLayout(minimumWidth: Metrics.analyticsTableMinWidth, spacing: Spacing.medium) {
             AnalyticsBox(title: String(localized: "By subscription")) {
                 AnalyticsColumns(titles: [String(localized: "Subscription"), String(localized: "Opened"), String(localized: "Save rate")], widths: [70, 110])
                 ForEach(report.subscriptions) { row in

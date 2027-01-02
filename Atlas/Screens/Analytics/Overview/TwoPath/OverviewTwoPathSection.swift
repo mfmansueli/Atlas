@@ -64,7 +64,7 @@ struct OverviewTwoPathSection: View {
             case let .ready(report):
                 TwoPathFunnelCard(report: report, showsDetails: viewModel.opensLoopDetails)
                 SourceTableCard(report: report)
-                if report.days.count > 1 { DownloadsPerDayCard(report: report) }
+                if report.days.count > 1 { DownloadsPerDayCard(report: report, shownDay: viewModel.opensChartDay) }
             case nil:
                 EmptyView()
             }

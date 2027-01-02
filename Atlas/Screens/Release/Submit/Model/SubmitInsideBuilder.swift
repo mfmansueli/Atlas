@@ -156,9 +156,18 @@ struct SubmitInsideBuilder {
         return SubmitRow(
             id: "item.\(item.id)", lead: .symbol("exclamationmark.triangle"), title: title(of: item),
             tag: kind(of: item), state: SubmitRow.Tag(text: String(localized: "Rejected"), style: .rejected),
-            lines: [SubmitRow.Line(text: String(localized: "Apple’s reason is in its message.", comment: "kind:description · Submit sheet, a rejected item"))],
-            button: takesOut ? SubmitRow.Button(title: Self.takeOutTitle, action: .askTakeOut(submission.id, item.id)) : Self.readMessage
+            lines: [SubmitRow.Line(text: reason(of: item))],
+            button: takesOut ? SubmitRow.Button(title: Self.takeOutTitle, action: .askTakeOut(submission.id, item.id)) : readMessage
         )
+    }
+
+    /// Where Apple's reason is; in the Sample App, the made-up message is
+    /// about the version.
+    private func reason(of item: ReviewSubmissionItem) -> String {
+        guard let sampleMessage = facts.sampleMessage else {
+            return String(localized: "Apple’s reason is in its message.", comment: "kind:description · Submit sheet, a rejected item")
+        }
+        return item.part.kind == .version ? sampleMessage : SampleText.reasonInYourApp
     }
 
     private func heldRow(_ item: ReviewSubmissionItem) -> SubmitRow {
@@ -176,8 +185,10 @@ struct SubmitInsideBuilder {
         )
     }
 
-    private static var readMessage: SubmitRow.Button {
-        SubmitRow.Button(
+    /// Nil in the Sample App, which App Store Connect doesn't have.
+    private var readMessage: SubmitRow.Button? {
+        guard facts.sampleMessage == nil else { return nil }
+        return SubmitRow.Button(
             title: String(localized: "Read the Message", comment: "kind:button · opens App Store Connect on Apple’s words"),
             action: .readMessage, isLink: true
         )
@@ -192,13 +203,15 @@ struct SubmitInsideBuilder {
         item.part.kind != .version && !others.isEmpty
     }
 
-    /// The version's row has its build, so Apple's message is under it.
+    /// The version's row has its build, so Apple's message is under it: where
+    /// it is, or in the Sample App the made-up one.
     private var message: SubmitNote? {
         guard facts.resubmitBuild != nil, rejected.contains(where: { $0.part.kind == .version }) else { return nil }
         return SubmitNote(
             title: String(localized: "What Apple wrote", comment: "kind:title · Submit sheet’s note, a rejected version"),
-            text: String(localized: "It’s in App Store Connect, under App Review.", comment: "kind:description · Submit sheet’s note, a rejected version"),
-            button: Self.readMessage
+            text: facts.sampleMessage
+                ?? String(localized: "It’s in App Store Connect, under App Review.", comment: "kind:description · Submit sheet’s note, a rejected version"),
+            button: readMessage
         )
     }
 

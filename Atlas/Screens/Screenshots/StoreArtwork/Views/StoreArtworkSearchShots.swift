@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// What search shows without search artwork: the language's screenshots
-/// 1–3 on iPhone, small and side by side.
+/// 1–3 on iPhone (or the app's own device), small and side by side.
 struct StoreArtworkSearchShots: View {
     @Bindable var viewModel: ScreenshotsViewModel
     let locale: String
@@ -14,7 +14,7 @@ struct StoreArtworkSearchShots: View {
 
     var body: some View {
         let items = viewModel.searchFallbackItems(locale: locale)
-        let size = viewModel.pixelSize(for: .iPhone)
+        let size = viewModel.pixelSize(for: viewModel.searchDisplay)
         let height = (width * CGFloat(size.height) / CGFloat(max(1, size.width))).rounded()
         HStack(spacing: Spacing.xSmall) {
             ForEach(items) { item in

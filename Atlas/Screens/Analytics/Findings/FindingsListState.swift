@@ -8,8 +8,8 @@ import Foundation
 /// What What to Try shows (board 92): the findings, or, when there are
 /// none yet, why (a small ContentUnavailableView, README-DS §14).
 enum FindingsListState: Hashable, Sendable {
-    /// Fewer than 28 days of data: `days` so far; the first findings come
-    /// around `firstOn`, when it's known.
+    /// Fewer than 28 days of data, and nothing in the `days` so far; the
+    /// findings that compare come from around `firstOn`, when it's known.
     case notYet(days: Int, firstOn: Date?)
     /// Too few page views for any rate to tell.
     case tooQuiet
@@ -42,11 +42,11 @@ enum FindingsListState: Hashable, Sendable {
         switch self {
         case let .notYet(days, firstOn?):
             String(
-                localized: "Findings need a full 28 days to compare. \(appName) has \(days); the first ones come around \(AnalyticsText.day(firstOn)).",
+                localized: "Few findings show before 28 days of data. \(appName) has \(days); most start around \(AnalyticsText.day(firstOn)).",
                 comment: "kind:empty-state · What to Try"
             )
         case .notYet:
-            String(localized: "Findings need a full 28 days to compare.", comment: "kind:empty-state · What to Try")
+            String(localized: "Few findings show before 28 days of data.", comment: "kind:empty-state · What to Try")
         case .tooQuiet:
             String(
                 localized: "\(appName) has too few page views to tell. Findings start at about 100 a month.",

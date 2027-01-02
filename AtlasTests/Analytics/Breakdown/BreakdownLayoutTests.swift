@@ -46,6 +46,11 @@ struct BreakdownLayoutTests {
         #expect(narrow.width(of: .proceeds) == wide.width(of: .proceeds))
     }
 
+    /// README-DS §16: a long name wraps, in a column never under 120 pt.
+    @Test func theNameKeepsItsColumn() {
+        #expect(BreakdownColumnLayout.nameMinimum == 120)
+    }
+
     @Test func theAfterDownloadGroupKeepsDownloadsUnlessNarrow() {
         let wide = BreakdownColumnLayout.make(width: 1000, hasInspector: false, hasSales: true, group: .afterDownload)
         #expect(wide.columns.contains(.downloads))

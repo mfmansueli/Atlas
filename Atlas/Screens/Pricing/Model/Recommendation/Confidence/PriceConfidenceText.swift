@@ -5,13 +5,13 @@
 
 import Foundation
 
-/// Formatting for HowSure's reasons and the evidence lines, locale-independent
-/// like `PricingText` so tests can compare strings.
+/// Formatting for HowSure's reasons and the evidence lines, by the person's
+/// region like `PricingText`.
 enum PriceConfidenceText {
     /// "+1.2", "−0.4" (U+2212), "0.0", in percentage points.
     static func points(_ value: Double) -> String {
         let rounded = (value * 10).rounded() / 10
-        let text = String(format: "%.1f", abs(rounded))
+        let text = abs(rounded).formatted(.number.precision(.fractionLength(1)))
         if rounded > 0 { return "+" + text }
         if rounded < 0 { return "−" + text }
         return text
@@ -45,5 +45,5 @@ enum PriceConfidenceText {
         }
     }
 
-    private static let monthStyle = Date.FormatStyle(locale: Locale(identifier: "en_US"), timeZone: .gmt).month(.wide)
+    private static let monthStyle = Date.FormatStyle(timeZone: .gmt).month(.wide)
 }

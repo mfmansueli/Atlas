@@ -114,7 +114,8 @@ struct PushControllerScheduledPriceTests {
             Issue.record("The push didn't fail.")
             return
         }
-        #expect(text.hasPrefix("Japan lost its price for Jan 5, 2027: Apple refused the new one. Try again, or set it in Pricing."))
+        let day = PricingText.date(PricingSampleData.date("2027-01-05"))
+        #expect(text.hasPrefix("Japan lost its price for \(day): Apple refused the new one. Try again, or set it in Pricing."))
     }
 
     @Test func cancelOnlyDeletes() async throws {
@@ -141,7 +142,8 @@ struct PushControllerScheduledPriceTests {
         await self.push(change([ScheduledPriceRemoval(price: scheduled).request]), push)
 
         #expect(transport.log.isEmpty)
-        #expect(push.items.first?.status == .failed("The price for Jan 5, 2027 has started in Japan, so it stays. Set another one in Pricing."))
+        let day = PricingText.date(PricingSampleData.date("2027-01-05"))
+        #expect(push.items.first?.status == .failed("The price for \(day) has started in Japan, so it stays. Set another one in Pricing."))
     }
 
     @Test func aPriceGoneAlreadyCountsAsTakenAway() async {
@@ -259,6 +261,7 @@ struct PushControllerScheduledPriceTests {
         await self.push(checked(replacing, expected: "600"), push)
 
         #expect(transport.log.isEmpty)
-        #expect(push.items.first?.status == .failed("Japan already has a price for Feb 1, 2027. Refresh Pricing, then set the price again."))
+        let day = PricingText.date(PricingSampleData.date("2027-02-01"))
+        #expect(push.items.first?.status == .failed("Japan already has a price for \(day). Refresh Pricing, then set the price again."))
     }
 }

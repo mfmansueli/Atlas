@@ -341,12 +341,15 @@ extension ScreenshotStudioModel {
         let engine = screenshots.layoutEngine
         var template = direction.template
         template.slots = AutopilotLocalizer.slots(template.slots, count: run.plan.screens.count)
-        let display = run.plan.displayTypes.first ?? .iPhone
+        let display = run.plan.mainDisplay
         let layouts = run.plan.screens.indices.map { slot in
             let screen = run.plan.screens[slot]
             let caption = screenshots.document?.captions.caption(locale: primaryLocale.code, slot: slot)
                 ?? (screen.caption.isEmpty ? nil : ScreenshotCaption(headline: screen.caption, subhead: nil, provenance: .written))
-            return engine.layout(template, slot: slot, locale: primaryLocale, displayType: display, caption: caption)
+            // An app only for Apple Vision Pro: the set is its windows, each
+            // in its capture's own shape.
+            let size = display == .visionPro ? run.pickedCapture(for: screen.id)?.pixelSize : nil
+            return engine.layout(template, slot: slot, locale: primaryLocale, displayType: display, caption: caption, captureSize: size)
         }
         directionLayouts[key] = layouts
         return layouts
@@ -374,9 +377,9 @@ extension ScreenshotStudioModel {
 
     /// The first Apple Vision Pro screenshot in `direction`: its window
     /// under the caption of the iPhone screen it shows. Nil unless the plan
-    /// has Apple Vision Pro.
+    /// has Apple Vision Pro beside the set (alone, its windows are the set).
     func visionPreview(for direction: AutopilotDirection) -> (layout: ScreenshotLayout, capture: AutopilotCapture?)? {
-        guard let run, run.plan.displayTypes.contains(.visionPro), let screen = run.plan.screens(on: .visionPro).first else { return nil }
+        guard let run, run.plan.ownScreenDisplays.contains(.visionPro), let screen = run.plan.screens(on: .visionPro).first else { return nil }
         let capture = run.finalCapture(for: AutopilotCaptureTarget(screenID: screen.id, displayType: .visionPro, locale: run.plan.primaryLocale))
         let key = "vision-\(direction.id)@\(direction.receivedAt.timeIntervalSinceReferenceDate)-\(capture?.id ?? "")#\(screenshots.ratings.hashValue ^ screenshots.reviews.hashValue)"
         if let cached = directionLayouts[key]?.first { return (cached, capture) }

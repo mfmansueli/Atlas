@@ -14,6 +14,8 @@ import Foundation
 final class DebugPushingScreenshotsServices: ScreenshotsServices, ScreenshotPushProviding {
     let base: SampleScreenshotsServices
     let pushServices: DebugScreenshotPushServices
+    /// The App Previews on the App Store page.
+    var previewSets = ScreenshotsSampleDocuments.live.previewSets
 
     init(base: SampleScreenshotsServices = SampleScreenshotsServices(), push: DebugScreenshotPushServices) {
         self.base = base
@@ -39,7 +41,7 @@ final class DebugPushingScreenshotsServices: ScreenshotsServices, ScreenshotPush
 
     func liveScreenshots(for app: StoreApp, localizations: [StoreLocale: String]) async throws -> LiveScreenshots {
         guard app.id == DebugFixtures.AppID.lumen else { return try await base.liveScreenshots(for: app, localizations: localizations) }
-        return pushServices.transport.live(previews: ScreenshotsSampleDocuments.live.previewSets)
+        return pushServices.transport.live(previews: previewSets)
     }
 
     func captureImage(_ capture: ScreenshotCapture, for app: StoreApp, pixelWidth: Int) async -> CGImage? {

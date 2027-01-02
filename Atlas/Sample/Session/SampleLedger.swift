@@ -56,6 +56,9 @@ final class SampleLedger {
         state.finished = record.finished
         state.approved = record.approved
         state.takenBack = record.takenBack
+        if let type = record.releaseType {
+            state.setRelease(ReleaseTiming(releaseType: type, earliestReleaseDate: record.releaseDate), isPhased: record.isPhased)
+        }
         state.onChange = { [weak self, weak state] in
             guard let self, let state else { return }
             record.phase = state.phase
@@ -63,6 +66,9 @@ final class SampleLedger {
             record.finished = state.finished
             record.approved = state.approved
             record.takenBack = state.takenBack
+            record.releaseType = state.timing.releaseType
+            record.releaseDate = state.timing.date
+            record.isPhased = state.isPhased
             save()
         }
     }

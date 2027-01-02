@@ -57,6 +57,12 @@ final class CapturesViewModel {
     /// matching step.
     func scan(_ urls: [URL], securityScoped: Bool = false) async {
         guard !urls.isEmpty else { return }
+        // Apple Watch and Apple Vision Pro have their own sheet: the
+        // matching step is for iPhone, iPad and Mac.
+        if screenshots.usesDeviceCaptures {
+            await screenshots.deviceCaptures.open(urls, securityScoped: securityScoped)
+            return
+        }
         stopAccessing()
         if securityScoped {
             scopedURLs = urls.filter { $0.startAccessingSecurityScopedResource() }
@@ -80,18 +86,36 @@ final class CapturesViewModel {
     func useLiveScreenshots() {
         let scan = CaptureLiveCandidates.scan(screenshots.live)
         guard !scan.candidates.isEmpty else {
-            errorMessage = String(
-                localized: "This version has no iPhone 6.9″ or iPad 13″ screenshots in App Store Connect.",
-                comment: "kind:error · Captures, from App Store Connect"
-            )
+            errorMessage = nothingLiveMessage
             return
         }
         present(scan)
     }
 
+    /// Why App Store Connect's screenshots can't be captures: there are none
+    /// on the app's devices, or they're on one whose captures only Autopilot
+    /// takes.
+    private var nothingLiveMessage: String {
+        let family = screenshots.context.family
+        guard !family.hasIPhoneAndIPad else {
+            return String(
+                localized: "This version has no iPhone 6.9″ or iPad 13″ screenshots in App Store Connect.",
+                comment: "kind:error · Captures, from App Store Connect"
+            )
+        }
+        let display = family.mainDisplay
+        guard !screenshots.live.hasScreenshots(on: display) else {
+            return String(localized: "\(display.title) screenshots can’t be used as captures.", comment: "kind:error · Captures, from App Store Connect")
+        }
+        return String(
+            localized: "This version has no \(display.title) screenshots in App Store Connect.",
+            comment: "kind:error · Captures, from App Store Connect"
+        )
+    }
+
     /// Matches a scan against the template and shows the matching step.
     func present(_ scan: CaptureScan) {
-        let matcher = CaptureMatcher(slotCount: document?.template?.slots.count)
+        let matcher = CaptureMatcher(slotCount: document?.template?.slots.count, family: screenshots.context.family)
         session = CaptureImportSession(source: scan.source, location: scan.location, rows: matcher.rows(for: scan.candidates))
         errorMessage = nil
         showsAllMatched = false

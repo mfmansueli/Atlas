@@ -81,8 +81,13 @@ enum ResultsFeedBuilder {
     /// The verdict, the row's words and the way back, from a result.
     private static func read(_ result: ChangeResult, into entry: inout ResultEntry, input: Input, dataset: AnalyticsDataset) {
         let change = entry.change
-        let (verdict, howSure) = verdict(for: result.main.comparison, isFinal: result.isFinal)
         entry.result = result
+        // Days an older Atlas read say nothing yet: unknown, not too few.
+        if result.main.isUnknown, let unknown = result.unknownText {
+            entry.why = unknown
+            return
+        }
+        let (verdict, howSure) = verdict(for: result.main.comparison, isFinal: result.isFinal)
         entry.verdict = verdict
         entry.howSure = howSure
         let limit = ResultWords.limit(result.main, stage: change.stage)

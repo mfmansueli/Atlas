@@ -100,6 +100,9 @@ struct DeviceSpec: Identifiable, Hashable, Sendable {
     let alsoAccepted: [PixelSize]
     /// Turned 90° the sizes are taken too (iPhone, iPhone Duo, iPad).
     let takesTurned: Bool
+    /// What the set has besides its screenshots: header and search artwork,
+    /// App Previews, captions, and what becomes of its captures.
+    let pieces: Pieces
     /// Whether App Review needs at least one screenshot here for an app that
     /// runs on the device.
     let isRequired: Bool
@@ -126,8 +129,10 @@ struct DeviceSpec: Identifiable, Hashable, Sendable {
     }
 
     /// "1320 × 2868 px".
-    var mainSizeTitle: String {
-        String(localized: "\(mainSize.title) px", comment: "kind:label · a device's screenshot size in pixels")
+    var mainSizeTitle: String { Self.pixelsTitle(mainSize) }
+
+    static func pixelsTitle(_ size: PixelSize) -> String {
+        String(localized: "\(size.title) px", comment: "kind:label · a device's screenshot size in pixels")
     }
 
     var displayType: ScreenshotDisplayType { id.displayType }

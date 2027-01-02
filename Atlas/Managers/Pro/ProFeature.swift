@@ -33,7 +33,7 @@ enum ProFeature: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .recommendedPrices: String(localized: "Prices for 175 countries")
         case .retention: String(localized: "Retention")
         case .multipleApps: String(localized: "Every app and team")
-        case .allTemplates: String(localized: "All 14 templates, every device")
+        case .allTemplates: String(localized: "All 14 templates, plus Mac and Vision Pro")
         }
     }
 

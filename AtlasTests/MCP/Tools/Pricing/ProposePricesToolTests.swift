@@ -63,7 +63,7 @@ struct ProposePricesToolTests {
         let change = try #require(changes.change(id: Fixtures.changeID("BRA")))
         #expect(PriceSchedule(change: change) == schedule)
         #expect(change.groupNote == schedule.note(for: [change]))
-        #expect(change.groupNote == "Prices change on Nov 2, 2026 · existing subscribers pay the lower price too")
+        #expect(change.groupNote == "Prices change on \(PricingText.date(PricingSampleData.date("2026-11-02"))) · existing subscribers pay the lower price too")
     }
 
     @Test func thePersonsOwnPriceKeepsBothVersions() async throws {

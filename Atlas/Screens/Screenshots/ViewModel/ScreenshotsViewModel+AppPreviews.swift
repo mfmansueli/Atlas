@@ -5,8 +5,9 @@
 
 import Foundation
 
-// App Previews by hand (README-Manual): on the language page, iPhone and
-// iPad show the language's App Previews to add, replace, move or delete,
+// App Previews by hand (README-Manual): on the language page, the devices
+// that take them (iPhone, iPad, Mac and Apple Vision Pro) show the
+// language's App Previews to add, replace, move or delete,
 // videos the person already has. Checked like App Store Connect checks them
 // before anything is queued (MOV, MP4 or M4V, 15 to 30 seconds, at most
 // 500 MB, the device's exact size, up to 3), kept on this Mac and queued as
@@ -15,7 +16,7 @@ import Foundation
 extension ScreenshotsViewModel {
     /// Whether the device takes App Previews.
     func takesAppPreviews(_ display: ScreenshotDisplayType) -> Bool {
-        AppPreviewSpec.displayTypes.contains(display)
+        DeviceSpec.specs(for: display).contains { $0.pieces.takesAppPreviews }
     }
 
     func liveAppPreviews(locale: String, displayType: ScreenshotDisplayType) -> LiveAppPreviewSet? {

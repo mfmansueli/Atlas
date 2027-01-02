@@ -156,6 +156,15 @@ struct PaywallModelTests {
         #expect(!model.canBuy)
     }
 
+    /// What Pro promises is what the gallery has on each device.
+    @Test func theTemplatesPromisedAreTheGallerys() {
+        let all = TemplateStarter.allCases.count
+        let mac = TemplateStarter.starters(on: .mac).count
+        let vision = TemplateStarter.starters(on: .visionPro).count
+        #expect(PaywallContext.template.detail?.hasPrefix("\(all) templates for iPhone, iPad and iPhone Duo, \(mac) for Mac and \(vision) for Vision Pro.") == true)
+        #expect(ProComparisonRow.all.contains { $0.pro == "\(all) templates · \(mac) for Mac, \(vision) for Vision Pro" })
+    }
+
     @Test func theComparisonHasEveryRowOfTheSplit() {
         let rows = ProComparisonRow.all
         #expect(rows.count == 10)

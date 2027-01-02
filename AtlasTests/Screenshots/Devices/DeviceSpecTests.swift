@@ -119,17 +119,49 @@ struct DeviceSpecTests {
         #expect(problem.contains(DeviceSpec.iPhoneDuoInner.name))
     }
 
-    @Test func onlyIPhoneIPadAndMacUseTheCaptionTemplate() {
-        #expect(DeviceSpec.Device.allCases.filter(\.usesCaptionTemplate) == [.iPhone, .iPad, .mac])
+    /// Board 115: what a device has is asked here, never with a check for
+    /// iPhone in a view.
+    @Test func whatEachDeviceHasIsInTheTable() {
+        func devices(_ has: (DeviceSpec.Pieces) -> Bool) -> [DeviceSpec.Device] { DeviceSpec.all.filter { has($0.pieces) }.map(\.id) }
+        #expect(devices(\.hasHeaderAndSearch) == [.iPhone, .iPhoneDuoOuter, .iPhoneDuoInner, .iPad])
+        #expect(devices(\.showsCaptions) == [.iPhone, .iPad, .mac, .visionPro])
+        #expect(devices(\.takesAppPreviews) == [.iPhone, .iPad, .mac, .visionPro, .appleTV])
+        #expect(devices(\.recordsAppPreview) == [.iPhone, .iPad])
+        #expect(devices { $0.captures == .finished } == [.watch])
+        #expect(devices { $0.captures == .framed } == [.visionPro])
+    }
+
+    @Test func theNoteIsTheShapeWhereThereIsOne() {
+        #expect(DeviceSpec.mac.note == "16:10")
+        #expect(DeviceSpec.visionPro.note == "16:9")
+    }
+
+    /// README-DS §30's VoiceOver lines.
+    @Test func voiceOverReadsTheSetsLineAsOneSentence() {
+        #expect(DeviceSpec.mac.setLineLabel(size: DeviceSpec.mac.mainSize, count: 5)
+            == "Mac set, 5 of 10 screenshots, 2880 by 1800 pixels, required")
+        #expect(DeviceSpec.watch.setLineLabel(size: DeviceSpec.watch.mainSize, count: 5)
+            == "Apple Watch set, 5 of 10 screenshots, 422 by 514 pixels, required, the same size in every language")
+        #expect(DeviceSpec.visionPro.setLineLabel(size: DeviceSpec.visionPro.mainSize, count: 4)
+            == "Apple Vision Pro set, 4 of 10 screenshots, 3840 by 2160 pixels, required")
+        #expect(DeviceSpec.mac.setLineLabel(size: DeviceSpec.mac.mainSize, count: nil) == "Mac set, 2880 by 1800 pixels, required")
     }
 
     @Test func watchSizesPopoverStartsWithTheSizeInUse() {
         let rows = DeviceSpec.watch.sizeRows(appName: "Lumen", sizeInUse: PixelSize(width: 416, height: 496))
         #expect(rows.first?.title == "Lumen uses")
-        #expect(rows.first?.value == "416 × 496 · Series 10 to 12")
+        #expect(rows.first?.value == "416 × 496 · Series 10, 11 and 12")
         #expect(rows.first?.isMain == true)
         #expect(rows.count == DeviceSpec.watch.acceptedSizes.count)
         #expect(!rows.dropFirst().contains { $0.value.hasPrefix("416 × 496") })
+    }
+
+    @Test func theDevicesLineNamesTheWatchSizeInUse() {
+        let series7 = PixelSize(width: 396, height: 484)
+        #expect(DeviceSpec.watch.shownSize(sizeInUse: series7) == series7)
+        #expect(DeviceSpec.watch.shownSize(sizeInUse: nil) == DeviceSpec.watch.mainSize)
+        #expect(DeviceSpec.watch.shownSize(sizeInUse: PixelSize(width: 100, height: 100)) == DeviceSpec.watch.mainSize)
+        #expect(DeviceSpec.iPhone.shownSize(sizeInUse: PixelSize(width: 1290, height: 2796)) == DeviceSpec.iPhone.mainSize)
     }
 
     @Test func watchSizesPopoverWithoutASizeInUseIsTheTable() {

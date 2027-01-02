@@ -54,6 +54,27 @@ final class AnalyticsTwoPathsUITests: XCTestCase {
         XCTAssertTrue(element("analytics.sources.row.browse").exists)
     }
 
+    func testThePointerOverABarShowsThatDay() {
+        app.launch(debugScene: "an-paths-big")
+        let chart = element("analytics.twoPath.chart")
+        XCTAssertTrue(chart.waitForExistence(timeout: 15))
+        // The pointer may be over the chart from the test before.
+        element("sidebar.settings").hover()
+        expectation(for: NSPredicate(format: "value == nil OR value == ''"), evaluatedWith: chart)
+        waitForExpectations(timeout: 5)
+        scrollAboveTheBar(chart)
+        chart.hover()
+        expectation(for: NSPredicate(format: "value CONTAINS 'downloads'"), evaluatedWith: chart)
+        waitForExpectations(timeout: 5)
+    }
+
+    func testTheBalloonSceneOpensIt() {
+        app.launch(debugScene: "an-paths-day")
+        let chart = element("analytics.twoPath.chart")
+        XCTAssertTrue(chart.waitForExistence(timeout: 15))
+        XCTAssertTrue((chart.value as? String ?? "").contains("downloads"))
+    }
+
     func testLoadingShowsTheSkeleton() {
         app.launch(debugScene: "an-paths-load")
         XCTAssertTrue(element("analytics.twoPath.loading").waitForExistence(timeout: 15))
@@ -77,6 +98,15 @@ final class AnalyticsTwoPathsUITests: XCTestCase {
     func testTheCanvasNamesWork() {
         app.launch(debugScene: "a")
         XCTAssertTrue(element("analytics.twoPath").waitForExistence(timeout: 15))
+    }
+
+    /// The chart starts below the window on a small screen: it's scrolled
+    /// until all of it shows above the Autopilot bar.
+    private func scrollAboveTheBar(_ chart: XCUIElement) {
+        let bar = element("autopilotBar")
+        for _ in 0..<20 where chart.frame.maxY > bar.frame.minY {
+            element("workspace.analytics").scroll(byDeltaX: 0, deltaY: -60)
+        }
     }
 
     private func element(_ identifier: String) -> XCUIElement {

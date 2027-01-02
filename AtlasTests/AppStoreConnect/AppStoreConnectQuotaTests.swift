@@ -47,6 +47,34 @@ struct AppStoreConnectQuotaTests {
         #expect(quota.rateLimit(keyID: "A", now: start + 60 * 60) == nil)
     }
 
+    /// A minute nearly gone says nothing of the hour: reading ahead waits
+    /// for it, and the hour's room stays what it was.
+    @Test func aMinuteNearlyGoneIsntTheHours() throws {
+        let quota = AppStoreConnectQuota()
+        quota.record(header: "user-hour-lim:3600;user-hour-rem:3400;user-minute-lim:150;user-minute-rem:2;", keyID: "A", at: start)
+        #expect(quota.rateLimit(keyID: "A", now: start)?.leavesRoomToReadAhead == true)
+        let minute = try #require(quota.minuteCount(keyID: "A", now: start))
+        #expect(minute == AppStoreConnectMinuteCount(limit: 150, remaining: 2))
+        #expect(!minute.leavesRoomToReadAhead)
+        #expect(quota.minuteCount(keyID: "B", now: start) == nil)
+    }
+
+    @Test func aMinuteLaterTheCountSaysNothing() {
+        let quota = AppStoreConnectQuota()
+        quota.record(header: "user-hour-lim:3600;user-hour-rem:3400;user-minute-lim:150;user-minute-rem:2;", keyID: "A", at: start)
+        #expect(quota.minuteCount(keyID: "A", now: start + 59) != nil)
+        #expect(quota.minuteCount(keyID: "A", now: start + 60) == nil)
+        #expect(quota.rateLimit(keyID: "A", now: start + 60)?.remaining == 3400)
+    }
+
+    /// Everything else counts the hour only, and leaves the minute's alone.
+    @Test func anAnswerWithoutAMinuteKeepsTheLastOne() {
+        let quota = AppStoreConnectQuota()
+        quota.record(header: "user-hour-lim:3600;user-hour-rem:3400;user-minute-lim:150;user-minute-rem:80;", keyID: "A", at: start)
+        quota.record(header: "user-hour-lim:3600;user-hour-rem:3000;", keyID: "A", at: start + 1)
+        #expect(quota.minuteCount(keyID: "A", now: start + 2)?.remaining == 80)
+    }
+
     @Test func everyReadNotesTheQuotaApplesHeaderGives() async throws {
         let quota = AppStoreConnectQuota()
         let transport = FakeHTTPTransport([

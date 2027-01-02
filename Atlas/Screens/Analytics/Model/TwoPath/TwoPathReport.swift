@@ -31,6 +31,9 @@ struct TwoPathReport: Hashable, Sendable {
     /// False when some days were read before Atlas kept the downloads
     /// without a page: their straight count reads as zero.
     var isComplete = true
+    /// The same days counted as the funnel counts them: the shares shown
+    /// here are its rates.
+    var totals = FunnelTotals()
 
     var fromPage: Int { max(0, downloads - straight) }
     var isTooFew: Bool { downloads < Self.minimumDownloads }

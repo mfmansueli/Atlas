@@ -32,6 +32,19 @@ struct OverviewFixedStoreTests {
         #expect(store.rows(for: "other", report: nil).isEmpty)
     }
 
+    /// A change in Review & Push is checked without reading the app again:
+    /// that run is the later one, whenever Apple was read.
+    @Test func aRunOverReviewAndPushAfterTheFixCountsAsLater() {
+        let store = OverviewFixedStore()
+        let risk = Support.whatsNewRisk()
+        store.add(OverviewRiskText.whatsNewFixed(riskID: risk.id, version: "1.2.2", count: 3), for: Support.appID, at: Support.now)
+        var again = report([risk], minutes: -5)
+        again.updatedAt = Support.now.addingTimeInterval(1)
+        #expect(store.rows(for: Support.appID, report: again).isEmpty)
+        again.risks = []
+        #expect(store.rows(for: Support.appID, report: again).count == 1)
+    }
+
     @Test func fixingItTwiceKeepsOneRowAndUndoRemovesIt() {
         let store = OverviewFixedStore()
         let row = OverviewRowContent.done(id: "risk.a", title: "Fixed", line: nil)

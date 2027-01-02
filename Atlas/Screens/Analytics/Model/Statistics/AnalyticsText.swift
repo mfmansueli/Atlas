@@ -6,12 +6,18 @@
 import Foundation
 
 /// How Analytics writes numbers: grouped counts, one-decimal rates,
-/// percentage points and day ranges.
+/// percentage points and day ranges. Always as the person's region writes
+/// them (README-DS §9): "2,715" and "Dec 3" in the United States, "2.715"
+/// and "3 Dec" in Italy. The rest of the app writes its counts and days
+/// with these, so one screen never mixes two ways.
 enum AnalyticsText {
     /// "184,200".
     static func count(_ value: Int) -> String {
         value.formatted(.number.grouping(.automatic))
     }
+
+    /// "1,000", for a rate per thousand: never written into a sentence.
+    static var thousand: String { count(1000) }
 
     /// "5.4%".
     static func percent(_ fraction: Double) -> String {
@@ -86,7 +92,9 @@ enum AnalyticsText {
         return String(localized: "\(date.formatted(.dateTime.month(.abbreviated).day())) at \(time)")
     }
 
-    /// "Oct 13–Nov 9".
+    /// "Oct 13–Nov 9". Foundation's own range style goes by the language
+    /// alone ("Dec 3–30" beside "3 Dec" on a Mac in English and Italy), so
+    /// each day is written by itself.
     static func range(_ start: Date, _ end: Date) -> String {
         "\(day(start))–\(day(end))"
     }

@@ -18,8 +18,10 @@ enum CaptureIssue: Hashable, Sendable {
     case extraSlot(number: Int, slotCount: Int)
     /// A slot past the 10 a set can hold.
     case tooManySlots(number: Int)
-    /// Neither an iPhone nor an iPad screenshot.
-    case unknownDevice(size: PixelSize?)
+    /// Not a screenshot of a device the app takes captures of: iPhone and
+    /// iPad, or only Mac. An app only for Apple Watch or Apple Vision Pro
+    /// takes none from files.
+    case unknownDevice(size: PixelSize?, family: AppScreenshotFamily = .iOS)
 
     /// "“pt” isn’t an App Store locale.", "Taken on iPhone 16e (1170 ×
     /// 2532). The 6.9″ set needs 1320 × 2868.", "Slot 6, but the template
@@ -38,18 +40,36 @@ enum CaptureIssue: Hashable, Sendable {
             String(localized: "Slot \(number), but the template has \(slotCount) slots.")
         case let .tooManySlots(number):
             String(localized: "Slot \(number), but a set holds at most \(ScreenshotTemplate.maximumSlots) screenshots.")
-        case let .unknownDevice(size?):
-            String(localized: "\(size.title) isn’t an iPhone or iPad screenshot size.")
-        case .unknownDevice(nil):
+        case let .unknownDevice(size?, family):
+            Self.wrongDevice(size, family: family)
+        case .unknownDevice(nil, _):
             String(localized: "Not a PNG screenshot Atlas can read.")
         }
     }
 
-    /// "6.9″", "13″", "iPhone Duo".
+    /// "1000 × 1000 isn’t an iPhone or iPad screenshot size.", "1320 × 2868
+    /// isn’t a Mac screenshot size.", "Apple Watch screenshots can’t be used
+    /// as captures."
+    private static func wrongDevice(_ size: PixelSize, family: AppScreenshotFamily) -> String {
+        switch family {
+        case .iOS:
+            String(localized: "\(size.title) isn’t an iPhone or iPad screenshot size.")
+        case .mac:
+            String(localized: "\(size.title) isn’t a Mac screenshot size.", comment: "kind:error · Captures, a file that doesn’t match")
+        case .vision, .watch:
+            String(
+                localized: "\(family.mainDisplay.title) screenshots can’t be used as captures.",
+                comment: "kind:error · Captures, from App Store Connect"
+            )
+        }
+    }
+
+    /// "6.9″", "13″", "iPhone Duo", "Mac".
     private static func setName(_ display: ScreenshotDisplayType) -> String {
         switch display {
         case .iPad: String(localized: "13″")
         case .iPhoneDuo: String(localized: "iPhone Duo")
+        case .mac: display.title
         default: String(localized: "6.9″")
         }
     }

@@ -31,6 +31,8 @@ struct StoreVersionInformationHandOverTests {
         content.versions = pages.versions
         content.version = pages.versions[0]
         content.appInfoState = nil
+        // As App Store Connect makes a version; the sample's goes out by hand.
+        content.general.release = .afterApproval
         content.ids = AppInformationResourceIDs(appID: appID, appInfoID: "info", versionID: "v2", reviewDetailID: "review-2")
         return content
     }

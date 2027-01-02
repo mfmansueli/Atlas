@@ -8,9 +8,9 @@ import Foundation
 /// Deleting a draft Product Page Optimization test, as a change in Review
 /// & Push (`propose_page_test` with `action: deleteDraft`):
 /// `DELETE /v2/appStoreVersionExperiments/{id}`, after checking the test is
-/// still a draft. Apple's API can't stop a running test, and only a draft
-/// is proposed for deletion: App Store Connect runs one test at a time, so
-/// a leftover draft blocks the next one.
+/// still a draft. Only a draft is proposed for deletion: App Store Connect
+/// runs one test at a time, so a leftover draft blocks the next one. A
+/// running test is stopped on the page test's page (board 122).
 enum ProductPageTestDeletion {
     static let idPrefix = "pagetest.delete."
 

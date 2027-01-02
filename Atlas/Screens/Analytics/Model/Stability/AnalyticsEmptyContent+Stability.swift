@@ -75,7 +75,7 @@ extension AnalyticsEmptyContent {
         return AnalyticsEmptyFact(
             label: version,
             value: String(
-                localized: "\(AnalyticsText.perThousand(rate)) crashes per 1,000 sessions",
+                localized: "\(AnalyticsText.perThousand(rate)) crashes per \(AnalyticsText.thousand) sessions",
                 comment: "kind:label · Analytics empty state fact, the version before's crash rate"
             )
         )

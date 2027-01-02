@@ -135,10 +135,13 @@ extension UpdateCapturePlanTool {
         let name = item["name"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let steps = item["steps"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let id = item["id"]?.stringValue
-        let display = display(of: item)
+        let display = display(of: item, in: plan)
         let label = name.isEmpty ? id ?? "" : name
         guard let plan else {
             let reason = String(localized: "\(appName) has no plan yet: suggest its screens with propose_screens.")
+            return .refused(["name": .string(label), "reason": .string(reason)])
+        }
+        if plan.mainDisplay != .iPhone, let reason = deviceRefusal(item, in: plan) {
             return .refused(["name": .string(label), "reason": .string(reason)])
         }
         let screens = plan.screens(on: display)

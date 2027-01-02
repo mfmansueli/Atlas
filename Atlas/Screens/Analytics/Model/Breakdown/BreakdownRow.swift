@@ -38,6 +38,11 @@ struct BreakdownRow: Hashable, Sendable, Identifiable {
         }
     }
 
+    /// Why a rate has only a dash, when it isn't that Apple doesn't give it.
+    func unknownText(_ column: BreakdownColumn) -> String? {
+        column == .downloadRate && totals.lacksPageDownloads ? EngagementInputs.incompleteText : nil
+    }
+
     /// What a column sorts by; rows without a value go last.
     func sortValue(_ column: BreakdownColumn) -> Double? {
         switch column {

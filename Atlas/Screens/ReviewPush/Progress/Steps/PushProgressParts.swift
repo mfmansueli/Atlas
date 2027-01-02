@@ -29,8 +29,7 @@ struct PushProgressParts: View {
                     HStack(spacing: Spacing.xxSmall) {
                         PushStatusIcon(state: part.state, isStill: true)
                         Text(part.name)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(part.state == .done ? Palette.label : Palette.label2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

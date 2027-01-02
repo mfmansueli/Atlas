@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// The Screenshots card's devices: a chip each, on when the run makes
-/// them. iPhone stays on: the picks and the design start from it.
+/// them. iPhone stays on in an iPhone app, and the only device in any
+/// other: the picks and the design start from it.
 struct GuidedDeviceChips: View {
     @Bindable var studio: ScreenshotStudioModel
     let plan: AutopilotPlan
@@ -24,7 +25,7 @@ struct GuidedDeviceChips: View {
 
     private func chip(_ display: ScreenshotDisplayType) -> some View {
         let isOn = plan.displayTypes.contains(display)
-        let isLocked = display == .iPhone
+        let isLocked = plan.mustPlan(display)
         return Button {
             studio.setPlans(display, !isOn)
         } label: {

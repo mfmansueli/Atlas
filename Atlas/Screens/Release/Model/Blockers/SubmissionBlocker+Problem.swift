@@ -28,8 +28,13 @@ extension SubmissionBlocker {
             String(localized: "1 age rating question has no answer.", comment: "kind:description · why a version can’t be submitted")
         case let .ageRating(unanswered):
             String(localized: "\(unanswered.count) age rating questions have no answer.", comment: "kind:description · why a version can’t be submitted")
-        case let .screenshots(primary, _):
+        case let .screenshots(primary, .iPhone):
             String(localized: "It has no screenshot in \(primary.name).", comment: "kind:description · why a version can’t be submitted")
+        case let .screenshots(primary, display):
+            String(
+                localized: "It has no \(display.title) screenshot in \(primary.name).",
+                comment: "kind:description · why a version can’t be submitted: a device, then a language"
+            )
         }
     }
 

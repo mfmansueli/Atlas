@@ -53,7 +53,7 @@ struct ScreenshotsControlRow: View {
         .accessibilityIdentifier("screenshots.row")
     }
 
-    private var kind: ScreenshotsKind { viewModel.viewState.kind }
+    private var kind: ScreenshotsKind { viewModel.pageKind }
 
     private func row(showsMakeName: Bool, showsPreviewName: Bool) -> some View {
         HStack(spacing: Spacing.small) {

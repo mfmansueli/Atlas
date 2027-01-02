@@ -7,9 +7,11 @@ import Foundation
 
 extension ProductPageTestRun {
     /// Makes one API call within the hourly budget: a used up hour is
-    /// waited out first, and a 429 pauses and tries again, a few times.
+    /// waited out first, and a 429 pauses (a minute, or until the next hour:
+    /// `RateLimitRefusals`) and tries again, a few times.
     func call<Result>(_ operation: () async throws -> Result) async throws -> Result {
         var refusals = 0
+        var short = RateLimitRefusals()
         while true {
             try await waitForBudget()
             do {
@@ -17,6 +19,11 @@ extension ProductPageTestRun {
                 environment.rate.note(nil)
                 return result
             } catch AppStoreConnectError.rateLimited {
+                if short.isShort(reported: environment.rate.reportedRemaining) {
+                    environment.rate.note(nil)
+                    shortPauseUntil = environment.now().addingTimeInterval(RateLimitRefusals.shortWait)
+                    continue
+                }
                 environment.rate.note(AppStoreConnectRateLimit(limit: environment.rate.rateLimit.limit, remaining: 0))
                 refusals += 1
                 if refusals > environment.rateLimitRetries { throw AppStoreConnectError.rateLimited }
@@ -28,6 +35,13 @@ extension ProductPageTestRun {
     }
 
     private func waitForBudget() async throws {
+        while let resume = shortPauseUntil {
+            guard environment.now() < resume else {
+                shortPauseUntil = nil
+                break
+            }
+            try await environment.sleep(.seconds(1))
+        }
         while environment.rate.rateLimit.remaining <= 0 {
             let resume = pausedUntil ?? environment.rate.nextHour()
             pausedUntil = resume

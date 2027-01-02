@@ -52,7 +52,7 @@ struct ReportFindingsTests {
         let ids = Set(findings.map(\.id))
         #expect(ids.contains("offer.PODCAST30"))
         #expect(ids.contains("page.deletes.Mood tracking"))
-        #expect(!ids.contains("page.deletes.Sleep journal"))
+        #expect(!ids.contains("page.deletes.Sleep & wind-down"))
         #expect(ids.contains("stability.crashes.1.4"))
         #expect(!ids.contains("stability.deletions.1.4"))
     }

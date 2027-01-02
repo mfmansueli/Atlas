@@ -87,9 +87,15 @@ extension AnalyticsStore {
                 // The newer reports come with the same request. One that
                 // fails doesn't keep the funnel from showing.
                 do {
-                    let reports = try await services.downloadReports(appID: appID, known: reports(for: appID).instanceIDs)
-                    apply(reports, to: appID)
-                    reportsError = reports.failure?.text
+                    var download = try await services.downloadReports(appID: appID, known: reports(for: appID).instanceIDs)
+                    apply(download, to: appID)
+                    // Cut short by Apple's limit: what came is kept, and the
+                    // rest follows by itself after the wait.
+                    while download.failure != nil, try await services.outlastWait() {
+                        download = try await services.downloadReports(appID: appID, known: reports(for: appID).instanceIDs)
+                        apply(download, to: appID)
+                    }
+                    reportsError = download.failure?.text
                     try await refreshPeriods(appID, services: services)
                 } catch is CancellationError {
                     throw CancellationError()
@@ -173,6 +179,8 @@ extension AnalyticsStore {
         do {
             let download = try await services.downloadSales(vendorNumber: vendorNumber, days: days, activeDays: activeDays)
             apply(download)
+            // The days left follow by themselves after the wait.
+            if download.isRateLimited, try await services.outlastWait() { return await refreshSales(services: services) }
             setSalesProblem(keyCannotRead: false, error: Self.salesProblem(in: download))
         } catch let error as AppStoreConnectError where error.isRoleRefusal {
             setSalesProblem(keyCannotRead: true, error: nil)

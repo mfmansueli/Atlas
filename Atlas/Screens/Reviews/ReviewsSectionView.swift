@@ -37,6 +37,7 @@ struct ReviewsSectionView: View {
             await viewModel?.readMissingRatings()
         }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.reviews, of: app.id) else { return }
             Task { await viewModel?.load(force: true) }
         }
         .onChange(of: navigator.intent) { handleIntent() }

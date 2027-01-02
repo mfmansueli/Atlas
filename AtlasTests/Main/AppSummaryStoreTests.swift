@@ -40,6 +40,22 @@ struct AppSummaryStoreTests {
         #expect(pricing.fetches == 3)
     }
 
+    /// A pushed privacy policy URL doesn't read the prices again.
+    @Test func aPushForgetsOnlyTheNumbersItChanged() async {
+        let store = makeStore()
+        await store.load(lumen)
+        store.invalidate(.pushed([lumen.id: [.appInformation]]))
+        #expect(store.appInformation[lumen.id] == nil)
+        #expect(store.storePage[lumen.id] == nil)
+        #expect(store.pricing[lumen.id]?.value != nil)
+        await store.load(lumen)
+        #expect(pricing.fetches == 1)
+        store.invalidate(.pushed(["another": [.subscriptionPricing]]))
+        #expect(store.pricing[lumen.id]?.value != nil)
+        store.invalidate(.everything)
+        #expect(store.pricing[lumen.id] == nil)
+    }
+
     @Test func failuresShowTheErrorAndRetryOnTheNextLoad() async {
         let store = makeStore()
         pricing.error = AppStoreConnectError.rateLimited

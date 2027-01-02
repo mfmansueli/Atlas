@@ -14,7 +14,7 @@ enum SampleReviewsData {
     typealias AppIDs = SampleApps.AppID
 
     static var today: Date { SampleStage.today ?? date(month: 11, day: 16) }
-    static let currentVersion = "1.3"
+    static let currentVersion = SampleFacts.liveVersion
     static var client: String { SampleStage.client }
     /// Version 1.3 came out on Nov 6.
     static var releaseDay: Date { date(month: 11, day: 6, hour: 0) }
@@ -102,9 +102,9 @@ enum SampleReviewsData {
                 let id = "g-\(batch.theme)-\(batch.territory.lowercased())-\(index + 1)"
                 return AppReview(
                     id: id, territory: batch.territory, rating: batch.rating, title: text[0], body: text[1], nickname: "", date: written,
-                    version: written >= releaseDay ? currentVersion : "1.2", languageCode: batch.language,
+                    version: written >= releaseDay ? currentVersion : SampleFacts.previousVersion, languageCode: batch.language,
                     // The older requests for an export were answered at the time.
-                    reply: batch.theme == "export" ? ReviewReply(id: "reply-\(id)", text: "Thanks! PDF export is coming in 1.5.", date: written.addingTimeInterval(86400)) : nil
+                    reply: batch.theme == "export" ? ReviewReply(id: "reply-\(id)", text: exportReply, date: written.addingTimeInterval(86400)) : nil
                 )
             }
         }
@@ -168,7 +168,7 @@ enum SampleReviewsData {
     // MARK: - Ratings
 
     /// Apple's average and count per storefront: 12,840 ratings, 4.6.
-    private static let storefronts: [(country: String, average: Double, count: Int)] = [
+    static let storefronts: [(country: String, average: Double, count: Int)] = [
         ("US", 4.7, 5200), ("DE", 4.4, 1900), ("JP", 4.5, 1500), ("GB", 4.7, 1100), ("FR", 4.6, 820), ("BR", 4.6, 700),
         ("KR", 4.7, 420), ("IT", 4.5, 360), ("NL", 4.6, 300), ("ES", 4.6, 240), ("SE", 4.5, 180), ("MX", 4.6, 120),
     ]

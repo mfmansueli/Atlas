@@ -28,7 +28,10 @@ enum WordRowSpeech {
             String(localized: "Apple’s search shows no apps for it.", comment: "kind:accessibility-label · Check Words, a row")
         case let .read(facts):
             String(
-                localized: "\(facts.withManyRatings) of \(facts.total) apps with 1,000 ratings or more, \(facts.withWordInName) with the word in the name.",
+                localized: """
+                \(facts.withManyRatings) of \(facts.total) apps with \(AnalyticsText.thousand) ratings or more, \(facts.withWordInName) \
+                with the word in the name.
+                """,
                 comment: "kind:accessibility-label · Check Words, a row"
             )
         }

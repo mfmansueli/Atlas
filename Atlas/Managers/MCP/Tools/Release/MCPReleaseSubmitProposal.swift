@@ -29,6 +29,7 @@ struct MCPReleaseSubmitProposal {
         let itemIDs = try proposal.items(from: arguments, review: review)
         proposal.checkWhatsNew(readiness)
         proposal.checkAppInformation(readiness)
+        proposal.checkScreenshots(readiness, version: version)
         if !status.isReviewInformationComplete {
             proposal.refusals.append(String(localized: """
             App Review’s information for \(version) is incomplete (a contact, and the demo account when sign-in is needed): \
@@ -200,6 +201,17 @@ struct MCPReleaseSubmitProposal {
             let codes = suggested.map(\.locale.code).formatted(.list(type: .and))
             notes.append(String(localized: "What’s New in \(codes) waits as a suggestion: the person accepts it in the Submit sheet."))
         }
+    }
+
+    // MARK: - Screenshots
+
+    /// The primary language needs one, as in the sheet.
+    private mutating func checkScreenshots(_ readiness: MCPReleaseReadiness, version: String) {
+        guard let screenshots = readiness.screenshots, !screenshots.hasAny else { return }
+        refusals.append(String(localized: """
+        \(version) has no screenshots in \(screenshots.primary.name): the person adds them in Screenshots, or pushes the ones \
+        waiting in Review & Push. Then propose submit again.
+        """, comment: "kind:other · MCP, propose_release_action's refusal"))
     }
 
     // MARK: - App Information

@@ -8,7 +8,8 @@ import Foundation
 
 /// An app's screenshot document as the screenshot tools read it: the
 /// services that keep it, its primary locale, and checked lookups of what
-/// an assistant names (locales, 1-based slots, display types, captures).
+/// an assistant names (locales, 1-based slots, captures). Which devices it
+/// may name is `MCPScreenshotDevices`'.
 /// Saving goes through the services, so the open Screenshots view and the
 /// Proposals sheet see a proposal the moment it's sent.
 @MainActor
@@ -64,16 +65,6 @@ struct MCPScreenshotsDraft {
             throw MCPToolError.invalidArgument(name: "slot", expected: String(localized: "a slot from 1 to \(document.slotCount)"))
         }
         return number - 1
-    }
-
-    func displayType(_ value: String?) throws -> ScreenshotDisplayType {
-        guard let value else { return .iPhone }
-        // The template tools work on the set's slots: iPhone, iPhone Duo,
-        // iPad and Mac.
-        guard let display = ScreenshotDisplayType(mcpValue: value), display.isRendered else {
-            throw MCPToolError.invalidArgument(name: "displayType", expected: String(localized: "“iphone”, “iphone_duo”, “ipad” or “mac”"))
-        }
-        return display
     }
 
     func capture(id: String) throws -> ScreenshotCapture {

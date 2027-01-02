@@ -126,13 +126,16 @@ final class SampleScreenshotUploadTransport: ScreenshotUploadTransport {
     // MARK: - Steps
 
     private func createSet(_ data: [String: Any]?) -> String {
-        let display = ((data?["attributes"] as? [String: Any])?["screenshotDisplayType"] as? String).flatMap(ScreenshotDisplayType.init(apiValue:))
+        let type = (data?["attributes"] as? [String: Any])?["screenshotDisplayType"] as? String
+        let display = type.flatMap(ScreenshotDisplayType.init(apiValue:))
         let relationships = data?["relationships"] as? [String: Any]
         let localization = ((relationships?["appStoreVersionLocalization"] as? [String: Any])?["data"] as? [String: Any])?["id"] as? String ?? ""
         return state.withLock { state in
             let id = state.ledger.makeID("set")
             let locale = state.ledger.localizations[localization] ?? localization.replacingOccurrences(of: "debug-loc-", with: "")
-            state.ledger.sets[id] = SampleScreenshotLedger.LedgerSet(locale: locale, displayType: display ?? .iPhone, order: [])
+            state.ledger.sets[id] = SampleScreenshotLedger.LedgerSet(
+                locale: locale, displayType: display ?? .iPhone, order: [], watchType: type.flatMap(WatchScreenshotType.init(rawValue:))
+            )
             return id
         }
     }
@@ -168,7 +171,9 @@ final class SampleScreenshotUploadTransport: ScreenshotUploadTransport {
         }
         let checksum = (data?["attributes"] as? [String: Any])?["sourceFileChecksum"] as? String
         state.withLock { state in
+            let data = state.ledger.shots[id]?.data
             state.ledger.shots[id]?.checksum = checksum
+            state.ledger.shots[id]?.pixelSize = data.flatMap { ScreenshotHandChosenFile(fileName: fileName, data: $0).pixelSize }
             state.ledger.shots[id]?.isCommitted = true
         }
         save(file: id)

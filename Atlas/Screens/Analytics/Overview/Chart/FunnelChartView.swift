@@ -7,35 +7,50 @@ import Charts
 import SwiftUI
 
 /// The selected step over time: the previous period shaded, the line, the
-/// long-run average dashed, and a rule for each push from Atlas.
+/// long-run average dashed, and a rule for each push from Atlas. The
+/// pointer over a day shows what it counts.
 struct FunnelChartView: View {
     let chart: FunnelChart
     let onSelectChange: (MeasuredChange) -> Void
+
+    /// The day whose balloon shows.
+    @State private var shownDay: AnalyticsDay?
+
+    private var marks: ChartBalloonMarks<FunnelChartPoint> { ChartBalloonMarks(marks: chart.points) }
+    private var shown: FunnelChartPoint? { marks.mark(shownDay) }
 
     var body: some View {
         Card(padding: Spacing.medium) {
             FlowLayout(spacing: Spacing.medium) {
                 Text(chart.title).font(.body.weight(.semibold))
-                if chart.hasPrevious { legend(String(localized: "Previous period")) { Rectangle().fill(Palette.fill2) } }
-                legend(String(localized: "This period")) { Rectangle().fill(Palette.accent).frame(height: 2) }
+                if chart.hasPrevious { legend(FunnelChart.previousName) { Rectangle().fill(Palette.fill2) } }
+                legend(FunnelChart.currentName) { Rectangle().fill(Palette.accent).frame(height: 2) }
                 if chart.average != nil {
-                    legend(String(localized: "Average of everything kept")) { Rectangle().fill(Palette.label3).frame(height: 1) }
+                    legend(FunnelChart.averageName) { Rectangle().fill(Palette.label3).frame(height: 1) }
                 }
                 if !chart.marks.isEmpty {
                     legend(String(localized: "Pushed from Atlas")) { Rectangle().fill(Palette.label2).frame(width: 1) }
                 }
             }
             if chart.isEmpty {
-                Text(chart.gap?.chartText ?? String(localized: "Nothing to chart in these days."))
+                Text(chart.gap?.chartText ?? chart.note ?? String(localized: "Nothing to chart in these days."))
                     .font(.callout)
                     .foregroundStyle(Palette.label2)
                     .frame(maxWidth: .infinity, minHeight: 170)
             } else {
                 plot
+                    .chartBalloon("analytics.funnel.chart.plot", label: chart.accessibilityText, marks: marks, shown: $shownDay) { point, proxy in
+                        proxy.column(around: point.day.date)
+                    } text: { chart.balloon($0) }
                     .frame(height: 170)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(chart.accessibilityText))
-                marks
+                pushes
+                if let note = chart.note {
+                    Text(note)
+                        .atlasTextStyle(.subheadline)
+                        .foregroundStyle(Palette.label2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("analytics.funnel.chart.note")
+                }
             }
             Text("Click a step above to chart it. Click a mark to see how that push did.", comment: "kind:footnote · Analytics Overview chart")
                 .font(.subheadline)
@@ -55,14 +70,7 @@ struct FunnelChartView: View {
                 )
                 .foregroundStyle(Palette.fill1)
             }
-            ForEach(chart.points) { point in
-                if let value = point.value {
-                    LineMark(x: .value("Day", point.day.date), y: .value(chart.title, value))
-                        .foregroundStyle(Palette.accent)
-                        .lineStyle(StrokeStyle(lineWidth: 1.8))
-                        .interpolationMethod(.monotone)
-                }
-            }
+            line
             if let average = chart.average {
                 RuleMark(y: .value("Average", average))
                     .foregroundStyle(Palette.label3)
@@ -72,6 +80,7 @@ struct FunnelChartView: View {
                 RuleMark(x: .value("Pushed", mark.day.date))
                     .foregroundStyle(Palette.label2)
                     .lineStyle(StrokeStyle(lineWidth: 1))
+                    .opacity(shown == nil || shown?.day == mark.day ? 1 : Metrics.loopDimmedOpacity)
             }
         }
         .chartYScale(domain: chart.minimum...chart.maximum)
@@ -84,15 +93,34 @@ struct FunnelChartView: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                AxisValueLabel(format: Date.FormatStyle(timeZone: .gmt).month(.abbreviated).day())
+            AxisMarks(values: AnalyticsDay.axisDates(chart.points.map(\.day), count: 4)) { _ in
+                AxisValueLabel(format: AnalyticsDay.axisFormat)
             }
+        }
+    }
+
+    /// The line steps back while one of its days is described, and that
+    /// day gets a dot.
+    @ChartContentBuilder
+    private var line: some ChartContent {
+        ForEach(chart.points) { point in
+            if let value = point.value {
+                LineMark(x: .value("Day", point.day.date), y: .value(chart.title, value))
+                    .foregroundStyle(Palette.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 1.8))
+                    .interpolationMethod(.monotone)
+                    .opacity(shown == nil ? 1 : Metrics.loopDimmedOpacity)
+            }
+        }
+        if let shown, let value = shown.value {
+            PointMark(x: .value("Day", shown.day.date), y: .value(chart.title, value))
+                .foregroundStyle(Palette.accent)
         }
     }
 
     /// The pushes on the timeline, as chips that open each one's result.
     @ViewBuilder
-    private var marks: some View {
+    private var pushes: some View {
         if !chart.marks.isEmpty {
             FlowLayout(spacing: Spacing.xSmall) {
                 ForEach(chart.marks.sorted { $0.date < $1.date }) { mark in

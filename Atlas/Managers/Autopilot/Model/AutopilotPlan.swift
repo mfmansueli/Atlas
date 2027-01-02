@@ -8,10 +8,11 @@ import Foundation
 /// What a run captures and how: the screens, devices and languages, the
 /// simulator setup, and where it stops for the person.
 struct AutopilotPlan: Codable, Hashable, Sendable {
-    /// iPhone's and iPad's screens: the set's slots.
+    /// The set's slots: iPhone's and iPad's screens, or the ones of the
+    /// device the app has instead (`takesSetScreens`).
     var screens: [AutopilotScreen]
-    /// iPhone 6.9″ always; iPad 13″, Apple Watch and Apple Vision Pro when
-    /// the app runs there.
+    /// iPhone 6.9″ for every iPhone app; iPad 13″, Mac, Apple Watch and
+    /// Apple Vision Pro when the app runs there, or alone.
     var displayTypes: [ScreenshotDisplayType]
     /// Apple Watch's and Apple Vision Pro's own screens; nil in runs from
     /// before them.
@@ -107,21 +108,21 @@ struct AutopilotPlan: Codable, Hashable, Sendable {
     }
 
     /// The screens a device captures: the set's on iPhone and iPad, its own
-    /// on Apple Watch and Apple Vision Pro.
+    /// on Apple Watch and on an iPhone app's Apple Vision Pro.
     func screens(on display: ScreenshotDisplayType) -> [AutopilotScreen] {
-        guard display.hasOwnScreens else { return screens }
+        guard !takesSetScreens(display) else { return screens }
         return deviceScreens?.first { $0.displayType == display }?.screens ?? []
     }
 
     /// The screens the run captures, each counted once: the set's, and
     /// the own ones of the run's Apple Watch and Apple Vision Pro.
     var distinctScreenCount: Int {
-        screens.count + displayTypes.filter(\.hasOwnScreens).reduce(0) { $0 + screens(on: $1).count }
+        screens.count + ownScreenDisplays.reduce(0) { $0 + screens(on: $1).count }
     }
 
     /// Replaces a device's own screens.
     mutating func setScreens(_ screens: [AutopilotScreen], on display: ScreenshotDisplayType) {
-        guard display.hasOwnScreens else {
+        guard !takesSetScreens(display) else {
             self.screens = screens
             return
         }
@@ -153,9 +154,10 @@ struct AutopilotPlan: Codable, Hashable, Sendable {
         if included { localeCodes += new }
     }
 
-    /// Plans a device, or leaves it out. iPhone is always planned.
+    /// Plans a device, or leaves it out. iPhone is always planned in an
+    /// iPhone app's plan, and any plan keeps one device (`mustPlan`).
     mutating func setPlans(_ display: ScreenshotDisplayType, _ planned: Bool) {
-        guard display != .iPhone else { return }
+        guard !mustPlan(display) else { return }
         displayTypes.removeAll { $0 == display }
         if planned { displayTypes.append(display) }
         let leftOut = (leftOutDevices ?? []).filter { $0 != display } + (planned ? [] : [display])
@@ -179,7 +181,7 @@ struct AutopilotPlan: Codable, Hashable, Sendable {
             return alsoMakes.makesArtwork ? [made, languages].joined(separator: " · ") : made
         }
         // With a device's own screens, the count is per language.
-        let perLanguage = displayTypes.contains(where: \.hasOwnScreens)
+        let perLanguage = !ownScreenDisplays.isEmpty
         let count = perLanguage ? screensPerLanguage : screens.count
         let screenCount = switch (perLanguage, count) {
         case (true, 1): String(localized: "1 screen per language")
@@ -198,7 +200,7 @@ struct AutopilotPlan: Codable, Hashable, Sendable {
     /// The device whose screens `screenID` is one of: the first planned
     /// device for the set's screens.
     func display(of screenID: String) -> ScreenshotDisplayType? {
-        if screens.contains(where: { $0.id == screenID }) { return displayTypes.first { !$0.hasOwnScreens } ?? .iPhone }
+        if screens.contains(where: { $0.id == screenID }) { return displayTypes.first(where: takesSetScreens) ?? .iPhone }
         return deviceScreens?.first { $0.screens.contains { $0.id == screenID } }?.displayType
     }
 

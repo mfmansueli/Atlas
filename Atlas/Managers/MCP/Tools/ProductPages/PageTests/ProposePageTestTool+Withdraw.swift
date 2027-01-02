@@ -24,9 +24,9 @@ extension ProposePageTestTool {
         }
         guard test.isDraft else {
             return .refused(String(localized: """
-            “\(test.name ?? test.id)” is \(test.stateTitle), not a draft: only a draft can be deleted from Atlas. The person stops \
-            a running test in App Store Connect (the API can’t stop one).
-            """), target: target, details: ["code": "not_a_draft"])
+            “\(test.name ?? test.id)” is \(test.stateTitle), not a draft: only a draft can be deleted. Suggest stopping a \
+            running test with action: stop.
+            """, comment: "kind:error"), target: target, details: ["code": "not_a_draft"])
         }
         let evidence = try Self.evidence(arguments)
         let note = ([reason] + (evidence.isEmpty ? [] : [evidence.joined(separator: "; ")])).joined(separator: " · ")
@@ -48,6 +48,7 @@ extension ProposePageTestTool {
             throw MCPToolError.invalidArgument(name: "proposalId", expected: String(localized: "your proposal's id, e.g. pt-3f2a9c1b"))
         }
         let target = "\(pageTests.target) · " + String(localized: "withdraw \(id)")
+        if let outcome = withdrawSuggestion(id, pageTests: pageTests, context: context) { return outcome }
         guard let proposal = pageTests.extras?.testProposal(id: id) else {
             return .refused(String(localized: "No proposed test “\(id)” for \(pageTests.app.name). Use get_page_tests."), target: target, details: ["code": "unknown_proposal"])
         }

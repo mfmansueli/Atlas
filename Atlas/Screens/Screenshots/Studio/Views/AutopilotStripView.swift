@@ -13,6 +13,8 @@ struct AutopilotStripView: View {
     /// "Claude Code", when one that can run Xcode is connected.
     let assistant: String?
     let designProject: DesignProject?
+    /// A Mac app is captured on this Mac, not in Simulator.
+    var capturesOnMac = false
     let perform: (AutopilotStripAction) -> Void
     let onConnectDesign: () -> Void
 
@@ -94,7 +96,9 @@ struct AutopilotStripView: View {
                 title: assistant ?? String(localized: "Assistant"),
                 status: assistant == nil ? String(localized: "Not connected") : String(localized: "Connected"),
                 isConnected: assistant != nil,
-                help: String(localized: "Captures in Simulator"),
+                help: capturesOnMac
+                    ? String(localized: "Captures on this Mac", comment: "kind:tooltip · the assistant's pill in the Autopilot strip of a Mac app")
+                    : String(localized: "Captures in Simulator"),
                 action: { perform(.setUpAssistant) }
             )
             .accessibilityIdentifier("studio.autopilot.assistant")

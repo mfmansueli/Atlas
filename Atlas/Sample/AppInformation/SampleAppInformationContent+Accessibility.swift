@@ -8,7 +8,8 @@ import Foundation
 extension SampleAppInformationContent {
     /// The design's accessibility states for Lumen, which runs on iPhone,
     /// iPad, Apple Watch and Apple Vision Pro, with no live version on
-    /// Vision Pro yet (it's new in 1.4).
+    /// Vision Pro yet (it's new in 1.4). In the Sample App it runs on
+    /// iPhone and iPad, as its Screenshots say.
     enum AccessibilitySample {
         /// iPhone published, iPad a draft, Apple Watch not declared, Vision
         /// Pro a draft that can't publish yet.
@@ -25,6 +26,7 @@ extension SampleAppInformationContent {
     static let iPadDraftID = "lumen-a11y-ipad-draft"
 
     static func accessibility(_ sample: AccessibilitySample) -> AccessibilityContent {
+        let families: [DeviceFamily] = SampleStage.isOpen ? [.iPhone, .iPad] : [.iPhone, .iPad, .appleWatch, .vision]
         let declarations: [AccessibilityDeclaration] = switch sample {
         case .lumen:
             [
@@ -38,11 +40,11 @@ extension SampleAppInformationContent {
             [declaration("lumen-a11y-iphone-draft", .iPhone, .draft, [.voiceOver, .largerText, .sufficientContrast, .darkInterface])]
         }
         return AccessibilityContent(
-            families: [.iPhone, .iPad, .appleWatch, .vision],
-            liveFamilies: [.iPhone, .iPad, .appleWatch],
-            declarations: declarations,
+            families: families,
+            liveFamilies: Set(families).subtracting([.vision]),
+            declarations: declarations.filter { families.contains($0.family) },
             accessibilityURL: sample == .lumen ? "https://lumen.example/accessibility" : "",
-            upcomingVersion: "1.4"
+            upcomingVersion: SampleFacts.nextVersion
         )
     }
 

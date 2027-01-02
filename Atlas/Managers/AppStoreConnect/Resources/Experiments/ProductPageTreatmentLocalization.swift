@@ -8,7 +8,7 @@ import Foundation
 /// A treatment's page in one language. Library assets are placed on it as
 /// on a version localization, through the placement's
 /// `appStoreVersionExperimentTreatmentLocalization` relationship.
-struct ProductPageTreatmentLocalization: Hashable, Sendable, Identifiable {
+struct ProductPageTreatmentLocalization: Codable, Hashable, Sendable, Identifiable {
     var id: String
     var locale: String?
     /// The artwork on its page, when the response included it.

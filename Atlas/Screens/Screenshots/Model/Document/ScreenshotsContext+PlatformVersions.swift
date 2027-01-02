@@ -12,11 +12,14 @@ extension ScreenshotsContext {
     static let visionPlatform = "VISION_OS"
     static let macPlatform = "MAC_OS"
 
+    /// The version open is the app's visionOS version itself.
+    var isVisionVersion: Bool { platform == Self.visionPlatform }
+
     /// The localization a device's screenshots go in. A Mac app's own
-    /// version takes Mac's.
+    /// version takes Mac's, and a visionOS app's Apple Vision Pro's.
     func localizationID(for locale: StoreLocale, displayType: ScreenshotDisplayType) -> String? {
         switch displayType {
-        case .visionPro: visionLocalizations[locale]
+        case .visionPro: isVisionVersion ? localizations[locale] : visionLocalizations[locale]
         case .mac: isMacVersion ? localizations[locale] : macLocalizations[locale]
         default: localizations[locale]
         }
@@ -62,7 +65,7 @@ extension ScreenshotsContext {
     /// platform's.
     func followsVersion(_ displayType: ScreenshotDisplayType) -> Bool {
         switch displayType {
-        case .visionPro: platform == Self.visionPlatform
+        case .visionPro: isVisionVersion
         case .mac: isMacVersion
         default: true
         }
@@ -88,8 +91,10 @@ extension ScreenshotsContext {
     }
 
     /// The app has versions on several platforms, so a new one's row says
-    /// which.
-    var hasSeveralPlatforms: Bool { hasVisionVersion || (hasMacVersion && !isMacVersion) }
+    /// which. Pages open the iOS version when there's one
+    /// (`StorePageVersion.preferred`), so with another platform's open
+    /// there's no iOS version to count.
+    var hasSeveralPlatforms: Bool { (hasVisionVersion && !isVisionVersion) || (hasMacVersion && !isMacVersion) }
 
     /// The visionOS version that goes with `content`'s.
     static func visionVersionID(in content: StorePageContent) -> String? {
@@ -124,14 +129,15 @@ extension ScreenshotsContext {
     }
 
     /// Reads the visionOS version's localizations with `load`, when the app
-    /// has one. A failure leaves them empty: Apple Vision Pro screenshots
-    /// then wait, and everything else still works.
+    /// has one apart from the version open. A failure leaves them empty:
+    /// Apple Vision Pro screenshots then wait, and everything else still
+    /// works.
     @MainActor
     mutating func readVisionLocalizations(
         in content: StorePageContent,
         load: (String) async throws -> StorePageContent
     ) async {
-        guard let id = Self.visionVersionID(in: content), id != content.version.id else { return }
+        guard !isVisionVersion, let id = Self.visionVersionID(in: content), id != content.version.id else { return }
         let loaded = try? await load(id)
         visionLocalizations = loaded?.ids.versionLocalizations ?? [:]
         visionVersionIsEditable = loaded?.version.state.takesScreenshots

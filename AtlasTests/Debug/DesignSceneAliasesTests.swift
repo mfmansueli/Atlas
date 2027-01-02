@@ -19,7 +19,7 @@ struct DesignSceneAliasesTests {
 
     @Test func everyAliasLeadsToASceneAtlasHas() {
         let known = Set(
-            ConnectDebugScenes.ids + SettingsDebugScenes.ids + HelpDebugScenes.ids + MenuBarDebugScenes.ids
+            LandscapeDebugScenes.ids + ConnectDebugScenes.ids + SettingsDebugScenes.ids + HelpDebugScenes.ids + MenuBarDebugScenes.ids
                 + PaywallDebugScenes.ids + InAppEventsDebugScenes.ids + ReviewsDebugScenes.ids + ReviewPushDebugScenes.ids
                 + EmptyStatesDebugScenes.ids + OverviewDebugScenes.ids + ChangeAppDebugScenes.ids + OfferResultsDebugScenes.ids
                 + TourDebugScenes.ids + FreeAppChoiceDebugScenes.ids + PricingDebugScenes.ids + PricesByCountryDebugScenes.ids

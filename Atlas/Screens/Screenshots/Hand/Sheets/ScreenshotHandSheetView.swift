@@ -31,6 +31,8 @@ struct ScreenshotHandSheetView: View {
             ScreenshotAddSheet(viewModel: viewModel, locale: locale, initialFiles: files)
         case .importFolder:
             ScreenshotImportFolderSheet(viewModel: viewModel)
+        case .watchSize:
+            WatchSizeSheet(viewModel: viewModel)
         }
     }
 

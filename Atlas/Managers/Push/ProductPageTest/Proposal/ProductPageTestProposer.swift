@@ -154,9 +154,9 @@ struct ProductPageTestProposer {
             """)
         }
         return String(localized: """
-        “\(name)” is \(test.stateTitle), and App Store Connect runs one test at a time. Propose this once it’s over: the \
-        person stops a running test in App Store Connect (the API can’t stop one).
-        """)
+        “\(name)” is \(test.stateTitle), and App Store Connect runs one test at a time. Propose this once it’s over. To \
+        suggest stopping a running test, use action: stop, testId: \(test.id).
+        """, comment: "kind:error")
     }
 
     /// The treatment, its languages, and whether the run is asked for the

@@ -65,7 +65,7 @@ extension ReleaseViewModel {
             }
             if let message { onMessage(message) }
             if let canceled { noteCanceled(canceled) }
-            await load()
+            await loadAfterWrite()
             if action == .cancelSubmission { await readReview(force: true) }
             // Whether it's out already is only known once it's read again.
             if let canceled { onMessage(canceledMessage(canceled)) }
@@ -149,7 +149,7 @@ extension ReleaseViewModel {
             return false
         }
         onMessage(Self.takenOutText(name, place: SubmitContent.place(of: item)))
-        await load()
+        await loadAfterWrite()
         await readReview(force: true)
         onChanged()
         return true

@@ -17,22 +17,27 @@ enum FindingRules {
     static let territoryLimit = 3
 
     static func findings(_ dataset: AnalyticsDataset, context: AnalyticsContext, now: Date = .now) -> [AnalyticsFinding] {
-        let fromReports = reportFindings(dataset, context: context, now: now)
-        let impressions = impressionFindings(dataset, now: now)
-        let keywords = keywordRoom(context, now: now)
-        guard let period = dataset.period(length: 28), dataset.dayCount >= 28 else { return impressions + keywords + fromReports }
-        var findings: [AnalyticsFinding] = []
-        findings += steps(dataset, now: now)
-        findings += impressions
-        findings += territories(dataset, period: period, context: context, now: now)
-        findings += missingLanguage(dataset, period: period, context: context, now: now)
-        findings += trialPrices(dataset, period: period, context: context, now: now)
-        if let early = earlyCancellations(dataset, period: period, context: context, now: now) { findings.append(early) }
-        return findings + keywords + fromReports
+        // Against the days before: these wait until there are enough of them.
+        let fallen = steps(dataset, context: context, now: now)
+        var findings = fallen + impressionFindings(dataset, context: context, now: now)
+        // Nothing to compare: these take the complete days there are.
+        findings += zeros(dataset, besides: Set(fallen.map(\.id)), now: now)
+        if let period = dataset.findingPeriod {
+            findings += territories(dataset, period: period, context: context, now: now)
+            findings += missingLanguage(dataset, period: period, context: context, now: now)
+        }
+        if let period = dataset.salesFindingPeriod {
+            findings += trialPrices(dataset, period: period, context: context, now: now)
+            if let early = earlyCancellations(dataset, period: period, context: context, now: now) { findings.append(early) }
+        }
+        findings += keywordRoom(context, now: now)
+        findings += reportFindings(dataset, context: context, now: now)
+        return ordered(findings, at: dataset.findingPeriod.map { dataset.totals(in: $0) } ?? FunnelTotals())
     }
 
-    /// The step that lost the most people against the previous 28 days.
-    private static func steps(_ dataset: AnalyticsDataset, now: Date) -> [AnalyticsFinding] {
+    /// The step that lost the most people against the previous 28 days, with
+    /// the source and country most of it is in, when there is one.
+    private static func steps(_ dataset: AnalyticsDataset, context: AnalyticsContext, now: Date) -> [AnalyticsFinding] {
         guard let report = FunnelReport.make(dataset, days: 28), let worst = report.worstStep, let comparison = worst.comparison,
               let before = report.previousTotals?.rate(worst.stage),
               // Source by source it fell, but the plain rate didn't: "fell from
@@ -40,9 +45,39 @@ enum FindingRules {
               let old = before.fraction, let new = worst.rate.fraction, new < old
         else { return [] }
         let name = worst.stage.rateTitle
-        let action: FindingAction = switch worst.stage.fixSection {
-        case .screenshots: .screenshots(locale: nil)
-        case .storePage: .storePage(locale: nil)
+        let origin = origin(of: worst.stage, in: report, dataset: dataset)
+        var numbers = [
+            FindingNumber(label: String(localized: "Last 28 days"), value: worst.rate.text),
+            FindingNumber(label: String(localized: "28 days before"), value: before.text),
+            FindingNumber(label: String(localized: "Difference"), value: comparison.pointsText),
+        ]
+        if let origin {
+            numbers.append(FindingNumber(
+                label: String(
+                    localized: "\(impressionSourceName(origin.place.source)) in \(origin.place.countryName)",
+                    comment: "kind:label · a finding's number: a source in a country"
+                ),
+                value: AnalyticsText.percent(origin.now),
+                note: String(localized: "\(AnalyticsText.percent(origin.before)) before", comment: "kind:label · the same number in the days before")
+            ))
+        }
+        return [AnalyticsFinding(
+            id: "step.\(worst.stage.rawValue)", source: .builtIn,
+            title: String(localized: "\(name) fell from \(before.text) to \(worst.rate.text)."),
+            why: origin.map(originWhy) ?? stepWhy(worst.stage),
+            numbers: numbers,
+            sureness: comparison.outcome.howSure ?? .notVerySure,
+            surenessDetail: worst.rate.detail(),
+            action: action(for: worst.stage, locale: origin.flatMap { context.locale(for: $0.place.territory)?.code }),
+            date: now, signal: worst.rate.fraction, size: stepSize(worst, in: report)
+        )]
+    }
+
+    /// Where a step is fixed, on `locale`'s page when one is to blame.
+    static func action(for stage: FunnelStage, locale: String? = nil) -> FindingAction {
+        switch stage.fixSection {
+        case .screenshots: .screenshots(locale: locale)
+        case .storePage: .storePage(locale: locale)
         case .inAppTexts: .inAppTexts
         case .pricing: .pricing(territory: nil)
         case .retention: .retention
@@ -51,19 +86,35 @@ enum FindingRules {
         case .billing: .billing
         case .app: .appCode
         }
-        return [AnalyticsFinding(
-            id: "step.\(worst.stage.rawValue)", source: .builtIn,
-            title: String(localized: "\(name) fell from \(before.text) to \(worst.rate.text)."),
-            why: stepWhy(worst.stage),
-            numbers: [
-                FindingNumber(label: String(localized: "Last 28 days"), value: worst.rate.text),
-                FindingNumber(label: String(localized: "28 days before"), value: before.text),
-                FindingNumber(label: String(localized: "Difference"), value: comparison.pointsText),
-            ],
-            sureness: comparison.outcome.howSure ?? .notVerySure,
-            surenessDetail: worst.rate.detail(),
-            action: action, date: now, signal: worst.rate.fraction
-        )]
+    }
+
+    /// Only for the store page's steps: the sales files don't name a source.
+    private static func origin(of stage: FunnelStage, in report: FunnelReport, dataset: AnalyticsDataset) -> FallOrigin? {
+        guard let rate = StoreRate(stage), let previous = report.previous else { return nil }
+        return .ofRate(RatePart.parts(rate, of: dataset.engagement, period: report.period, previous: previous, by: SourceInCountry.init))
+    }
+
+    private static func originWhy(_ origin: FallOrigin) -> String {
+        let place = (source: impressionSourceName(origin.place.source), country: origin.place.countryName)
+        let rates = "\(AnalyticsText.percent(origin.before)) → \(AnalyticsText.percent(origin.now))"
+        return String(
+            localized: "Most of it is \(place.source) in \(place.country): \(rates). Start with that country’s page.",
+            comment: "kind:why · a funnel step that fell, and the one source and country most of the fall is in"
+        )
+    }
+
+    /// What the step lost at its earlier rate, in its own people; page views
+    /// as the downloads they would have brought.
+    private static func stepSize(_ step: FunnelStep, in report: FunnelReport) -> FindingSize? {
+        let days = report.period.length
+        guard let lost = report.lost(step) else { return nil }
+        return switch step.stage {
+        case .impressions: nil
+        case .pageViews: FindingSize(report.carried(.downloads).map { lost * min($0, 1) }, over: days, unit: .downloads)
+        case .downloads: FindingSize(lost, over: days, unit: .downloads)
+        case .trials: FindingSize(lost, over: days, unit: .trials)
+        case .paid: FindingSize(lost, over: days, unit: .paidPlans)
+        }
     }
 
     private static func stepWhy(_ stage: FunnelStage) -> String {
@@ -113,7 +164,8 @@ enum FindingRules {
                     localized: "\(row.paid) of \(row.ended) trials became paid. The 90% range \(AnalyticsText.wholePercent(rate.low))–\(AnalyticsText.wholePercent(rate.high)) stays below the rest of \(name)’s \(AnalyticsText.wholePercent(rest)).",
                     comment: "kind:tooltip · a territory's trial → paid against the rest of the app"
                 ),
-                action: .pricing(territory: row.code), date: now, signal: rate.value
+                action: .pricing(territory: row.code), date: now, signal: rate.value,
+                size: FindingSize((rest - rate.value) * Double(row.ended), over: period.length, unit: .paidPlans)
             )
         }
     }
@@ -130,15 +182,19 @@ enum FindingRules {
         let score = AnalyticsStatistics.zScore(count: share.count, total: share.total, against: earlyCancellationShare)
         return AnalyticsFinding(
             id: "retention.early", source: .builtIn,
-            title: String(localized: "\(AnalyticsText.wholePercent(share.value)) cancel before first renewal; no retention message"),
+            // A share of the cancellations, never of the subscribers.
+            title: String(
+                localized: "\(AnalyticsText.wholePercent(share.value)) of cancellations come before the first renewal", comment: "kind:suggestion-title"
+            ),
             why: String(
-                localized: """
-                People decide right before the first full-price charge. A message and offer reach them at Cancel \
-                Subscription.
-                """
+                localized: "\(AnalyticsText.count(report.earlyCancellations)) came that early, with no retention message in use. One can show an offer at Cancel Subscription.",
+                comment: "kind:suggestion-why"
             ),
             numbers: [
-                FindingNumber(label: String(localized: "Cancellations, 28 days"), value: AnalyticsText.count(report.cancellations)),
+                FindingNumber(
+                    label: String(localized: "Cancellations, \(period.length) days", comment: "kind:label · a finding's number"),
+                    value: AnalyticsText.count(report.cancellations)
+                ),
                 FindingNumber(
                     label: String(localized: "Before the first renewal"), value: AnalyticsText.count(report.earlyCancellations),
                     note: AnalyticsText.wholePercent(share.value)

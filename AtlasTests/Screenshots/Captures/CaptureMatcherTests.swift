@@ -107,4 +107,25 @@ struct CaptureMatcherTests {
         )
         #expect(CaptureMatcher(slotCount: 5).rows(for: [unreadable]).first?.issue == .unknownDevice(size: nil))
     }
+
+    // MARK: - Apps that aren't on iPhone
+
+    private func issue(_ family: AppScreenshotFamily, size: PixelSize) -> CaptureIssue? {
+        CaptureMatcher(slotCount: 5, family: family).rows(for: [file("de-DE/1.png", locale: "de-DE", device: nil, slot: 1, size: size)]).first?.issue
+    }
+
+    @Test func aMacAppTakesMacCapturesOnly() {
+        #expect(issue(.mac, size: PixelSize(width: 2880, height: 1800)) == nil)
+        #expect(issue(.mac, size: phone)?.message == "1320 × 2868 isn’t a Mac screenshot size.")
+        #expect(issue(.mac, size: PixelSize(width: 1440, height: 900))?.message == "Taken on Mac (1440 × 900). The Mac set needs 2880 × 1800.")
+    }
+
+    @Test func watchAndVisionAppsTakeNoFiles() {
+        #expect(issue(.watch, size: PixelSize(width: 410, height: 502))?.message == "Apple Watch screenshots can’t be used as captures.")
+        #expect(issue(.vision, size: PixelSize(width: 3840, height: 2160))?.message == "Apple Vision Pro screenshots can’t be used as captures.")
+    }
+
+    @Test func anIPhoneAppsFilesAreNamedAsBefore() {
+        #expect(CaptureIssue.unknownDevice(size: PixelSize(width: 10, height: 10)).message == "10 × 10 isn’t an iPhone or iPad screenshot size.")
+    }
 }

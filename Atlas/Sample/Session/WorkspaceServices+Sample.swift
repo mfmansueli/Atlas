@@ -8,8 +8,9 @@ import Foundation
 extension WorkspaceServices {
     /// Lumen Journal's made-up data for every section of the Sample App,
     /// with what `ledger` says was pushed laid over it and 1.4 where
-    /// `state` has it. None of them can ask App Store Connect anything.
-    static func sample(ledger: SampleLedger, state: SampleReleaseState, folder: SampleFolder) -> WorkspaceServices {
+    /// `state` has it. Pricing reads Analytics' sales through `sales`. None
+    /// of them can ask App Store Connect anything.
+    static func sample(ledger: SampleLedger, state: SampleReleaseState, folder: SampleFolder, sales: LivePricingSales) -> WorkspaceServices {
         var storePage = SampleStorePageServices(releaseState: state)
         storePage.whatsNew = SampleReleaseData.whatsNew
         storePage.ledger = ledger
@@ -20,12 +21,15 @@ extension WorkspaceServices {
         screenshots.opensLanguagePage = true
         screenshots.drawsPushedLiveSets = true
         storePage.screenshots = SamplePushingScreenshotsServices(
-            base: screenshots, push: SampleScreenshotPushServices(folder: folder) { [storePage] app in
+            base: screenshots,
+            push: SampleScreenshotPushServices(folder: folder) { [storePage] app in
                 try await ScreenshotsContext(content: storePage.content(for: app, versionID: nil))
-            }
+            },
+            pageTests: SamplePageTestServices(folder: folder) { [storePage] app in try await storePage.content(for: app, versionID: nil).versions }
         )
         var pricing = SamplePricingServices()
         pricing.ledger = ledger
+        pricing.liveSales = sales
         return WorkspaceServices(
             appList: SampleAppListServices(apps: [SampleApps.lumen]),
             pricing: pricing,
@@ -33,7 +37,9 @@ extension WorkspaceServices {
             appInformation: sampleAppInformation(state: state, ledger: ledger),
             retention: SampleRetentionServices(ledger: ledger),
             appPriceAvailability: SampleAppPriceAvailabilityServices(),
-            analytics: SampleAnalyticsServices(),
+            // No fixed context: Analytics reads the languages, prices and
+            // retention messages the other sections show.
+            analytics: SampleAnalyticsServices(fixedContext: nil),
             reviews: SampleReviewsServices(),
             release: SampleReleaseServices(state: state),
             inAppEvents: SampleInAppEventsServices(review: state, ledger: ledger),

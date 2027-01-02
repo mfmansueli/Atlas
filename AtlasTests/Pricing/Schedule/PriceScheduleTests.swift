@@ -12,6 +12,7 @@ import Testing
 @Suite("PriceSchedule")
 struct PriceScheduleTests {
     private let scheduled = PriceSchedule(startDay: "2026-11-02")
+    private let day = PricingText.date(PricingSampleData.date("2026-11-02"))
 
     @Test func immediateIsTheDefault() {
         let schedule = PriceSchedule.immediate
@@ -22,9 +23,9 @@ struct PriceScheduleTests {
 
     @Test func aStartDayNamesItsDate() {
         #expect(scheduled.isScheduled)
-        #expect(scheduled.note == "Prices change on Nov 2, 2026 · existing subscribers keep their price")
+        #expect(scheduled.note == "Prices change on \(day) · existing subscribers keep their price")
         let everyone = PriceSchedule(startDay: "2026-11-02", preservesCurrentPrice: false)
-        #expect(everyone.note == "Prices change on Nov 2, 2026")
+        #expect(everyone.note == "Prices change on \(day)")
     }
 
     /// Apple only keeps a price for the people subscribed when it goes up.
@@ -32,8 +33,8 @@ struct PriceScheduleTests {
         let matrix = try await PricingModelFixtures.matrix(strategy: PricingModelFixtures.premiumStrategy, follows: true)
         let raised = try #require(matrix.queue.changes.first { ($0.deltaPercent ?? 0) > 0 })
         let lowered = try #require(matrix.queue.changes.first { ($0.deltaPercent ?? 0) < 0 })
-        #expect(scheduled.note(for: [raised]) == "Prices change on Nov 2, 2026 · existing subscribers keep their price")
-        #expect(scheduled.note(for: [lowered]) == "Prices change on Nov 2, 2026 · existing subscribers pay the lower price too")
+        #expect(scheduled.note(for: [raised]) == "Prices change on \(day) · existing subscribers keep their price")
+        #expect(scheduled.note(for: [lowered]) == "Prices change on \(day) · existing subscribers pay the lower price too")
         #expect(PriceSchedule.groupNote(for: [raised, lowered]) == "\(PriceSchedule.immediate.note) where it goes up")
     }
 

@@ -14,7 +14,7 @@ enum SampleReleaseData {
 
     static var today: Date { SampleReviewsData.today }
     static let versionID = SampleStorePageContent.editableVersionID
-    static let versionString = "1.4"
+    static let versionString = SampleFacts.nextVersion
     static let submissionID = "submission-1.4"
     static let phasedID = "phased-1.4"
     /// The language whose What's New is missing.
@@ -25,10 +25,16 @@ enum SampleReleaseData {
         return SampleStage.date(written, writtenOn: SampleStage.boardDay)
     }
 
+    static let attachedBuildID = SampleFacts.buildID(SampleFacts.buildNumber)
+
     static var builds: [ReleaseBuild] {
         [
             ReleaseBuild(id: "build-213", number: "213", uploaded: today.addingTimeInterval(-12 * 60), processing: .processing),
-            ReleaseBuild(id: "build-212", number: "212", uploaded: date(day: 15), processing: .valid),
+            // The Sample App's Export Compliance has the answer it carries.
+            ReleaseBuild(
+                id: attachedBuildID, number: SampleFacts.buildNumber, uploaded: date(day: 15), processing: .valid,
+                usesNonExemptEncryption: SampleStage.isOpen ? false : nil
+            ),
             ReleaseBuild(id: "build-211", number: "211", uploaded: date(day: 13), processing: .valid, usesNonExemptEncryption: false),
         ]
     }
@@ -37,9 +43,10 @@ enum SampleReleaseData {
     static func status(_ phase: SampleReleasePhase) -> ReleaseStatus {
         var status = ReleaseStatus(
             version: ReleaseVersion(
-                id: phase.version.id, versionString: phase.version.versionString, platform: "IOS", state: phase.state, timing: .manual
+                id: phase.version.id, versionString: phase.version.versionString, platform: "IOS", state: phase.state,
+                timing: ReleaseTiming(releaseType: SampleFacts.release.rawValue, earliestReleaseDate: nil)
             ),
-            builds: builds, attachedBuildID: "build-212"
+            builds: builds, attachedBuildID: attachedBuildID
         )
         switch phase {
         case .prepare, .prepareWithMac, .live, .processing, .notStarted, .first:
@@ -55,7 +62,9 @@ enum SampleReleaseData {
                 eventIDs: [SampleInAppEventsData.moodID]
             )
         case .phased, .paused:
-            status.phased = PhasedRelease(id: phasedID, state: phase == .paused ? .paused : .active, day: 3, startDate: date(day: 14))
+            // In the Sample App it was released today.
+            let day = SampleStage.isOpen ? 1 : 3
+            status.phased = PhasedRelease(id: phasedID, state: phase == .paused ? .paused : .active, day: day, startDate: date(day: 17 - day))
         }
         if phase == .pending { status.phased = PhasedRelease(id: phasedID, state: .inactive, day: 0) }
         return status

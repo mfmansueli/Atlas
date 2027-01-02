@@ -14,7 +14,7 @@ import SwiftUI
 /// (board 80), and the window's toasts (Suggest Everything's total when it
 /// finishes).
 struct AppWorkspaceView: View {
-    @Environment(\.isSampleApp) private var isSampleApp
+    @Environment(\.isSampleApp) var isSampleApp
     /// The Sample App; nil in previews and DEBUG scenes.
     @Environment(SampleSession.self) var sample: SampleSession?
     @Environment(\.openSettings) var openSettings
@@ -29,17 +29,17 @@ struct AppWorkspaceView: View {
 
     @Environment(WorkspaceNavigator.self) var navigator
     @Environment(ChangeQueue.self) var changes
-    @Environment(PushController.self) private var push
+    @Environment(PushController.self) var push
     @Environment(MCPServerController.self) private var assistants
     @Environment(ClaudeCodeLauncher.self) private var launcher
     @Environment(FieldSuggestionStore.self) var suggestions
-    @Environment(ProGate.self) private var pro: ProGate?
-    @Environment(ReviewsStore.self) private var reviewsStore: ReviewsStore?
-    @Environment(AnalyticsStore.self) private var analytics: AnalyticsStore?
-    @Environment(InAppEventsStore.self) private var eventsStore: InAppEventsStore?
-    @Environment(WorkspaceSectionModels.self) private var sectionModels: WorkspaceSectionModels?
+    @Environment(ProGate.self) var pro: ProGate?
+    @Environment(ReviewsStore.self) var reviewsStore: ReviewsStore?
+    @Environment(AnalyticsStore.self) var analytics: AnalyticsStore?
+    @Environment(InAppEventsStore.self) var eventsStore: InAppEventsStore?
+    @Environment(WorkspaceSectionModels.self) var sectionModels: WorkspaceSectionModels?
     /// Every app's versions; nil in previews without the app's.
-    @Environment(StoreVersionStore.self) private var versions: StoreVersionStore?
+    @Environment(StoreVersionStore.self) var versions: StoreVersionStore?
     @Environment(\.askCenterOverride) private var askCenterOverride
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -47,11 +47,14 @@ struct AppWorkspaceView: View {
     /// The room the closed Autopilot bar takes at the page's bottom.
     @State private var barRoom = AutopilotBarRoom.pageRoom
     /// The App Store's average, for Ratings & Reviews' line.
-    @State private var ratingAverage: Double?
+    @State var ratingAverage: Double?
+    /// The section shows grey rows, before its first read.
+    @State var isPageLoading = false
+    @State private var waitingServices = WaitingSectionServices()
     /// The guided runs, which the menu bar icon reads too.
     private var autopilot: AutopilotCenter { .shared }
     /// Reply Automatically (board 58).
-    private var autoReply: AutoReplyCenter { .shared }
+    var autoReply: AutoReplyCenter { .shared }
 
     private var askCenter: AssistantAskCenter { askCenterOverride ?? .shared }
     /// What the Autopilot bar keeps: requests sent, what finished today.
@@ -84,18 +87,23 @@ struct AppWorkspaceView: View {
             // left a scrolled page's text behind the title (Alba's
             // Overview), so the edge is hard. Only the page's: a toolbar
             // background would cover the sidebar's glass up to the top too.
-            OwnKeyPage(section: navigator.section, appID: app.id) { content }
-                // The line under the section's description: what waits.
-                .environment(\.sectionSummary, sectionSummary)
-                // A bar on a page's bottom edge ends above the Autopilot bar.
-                .environment(\.chatCornerRoom, barRoom)
-                .pageControlSize()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .scrollEdgeEffectStyle(.hard, for: .top)
-                // The Autopilot bar (board 80), over the section: closed it
-                // keeps its room at the bottom, open it grows up over the page.
-                // VoiceOver reads it where it is, after the page.
-                .overlay { bottomBar.accessibilitySortPriority(-1) }
+            OwnKeyPage(section: navigator.section, appID: app.id) {
+                AppleWaitPage(text: waitText, isPageLoading: $isPageLoading) { content }
+            }
+            // The open section goes first once Apple takes requests again,
+            // and a long wait stops the Refresh's arrow.
+            .modifier(AppleWaitFollowing(waits: services.waits))
+            // The line under the section's description: what waits.
+            .environment(\.sectionSummary, sectionSummary)
+            // A bar on a page's bottom edge ends above the Autopilot bar.
+            .environment(\.chatCornerRoom, barRoom)
+            .pageControlSize()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .scrollEdgeEffectStyle(.hard, for: .top)
+            // The Autopilot bar (board 80), over the section: closed it
+            // keeps its room at the bottom, open it grows up over the page.
+            // VoiceOver reads it where it is, after the page.
+            .overlay { bottomBar.accessibilitySortPriority(-1) }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { toolbarLayout.detailWidth = $0 }
         // “4.7 ★” in Ratings & Reviews' line, from the answers the
@@ -159,10 +167,11 @@ struct AppWorkspaceView: View {
                     RefreshButton(identifier: "workspace.refreshButton")
                 }
             }
-            if toolbarLayout.showsTitle {
+            if toolbarLayout.showsTitle(isWaiting: waitText != nil) {
                 ToolbarItem(placement: .navigation) {
                     WorkspaceToolbarTitle(
-                        title: navigator.section.toolbarTitle, status: sectionStatus, maxWidth: toolbarLayout.titleRoom,
+                        title: navigator.section.toolbarTitle, status: sectionStatus,
+                        maxWidth: toolbarLayout.titleRoom(isWaiting: waitText != nil),
                         refresh: titleRefresh, onRefreshDetails: { navigator.isRefreshDetailsPresented = true },
                         onNotPushed: { navigator.review(section: navigator.section) },
                         showsSampleMark: isSampleApp && !navigator.isSidebarShown
@@ -222,7 +231,14 @@ struct AppWorkspaceView: View {
     private var autopilotItems: [WorkspaceAutopilotItem] {
         let language = app.primaryLocale.flatMap { Locale.current.localizedString(forIdentifier: $0) }
         let detail = navigator.autopilotDetail
-        return WorkspaceAutopilotAction.actions(for: navigator.section, detail: detail, isVersionLocked: versionLockReason != nil).map { action in
+        // What the Screenshots section read, which knows an app only for
+        // Apple Watch too, else what the versions say.
+        let family = sectionModels?.keptModels(for: app.id)?.screenshots?.screenshots?.context.family
+            ?? ScreenshotsContext.reading(versions?.versions(for: app.id) ?? [])?.family
+        return WorkspaceAutopilotAction.actions(
+            for: navigator.section, detail: detail, isVersionLocked: versionLockReason != nil,
+            pieces: (family?.mainDevice ?? .iPhone).spec.pieces
+        ).map { action in
             WorkspaceAutopilotItem(
                 action: action,
                 title: action.title(version: nextVersionNumber, sourceLanguage: language, detail: detail),
@@ -371,6 +387,8 @@ struct AppWorkspaceView: View {
 
     @ViewBuilder
     private var content: some View {
+        // What a section reads waits for Apple as that section's.
+        let services = waitingServices.services(services, as: navigator.section)
         switch navigator.section {
         case .overview:
             OverviewSectionView(
@@ -562,83 +580,5 @@ extension AppWorkspaceView {
         case .notInstalled, .claudeMissing, .outdated, .failed: false
         case .unknown, .checking, .ready, .atlasReplaced: true
         }
-    }
-}
-
-// MARK: - Title
-
-extension AppWorkspaceView {
-    /// “32 suggestions in 6 languages · 3 not pushed” under the section's
-    /// title; on Overview, the app.
-    private var sectionStatus: WorkspaceSectionStatus {
-        let section = navigator.section
-        var notPushed = changes.count(for: app.id, section: section)
-        if section == .screenshots {
-            notPushed += push.screenshots.plans(for: [app.id]).reduce(0) { $0 + $1.items.count }
-            notPushed += push.screenshots.extras.plans(for: [app.id]).reduce(0) { $0 + $1.items.count }
-        }
-        let lead = section == .overview ? overviewLead : nil
-        let rule = autoReply.rule(for: app.id)
-        let note = section == .reviews && rule.isOn && !pro.isFree
-            ? (rule.isPaused ? String(localized: "auto-reply paused") : String(localized: "auto-reply on")) : nil
-        let waiting = section == .analytics ? analytics?.findingsBadgeCount(for: app.id) ?? 0 : counts.count(for: section)
-        return WorkspaceSectionStatus(
-            section: section, waiting: waiting, notPushed: notPushed, lead: lead, note: note, facts: sectionFacts(for: section)
-        )
-    }
-
-    /// “Alba”, or “Reading Alba from Apple…” before its version is read:
-    /// the version itself is in the page's card and in the sidebar.
-    private var overviewLead: String {
-        if isSampleApp { return SampleText.overviewSubtitle }
-        guard sectionModels?.keptModels(for: app.id)?.release?.isReadingFirst == true else { return app.name }
-        return LoadingCopy.reading(appName: app.name)
-    }
-
-    /// The status line's part about Refresh. The Overview says in its own
-    /// banner that Apple didn't answer, so its line doesn't say it again.
-    private var titleRefresh: RefreshState {
-        let isInBanner = navigator.section == .overview && sectionModels?.keptModels(for: app.id)?.release?.loadError != nil
-        return isInBanner ? .idle : navigator.refreshState
-    }
-
-    /// What the section's line says besides its count, from what the
-    /// section (or its read ahead) already read.
-    private func sectionFacts(for section: AppWorkspaceSection) -> WorkspaceSectionStatus.Facts {
-        var facts = WorkspaceSectionStatus.Facts(oldPricesMissing: counts.oldPricesMissing)
-        let kept = sectionModels?.keptModels(for: app.id)
-        let context = kept?.storePage?.context ?? versions?.context(for: app.id)
-        if section == .storePage || section == .screenshots, let context, context.stage.isWithApple { facts.sentWith = context.nextNumber }
-        switch section {
-        case .storePage:
-            facts.languages = Set(suggestions.toReview(for: app.id, area: .storePage).compactMap { suggestion -> String? in
-                guard case let .storePage(code) = suggestion.target.scope else { return nil }
-                return code
-            }).count
-            if kept?.storePage?.isCheckingSuggestions == true { facts.reading = LoadingCopy.reading(appName: app.name) }
-        case .productPages:
-            if let model = kept?.productPages, model.state.value != nil { facts.pages = model.pages.count }
-        case .inAppEvents:
-            if let model = kept?.events, model.state.value != nil {
-                facts.events = model.events.count
-                facts.eventsNeedingArtwork = model.events.count { WorkspaceSectionStatus.Facts.waitsForArtwork($0) && !model.missingArt(of: $0).isEmpty }
-            } else if let read = eventsStore?.lastRead(for: app.id) {
-                facts.events = read.count
-                facts.eventsNeedingArtwork = WorkspaceSectionStatus.Facts.eventsNeedingArtwork(read)
-            }
-        case .reviews:
-            facts.rating = ratingAverage
-            if let archive = reviewsStore?.archive(for: app.id), archive.fetchedAt != nil { facts.withoutReply = archive.needsReplyCount }
-        case .analytics:
-            facts.days = kept?.analytics?.days
-            facts.analyticsStatus = if let model = kept?.analytics {
-                model.availability.toolbarText
-            } else {
-                analytics?.availability(for: app.id).toolbarText
-            }
-        default:
-            break
-        }
-        return facts
     }
 }

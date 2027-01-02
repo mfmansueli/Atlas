@@ -24,9 +24,10 @@ struct ScreenshotBackup: Codable, Hashable, Sendable, Identifiable {
         return formatter.string(from: date)
     }
 
-    /// A locale's kept screenshots on one display type, in set order.
+    /// A locale's kept screenshots on one display type, in set order; on
+    /// Apple Watch one size's after the other's.
     func images(locale: String, displayType: ScreenshotDisplayType) -> [ScreenshotBackupImage] {
-        images.filter { $0.locale == locale && $0.displayType == displayType }.sorted { $0.position < $1.position }
+        images.filter { $0.locale == locale && $0.displayType == displayType }.sorted(by: ScreenshotBackupImage.isBefore)
     }
 
     /// A locale's kept screenshots on every display type.

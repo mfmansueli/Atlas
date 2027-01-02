@@ -57,6 +57,26 @@ final class AppSectionModels {
         stamps[section] = SectionLoadStamp(refreshCount: refreshCount, date: now())
     }
 
+    /// When `section` last finished reading; nil before it did.
+    func lastRead(of section: AppWorkspaceSection) -> Date? {
+        stamps[section]?.date
+    }
+
+    /// Whether `section` holds what was read before the last Refresh that
+    /// reads it again: a push changed it, and it's not read yet.
+    func isBeforeRefresh(_ section: AppWorkspaceSection, refreshCount: Int) -> Bool {
+        stamps[section].map { $0.refreshCount != refreshCount } ?? false
+    }
+
+    /// The Refresh after number `count` doesn't read `sections` again: what
+    /// they read under `count` counts for it too. One that was stale
+    /// already stays stale.
+    func keepFresh(_ sections: Set<AppWorkspaceSection>, after count: Int) {
+        for section in sections where stamps[section]?.refreshCount == count {
+            stamps[section]?.refreshCount = count + 1
+        }
+    }
+
     /// The Store Page's model, loaded, for the version's checks (What's
     /// New in every language): the kept one, waiting for its read ahead,
     /// else one `make` makes and this keeps. Nil when it couldn't load.

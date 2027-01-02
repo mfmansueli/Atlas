@@ -55,19 +55,27 @@ final class SampleWorkspace: Identifiable {
         self.section = section
         // After the stage opens: its dates count from today.
         analytics = SampleAnalyticsData.lumenStore()
-        let state = SampleReleaseState(.prepare, review: SampleReviewSnapshots.snapshot())
+        let state = SampleReleaseState(.prepare, review: SampleReviewSnapshots.sampleApp)
         ledger.follow(state)
         releaseState = state
-        services = .sample(ledger: ledger, state: state, folder: folder)
+        let prices = PriceChangeHistoryStore(directory: folder.url("Prices"))
+        services = .sample(ledger: ledger, state: state, folder: folder, sales: LivePricingSales(analytics: analytics, history: prices))
         changes = ChangeQueue(
             persistence: folder.url("PendingChanges.json").map(FileChangeQueuePersistence.init),
             drafts: folder.url("StoreVersionDrafts.json").map(FileStoreVersionDraftPersistence.init)
         )
         versions = StoreVersionStore(queue: changes)
         history = PushHistory(fileURL: folder.url("PushHistory.json"))
-        if history.records.isEmpty { SamplePushHistory.records.reversed().forEach(history.add) }
+        if history.records.isEmpty {
+            for record in SamplePushHistory.records.reversed() {
+                history.add(record)
+                prices.record(push: record)
+            }
+        } else {
+            SampleFirstActivity.refresh(history, prices: prices, queued: changes.changes)
+        }
         push = PushController(queue: changes, history: history, secrets: InMemorySecretStore())
-        push.priceHistory = PriceChangeHistoryStore(directory: folder.url("Prices"))
+        push.priceHistory = prices
         pricingModes = PricingModeStore(defaults: nil, modes: [AppIDs.lumen: .showSuggestions])
         suggestions = FieldSuggestionStore(persistence: folder.url("FieldSuggestions.json").map(FileFieldSuggestionPersistence.init))
         if !folder.has("FieldSuggestions.json") { SampleSeeds.fill(suggestions) }
@@ -88,6 +96,8 @@ final class SampleWorkspace: Identifiable {
             try await Task.sleep(for: pushDelay)
             ledger.keepNomination(of: change)
             ledger.keep(change)
+            // App Information's release option is the card's too.
+            if let timing = SampleLedger.timing(in: change) { state.setRelease(timing) }
         }
     }
 

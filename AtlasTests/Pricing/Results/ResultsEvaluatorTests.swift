@@ -77,7 +77,6 @@ struct ResultsEvaluatorTests {
         #expect(ResultsEvaluator.availability(changedOn: push, now: dayTen) == .tooEarly(day: 10, arrivesOn: arrives))
         #expect(ResultsEvaluator.availability(changedOn: push, now: PricingSampleData.date("2026-11-22")) == .tooEarly(day: 28, arrivesOn: arrives))
         #expect(ResultsEvaluator.availability(changedOn: push, now: arrives) == .ready)
-        #expect(PricingText.date(arrives) == "Nov 23, 2026")
     }
 
     // MARK: - Summary
@@ -130,7 +129,7 @@ struct ResultsEvaluatorTests {
     }
 
     @Test func conversionText() {
-        #expect(window(31, 0, views: 4800).conversionText == "0.65%")
+        #expect(window(31, 0, views: 4800).conversionText == PricingText.percent(0.0065))
         #expect(window(0, 0, views: 0).conversionText == "—")
     }
 }

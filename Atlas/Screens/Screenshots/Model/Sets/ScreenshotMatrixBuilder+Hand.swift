@@ -12,18 +12,18 @@ extension ScreenshotMatrixBuilder {
     func addLiveAndHandRows(to matrix: inout ScreenshotMatrix, snapshot: ScreenshotsSnapshot, engine: ScreenshotLayoutEngine) {
         let document = snapshot.document
         let locales = matrix.localizedLocales + matrix.restoredLocales + matrix.fallbackLocales
-        let rendered = Set(document.displays)
+        let rendered = Set(snapshot.displays)
+        let handSets = (document.handSets ?? []).filter { snapshot.takesHandSets(on: $0.displayType) }
         matrix.handDisplays = ScreenshotDisplayType.studio.filter { display in
             guard !rendered.contains(display) else { return false }
-            let hasLive = snapshot.live.screenshotSets.contains { $0.displayType == display && !$0.screenshots.isEmpty }
-            return hasLive || (document.handSets ?? []).contains { $0.displayType == display }
+            return snapshot.live.hasScreenshots(on: display) || handSets.contains { $0.displayType == display }
         }
-        for display in document.displays + matrix.handDisplays {
+        for display in snapshot.displays + matrix.handDisplays {
             for code in locales where !document.rendersByTemplate(locale: code, displayType: display) {
                 addLiveRow(code, display: display, to: &matrix, snapshot: snapshot)
             }
         }
-        for set in document.handSets ?? [] {
+        for set in handSets {
             guard let locale = snapshot.locale(code: set.locale) else { continue }
             addHandRow(set, locale: locale, to: &matrix, snapshot: snapshot, engine: engine)
         }
@@ -34,7 +34,7 @@ extension ScreenshotMatrixBuilder {
         guard let set = snapshot.live.set(locale: code, displayType: display) else { return }
         let isPinned = snapshot.document.scope.isPinned(code)
         let template = matrix.slotCount(on: display)
-        let isRendered = snapshot.document.displays.contains(display)
+        let isRendered = snapshot.displays.contains(display)
         // On a device the template lays out, the row keeps the template's
         // length unless the live set is longer (the Sets grid lines up).
         guard !isRendered || set.screenshots.count > template else { return }
@@ -68,9 +68,10 @@ extension ScreenshotMatrixBuilder {
         for slot in 0..<oldCount {
             matrix.cells[ScreenshotCellKey(locale: set.locale, displayType: display, slot: slot)] = nil
         }
-        let liveSet = snapshot.live.set(locale: set.locale, displayType: display)
+        let liveSet = document.liveSet(locale: set.locale, displayType: display, in: snapshot.live)
         let renders = document.rendersByTemplate(locale: set.locale, displayType: display)
-        let row = HandRow(locale: locale, renders: renders, liveSet: liveSet)
+        let others = document.otherLiveSets(locale: set.locale, displayType: display, in: snapshot.live)
+        let row = HandRow(locale: locale, renders: renders, liveSet: liveSet, otherSets: others)
         var page: [ScreenshotCell] = []
         var position = 0
         for (index, slot) in set.slots.enumerated() {
@@ -80,7 +81,8 @@ extension ScreenshotMatrixBuilder {
             if slot.isDeleted {
                 // Only what's live goes: a deleted render never pushed just
                 // isn't there any more.
-                guard let match = Self.liveMatch(for: cell, in: liveSet, document: document, claimed: []) else { continue }
+                let match = ([liveSet] + others).lazy.compactMap { Self.liveMatch(for: cell, in: $0, document: document, claimed: []) }.first
+                guard let match else { continue }
                 cell.live = match
                 cell.state = .willBeDeleted
             } else {
@@ -100,6 +102,8 @@ extension ScreenshotMatrixBuilder {
         /// Whether Atlas renders this language's set from the template.
         var renders: Bool
         var liveSet: LiveScreenshotSet?
+        /// Apple Watch's of other sizes, for the places that were theirs.
+        var otherSets: [LiveScreenshotSet]
     }
 
     /// One place's cell: its file, the template's render of its slot, or
@@ -129,7 +133,8 @@ extension ScreenshotMatrixBuilder {
             if case .notPushed = cell.state, Self.isLive(cell, in: liveSet, document: snapshot.document) { cell.state = .live }
             return cell
         case let .live(id, _, _):
-            guard let shot = liveSet?.screenshots.first(where: { $0.id == id }) else { return nil }
+            let shots = (liveSet?.screenshots ?? []) + row.otherSets.flatMap(\.screenshots)
+            guard let shot = shots.first(where: { $0.id == id }) else { return nil }
             let isPinned = snapshot.document.scope.isPinned(key.locale)
             return ScreenshotCell(
                 key: key, state: isPinned ? .restored : .uploadedByHand, image: .live(shot), caption: nil, capture: nil, checks: [],

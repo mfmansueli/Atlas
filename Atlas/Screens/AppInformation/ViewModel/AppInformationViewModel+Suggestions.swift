@@ -21,7 +21,8 @@ extension AppInformationViewModel {
             review: values.review,
             version: content.version,
             previous: previousReview,
-            appID: app.id
+            appID: app.id,
+            now: services.today
         )
         let advertising = canSuggest(.ageRating(.advertising)) ? AppInformationBuiltInSuggestions.advertising(
             current: suggestionValue(.ageRating(.advertising)),

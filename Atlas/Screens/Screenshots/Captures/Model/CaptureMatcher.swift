@@ -16,6 +16,9 @@ struct CaptureMatcher {
     /// The template's slots; nil without a template, when any slot up to
     /// ten is fine.
     var slotCount: Int?
+    /// What the app runs on: a file from a device it isn't on, or whose
+    /// captures only Autopilot takes, needs you.
+    var family: AppScreenshotFamily = .iOS
 
     func rows(for candidates: [CaptureCandidate]) -> [CaptureMatchRow] {
         let files = Self.numbered(candidates.map(Self.withDisplayType))
@@ -44,8 +47,8 @@ struct CaptureMatcher {
 
     private func row(for file: CaptureCandidate, locale: String, fitting: [CaptureMatchRow.Placement: String]) -> CaptureMatchRow {
         let skip = CaptureMatchRow.Option(choice: .skip, title: String(localized: "Skip"))
-        guard let display = file.displayType, let number = file.slotNumber else {
-            return .needsYou([file], issue: .unknownDevice(size: file.pixelSize), placement: nil, options: [skip])
+        guard let display = file.displayType, takes(display), let number = file.slotNumber else {
+            return .needsYou([file], issue: .unknownDevice(size: file.pixelSize, family: family), placement: nil, options: [skip])
         }
         let placement = CaptureMatchRow.Placement(locale: locale, displayType: display, slot: number - 1)
         if number > ScreenshotTemplate.maximumSlots {
@@ -65,6 +68,10 @@ struct CaptureMatcher {
             return .needsYou([file], issue: .smallerDevice(deviceName: file.deviceName, size: size, display: display), placement: placement, options: options)
         }
         return .matched(file, at: placement)
+    }
+
+    private func takes(_ display: ScreenshotDisplayType) -> Bool {
+        family.hasIPhoneAndIPad || display == family.mainDisplay && display.isRendered
     }
 
     /// One row for every file under a folder that isn't an App Store

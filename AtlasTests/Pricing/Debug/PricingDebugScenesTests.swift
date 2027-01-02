@@ -28,7 +28,8 @@ struct PricingDebugScenesTests {
         #expect(push.pushed.count == matrix.pendingCount)
         #expect(push.changedPrices)
         #expect(push.pushed.allSatisfy { !$0.restoreRequests.isEmpty })
-        #expect(PricingText.date(push.date) == "Oct 26, 2026")
+        // The sample day, at 17:05 GMT.
+        #expect(Calendar.gmtGregorian.startOfDay(for: push.date) == PricingSampleData.pushDate)
     }
 
     @Test func salesCoverEveryPushedTerritory() throws {

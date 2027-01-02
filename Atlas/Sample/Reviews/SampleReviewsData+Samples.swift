@@ -7,6 +7,10 @@ import Foundation
 
 // The nine reviews the design's board 38 writes out, newest first.
 extension SampleReviewsData {
+    /// To everyone who asks for a PDF: the store page has it in the
+    /// subscription.
+    static let exportReply = "Thanks! \(SampleFacts.subscription) exports your year to PDF: open Settings → Export."
+
     static let samples: [SampleReviewSample] = [
         SampleReviewSample(
             id: "r-de1", territory: "DE", language: "de", rating: 1, title: "Sync seit 1.3 kaputt",
@@ -16,11 +20,11 @@ extension SampleReviewsData {
             day: 15,
             reply: """
             Danke, dass du das meldest, und entschuldige bitte. Version 1.4 repariert die iCloud-Synchronisierung und erscheint in den \
-            nächsten Tagen. Deine Einträge sind nicht verloren: Schreib uns an help@lumen.app, dann holen wir sie zusammen zurück.
+            nächsten Tagen. Deine Einträge sind nicht verloren: Schreib uns an \(SampleFacts.supportEmail), dann holen wir sie zusammen zurück.
             """,
             replyEN: """
             Thanks for reporting this, and sorry. Version 1.4 fixes iCloud sync and comes out in the next few days. Your entries \
-            aren’t lost: write to help@lumen.app and we’ll get them back together.
+            aren’t lost: write to \(SampleFacts.supportEmail) and we’ll get them back together.
             """
         ),
         SampleReviewSample(
@@ -30,8 +34,8 @@ extension SampleReviewsData {
             bodyEN: "As a journal it’s very easy to use. But I thought there was only a yearly plan, and it feels a bit expensive. "
                 + "I’d keep going if there were a monthly one.",
             day: 14,
-            reply: "あたたかいレビューをありがとうございます。月額プランもご用意しています。「設定」→「Lumen Pro」からお選びいただけます。",
-            replyEN: "Thank you for the kind review. There is a monthly plan too: you can choose it in Settings → Lumen Pro."
+            reply: "あたたかいレビューをありがとうございます。月額プランもご用意しています。「設定」→「\(SampleFacts.subscription)」からお選びいただけます。",
+            replyEN: "Thank you for the kind review. There is a monthly plan too: you can choose it in Settings → \(SampleFacts.subscription)."
         ),
         SampleReviewSample(
             id: "r-br1", territory: "BR", language: "pt", rating: 4, title: "Ótimo, mas e o widget escuro?",
@@ -56,11 +60,11 @@ extension SampleReviewsData {
             day: 12,
             reply: """
             Merci pour votre message. Vérifiez Réglages → Notifications → Lumen : la mise à jour d’iOS désactive parfois les rappels. \
-            Si cela continue, écrivez-nous à help@lumen.app.
+            Si cela continue, écrivez-nous à \(SampleFacts.supportEmail).
             """,
             replyEN: """
             Thanks for your message. Check Settings → Notifications → Lumen: the iOS update sometimes turns reminders off. If it \
-            keeps happening, write to help@lumen.app.
+            keeps happening, write to \(SampleFacts.supportEmail).
             """
         ),
         SampleReviewSample(
@@ -69,9 +73,9 @@ extension SampleReviewsData {
             titleEN: "It doesn’t sync",
             bodyEN: "Entries I write on iPad don’t show up on my iPhone.",
             day: 12,
-            reply: "ご不便をおかけして申し訳ありません。iCloudの同期はバージョン1.4で修正され、数日中に公開されます。日記は失われていませんので、help@lumen.app までご連絡ください。",
+            reply: "ご不便をおかけして申し訳ありません。iCloudの同期はバージョン1.4で修正され、数日中に公開されます。日記は失われていませんので、\(SampleFacts.supportEmail) までご連絡ください。",
             replyEN: "We’re sorry for the trouble. iCloud sync is fixed in version 1.4, out in the next few days. Your entries "
-                + "aren’t lost: please write to help@lumen.app."
+                + "aren’t lost: please write to \(SampleFacts.supportEmail)."
         ),
         SampleReviewSample(
             id: "r-us2", territory: "US", language: "en", rating: 3, title: "Prompts repeat",
@@ -92,7 +96,7 @@ extension SampleReviewsData {
             id: "r-gb1", territory: "GB", language: "en", rating: 4, title: "Lovely, one wish",
             body: "Would love to export my year to PDF.",
             day: 9,
-            reply: "Thanks! PDF export is coming in 1.5.",
+            reply: exportReply,
             isReplied: true
         ),
     ]

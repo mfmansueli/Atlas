@@ -44,7 +44,7 @@ struct FindingsView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
-                Text(FindingsText.heading(count: viewModel.findingsCount(.open), days: FindingsListState.fullPeriod))
+                Text(FindingsText.heading(count: viewModel.findingsCount(.open), days: viewModel.dataset.findingPeriod?.length ?? FindingsListState.fullPeriod))
                     .atlasTextStyle(.title3)
                     .accessibilityAddTraits(.isHeader)
                 Text(FindingsText.subheading)

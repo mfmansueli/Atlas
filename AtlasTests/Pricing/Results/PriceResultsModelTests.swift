@@ -35,9 +35,9 @@ struct PriceResultsModelTests {
             Issue.record("Expected too early, got \(results.state)")
             return
         }
-        #expect(PricingText.date(changedOn) == "Oct 26, 2026")
+        #expect(try changedOn == #require(SamplePricingResults.annualPush()).date)
         #expect(day == 1)
-        #expect(PricingText.date(arrivesOn) == "Nov 23, 2026")
+        #expect(arrivesOn == PricingSampleData.date("2026-11-23"))
     }
 
     @Test func fourWeeksLaterTheTerritoriesCompare() async throws {

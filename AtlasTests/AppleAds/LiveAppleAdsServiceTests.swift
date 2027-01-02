@@ -73,6 +73,32 @@ struct LiveAppleAdsServiceTests {
         }
     }
 
+    /// The newest week can be late: then the one before it, and no further.
+    @Test func aLateWeekGivesTheOneBeforeIt() async throws {
+        let empty = Answer(body: #"{"result": {"rows": []}}"#)
+        let words = Answer(body: #"{"result": {"rows": [{"searchTerm": "recipes", "searchPopularity1to100": 83}]}}"#)
+        let (service, responder) = service(["token": [AppleAdsResponder.token], "query": [empty, words]])
+        let list = try await service.mostSearched(in: .lifestyle, country: "US", with: connection)
+        #expect(list.week == AppleAdsWeek.latest(at: now).previous)
+        #expect(list.words == [AppleAdsIdea(text: "recipes", popularity: 83)])
+        #expect(responder.paths() == ["token", "query", "query"])
+
+        let (none, askedTwice) = self.service(["token": [AppleAdsResponder.token], "query": [empty]])
+        let nothing = try await none.mostSearched(in: .lifestyle, country: "RU", with: connection)
+        #expect(nothing == AppleAdsMostSearched(week: .latest(at: now), words: []))
+        #expect(askedTwice.paths() == ["token", "query", "query"])
+    }
+
+    @Test func theIdeasAndThePhrases() async throws {
+        let (service, responder) = service([
+            "token": [AppleAdsResponder.token],
+            "query": [Answer(body: #"{"result": [{"text": "notebook", "popularity": 70}]}"#), Answer(body: #"{"result": [{"phrase": "mood tracker"}]}"#)],
+        ])
+        #expect(try await service.ideas(for: "1", in: "US", with: connection) == [AppleAdsIdea(text: "notebook", popularity: 70)])
+        #expect(try await service.phrases(for: "1", with: connection) == [AppleAdsIdea(text: "mood tracker", popularity: nil)])
+        #expect(responder.asked.compactMap { $0.url?.path() }.suffix(2) == ["/v1/suggestions/keywords/query", "/v1/suggestions/phrases/query"])
+    }
+
     @Test func theAccounts() async throws {
         let accounts = Answer(body: #"{"result": {"acls": [{"adAccount": {"id": 7, "name": "N"}}]}}"#)
         let (service, _) = service(["token": [AppleAdsResponder.token], "acls": [accounts]])

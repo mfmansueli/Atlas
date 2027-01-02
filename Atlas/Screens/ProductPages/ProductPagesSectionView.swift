@@ -47,6 +47,7 @@ struct ProductPagesSectionView: View {
         .task(id: app.id) { await start() }
         .onChange(of: app.icon) { shownModel?.takeIcon(app.icon) }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.productPages, of: app.id) else { return }
             Task {
                 if let viewModel {
                     setNumbers(viewModel)

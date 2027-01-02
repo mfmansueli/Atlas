@@ -65,9 +65,15 @@ final class WorkspaceNavigator {
     var refreshState = RefreshState.idle
     /// The Refresh that runs: the parts it still waits for.
     private(set) var refreshRun: RefreshRun?
-    /// A push or a change asked for Refresh while one ran: another runs
-    /// once it ends, so what changed is read.
-    private var refreshesAgain = false
+    /// What the last Refresh reads again: everything, or what a change
+    /// touched.
+    private(set) var refreshScope = RefreshScope.everything
+    /// What a push or a change asked for while a Refresh ran: read once it
+    /// ends.
+    private var scopeAfterThis: RefreshScope?
+    /// Runs before `refreshCount` goes up, with what will be read again and
+    /// the count so far; the main window forgets what it kept of that.
+    @ObservationIgnored var willRefresh: @MainActor (_ scope: RefreshScope, _ count: Int) -> Void = { _, _ in }
     /// The status line's Details… after a Refresh that failed.
     var isRefreshDetailsPresented = false
     /// The time a Refresh ends at; tests set it.
@@ -122,8 +128,9 @@ final class WorkspaceNavigator {
     /// The app to select first, e.g. for Show in Captions on another app's
     /// render; the main window selects it and clears it.
     private(set) var requestedAppID: StoreApp.ID?
-    /// Bumped by Refresh (⌘R). The library, the version and the open section
-    /// read again when it changes (`.onChange(of: navigator.refreshCount)`);
+    /// Bumped by Refresh (⌘R) and after a push. The library, the version and
+    /// the open section read again when it changes, if that Refresh is about
+    /// them (`.onChange(of: navigator.refreshCount)`, `refreshes(_:of:)`);
     /// the other sections when they're next opened (`SectionLoadStamp`).
     private(set) var refreshCount = 0
     /// Bumped when the person chooses the section that already shows (the
@@ -294,23 +301,40 @@ final class WorkspaceNavigator {
 
     /// Refresh (⌘R, the sidebar's button): reads App Store Connect again
     /// for the app list, the version and the open section. Nothing while
-    /// one runs, so a second click does nothing.
+    /// one runs, so a second click does nothing; while one that only reads
+    /// a change runs, it comes next.
     func refresh() {
-        guard !refreshState.isRefreshing else { return }
-        let lastGood = lastGoodRead
-        refreshRun = RefreshRun(lastUpdated: lastGood)
-        refreshState = lastGood.map { .refreshing(lastUpdated: $0) } ?? refreshState.starting
-        refreshCount += 1
+        guard !refreshState.isRefreshing else {
+            if refreshScope != .everything { scopeAfterThis = .everything }
+            return
+        }
+        startRefresh(.everything)
     }
 
     /// Refresh after something changed App Store Connect (a push, a
-    /// release action): now, or once the one that runs ends.
-    func refreshAfterChange() {
+    /// release action), for what shows it: now, or once the one that runs
+    /// ends.
+    func refreshAfterChange(_ changed: RefreshScope) {
         if refreshState.isRefreshing {
-            refreshesAgain = true
+            scopeAfterThis = scopeAfterThis?.adding(changed) ?? changed
         } else {
-            refresh()
+            startRefresh(refreshState.isUpToDate ? changed : .everything)
         }
+    }
+
+    /// Whether the Refresh that `refreshCount` counts reads `section` of
+    /// `appID` again while it shows.
+    func refreshes(_ section: AppWorkspaceSection, of appID: StoreApp.ID?) -> Bool {
+        refreshScope.readsOnScreen(section, of: appID)
+    }
+
+    private func startRefresh(_ scope: RefreshScope) {
+        let lastGood = lastGoodRead
+        refreshScope = scope
+        refreshRun = RefreshRun(lastUpdated: lastGood)
+        refreshState = lastGood.map { .refreshing(lastUpdated: $0) } ?? refreshState.starting
+        willRefresh(scope, refreshCount)
+        refreshCount += 1
     }
 
     /// One part of Refresh number `refreshCount` ended, with `problem`
@@ -323,11 +347,21 @@ final class WorkspaceNavigator {
             return
         }
         refreshRun = nil
-        refreshState = run.state(at: now(), readOnlyRole: readOnlyRole())
-        if refreshesAgain {
-            refreshesAgain = false
-            refresh()
+        // After a change most of the window is still from the last Refresh.
+        let readAt = refreshScope == .everything ? now() : run.lastUpdated ?? now()
+        refreshState = run.state(at: readAt, readOnlyRole: readOnlyRole())
+        if let scope = scopeAfterThis {
+            scopeAfterThis = nil
+            startRefresh(refreshState.isUpToDate ? scope : .everything)
         }
+    }
+
+    /// Apple asked for fewer requests and it takes a while (README-DS §35):
+    /// the arrow stops, and what shows is from the last good read. The
+    /// Refresh goes on by itself and ends with its last part.
+    func pauseRefresh() {
+        guard refreshState.isRefreshing else { return }
+        refreshState = refreshRun?.lastUpdated.map(RefreshState.updated) ?? .idle
     }
 
     /// The window's first read of the app list ended: the time it's from,

@@ -6,8 +6,9 @@
 import SwiftUI
 
 /// One of the Overview's four numbers (board 92): its name, the number,
-/// the line under it, and the blue line saying where it goes. The whole
-/// card is the button.
+/// the line under it, and the blue line saying where it goes. The name and
+/// the line under the number wrap, never cut: "2 ratings · 3.9 ★ on 1.4 ·
+/// 4.7 ★ on 1.3" on the Rating card. The whole card is the button.
 struct AnalyticsKPICard: View {
     let number: AnalyticsKPI
     let onOpen: () -> Void
@@ -34,7 +35,7 @@ struct AnalyticsKPICard: View {
             Text(number.title)
                 .atlasTextStyle(.subheadline)
                 .foregroundStyle(Palette.label2)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             if number.isLoading {
                 SkeletonLine(fraction: 0.5, height: Metrics.skeletonTitleLine)
                     .padding(.vertical, Spacing.xxSmall)
@@ -50,7 +51,6 @@ struct AnalyticsKPICard: View {
                         .atlasTextStyle(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(number.tone.color)
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -9,11 +9,17 @@ import Foundation
 /// steps: how many simulators the assistant keeps running at once, and to
 /// let the Mac settle when it's overloaded.
 extension MacCapacity {
-    var mcpJSON: JSONValue {
+    var mcpJSON: JSONValue { json(withDuo: true) }
+
+    /// `withDuo` is false for an app that isn't on iPhone.
+    func json(withDuo: Bool) -> JSONValue {
         let limit = simulatorsAtOnce
-        var how = limit == 1
-            ? "Keep one simulator running at a time, with iPhone Duo, which Atlas starts itself, as the only other."
-            : "Keep at most \(limit) simulators running at once; iPhone Duo, which Atlas starts itself, counts as one."
+        var how = switch (limit, withDuo) {
+        case (1, true): "Keep one simulator running at a time, with iPhone Duo, which Atlas starts itself, as the only other."
+        case (1, false): "Keep one simulator running at a time."
+        case (_, true): "Keep at most \(limit) simulators running at once; iPhone Duo, which Atlas starts itself, counts as one."
+        case (_, false): "Keep at most \(limit) simulators running at once."
+        }
         how += """
          Capture device by device: start a device's simulator when you get to it, do all of its targets in this step, then shut it \
         down (xcrun simctl shutdown <simulatorId>) before starting the next one. Don't start every device up front, and \
@@ -41,10 +47,12 @@ extension MacCapacity {
         ])
     }
 
-    /// Adds `thisMac` to a capture plan or to a step that uses simulators.
-    static func addGuidance(to json: inout [String: JSONValue], capacity: MacCapacity) {
+    /// Adds `thisMac` to a capture plan or to a step that uses simulators;
+    /// a `plan` captured only on this Mac uses none.
+    static func addGuidance(to json: inout [String: JSONValue], capacity: MacCapacity, plan: AutopilotPlan? = nil) {
         if let action = json["action"]?.stringValue, action != "capture", action != "record" { return }
-        json["thisMac"] = capacity.mcpJSON
+        guard plan?.capturesOnlyOnMac != true else { return }
+        json["thisMac"] = capacity.json(withDuo: (plan?.mainDisplay ?? .iPhone) == .iPhone)
     }
 
     private static func format(_ load: Double) -> String {

@@ -13,8 +13,8 @@ struct GetCaptionsTool: MCPTool {
         title: "Get captions",
         description: """
         Reads an app's screenshot captions per locale and slot (from 1): headline, subhead, state (written, \
-        edited, reviewed, machine-translated, proposed, or missing) and the headline's fit on iPhone with the \
-        current template: fits, size in u, lines, fill and a label such as "1 line too many at 80 u". \
+        edited, reviewed, machine-translated, proposed, or missing) and the headline's fit on iPhone (or the \
+        device of an app that isn't on iPhone) with the current template: fits, size in u, lines, fill and a label such as "1 line too many at 80 u". \
         A missing caption shows the primary locale's.
         """,
         inputSchema: MCPToolDefinition.schema(
@@ -33,6 +33,7 @@ struct GetCaptionsTool: MCPTool {
     func call(_ arguments: MCPToolArguments, in context: MCPToolContext) async throws -> MCPToolOutcome {
         let draft = try await MCPScreenshotsDraft.load(app: arguments.string("appId"), in: context.workspace)
         let template = try draft.template()
+        let display = await MCPScreenshotDevices.load(for: draft, in: context.workspace).mainDisplay
         let locales = try arguments.optionalStrings("locales").map { try $0.map(draft.locale) } ?? draft.scopeLocales
         let entries = locales.map { locale -> JSONValue in
             let slots = (0..<draft.document.slotCount).map { slot -> JSONValue in
@@ -45,7 +46,7 @@ struct GetCaptionsTool: MCPTool {
                 entry["headline"] = .string(caption.headline)
                 if let subhead = caption.visibleSubhead { entry["subhead"] = .string(subhead) }
                 entry["state"] = .string(caption.provenance.mcpState)
-                let layout = draft.layout(template, locale: locale, slot: slot, displayType: .iPhone, caption: caption)
+                let layout = draft.layout(template, locale: locale, slot: slot, displayType: display, caption: caption)
                 entry["fit"] = layout.headline.mcpJSON
                 if !layout.headlineFont.hasAllGlyphs { entry["glyphsMissing"] = .string(layout.headlineFont.missingCharacters) }
                 return .object(entry)

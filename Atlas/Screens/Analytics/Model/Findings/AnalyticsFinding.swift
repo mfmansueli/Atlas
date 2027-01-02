@@ -34,11 +34,19 @@ struct AnalyticsFinding: Hashable, Sendable, Identifiable, Codable {
     /// For a fix in the app's own code: the change, as a short title
     /// (“Show the free week in onboarding”), for Change the App….
     var codeChange: String?
-    /// Downloads a period it could bring at the app's usual rate, when the
-    /// numbers can say: Next up shows the largest first.
+    /// Its `size` in downloads a month at the app's own rates, so findings
+    /// of different units can be ordered: Next up shows the largest first.
     var gain: Double?
+    /// About how much a month it's about; nil when the numbers can't say.
+    var size: FindingSize?
 
     var area: AnalyticsArea { action.area }
+
+    /// A step nobody passes, or a version that crashes or is deleted more:
+    /// said before any size.
+    var isBreaking: Bool {
+        source == .builtIn && (id.hasPrefix(FindingRules.zeroPrefix) || id.hasPrefix(FindingRules.stabilityPrefix))
+    }
 }
 
 extension AnalyticsFinding {
@@ -65,6 +73,7 @@ extension AnalyticsFinding {
         details = try container.decodeIfPresent(String.self, forKey: .details)
         codeChange = try container.decodeIfPresent(String.self, forKey: .codeChange)
         gain = try container.decodeIfPresent(Double.self, forKey: .gain)
+        size = try container.decodeIfPresent(FindingSize.self, forKey: .size)
     }
 
     /// The old words, or MCP's codes, on the fixed scale; anything else is

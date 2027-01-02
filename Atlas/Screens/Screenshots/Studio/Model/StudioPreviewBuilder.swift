@@ -30,6 +30,8 @@ struct StudioPreviewBuilder {
     /// Where the current set is: what people see, in the next version, or
     /// with Apple.
     var place = ScreenshotsPlace.onAppStore
+    /// An iPhone or iPad app, or one without an iPhone set to fall back on.
+    var family = AppScreenshotFamily.iOS
 
     /// Rendered, not pushed: the header's New is enabled.
     var hasNewSet: Bool {
@@ -102,12 +104,20 @@ struct StudioPreviewBuilder {
         let display = displayType
         let own = live.set(locale: locale, displayType: display).flatMap { $0.screenshots.isEmpty ? nil : $0 }
         let primarySet = live.set(locale: primaryLocale.code, displayType: display).flatMap { $0.screenshots.isEmpty ? nil : $0 }
-        preview.searchNote = Self.searchNote(on: display, hasShots: own ?? primarySet != nil)
+        preview.searchNote = Self.searchNote(on: display, hasShots: own ?? primarySet != nil, family: family)
         guard let set = own ?? primarySet else {
             preview.note = placed(String(localized: "no \(display.title) screenshots", comment: "kind:caption · Screenshots, a device without its own"))
-            preview.emptyText = display == .watch
-                ? String(localized: "No Apple Watch screenshots yet; the product page shows the iPhone set.")
-                : String(localized: "No Apple Vision Pro screenshots yet. Add at least one to submit for visionOS.")
+            preview.emptyText = switch display {
+            case .watch where family == .watch:
+                String(
+                    localized: "No Apple Watch screenshots yet. Add at least one to submit.",
+                    comment: "kind:empty · Screenshots, an app only for Apple Watch without screenshots"
+                )
+            case .watch:
+                String(localized: "No Apple Watch screenshots yet; the product page shows the iPhone set.")
+            default:
+                String(localized: "No Apple Vision Pro screenshots yet. Add at least one to submit for visionOS.")
+            }
             return
         }
         let fellBack = own == nil && locale != primaryLocale.code
@@ -137,7 +147,13 @@ struct StudioPreviewBuilder {
     }
 
     /// What search shows on a device with screens of its own.
-    static func searchNote(on display: ScreenshotDisplayType, hasShots: Bool) -> String {
+    static func searchNote(on display: ScreenshotDisplayType, hasShots: Bool, family: AppScreenshotFamily = .iOS) -> String {
+        if display == .watch, family == .watch {
+            return String(
+                localized: "Apple Watch screenshots show on the product page.",
+                comment: "kind:caption · Screenshots, under the preview of an app only for Apple Watch"
+            )
+        }
         if display == .watch {
             return String(
                 localized: "Apple Watch screenshots show only on the product page, under “Apple Watch”, not in iPhone search."
@@ -219,7 +235,7 @@ struct StudioPreviewBuilder {
     private func fillNewOwn(_ preview: inout StudioPreview, rowLocale: String) {
         let display = displayType
         let cells = matrix.row(locale: rowLocale, displayType: display)
-        preview.searchNote = Self.searchNote(on: display, hasShots: !cells.isEmpty)
+        preview.searchNote = Self.searchNote(on: display, hasShots: !cells.isEmpty, family: family)
         guard !cells.isEmpty else {
             preview.note = String(localized: "New set · no \(display.title) screenshots")
             preview.emptyText = run.map { !$0.plan.displayTypes.contains(display) } == true

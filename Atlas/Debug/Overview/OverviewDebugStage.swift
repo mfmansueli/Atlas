@@ -17,7 +17,7 @@ enum OverviewDebugStage {
     static func set(for id: String) {
         guard !isSet else { return }
         isSet = true
-        ReviewRiskCenter.shared.load(Data.report(risks(for: id)), for: Data.appID)
+        ReviewRiskCenter.shared.load(Data.report(risks(for: id)), for: Data.appID, stays: true)
         OverviewDebugLaunch.pending = launch(for: id)
         ReleaseDebugLaunch.pending = ReleaseDebugLaunch(encryption: .exempt, now: today(for: id))
         switch id {

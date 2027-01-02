@@ -21,7 +21,13 @@ extension Metrics {
     /// The title and the footer's sentence are never narrower than this:
     /// the controls beside them give way first.
     static let reviewSheetTextMinWidth: CGFloat = 200
-    /// Restore Previous Screenshots…, over it and never taller.
-    static let reviewRestoreSheetWidth: CGFloat = 760
+    /// Restore previous screenshots, over it and never taller (§33).
+    static let reviewRestoreSheetWidth: CGFloat = 720
     static let reviewRestoreSheetHeight: CGFloat = 540
+    /// With less room than this beside the window's sidebar, the languages
+    /// are a strip on top.
+    static let reviewRestoreStripWidth: CGFloat = 760
+    static let reviewRestoreLanguagesWidth: CGFloat = 210
+    static let reviewRestoreThumbWidth: CGFloat = 54
+    static let reviewRestoreTabletThumbWidth: CGFloat = 92
 }

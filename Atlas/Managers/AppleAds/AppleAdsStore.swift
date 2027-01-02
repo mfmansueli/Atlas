@@ -28,6 +28,8 @@ final class AppleAdsStore {
     /// The words asked for in each country, scored or not.
     private var asked: [String: Set<String>] = [:]
     private var reading: [String: Set<String>] = [:]
+    /// Ideas from Apple (`AppleAdsStore+Ideas`).
+    private(set) var ideaAnswers = AppleAdsIdeaAnswers()
 
     @ObservationIgnored private let vault: AppleAdsVault
     @ObservationIgnored private let service: any AppleAdsService
@@ -101,6 +103,28 @@ final class AppleAdsStore {
         popularity = [:]
         asked = [:]
         reading = [:]
+        ideaAnswers = AppleAdsIdeaAnswers()
+    }
+
+    // MARK: - Ideas
+
+    /// Asks for one list and keeps it, unless the connection changed
+    /// meanwhile. Only a refused key is the connection's problem: an
+    /// account that can't read ideas can still read scores.
+    func ask<Answer: Sendable>(
+        _ question: @Sendable (any AppleAdsService, AppleAdsConnection) async throws(AppleAdsError) -> Answer,
+        keep: (inout AppleAdsIdeaAnswers, Answer) -> Void
+    ) async throws(AppleAdsError) {
+        load()
+        guard let connection else { return }
+        do throws(AppleAdsError) {
+            let answer = try await question(service, connection)
+            guard self.connection == connection else { return }
+            keep(&ideaAnswers, answer)
+        } catch {
+            if case .refused = error, self.connection == connection { problem = error }
+            throw error
+        }
     }
 
     // MARK: - Popularity

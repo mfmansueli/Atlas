@@ -18,7 +18,7 @@ enum LoadingCopy {
     }
 
     static var overview: LoadingMessage {
-        LoadingMessage(spoken: String(localized: "Loading the overview", comment: "kind:loading"))
+        LoadingMessage(spoken: String(localized: "Loading the overview", comment: "kind:loading"), isWholePage: true)
     }
 
     /// "Reading Alba from Apple…", under a page's title before its first
@@ -30,7 +30,7 @@ enum LoadingCopy {
     // MARK: - Sections
 
     static var storePage: LoadingMessage {
-        LoadingMessage(spoken: String(localized: "Loading the Store Page", comment: "kind:loading"))
+        LoadingMessage(spoken: String(localized: "Loading the Store Page", comment: "kind:loading"), isWholePage: true)
     }
 
     static var inAppTexts: LoadingMessage {
@@ -40,7 +40,8 @@ enum LoadingCopy {
     static var screenshots: LoadingMessage {
         LoadingMessage(
             spoken: String(localized: "Loading the screenshots", comment: "kind:loading"),
-            line: String(localized: "Reading screenshots from Apple…", comment: "kind:loading")
+            line: String(localized: "Reading screenshots from Apple…", comment: "kind:loading"),
+            isWholePage: true
         )
     }
 
@@ -54,7 +55,8 @@ enum LoadingCopy {
     static func productPages(appName: String) -> LoadingMessage {
         LoadingMessage(
             spoken: String(localized: "Loading the product pages", comment: "kind:loading"),
-            line: String(localized: "Reading \(appName)’s product pages…", comment: "kind:loading")
+            line: String(localized: "Reading \(appName)’s product pages…", comment: "kind:loading"),
+            isWholePage: true
         )
     }
 
@@ -66,15 +68,15 @@ enum LoadingCopy {
     }
 
     static var events: LoadingMessage {
-        LoadingMessage(spoken: String(localized: "Loading the In-App Events", comment: "kind:loading"))
+        LoadingMessage(spoken: String(localized: "Loading the In-App Events", comment: "kind:loading"), isWholePage: true)
     }
 
     static var nominations: LoadingMessage {
-        LoadingMessage(spoken: String(localized: "Loading the nominations", comment: "kind:loading"))
+        LoadingMessage(spoken: String(localized: "Loading the nominations", comment: "kind:loading"), isWholePage: true)
     }
 
     static var appInformation: LoadingMessage {
-        LoadingMessage(spoken: String(localized: "Loading App Information", comment: "kind:loading"))
+        LoadingMessage(spoken: String(localized: "Loading App Information", comment: "kind:loading"), isWholePage: true)
     }
 
     static var appTags: LoadingMessage {
@@ -94,13 +96,18 @@ enum LoadingCopy {
     }
 
     static var reviews: LoadingMessage {
-        LoadingMessage(spoken: String(localized: "Loading the reviews", comment: "kind:loading"))
+        LoadingMessage(spoken: String(localized: "Loading the reviews", comment: "kind:loading"), isWholePage: true)
+    }
+
+    static var prices: LoadingMessage {
+        LoadingMessage(spoken: String(localized: "Loading the prices", comment: "kind:loading"), isWholePage: true)
     }
 
     static func analytics(appName: String) -> LoadingMessage {
         LoadingMessage(
             spoken: String(localized: "Loading Apple’s reports", comment: "kind:loading"),
-            line: String(localized: "Downloading Apple’s reports for \(appName)…", comment: "kind:loading")
+            line: String(localized: "Downloading Apple’s reports for \(appName)…", comment: "kind:loading"),
+            isWholePage: true
         )
     }
 
@@ -141,13 +148,17 @@ enum LoadingCopy {
         )
     }
 
+    static var pageTest: LoadingMessage {
+        LoadingMessage(spoken: String(localized: "Loading the page test", comment: "kind:loading"))
+    }
+
     /// Every fixed message, for the tests; `sampleAppName` fills the ones
     /// that name the app.
     static func all(sampleAppName: String) -> [LoadingMessage] {
         [
             apps, overview, storePage, inAppTexts, screenshots, appStoreScreenshots, productPages(appName: sampleAppName),
-            defaultPageScreenshots, events, nominations, appInformation, accessibility, privacyURLs, reviewerFiles, reviews,
-            analytics(appName: sampleAppName), analyticsCheck, builds, assetLibrary, plans, pushScreenshots,
+            defaultPageScreenshots, events, nominations, appInformation, accessibility, privacyURLs, reviewerFiles, reviews, prices,
+            analytics(appName: sampleAppName), analyticsCheck, builds, assetLibrary, plans, pushScreenshots, pageTest,
         ]
     }
 }

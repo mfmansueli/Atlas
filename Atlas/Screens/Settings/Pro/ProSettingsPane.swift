@@ -95,7 +95,7 @@ struct ProSettingsPane: View {
     static let includes: [Included] = [
         Included(title: "Every app and every account", free: String(localized: "Free: 1 app, 1 account")),
         Included(title: "Accept All Languages, Accept All Pages, Translate All", free: String(localized: "Free: one at a time")),
-        Included(title: "All 14 screenshot templates on every device", free: String(localized: "Free: 3 templates, iPhone and iPad")),
+        Included(title: "All 14 screenshot templates, plus Mac and Vision Pro", free: String(localized: "Free: 3 templates, iPhone and iPad")),
         Included(
             title: "Autopilot, and artwork from Claude",
             free: String(localized: "Screenshots, App Preview, headers, event images")

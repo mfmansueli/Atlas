@@ -43,7 +43,7 @@ extension PushProgressNote {
 
     private static func screenshots(_ run: ScreenshotPushRun, subtitle: String) -> [PushProgressNote] {
         guard run.phase == .finished else {
-            guard run.pausedUntil != nil else { return [] }
+            guard run.pausedUntil != nil || run.shortPauseUntil != nil else { return [] }
             return [PushProgressNote(identifier: "push.note.shots", text: run.subtitle, systemImage: "pause.circle", tone: .warning)]
         }
         let done = PushProgressNote(identifier: "push.note.shots", text: run.subtitle, systemImage: "photo.on.rectangle")

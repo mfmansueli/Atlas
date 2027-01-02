@@ -58,7 +58,7 @@ struct WaysToPayChangeFactoryTests {
         #expect(creates.first?.territoryID == "DEU")
         #expect(creates.first?.startDay == "2027-01-15")
         #expect(creates.first?.atlas?.current == "month-DEU")
-        #expect(change.creation?.detail == "Monthly prices change on January 15, 2027, 4,49 € a month in Germany")
+        #expect(change.creation?.detail == "Monthly prices change on \(WaysToPayText.longDay("2027-01-15")), 4,49 € a month in Germany")
         #expect(change.restoreRequests.compactMap(SubscriptionPriceCreateRequest.init).map(\.pricePointID) == ["m-DEU-3.99"])
     }
 
@@ -110,7 +110,7 @@ struct WaysToPayChangeFactoryTests {
         let change = try #require(Fixtures.factory(Fixtures.ways(monthly: plan)).cancelMonthly())
         let removal = try #require(change.requests.first.flatMap(ScheduledPriceRemoval.init))
         #expect(removal.price.id == "later-DEU")
-        #expect(change.oldValue == "New prices from Jan 15")
+        #expect(change.oldValue == "New prices from \(WaysToPayText.shortDay("2027-01-15"))")
         #expect(change.newValue == "Today’s prices stay")
         let restore = try #require(change.restoreRequests.first.flatMap(SubscriptionPriceCreateRequest.init))
         #expect(restore.plan == .monthly)
@@ -146,7 +146,7 @@ struct WaysToPayChangeFactoryTests {
         #expect(create.atlas?.replaces?.id == "next-USA")
         #expect(create.atlas?.replaces?.steps == Fixtures.american)
         #expect(create.atlas?.current == "now-USA")
-        #expect(change.creation?.detail == "Group prices change on January 15, 2027. The first seat stays the same.")
+        #expect(change.creation?.detail == "Group prices change on \(WaysToPayText.longDay("2027-01-15")). The first seat stays the same.")
         #expect(change.creation?.fields.map(\.newValue) == ["$34.99", "$29.99"])
     }
 

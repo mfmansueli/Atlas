@@ -9,12 +9,19 @@ import Foundation
 /// captions in twelve locales, fastlane captures of ten interfaces, eight
 /// localized sets live from that template plus an English (U.K.) set
 /// uploaded by hand, and Claude Code's template and caption proposals
-/// (`ScreenshotsSampleData+Proposals`).
+/// (`ScreenshotsSampleData+Proposals`). The Sample App has the Store Page's
+/// languages, all live.
 enum ScreenshotsSampleData {
     static let primary = "en-US"
     static let slotNames = ["Today", "Week", "Search", "Photos", "Privacy"]
-    /// The scope: twelve locales.
-    static let scope = ["en-US", "de-DE", "fr-FR", "es-ES", "es-MX", "it", "pt-BR", "ja", "ko", "zh-Hans", "ar-SA", "nl-NL"]
+    /// The scope: the boards' twelve locales, or the Store Page's while the
+    /// Sample App is open. English (U.K.) has a set uploaded by hand.
+    static var scope: [String] {
+        SampleFacts.languages(boards: ["en-US", "de-DE", "fr-FR", "es-ES", "es-MX", "it", "pt-BR", "ja", "ko", "zh-Hans", "ar-SA", "nl-NL"])
+            .filter { $0 != handUploaded }
+    }
+
+    static let handUploaded = "en-GB"
     /// Locales whose interface was captured, per display type.
     static let capturedLocales: [ScreenshotDisplayType: [String]] = [
         .iPhone: ["en-US", "de-DE", "fr-FR", "es-ES", "it", "pt-BR", "ja", "ko", "zh-Hans", "ar-SA"],
@@ -29,7 +36,8 @@ enum ScreenshotsSampleData {
     private static let boardLiveLocales = ["en-US", "de-DE", "fr-FR", "es-ES", "it", "pt-BR", "ja", "ko"]
     /// German slot 3 went live with a shorter caption than it has now.
     static let liveGermanSearchCaption = "Durchsuche Einträge in Sekunden"
-    static var liveDate: Date { date(month: 10, day: 12) }
+    /// In the Sample App, the day Analytics says the new screenshots came.
+    static var liveDate: Date { SampleStage.isOpen ? SampleAnalyticsData.newScreenshotsDay : date(month: 10, day: 12) }
 
     static func date(month: Int, day: Int, hour: Int = 10, minute: Int = 0) -> Date {
         let calendar = Calendar(identifier: .gregorian)
@@ -113,7 +121,7 @@ enum ScreenshotsSampleData {
     static var captures: CaptureIndex {
         var index = CaptureIndex()
         for (display, locales) in capturedLocales {
-            for locale in locales {
+            for locale in locales where scope.contains(locale) {
                 for slot in slotNames.indices {
                     index.add(capture(locale: locale, display: display, slot: slot))
                 }

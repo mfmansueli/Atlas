@@ -12,11 +12,14 @@ import Foundation
 /// order, skipping the one on screen and the ones whose kept model is
 /// still fresh. It stops when the app changes and while App Store
 /// Connect's hourly quota is down to its last quarter, which stays for
-/// the person's own work.
+/// the person's own work; the last quarter of app information's minute it
+/// waits out.
 @MainActor
 struct SectionPrefetcher {
     /// How long the open app shows before its other sections are read.
     static let settleDelay: Duration = .seconds(2)
+    /// How long it waits before it looks at a short minute again.
+    static let minutePause: Duration = .seconds(15)
 
     /// The order sections are read in: the sidebar's.
     static let order = AppWorkspaceSection.allCases
@@ -27,16 +30,21 @@ struct SectionPrefetcher {
 
     /// Reads `app`'s sections ahead with `warmer`. `shown` is the section
     /// on screen, asked before each read; `quota` the hourly quota last
-    /// reported, nil when unknown.
+    /// reported, nil when unknown, and `minute` what's left of app
+    /// information's minute, nil once it's over.
     func prefetch(
         _ app: StoreApp,
         refreshCount: Int,
         using warmer: any SectionWarming,
         shown: () -> AppWorkspaceSection,
-        quota: () -> AppStoreConnectRateLimit?
+        quota: () -> AppStoreConnectRateLimit?,
+        minute: () -> AppStoreConnectMinuteCount? = { nil }
     ) async {
         do { try await sleep(settleDelay) } catch { return }
         for section in Self.order {
+            while let minute = minute(), !minute.leavesRoomToReadAhead {
+                do { try await sleep(Self.minutePause) } catch { return }
+            }
             guard !Task.isCancelled else { return }
             if let quota = quota(), !quota.leavesRoomToReadAhead { return }
             guard section != shown() else { continue }

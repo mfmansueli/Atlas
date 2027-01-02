@@ -39,6 +39,7 @@ enum MCPWatchSizes {
     private static func size(of slot: ScreenshotHandSlot, locale: String, live: LiveScreenshots) -> PixelSize? {
         if let file = slot.file { return file.pixelSize }
         guard case let .live(id, _, _) = slot.base else { return nil }
-        return live.set(locale: locale, displayType: .watch)?.screenshots.first { $0.id == id }?.pixelSize
+        // In whichever of Apple Watch's sets it is.
+        return live.screenshotSets.lazy.filter { $0.locale == locale && $0.displayType == .watch }.flatMap(\.screenshots).first { $0.id == id }?.pixelSize
     }
 }

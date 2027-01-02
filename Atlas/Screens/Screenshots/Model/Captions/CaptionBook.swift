@@ -31,6 +31,11 @@ struct CaptionBook: Codable, Hashable, Sendable {
         return caption
     }
 
+    /// Any language has a caption on `slot`.
+    func hasCaption(slot: Int) -> Bool {
+        captionsByLocale.keys.contains { caption(locale: $0, slot: slot) != nil }
+    }
+
     mutating func setCaption(_ caption: ScreenshotCaption?, locale: String, slot: Int) {
         var captions = captionsByLocale[locale] ?? []
         if captions.count <= slot { captions += Array(repeating: nil, count: slot + 1 - captions.count) }

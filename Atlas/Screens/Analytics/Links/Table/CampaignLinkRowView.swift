@@ -42,7 +42,7 @@ struct CampaignLinkRowView: View {
         VStack(alignment: .leading, spacing: Spacing.tiny) {
             Text(row.name)
                 .atlasTextStyle(.headline)
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             if let caption = row.caption {
                 Text(caption)
                     .atlasTextStyle(.subheadline)

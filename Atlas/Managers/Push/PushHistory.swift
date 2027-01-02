@@ -44,6 +44,14 @@ final class PushHistory {
         save()
     }
 
+    /// The Sample App only: its made-up pushes give way to newer made-up ones.
+    func replace(_ ids: Set<PushRecord.ID>, with new: [PushRecord]) {
+        records.removeAll { ids.contains($0.id) }
+        records.append(contentsOf: new)
+        records.sort { $0.date > $1.date }
+        save()
+    }
+
     private func save() {
         guard let fileURL else { return }
         let encoder = JSONEncoder()

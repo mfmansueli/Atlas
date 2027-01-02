@@ -35,7 +35,7 @@ enum GuidedNextStop: Hashable, Sendable {
         var minutes = progress.minutesLeft ?? 0
         let plan = run.plan
         if stop != .pick, run.stage.isBefore(.design) {
-            minutes += AutopilotEstimate.designMinutes(for: run.designKind) + AutopilotEstimate.extrasDesignMinutes(for: plan)
+            minutes += AutopilotEstimate.designMinutes(for: plan, by: run.designKind)
         }
         if stop == .review, run.stage.isBefore(.localize) { minutes += GuidedMakeSummary.localizeMinutes(plan) }
         return max(1, minutes)

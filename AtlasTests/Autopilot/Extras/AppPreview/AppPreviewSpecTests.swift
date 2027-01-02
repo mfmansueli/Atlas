@@ -24,11 +24,33 @@ struct AppPreviewSpecTests {
         #expect(AppPreviewSpec.spec(for: .iPad, landscape: true)?.pixelSize == PixelSize(width: 1600, height: 1200))
     }
 
-    @Test func otherDevicesTakeNone() {
-        for display in [ScreenshotDisplayType.iPhoneDuo, .watch, .visionPro, .mac, .appleTV] {
-            #expect(AppPreviewSpec.spec(for: display, landscape: false) == nil)
-            #expect(!AppPreviewSpec.displayTypes.contains(display))
+    /// Apple's App Preview specifications: Mac and Apple TV 1920 × 1080,
+    /// Apple Vision Pro 3840 × 2160, never upright.
+    @Test func macVisionProAndAppleTVTakeThemLyingDown() throws {
+        let sizes: [(ScreenshotDisplayType, PixelSize)] = [
+            (.mac, PixelSize(width: 1920, height: 1080)), (.appleTV, PixelSize(width: 1920, height: 1080)),
+            (.visionPro, PixelSize(width: 3840, height: 2160)),
+        ]
+        for (display, size) in sizes {
+            let spec = try #require(AppPreviewSpec.spec(for: display, landscape: true))
+            #expect(spec.pixelSize == size)
+            #expect(spec.accepts(size))
+            #expect(!spec.accepts(size.rotated))
         }
+        let iPhone = try #require(AppPreviewSpec.spec(for: .iPhone, landscape: false))
+        #expect(iPhone.accepts(iPhone.pixelSize.rotated))
+    }
+
+    @Test func iPhoneDuoAndAppleWatchTakeNone() {
+        for display in [ScreenshotDisplayType.iPhoneDuo, .watch] {
+            #expect(AppPreviewSpec.spec(for: display, landscape: false) == nil)
+            #expect(AppPreviewSpec.spec(for: display, landscape: true) == nil)
+        }
+    }
+
+    /// What Autopilot and the assistant make: a simulator records them only
+    /// there.
+    @Test func atlasMakesThemOnIPhoneAndIPad() {
         #expect(AppPreviewSpec.displayTypes == [.iPhone, .iPad])
     }
 

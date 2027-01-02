@@ -7,14 +7,15 @@ import Foundation
 
 extension AppStoreConnectClient {
     /// One version localization's screenshot sets for the display types
-    /// templates render, with their screenshots in App Store order
+    /// Atlas knows (every Apple Watch size among them), with their
+    /// screenshots in App Store order
     /// (`GET /v1/appStoreVersionLocalizations/{id}/appScreenshotSets`).
     func liveScreenshotSets(localizationID: String, locale: String) async throws -> [LiveScreenshotSet] {
         try await liveScreenshotSets(path: "/v1/appStoreVersionLocalizations/\(localizationID)/appScreenshotSets", locale: locale)
     }
 
-    /// The screenshot sets at `path`: a version localization's, or a custom
-    /// product page localization's.
+    /// The screenshot sets at `path`: a version localization's, a custom
+    /// product page localization's or a page test version's.
     func liveScreenshotSets(path: String, locale: String) async throws -> [LiveScreenshotSet] {
         var next: URL? = url(path, query: [
             URLQueryItem(name: "include", value: "appScreenshots"),
@@ -29,7 +30,9 @@ extension AppStoreConnectClient {
             for set in page.data {
                 guard let type = set.attributes?.screenshotDisplayType, let display = ScreenshotDisplayType(apiValue: type) else { continue }
                 let screenshots = page.items(of: set, relationship: "appScreenshots").map(Self.liveScreenshot)
-                sets.append(LiveScreenshotSet(id: set.id, locale: locale, displayType: display, screenshots: screenshots))
+                sets.append(LiveScreenshotSet(
+                    id: set.id, locale: locale, displayType: display, screenshots: screenshots, watchType: WatchScreenshotType(rawValue: type)
+                ))
             }
             next = page.links?.next
         }
@@ -39,7 +42,13 @@ extension AppStoreConnectClient {
     /// One version localization's App Preview sets
     /// (`GET /v1/appStoreVersionLocalizations/{id}/appPreviewSets`).
     func livePreviewSets(localizationID: String, locale: String) async throws -> [LiveAppPreviewSet] {
-        var next: URL? = url("/v1/appStoreVersionLocalizations/\(localizationID)/appPreviewSets", query: [
+        try await livePreviewSets(path: "/v1/appStoreVersionLocalizations/\(localizationID)/appPreviewSets", locale: locale)
+    }
+
+    /// The App Preview sets at `path`: a version localization's, or a page
+    /// test version's.
+    func livePreviewSets(path: String, locale: String) async throws -> [LiveAppPreviewSet] {
+        var next: URL? = url(path, query: [
             URLQueryItem(name: "include", value: "appPreviews"),
             URLQueryItem(name: "fields[appPreviewSets]", value: "previewType,appPreviews"),
             URLQueryItem(

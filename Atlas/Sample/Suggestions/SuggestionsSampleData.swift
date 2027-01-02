@@ -176,7 +176,7 @@ enum SuggestionsSampleData {
             Item(
                 .storePage(.german, .keywords),
                 "tagebuch,stimmung,dankbarkeit,reflexion,schreiben,achtsamkeit,gewohnheit,erinnerungen,journal",
-                "Many German searches use the English word “journal”. It fits in the 15 bytes left.",
+                "Many German searches use the English word “journal”. It fits in the 15 characters left.",
                 .aiProvider
             ),
         ]

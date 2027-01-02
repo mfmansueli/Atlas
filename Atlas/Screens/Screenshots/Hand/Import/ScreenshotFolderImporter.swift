@@ -19,6 +19,9 @@ struct ScreenshotFolderImporter {
     /// Each language's Apple Watch screenshot sizes now: Apple Watch takes
     /// one size in every language (`WatchSizeRule`).
     var watchSizes: [String: [PixelSize]] = [:]
+    /// A new size for the whole app, which every language's files must have
+    /// instead.
+    var newWatchSize: PixelSize?
 
     struct Found: Hashable {
         var path: [String]

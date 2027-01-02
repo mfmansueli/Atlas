@@ -58,6 +58,24 @@ struct RefreshNavigatorTests {
         #expect(navigator.refreshRun == nil)
     }
 
+    /// Apple asked for fewer requests and it takes a while: the arrow
+    /// stops, and the Refresh still ends by itself.
+    @Test func aLongWaitStopsTheArrowUntilItEnds() {
+        let navigator = navigator(state: .updated(then))
+        navigator.refresh()
+        navigator.pauseRefresh()
+        #expect(navigator.refreshState == .updated(then), "what shows is from the last good read")
+        #expect(navigator.refreshRun != nil)
+        finishAll(navigator)
+        #expect(navigator.refreshState == .updated(now))
+    }
+
+    @Test func aLongWaitWithoutARefreshChangesNothing() {
+        let navigator = navigator(state: .offline(since: then))
+        navigator.pauseRefresh()
+        #expect(navigator.refreshState == .offline(since: then))
+    }
+
     @Test func aFailureSaysWhatShowsIsFromTheLastGoodTime() {
         let navigator = navigator(state: .updated(then))
         let copy = AppleErrorCopy(summary: "Apple didn’t answer. Try again in a minute.", details: "HTTP 503")
@@ -88,7 +106,7 @@ struct RefreshNavigatorTests {
     @Test func aPushDuringARefreshRefreshesAgainAfterIt() {
         let navigator = navigator()
         navigator.refresh()
-        navigator.refreshAfterChange()
+        navigator.refreshAfterChange(.pushed(["lumen": [.storePage]]))
         #expect(navigator.refreshCount == 1)
         finishAll(navigator)
         #expect(navigator.refreshCount == 2, "what the push changed is read")
@@ -96,6 +114,70 @@ struct RefreshNavigatorTests {
         finishAll(navigator)
         #expect(navigator.refreshState == .updated(now))
         #expect(navigator.refreshCount == 2)
+    }
+
+    // MARK: - After a push
+
+    /// Only what shows the change reads again; the window hears of it
+    /// before the count goes up, so the other sections can keep theirs.
+    @Test func afterAPushOnlyWhatShowsTheChangeReadsAgain() {
+        let navigator = navigator(state: .updated(then))
+        var heard: [RefreshScope] = []
+        navigator.willRefresh = { scope, count in
+            #expect(count == navigator.refreshCount)
+            heard.append(scope)
+        }
+        let scope = RefreshScope.pushed(["lumen": [.inAppEvents]])
+        navigator.refreshAfterChange(scope)
+        #expect(navigator.refreshCount == 1)
+        #expect(heard == [scope])
+        #expect(navigator.refreshes(.inAppEvents, of: "lumen"))
+        #expect(!navigator.refreshes(.storePage, of: "lumen"))
+        #expect(!navigator.refreshes(.inAppEvents, of: "habitat"))
+        finishAll(navigator)
+        #expect(navigator.refreshState == .updated(then), "the rest is still from the last Refresh")
+        navigator.refresh()
+        #expect(navigator.refreshes(.storePage, of: "lumen"))
+    }
+
+    @Test func twoPushesDuringARefreshAreReadTogether() {
+        let navigator = navigator()
+        navigator.refresh()
+        navigator.refreshAfterChange(.pushed(["lumen": [.inAppEvents]]))
+        navigator.refreshAfterChange(.pushed(["lumen": [.reviews], "habitat": [.nominations]]))
+        finishAll(navigator)
+        #expect(navigator.refreshCount == 2)
+        #expect(navigator.refreshScope == .sections(["lumen": [.inAppEvents, .nominations, .reviews], "habitat": [.nominations]]))
+    }
+
+    /// The few reads of a push can't say a window that didn't read is up
+    /// to date.
+    @Test func afterAFailedRefreshAPushReadsEverything() {
+        let copy = AppleErrorCopy(summary: "Apple didn’t answer. Try again in a minute.", details: "HTTP 503")
+        for state in [RefreshState.failed(copy, lastUpdated: then), .offline(since: then), .idle] {
+            let navigator = navigator(state: state)
+            navigator.refreshAfterChange(.pushed(["lumen": [.reviews]]))
+            #expect(navigator.refreshScope == .everything)
+        }
+        let navigator = navigator(state: .updated(then))
+        navigator.refresh()
+        navigator.refreshAfterChange(.pushed(["lumen": [.reviews]]))
+        finishAll(navigator, problem: .failed(copy))
+        #expect(navigator.refreshCount == 2)
+        #expect(navigator.refreshScope == .everything)
+    }
+
+    /// ⌘R while only a change is read isn't lost.
+    @Test func refreshDuringAPushsReadComesNext() {
+        let navigator = navigator(state: .updated(then))
+        navigator.refreshAfterChange(.pushed(["lumen": [.reviews]]))
+        navigator.refresh()
+        #expect(navigator.refreshCount == 1)
+        finishAll(navigator)
+        #expect(navigator.refreshCount == 2)
+        #expect(navigator.refreshScope == .everything)
+        finishAll(navigator)
+        #expect(navigator.refreshState == .updated(now))
     }
 
     @Test func aKeyThatOnlyReadsEndsViewOnly() {

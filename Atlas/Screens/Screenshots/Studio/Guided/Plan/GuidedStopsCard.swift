@@ -32,7 +32,7 @@ struct GuidedStopsCard: View {
             }
             if !plan.runDisplays.isEmpty, !run.skipsCapture {
                 let isOpen = studio.guided.showsSimulator
-                Button(isOpen ? String(localized: "Hide Simulator Options") : "\(GuidedPlanTimeline.simulatorLine(plan)) · " + String(localized: "Change…")) {
+                Button(isOpen ? hideOptions(plan) : "\(GuidedPlanTimeline.simulatorLine(plan)) · " + String(localized: "Change…")) {
                     studio.guided.showsSimulator.toggle()
                 }
                 .buttonStyle(.link)
@@ -49,7 +49,7 @@ struct GuidedStopsCard: View {
                     .accessibilityIdentifier("autopilot.guided.plan.simulatorOptions")
                 }
             }
-            designLine
+            if !plan.showsOnlyCaptures { designLine }
         }
         .toggleStyle(.checkbox)
         .font(.callout)
@@ -60,6 +60,12 @@ struct GuidedStopsCard: View {
     }
 
     private var design: DesignProjectKind { studio.plannedDesignKind }
+
+    private func hideOptions(_ plan: AutopilotPlan) -> String {
+        plan.capturesOnlyOnMac
+            ? String(localized: "Hide Capture Options", comment: "kind:button · the plan of a Mac app, which has no simulator")
+            : String(localized: "Hide Simulator Options")
+    }
 
     /// "Design: Claude Design · Northpier Brand"; without a design project,
     /// the assistant designing from the app's own design (or Atlas's

@@ -48,7 +48,7 @@ struct SubscriptionPriceReadingTests {
             Fixtures.sample(), subscriptionID: "monthly", commission: Fixtures.commission, today: Fixtures.today
         )
         #expect(later == ["JPN": Fixtures.scheduled()])
-        #expect(later["JPN"]?.text(in: .forCurrency("JPY")) == "¥800 from Jan 5")
+        #expect(later["JPN"]?.text(in: .forCurrency("JPY")) == "¥800 from \(WaysToPayText.shortDay("2027-01-05"))")
     }
 
     @Test func aMonthlyPaymentIsNeverTheYearlyPrice() throws {

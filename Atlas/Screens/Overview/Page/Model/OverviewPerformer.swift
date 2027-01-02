@@ -25,7 +25,8 @@ struct OverviewPerformer {
     var questions: () -> [OverviewQuestion] = { [] }
     /// The app's Store Page model, read when needed.
     var storePage: @MainActor () async -> StorePageViewModel?
-    /// The App Review checks again, after something was fixed.
+    /// The App Review checks again, reading the app: what was fixed outside
+    /// Atlas. What goes to Review & Push is followed without asking.
     var checkAgain: @MainActor () async -> Void = {}
 
     // MARK: - Rows

@@ -249,9 +249,12 @@ extension OverviewVersionBuilder {
                 String(localized: "Tell Apple how to reach you", comment: "kind:title · an Overview row, App Review information"),
                 String(localized: "A contact, and a demo account if people sign in", comment: "kind:description · an Overview row, App Review information")
             )
-        case let .screenshots(primary, _):
+        case let .screenshots(primary, display):
             (
-                "photo.on.rectangle", String(localized: "Add screenshots", comment: "kind:title · an Overview row"),
+                "photo.on.rectangle",
+                display == .iPhone
+                    ? String(localized: "Add screenshots", comment: "kind:title · an Overview row")
+                    : String(localized: "Add \(display.title) screenshots", comment: "kind:title · an Overview row, a device"),
                 String(localized: "\(primary.name) has none", comment: "kind:description · an Overview row, What’s New or screenshots missing in a language")
             )
         case .ageRating:
@@ -271,7 +274,9 @@ extension OverviewVersionBuilder {
         case .encryption: String(localized: "Answer 1 question to submit \(version)", comment: "kind:title · version card")
         case .reviewInformation:
             String(localized: "Tell Apple how to reach you to submit \(version)", comment: "kind:title · version card, one thing left")
-        case .screenshots: String(localized: "Add screenshots to submit \(version)", comment: "kind:title · version card, one thing left")
+        case .screenshots(_, .iPhone): String(localized: "Add screenshots to submit \(version)", comment: "kind:title · version card, one thing left")
+        case let .screenshots(_, display):
+            String(localized: "Add \(display.title) screenshots to submit \(version)", comment: "kind:title · version card, one thing left: a device, then a version")
         case .ageRating, .appCompliance: String(localized: "1 thing left before you submit \(version)", comment: "kind:title · version card")
         }
     }

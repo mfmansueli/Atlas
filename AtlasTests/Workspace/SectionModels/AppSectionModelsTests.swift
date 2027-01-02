@@ -57,6 +57,22 @@ struct AppSectionModelsTests {
         #expect(!models.needsLoad(.storePage, refreshCount: 1))
     }
 
+    /// After a push that changed something else.
+    @Test func aSectionARefreshDoesntReadKeepsWhatItHas() {
+        let models = makeModels(maximumAge: 600)
+        models.didLoad(.storePage, refreshCount: 2)
+        models.didLoad(.reviews, refreshCount: 2)
+        models.didLoad(.screenshots, refreshCount: 1)
+        models.keepFresh([.reviews, .screenshots, .analytics], after: 2)
+        #expect(!models.needsLoad(.reviews, refreshCount: 3))
+        #expect(models.needsLoad(.storePage, refreshCount: 3))
+        #expect(models.needsLoad(.screenshots, refreshCount: 3), "stale already")
+        #expect(models.needsLoad(.analytics, refreshCount: 3), "never read")
+        // Its age stays: it's no newer for it.
+        clock.now += 600
+        #expect(models.needsLoad(.reviews, refreshCount: 3))
+    }
+
     @Test func anOldLoadIsReadAgain() {
         let models = makeModels(maximumAge: 600)
         models.didLoad(.appInformation, refreshCount: 0)

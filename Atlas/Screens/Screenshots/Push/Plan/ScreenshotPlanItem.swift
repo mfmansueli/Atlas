@@ -28,8 +28,15 @@ struct ScreenshotPlanItem: Identifiable, Hashable, Sendable {
     /// For the new order: the live screenshots' IDs in the order they end
     /// in.
     var handOrder: [String] = []
+    /// Which of Apple Watch's sets the change is in, when a push may touch two
+    /// of a language's: a screenshot that leaves the set of the old size, or
+    /// one put back. Nil for every other change.
+    var watchType: WatchScreenshotType?
 
-    var id: String { "\(appID)|\(cell)\(content.idSuffix)" }
+    var id: String {
+        let id = "\(appID)|\(cell)\(content.idSuffix)"
+        return watchType.map { "\(id)|\($0.rawValue)" } ?? id
+    }
 
     var renderKey: RenderKey? { content.renderJob?.key }
 
@@ -48,7 +55,8 @@ struct ScreenshotPlanItem: Identifiable, Hashable, Sendable {
         }
     }
 
-    var isRestore: Bool { content.backupImage != nil }
+    /// A kept screenshot put back, or one that leaves for it.
+    var isRestore: Bool { content.backupImage != nil || (content == .delete && source == .restore) }
 
     /// "1 Today", "Delete 3", "New order".
     var slotTitle: String {

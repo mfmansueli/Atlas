@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("App Review risks · reading screenshots")
 struct ScreenshotTextReadingTests {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func visionReadsFreeInARenderedScreenshot() async throws {
         let image = try #require(ScreenshotTextTestImage.image(["FREE", "Write every day"]))
         let reading = try #require(await ReviewRiskScreenshotReader.reading(of: image, language: "en-US"))

@@ -38,9 +38,10 @@ extension ScreenshotsViewModel {
 
     /// Captions waiting to be accepted or dismissed, in every language.
     /// None while Apple has the version: they wait with it
-    /// (`waitingSuggestionCount`) and come back after.
+    /// (`waitingSuggestionCount`) and come back after. None either in an app
+    /// whose devices have no captions (Apple Watch).
     var proposedCaptions: [ProposedCaption] {
-        canEditCaptions ? document?.openProposedCaptions ?? [] : []
+        canEditCaptions && hasCaptionedDevice ? document?.openProposedCaptions ?? [] : []
     }
 
     /// What a screenshot (or a language) that's as App Store Connect has it
@@ -84,13 +85,13 @@ extension ScreenshotsViewModel {
     /// iPhone, iPad, Mac and the devices with screens of their own, as the
     /// set has them. Mac shows as soon as the app has a macOS version, so
     /// its first screenshots can be added by hand before any capture or
-    /// set (README-Manual).
+    /// set (README-Manual). Without any, the app's own device.
     var pageDisplays: [ScreenshotDisplayType] {
         let rendered = matrix.displays.filter { matrix.slotCount(on: $0) > 0 }
         let displays = ScreenshotDisplayType.studio.filter { display in
             rendered.contains(display) || matrix.handDisplays.contains(display) || (display == .mac && runsOnMac)
         }
-        return displays.isEmpty ? [.iPhone] : displays
+        return displays.isEmpty ? [context.family.mainDisplay] : displays
     }
 
     /// "Template: Caption above device (v4). Autopilot makes a new look."
@@ -105,7 +106,7 @@ extension ScreenshotsViewModel {
     /// under a screenshot.
     func pageStatus(of cell: ScreenshotCell) -> (title: String, isSuggested: Bool) {
         if cell.state == .willBeDeleted { return (cell.state.title, false) }
-        if cell.image.renderJob != nil, cell.hand?.isChanged != true, proposedCaption(locale: cell.key.locale, slot: cell.key.slot) != nil {
+        if cell.image.renderJob != nil, cell.hand?.isChanged != true, proposedCaption(for: cell) != nil {
             return (String(localized: "Caption suggested"), true)
         }
         if cell.state.isPending { return (cell.state.title, false) }
@@ -155,9 +156,9 @@ extension ScreenshotsViewModel {
     }
 
     /// The device the Accept All sheet draws captions on: the one in view
-    /// when the template lays it out, else iPhone.
+    /// when the template lays it out, else iPhone, or the app's own device.
     var acceptAllDisplay: ScreenshotDisplayType {
-        renderedDisplays.contains(displayType) && matrix.slotCount(on: displayType) > 0 ? displayType : .iPhone
+        renderedDisplays.contains(displayType) && matrix.slotCount(on: displayType) > 0 ? displayType : context.family.mainDisplay
     }
 
     /// The capture image a suggested caption's preview draws, at the
@@ -238,7 +239,10 @@ extension ScreenshotsViewModel {
     }
 
     func acceptCaption(_ caption: ProposedCaption) async {
-        await decide([caption.id], accept: true, toast: String(localized: "Accepted screenshot \(caption.slot + 1)’s caption. In Review & Push."))
+        await decide(
+            [caption.id], accept: true,
+            toast: String(localized: "Accepted 1 caption. Nothing is sent yet.", comment: "kind:toast · Screenshots, one suggested caption")
+        )
     }
 
     func dismissCaption(_ caption: ProposedCaption) async {

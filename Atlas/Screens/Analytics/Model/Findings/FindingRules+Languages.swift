@@ -8,7 +8,8 @@ import Foundation
 /// The language to add next: the country that saw the app most, among
 /// those whose App Store shows a language the app has no page in.
 extension FindingRules {
-    /// Fewer impressions than this in 28 days say little about a country.
+    /// Fewer impressions than this in the days counted say little about a
+    /// country.
     static let languageMinimumImpressions = 100
 
     /// "India can read your page in Hindi". Only from Apple's own table, and
@@ -29,12 +30,13 @@ extension FindingRules {
             return (territory, code, impressions)
         }
         guard let top = found.max(by: { ($0.impressions, $1.territory) < ($1.impressions, $0.territory) }) else { return [] }
-        return [languageFinding(top.territory, code: top.code, impressions: top.impressions, of: all, context: context, now: now)]
+        return [languageFinding(top, of: all, days: period.length, context: context, now: now)]
     }
 
     private static func languageFinding(
-        _ territory: String, code: String, impressions: Int, of all: Int, context: AnalyticsContext, now: Date
+        _ found: (territory: String, code: String, impressions: Int), of all: Int, days: Int, context: AnalyticsContext, now: Date
     ) -> AnalyticsFinding {
+        let (territory, code, impressions) = found
         let country = TerritoryCatalog.standard.territory(alpha2: territory)?.name ?? territory
         let language = StoreLanguageTable.name(of: code)
         let times = AnalyticsText.count(impressions)
@@ -43,12 +45,12 @@ extension FindingRules {
             id: "language.\(territory).\(code)", source: .builtIn,
             title: String(localized: "\(country) can read your page in \(language)", comment: "kind:suggestion-title · a language to add, from Apple’s table"),
             why: String(
-                localized: "It saw the app \(times) times in 28 days, on your \(page) page.",
+                localized: "It saw the app \(times) times in \(days) days, on your \(page) page.",
                 comment: "kind:why · a country whose App Store shows a language the app has no page in"
             ),
             numbers: [
                 FindingNumber(
-                    label: String(localized: "Impressions, 28 days", comment: "kind:label · a finding's number"), value: times,
+                    label: String(localized: "Impressions, \(days) days", comment: "kind:label · a finding's number"), value: times,
                     note: all > 0
                         ? String(localized: "\(AnalyticsText.wholePercent(Double(impressions) / Double(all))) of all", comment: "kind:label · a country's share of the app's impressions")
                         : nil

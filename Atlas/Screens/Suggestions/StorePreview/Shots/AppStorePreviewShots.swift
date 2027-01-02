@@ -125,7 +125,7 @@ struct AppStorePreviewShots: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xSmall) {
             if strip.isReading {
-                PreviewShotsSkeleton(width: width)
+                PreviewShotsSkeleton(width: width, aspect: PreviewShotsStrip.placeholderAspect(for: displayType))
             } else {
                 rail
                 if let caption = strip.caption(overflows: scroll.overflows) {

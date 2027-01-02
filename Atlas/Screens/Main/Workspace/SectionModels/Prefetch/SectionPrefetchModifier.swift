@@ -8,7 +8,8 @@ import SwiftUI
 /// Reads `app`'s other sections ahead (`SectionPrefetcher`) with the
 /// window's stores, from the moment it opens, and again after Refresh or a
 /// push. Nil `app` reads nothing: no app is open, the first sync still
-/// runs, or the window doesn't read ahead.
+/// runs, or the window doesn't read ahead. What was read ahead follows
+/// Review & Push, for Pricing's count in the sidebar.
 struct SectionPrefetchModifier: ViewModifier {
     let app: StoreApp?
     let services: WorkspaceServices
@@ -38,6 +39,9 @@ struct SectionPrefetchModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: Key(appID: app?.id, refreshCount: navigator.refreshCount)) { await prefetch() }
+            .onChange(of: changes.changes.filter { $0.section == .subscriptionPricing }) {
+                sectionModels.pricingQueueDidChange(summaries: summaries, refreshCount: navigator.refreshCount, isPushing: changes.isPushing)
+            }
     }
 
     private struct Key: Hashable {
@@ -59,7 +63,8 @@ struct SectionPrefetchModifier: ViewModifier {
             refreshCount: navigator.refreshCount,
             using: warmer,
             shown: { navigator.section },
-            quota: { [keyID] in keyID.flatMap { AppStoreConnectQuota.shared.rateLimit(keyID: $0) } }
+            quota: { [keyID] in keyID.flatMap { AppStoreConnectQuota.shared.rateLimit(keyID: $0) } },
+            minute: { [keyID] in keyID.flatMap { AppStoreConnectQuota.shared.minuteCount(keyID: $0) } }
         )
     }
 }

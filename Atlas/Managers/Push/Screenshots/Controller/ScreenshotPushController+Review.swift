@@ -24,6 +24,7 @@ extension ScreenshotPushController {
                 }
             }
             try? pushing.state.save(state, appID: appID)
+            if appItems.contains(where: \.isRestore) { bumpRevision(for: appID) }
             guard var plan = plans[appID] else { continue }
             let ids = Set(appItems.map(\.id))
             plan.groups = plan.groups.compactMap { group in
@@ -50,6 +51,7 @@ extension ScreenshotPushController {
                 }
             }
             try? pushing.state.save(state, appID: appID)
+            if kept.contains(where: \.isRestore) { bumpRevision(for: appID) }
             if let app = apps[appID] { await loadPlan(for: app) }
         }
     }

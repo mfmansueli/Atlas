@@ -33,6 +33,8 @@ final class ExtrasPushRun {
     var phase: Phase = .idle
     /// While the hourly budget is used up: when the push resumes.
     var pausedUntil: Date?
+    /// While Apple asks for fewer requests a minute: when the push resumes.
+    var shortPauseUntil: Date?
     /// Why the rest stopped, e.g. "Not sent · offline"; nil while it can
     /// go on.
     var stopReason: String?
@@ -216,6 +218,7 @@ final class ExtrasPushRun {
         activities = [:]
         waitsForRoom = false
         pausedUntil = nil
+        shortPauseUntil = nil
         isCancelling = false
         await onFinish(self)
     }

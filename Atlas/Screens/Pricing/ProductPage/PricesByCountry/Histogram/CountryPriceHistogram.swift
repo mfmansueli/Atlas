@@ -30,7 +30,18 @@ struct CountryPriceHistogram: Hashable, Sendable {
         var id: String { "\(series.rawValue).\(lowerBound)" }
 
         /// "$10–15".
-        var label: String { "$\(lowerBound)–\(lowerBound + CountryPriceHistogram.binWidth)" }
+        var label: String { CountryPriceHistogram.label(lowerBound) }
+    }
+
+    /// One $5 of price, with both of its bars: what a balloon describes.
+    struct Step: Identifiable, Hashable, Sendable {
+        /// The lower edge in US dollars.
+        var id: Int
+        var now: Int
+        /// nil while no country has a suggestion.
+        var suggested: Int?
+
+        var label: String { CountryPriceHistogram.label(id) }
     }
 
     static let binWidth = 5
@@ -53,13 +64,32 @@ struct CountryPriceHistogram: Hashable, Sendable {
         baseDollars = basePrice.flatMap { ExchangeRates.current.dollars($0, currency: baseCurrency)?.doubleValue }
     }
 
+    /// The bars by $5, cheapest first.
+    var steps: [Step] {
+        let suggested = bins.filter { $0.series == .suggested }
+        return bins.filter { $0.series == .now }.map { bin in
+            Step(id: bin.lowerBound, now: bin.count, suggested: suggested.first { $0.lowerBound == bin.lowerBound }?.count)
+        }
+    }
+
+    /// The $5 the US base price falls in.
+    var baseStep: Step? {
+        guard let baseDollars else { return nil }
+        return steps.first { $0.id == Self.edge(baseDollars) }
+    }
+
+    /// "$10–15", from its lower edge.
+    private static func label(_ lowerBound: Int) -> String { "$\(lowerBound)–\(lowerBound + binWidth)" }
+
+    /// The lower edge of the $5 a price falls in.
+    private static func edge(_ dollars: Double) -> Int { Int(max(0, dollars) / Double(binWidth)) * binWidth }
+
     var maximumCount: Int { bins.map(\.count).max() ?? 0 }
 
     private static func count(_ values: [Double], edges: [Int], series: Series) -> [Bin] {
         var counts = [Int: Int]()
         for value in values {
-            let edge = Int(max(0, value) / Double(binWidth)) * binWidth
-            counts[edge, default: 0] += 1
+            counts[edge(value), default: 0] += 1
         }
         return edges.map { Bin(lowerBound: $0, series: series, count: counts[$0] ?? 0) }
     }

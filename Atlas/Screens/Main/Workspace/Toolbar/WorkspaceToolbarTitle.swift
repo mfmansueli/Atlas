@@ -65,7 +65,7 @@ struct WorkspaceToolbarTitle: View {
                     // the line rather than heightening it.
                     .frame(height: 0)
             }
-            .frame(maxWidth: WorkspaceToolbarLayout.maxTitleWidth, alignment: .leading)
+            .frame(maxWidth: WorkspaceToolbarLayout.maxTitleWidth(isWaiting: status.wait != nil), alignment: .leading)
             HStack(spacing: 0) {
                 // The Overview's line says it already.
                 if showsSampleMark, status.section != .overview {
@@ -75,6 +75,8 @@ struct WorkspaceToolbarTitle: View {
                 if let leading = status.leadingText {
                     Text(leading)
                         .foregroundStyle(Palette.label2)
+                        .accessibilityLabel(Text(status.wait?.spoken ?? leading))
+                        .help(status.wait?.text ?? "")
                 }
                 if let notPushed = status.notPushedText {
                     if status.leadingText != nil {
@@ -92,7 +94,8 @@ struct WorkspaceToolbarTitle: View {
                     Text(status.text)
                         .foregroundStyle(Palette.label2)
                 }
-                if refresh.needsStatusLine {
+                // A wait for Apple isn't a Refresh that went wrong.
+                if status.wait == nil, refresh.needsStatusLine {
                     Text(verbatim: " · ")
                         .foregroundStyle(Palette.label2)
                         .accessibilityHidden(true)
@@ -102,7 +105,7 @@ struct WorkspaceToolbarTitle: View {
                 }
             }
             .font(.subheadline)
-            .frame(maxWidth: WorkspaceToolbarLayout.maxTitleWidth, alignment: .leading)
+            .frame(maxWidth: WorkspaceToolbarLayout.maxTitleWidth(isWaiting: status.wait != nil), alignment: .leading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("workspace.status")
         }

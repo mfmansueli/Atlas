@@ -38,7 +38,7 @@ extension ReleaseViewModel {
         }
         sampleState.answer(answer, to: id)
         onMessage(answer == .approval ? SampleText.approved : SampleText.pageRejected)
-        await load()
+        await loadAfterWrite()
         await readReview(force: true)
         onChanged()
     }

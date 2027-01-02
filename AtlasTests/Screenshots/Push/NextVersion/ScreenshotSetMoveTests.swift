@@ -18,12 +18,14 @@ struct ScreenshotSetMoveTests {
     @Test func everyPlaceGetsTheNewVersionsIDs() throws {
         var group = Fixtures.group(live: 3, slots: [1])
         group.arrangement = [.keep(liveID: "live-de-DE-2"), .upload(itemID: group.items[0].id), .keep(liveID: "live-de-DE-0")]
+        group.restoredOrder = group.arrangement
         let moved = try #require(ScreenshotSetMove.moved(group, to: Fixtures.target(Fixtures.copy(count: 3))))
         #expect(moved.localizationID == "new-loc-de")
         #expect(moved.liveSet?.id == "copy-set")
         #expect(moved.liveSet?.screenshots.map(\.id) == ["copy-0", "copy-1", "copy-2"])
         #expect(moved.items.map(\.old?.id) == ["copy-1"])
         #expect(moved.arrangement == [.keep(liveID: "copy-2"), .upload(itemID: group.items[0].id), .keep(liveID: "copy-0")])
+        #expect(moved.restoredOrder == moved.arrangement)
         #expect(!moved.waitsForVersion)
         #expect(moved.id == group.id, "Its rows stay the same")
     }

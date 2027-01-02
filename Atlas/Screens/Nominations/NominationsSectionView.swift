@@ -37,6 +37,7 @@ struct NominationsSectionView: View {
         .reportsPageAction(pageActionState, for: .nominations)
         .task(id: app.id) { await start() }
         .onChange(of: navigator.refreshCount) {
+            guard navigator.refreshes(.nominations, of: app.id) else { return }
             Task { await viewModel?.load(force: true) }
         }
         .onChange(of: navigator.intent) { handleIntent() }

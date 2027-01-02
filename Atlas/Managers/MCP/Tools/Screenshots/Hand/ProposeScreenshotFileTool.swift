@@ -25,7 +25,7 @@ struct ProposeScreenshotFileTool: MCPTool {
         without position, goes after the last one (at most 10 per set). Send the PNG or JPEG first with curl -s \
         --data-binary @01.png -H 'Content-Type: image/png' '<get_screenshot_context's fileUploadURL>?name=01.png' and \
         pass the fileId it returns. The file must be one of the device's App Store sizes (get_screenshot_context's \
-        displayTypes list them), upright or turned, without transparency: Atlas never scales a screenshot, and a wrong \
+        fileSizes list them), upright or turned, without transparency: Atlas never scales a screenshot, and a wrong \
         size is refused with the sizes to use. Apple Watch screenshots must be one size in every language: a watch file of \
         another size than the other languages' is refused with the size to use. A file replacing a screenshot Atlas made from the template stops it \
         being redrawn when the template or caption changes. It waits on the Screenshots language page for the person \
@@ -40,7 +40,7 @@ struct ProposeScreenshotFileTool: MCPTool {
             MCPToolDefinition.withLayers([
                 "appId": MCPToolDefinition.string("The app's Apple ID, bundle ID, SKU or name, from list_apps."),
                 "locale": MCPToolDefinition.string("The language, e.g. de-DE."),
-                "displayType": MCPToolDefinition.string("iphone, iphone_duo, ipad, mac, watch or vision_pro."),
+                "displayType": MCPToolDefinition.string("One of get_screenshot_context's devices: iphone, iphone_duo, ipad, mac, watch or vision_pro."),
                 "position": ["type": "integer", "description": "The screenshot it replaces, from 1. Leave it out to add it after the last one."],
                 "fileId": MCPToolDefinition.string("The fileId the upload link returned."),
                 "reason": MCPToolDefinition.why("Why, for the person to read before accepting."),
@@ -61,6 +61,9 @@ struct ProposeScreenshotFileTool: MCPTool {
         let display = try MCPScreenshotHandSet.displayType(displayValue)
         let position = try arguments.optionalInt("position")
         let target = "\(draft.app.name) · \(locale.code) · \(display.shortTitle)" + (position.map { " · \($0)" } ?? "")
+        if let refusal = await MCPScreenshotDevices.load(for: draft, in: context.workspace).refusal(for: display) {
+            return .refused(refusal, target: target)
+        }
         if let position, !(1...ScreenshotHandSet.capacity).contains(position) {
             return .refused(String(localized: "position is from 1 to \(ScreenshotHandSet.capacity), or left out to add it at the end."), target: target)
         }

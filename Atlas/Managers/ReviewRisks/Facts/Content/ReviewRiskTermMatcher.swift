@@ -13,8 +13,11 @@ import Foundation
 enum ReviewRiskTermMatcher {
     /// The first match of `term` in `text` outside `exclusions`.
     static func range(of term: String, in text: String, excluding exclusions: [String] = []) -> Range<String.Index>? {
+        let found = ranges(of: term, in: text)
+        // Most words aren't in the text: nothing to exclude then.
+        guard !found.isEmpty, !exclusions.isEmpty else { return found.first }
         let excluded = exclusions.flatMap { ranges(of: $0, in: text) }
-        return ranges(of: term, in: text).first { found in !excluded.contains { $0.overlaps(found) } }
+        return found.first { match in !excluded.contains { $0.overlaps(match) } }
     }
 
     /// Every match of `term` in `text`.

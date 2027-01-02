@@ -167,6 +167,8 @@ struct ExtrasPushProgressTests {
         #expect(run.remainingSeconds(now: now) == 30)
         #expect(run.timeTitle(now: now) == "1:00 so far · less than a minute left")
 
+        run.shortPauseUntil = clock.now.addingTimeInterval(60)
+        #expect(run.pauseTitle?.hasPrefix("Paused: Apple asked for fewer requests. Resumes at ") == true)
         run.pausedUntil = clock.now.addingTimeInterval(3600)
         #expect(run.timeTitle(now: now) == "1:00 so far", "No estimate while it's paused")
         #expect(run.pauseTitle?.hasPrefix("Hourly request limit reached. Resumes by itself at ") == true)

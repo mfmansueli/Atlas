@@ -46,6 +46,24 @@ enum BreakdownColumn: String, Hashable, Sendable, CaseIterable, Identifiable, Co
         }
     }
 
+    /// What a rate counts, for its header's tooltip: not every page view
+    /// has an impression, and not every download opened the page.
+    var explanation: String? {
+        switch self {
+        case .viewRate:
+            String(
+                localized: "Page views per impression. Page views from links have no impression, so they don’t count.",
+                comment: "kind:tooltip · Break It Down column header"
+            )
+        case .downloadRate:
+            String(
+                localized: "Downloads per page view. Only downloads that opened the page first count.",
+                comment: "kind:tooltip · Break It Down column header"
+            )
+        default: nil
+        }
+    }
+
     /// Whether it shows in `group`; downloads show in both.
     func isShown(in group: BreakdownColumnGroup) -> Bool {
         switch self {

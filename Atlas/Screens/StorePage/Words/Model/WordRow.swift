@@ -19,12 +19,8 @@ struct WordRow: Identifiable, Hashable, Sendable {
     /// keep the field's order.
     static func byPopularity(_ rows: [WordRow]) -> [WordRow] {
         rows.enumerated().sorted { lhs, rhs in
-            let left = lhs.element.points, right = rhs.element.points
+            let left = lhs.element.score.points, right = rhs.element.score.points
             return left == right ? lhs.offset < rhs.offset : left > right
         }.map(\.element)
-    }
-
-    private var points: Int {
-        if case let .value(score) = score { score } else { 0 }
     }
 }
